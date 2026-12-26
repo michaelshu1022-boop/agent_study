@@ -2,74 +2,74 @@
   "schemaVersion": 1,
   "pillar": "skills",
   "worldNumber": 2,
-  "worldTitle": "Skills 秘籍阁",
-  "worldBadgeTitle": "渐进式省脑大师",
+  "worldTitle": "Skills 技能规范",
+  "worldBadgeTitle": "Skills 规范精通",
   "lessons": [
     {
       "id": "ch-02-01",
       "pillar": "skills",
       "code": "2.1",
       "slug": "skills-2-1-hands-vs-sop-brain",
-      "title": "手脚 vs 肌肉记忆 SOP —— 为什么给 Agent 挂 50 个 MCP 工具它反而变傻了？",
+      "title": "MCP 工具与 Skills 规范的分工",
       "estimatedMinutes": 4,
       "tags": [
         "#架构选型",
-        "#极简外骨骼"
+        "#轻量内核"
       ],
       "hookBlock": {
         "kickerMono": "SKILLS · LESSON 2.1",
         "sfSymbol": "wrench.and.screwdriver.fill",
-        "headline": "50 把手术刀不如一本 3 页操刀手册",
-        "body": "一次性塞 50 个裸 MCP 工具会常驻烧掉 ~35,000 tokens 还引发工具混淆；把连接交给 MCP、把多步团队规范沉淀进按需翻开的 SKILL.md，首轮仅占 ~5,000 tokens！"
+        "headline": "为什么一次挂载 50 个 MCP 工具反而会让 Agent 变慢变乱？",
+        "body": "同时加载 50 个裸 MCP 工具会在首轮常驻消耗约 35,000 Token，并导致工具选择混淆。把外部系统连接交给 MCP，把多步团队规范沉淀到按需加载的 SKILL.md 中，启动期仅需约 5,000 Token。"
       },
       "conceptBlock": {
-        "sectionTitle": "正交分工：MCP（手脚管道）× Skills（肌肉记忆 SOP）",
-        "plainExplanation": "很多新手刚学完 MCP 就恨不得把一切能力都写成 MCP Server，结果一口气挂上 50 个工具后发现 Agent 响应又慢又蠢——这就是 Tool Schema Bloat（工具声明膨胀）与 Tool Confusion（工具路由混淆）：每个 MCP 工具平均吞掉 ~700 tokens 的 JSON Schema，50 个工具会在首轮系统上下文里常驻烧掉 ~35,000 tokens，严重分散大模型的注意力。正确的正交分工是“手脚归 MCP，大脑 SOP 归 Skills”：MCP 负责安全可控地连接外部系统（Snowflake 数据库、GitHub API、Google Drive），提供原子动作；而 Agent Skills（SKILL.md）负责封装可复用的多步团队作业流程、审美红线、审查清单与本地脚本，启动期 50 本秘籍只注入 ~100 tokens/本的轻名片（合计 ~5,000 tokens），命中任务时才整本翻开。",
+        "sectionTitle": "正交分工：MCP（外部连接）× Skills（工程流程规范）",
+        "plainExplanation": "许多开发者刚接触 MCP 时习惯把一切能力都封装成 MCP Server，但一次性挂载 50 个工具后，Agent 的响应速度和准确率反而会明显下降——这就是 Tool Schema Bloat（工具声明膨胀）与 Tool Confusion（工具路由混淆）。每个 MCP 工具平均消耗约 700 Token 的 JSON Schema，50 个工具会在首轮系统上下文中常驻占用约 35,000 Token，严重分散模型注意力。更合理的工程分工是“外部连接归 MCP，流程规范归 Skills”：MCP 负责安全可控地连接外部系统（如 Snowflake 数据库、GitHub API、Google Drive）并提供原子操作；而 Agent Skills（SKILL.md）负责沉淀可复用的多步团队规范、质量检查清单与本地脚本，启动阶段 50 份技能仅注入每份约 100 Token 的轻量摘要（合计约 5,000 Token），命中任务时再按需加载完整正文。",
         "humanViewLabel": "人类视角 UI",
-        "humanViewSummary": "同样是接手代码仓库，A 方案堆了 50 个杂乱工具按钮让模型反复挑错；B 方案只留少数核心原子工具，外加按需激活的《发版与 PR 审查 SOP 秘籍》，响应又快又稳。",
+        "humanViewSummary": "面对同一代码仓库，方案 A 直接挂载 50 个细碎工具导致模型频繁选错；方案 B 仅保留少量核心原子工具，再配合按需激活的《发版与 PR 审查规范 Skill》，响应既快又稳。",
         "modelViewLabel": "模型视角 JSON",
         "modelViewMono": "// 启动期首轮上下文账单实测对比\n{\n  \"approach_A_50_raw_mcp_tools\": {\n    \"startup_tokens\": 35000,\n    \"risk\": \"Tool Confusion + KV-Cache 挤占\"\n  },\n  \"approach_B_50_agent_skills_tier1\": {\n    \"startup_tokens\": 5000,\n    \"body_loading\": \"仅在意图命中时按需加载对应 SKILL.md\"\n  }\n}",
         "keyPoints": [
-          "MCP 管“手脚与连接管道”（外部系统鉴权读写与原子动作）；Skills 管“流程大脑与工程纪律”（多步 SOP 与质量门禁）",
-          "50 个常驻 MCP 工具首轮约耗 ~35,000 tokens 且易引发工具混淆；50 个 Skill 的 Tier 1 名片仅约 ~5,000 tokens",
-          "两者是正交互补而非替代：一份 SKILL.md 往往会指导 Agent 按正确顺序组合调用多个 MCP 工具与本地脚本"
+          "MCP 负责外部系统连接与原子操作（鉴权读写 API 与数据库）；Skills 负责多步工程规范、检查清单与脚本编排",
+          "50 个常驻 MCP 工具首轮约耗 35,000 Token 且易引发工具混淆；50 个 Skill 的 Tier 1 摘要仅约 5,000 Token",
+          "二者是正交互补而非替代关系：一份 SKILL.md 通常会指导 Agent 按正确顺序组合调用多个 MCP 工具与本地脚本"
         ]
       },
       "quickCheck": {
-        "prompt": "20 秒直觉快检：以下哪项需求最适合沉淀为本地 SKILL.md，而不该硬写成一个远程 MCP Server？",
+        "prompt": "以下哪项需求最适合沉淀为本地 SKILL.md，而不应该强行开发成一个远程 MCP Server？",
         "options": [
           "让 Agent 通过 OAuth 2.1 连接并查询公司 Snowflake 生产报表",
           "规定团队新增后端接口必须先写数据库迁移、再跑类型检查、最后按固定模板写 PR 描述",
           "让 Agent 获取权限读写公司 Google Drive 共享目录"
         ],
         "correctIndex": 1,
-        "explanation": "连接 Snowflake 和 Google Drive 属于外部系统连接管道，归 MCP；规定多步作业顺序、验收清单与模板规范属于团队 SOP，归 SKILL.md。"
+        "explanation": "连接 Snowflake 与 Google Drive 属于外部系统数据访问，应由 MCP 承接；规定多步研发流程、验收步骤与输出模板属于团队工程规范，最适合写成 SKILL.md。"
       },
       "protocolDrawer": {
-        "drawerTitle": "掀开引擎盖 · 50 工具 vs 50 技能启动期上下文账单对照",
+        "drawerTitle": "协议示例 · 50 工具 vs 50 技能启动期上下文开销对照",
         "protocolLabel": "Context Budget · MCP vs Skills",
         "monoPayload": "Strategy A (50 Raw MCP Tools):\n  50 tools × ~700 tokens/inputSchema = ~35,000 tokens ALWAYS-ON\n  -> 相似工具名互相干扰，模型频繁选错工具或填错字段\n\nStrategy B (Core MCP + 50 Agent Skills):\n  50 skills × ~100 tokens(name + description) = ~5,000 tokens\n  -> 命中 1 本技能时再加载 <500 行 SKILL.md，用完即走零多余包袱",
         "annotations": [
           {
             "marker": "01",
-            "label": "原子连接归 MCP",
-            "detail": "涉及网络鉴权、远端 API、数据库驱动等外部 I/O 边界，统一收口在 MCP 协议与权限审计层。"
+            "label": "外部连接归 MCP",
+            "detail": "涉及网络鉴权、远端 API、数据库访问等外部 I/O 边界，统一收口在 MCP 协议与权限审批层。"
           },
           {
             "marker": "02",
-            "label": "流程红线归 SKILL.md",
-            "detail": "多步检查顺序、命名约定、架构约束与脚本编排属于纯方法论，用 Markdown + scripts/ 维护成本最低。"
+            "label": "流程规范归 SKILL.md",
+            "detail": "多步检查顺序、命名约定、架构约束与脚本编排属于方法论，用 Markdown 与 scripts/ 维护成本最低。"
           },
           {
             "marker": "03",
-            "label": "防工具路由混淆",
-            "detail": "精简常驻工具面能让模型把宝贵的注意力预算留在真正的代码推理与排错上，而非在 50 份 Schema 里捉迷藏。"
+            "label": "避免工具路由混淆",
+            "detail": "保持常驻工具面精简，能让模型把注意力集中在代码推理与问题定位上，而不是在几十份相似 Schema 间反复试错。"
           }
         ]
       },
       "challenge": {
         "archetype": "protocol_routing_stepper",
-        "instruction": "架构边界复盘：下面 4 个团队诉求中，请勾选出哪 2 项应该沉淀为按需翻开的本地 SKILL.md（而不是硬写成一个远程 MCP Server）：",
+        "instruction": "架构边界判断：以下 4 个团队需求中，请选出应该沉淀为按需加载的本地 SKILL.md（而不是写成远程 MCP Server）的 2 项：",
         "items": [
           {
             "id": "req-1",
@@ -88,7 +88,7 @@
           },
           {
             "id": "req-4",
-            "label": "规定修改 SwiftUI 页面时必须遵循 8pt 栅格、禁用纯黑 #000000 并跑本地行数门禁脚本",
+            "label": "规定修改 SwiftUI 页面时必须遵循 8pt 栅格、禁用纯黑 #000000 并运行本地行数检查脚本",
             "detail": null
           }
         ],
@@ -97,34 +97,34 @@
           "req-4"
         ],
         "requiresExactOrder": false,
-        "successCelebration": "手脚和大脑分得明明白白！外部连接找 MCP 拧螺丝，多步工程纪律和脚本组合全装进 SKILL.md！",
+        "successCelebration": "分工清晰！外部系统连接交给 MCP，多步研发流程与代码质量规范沉淀进按需加载的 SKILL.md。",
         "coaching": {
-          "whatHit": "你把外部数据连接管道（Snowflake / Google Drive）和团队内部作业规范（多步 SOP / 代码审美红线）混到一块去了。",
-          "prodBlast": "把几十套 SOP 硬拆成几十个 MCP 工具会白烧 ~35,000 tokens 并引发工具路由混淆；反过来把 OAuth 鉴权数据管道写进 Markdown 则根本连不上外部系统。",
-          "mantra": "外部连接与原子动作归 MCP，多步流程与工程红线归 SKILL.md，双剑合璧既省脑又不懵！"
+          "whatHit": "外部数据连接（Snowflake / Google Drive）和团队内部作业规范（多步 SOP / 代码审查清单）的职责边界混淆了。",
+          "prodBlast": "把几十套内部规范拆成几十个 MCP 工具会白白占用约 35,000 Token 并引发工具路由混淆；反过来把 OAuth 鉴权数据通道写进 Markdown 则无法实际连上外部系统。",
+          "mantra": "外部连接与原子操作归 MCP，多步流程与工程规范归 SKILL.md，正交配合既节省上下文又降低误调率。"
         }
       },
       "vaultCard": {
         "number": 8,
-        "title": "手脚（MCP）与秘籍（Skill）分工卡",
-        "oneLineMantra": "外部连接与原子动作归 MCP，多步流程与工程红线归 SKILL.md，双剑合璧既省脑又不懵！",
-        "plainSummary": "MCP 负责给 Agent 装上安全可控的外部连接手脚，Skills 负责封装按需翻开的多步工程 SOP；避免一股脑挂 50 个常驻工具把 35,000 tokens 和注意力全烧光。",
+        "title": "MCP 与 Skills 职责对比",
+        "oneLineMantra": "外部连接与原子操作归 MCP，多步流程与工程规范归 SKILL.md，正交配合既节省上下文又降低误调率。",
+        "plainSummary": "MCP 负责为 Agent 提供安全可控的外部连接与原子动作，Skills 负责封装按需加载的多步工程规范与脚本；避免一次挂载几十个常驻工具拖慢推理与缓存效率。",
         "protocolTemplate": "MCP    = Hands & Connectivity (External APIs/DBs, ~700 tok/tool)\nSkills = Procedural SOP Brain (Tier-1 ~100 tok/skill, JIT body + scripts/)",
         "productionChecklist": [
-          "接入外部数据库或 SaaS API 优先走 MCP，绝不把业务凭据硬编码进 Skill 文本",
-          "把团队代码规范、发版 SOP 与验收脚本沉淀为 SKILL.md，替代冗余的细碎包装工具",
-          "控制单个会话常驻 MCP 工具总量，防止 Tool Schema Bloat 拖垮推理精度与缓存命中率"
+          "接入外部数据库或 SaaS API 优先使用 MCP，不把凭据写入 Skill 文档",
+          "将团队代码规范、发版流程与验收脚本沉淀为 SKILL.md，替代冗余的细碎包装工具",
+          "控制单个会话的常驻 MCP 工具数量，避免 Tool Schema Bloat 降低路由精度与缓存命中率"
         ],
         "tags": [
           "#架构选型",
-          "#极简外骨骼"
+          "#轻量内核"
         ]
       },
       "evolutionTip": null,
       "fsrsSeed": {
         "cardId": "fsrs-02-01",
-        "frontPrompt": "为什么给 Agent 一次性挂载 50 个裸 MCP 工具反而会让它变傻？MCP 与 Skills 应该如何正交分工？",
-        "backAnswer": "50 个 MCP 工具常驻消耗 ~35,000 tokens 并引发工具路由混淆；MCP 专注外部连接与原子动作，Skills 封装多步 SOP 与脚本（50 本启动仅 ~5,000 tokens），两者正交互补。",
+        "frontPrompt": "为什么给 Agent 一次性挂载 50 个裸 MCP 工具反而容易降低表现？MCP 与 Skills 应该如何分工？",
+        "backAnswer": "50 个 MCP 工具常驻约占 35,000 Token 且易引发工具路由混淆；MCP 专注外部连接与原子动作，Skills 封装多步规范与脚本（50 份技能启动仅约 5,000 Token），二者正交互补。",
         "protocolHint": "MCP Hands vs Skills SOP",
         "initialIntervalsDays": [
           1,
@@ -139,70 +139,70 @@
       "pillar": "skills",
       "code": "2.2",
       "slug": "skills-2-2-package-directory-topology",
-      "title": "解剖一个标准技能包 —— SKILL.md 与四大金刚目录拓扑",
+      "title": "标准 Skill 目录结构解析",
       "estimatedMinutes": 4,
       "tags": [
         "#架构选型",
-        "#安全防毒"
+        "#安全防护"
       ],
       "hookBlock": {
         "kickerMono": "SKILLS · LESSON 2.2",
         "sfSymbol": "folder.fill",
-        "headline": "拆开特种兵战术腰包的四个口袋",
-        "body": "标准 Skill 包只有 SKILL.md 一项必填入口，再按需配 scripts/、references/、assets/ 三大口袋——千万记住剪掉嵌套 .git/ 尾巴，也别混进 AGENTS.md！"
+        "headline": "一个可移植的标准 Skill 目录包含哪些部分？",
+        "body": "标准 Skill 目录只有 SKILL.md 是必填入口，再按需配备 scripts/、references/、assets/ 三个可选子目录。提交入库前务必清理嵌套的 .git/，也不要把 AGENTS.md 混进技能目录。"
       },
       "conceptBlock": {
-        "sectionTitle": "四大金刚目录拓扑与目录卫生双禁令",
-        "plainExplanation": "遵循 agentskills.io 开放标准，一个干净可分发的技能包目录下有四大金刚槽位：第一，SKILL.md 是唯一必填入口文件，顶部携带 YAML Frontmatter 身份证，正文放精炼的路由步骤与硬红线；第二，scripts/（可选）存放零依赖的确定性校验或构建脚本（Python / Bash / Node）；第三，references/（可选）存放专题深度手册，由 SKILL.md 通过单层相对路径（如 ./references/module-boundaries.md）按需链接；第四，assets/（可选，兼容 templates/、examples/、resources/）存放静态模板、Schema 或图标。打包入库还有两条目录卫生死命令：绝对禁止在技能目录内残留嵌套的 .git/ 文件夹（外层主仓库提交时会把它变成残缺 Git Submodule，队友 clone 下来看见空目录），也绝对禁止把常驻规则文件（AGENTS.md / GEMINI.md）或 __pycache__/ 编译垃圾塞进技能包。",
+        "sectionTitle": "标准四项目录结构与入库卫生规范",
+        "plainExplanation": "按照 agentskills.io 开放规范，一个干净、可跨项目复用的 Skill 目录由四个标准部分组成：第一，SKILL.md 是唯一必填入口文件，顶部为 YAML Frontmatter 元数据，正文写精炼的操作步骤与约束；第二，scripts/（可选）存放零外部依赖的确定性校验或构建脚本（Python / Bash / Node）；第三，references/（可选）存放深入专题手册，由 SKILL.md 通过单层相对路径（如 ./references/module-boundaries.md）按需引用；第四，assets/（可选，兼容 templates/、examples/、resources/）存放静态模板、Schema 或素材。提交到仓库前必须遵守两条目录卫生规则：严禁残留嵌套的 .git/ 目录（否则外层主仓库提交时会将其变成残缺 Git Submodule，队友拉取代码后只会看到空目录），也不要把常驻规则文件（AGENTS.md / GEMINI.md）或 __pycache__/ 缓存放进技能包。",
         "humanViewLabel": "人类视角 UI",
-        "humanViewSummary": "打开本仓库 .agents/skills/swift-software-engineering/ 目录，结构清爽利落：根目录只有 SKILL.md，子目录只有 references/ 与 scripts/，零隐藏 .git 尾巴。",
+        "humanViewSummary": "查看仓库内的 .agents/skills/swift-software-engineering/ 目录，结构非常干净：根目录仅有 SKILL.md，子目录只有 references/ 与 scripts/，没有隐藏的 .git 目录。",
         "modelViewLabel": "模型视角 JSON",
         "modelViewMono": ".agents/skills/\n├── swift-software-engineering/\n│   ├── SKILL.md                        # 唯一必填入口 (137 行)\n│   ├── references/module-boundaries.md # 单层相对路径按需深读\n│   └── scripts/check_swift_sizes.py    # 确定性行数门禁脚本\n└── swiftui-design-skill/\n    ├── SKILL.md\n    ├── references/anti-ai-slop.md\n    └── templates/brand-spec.md",
         "keyPoints": [
-          "四大金刚：SKILL.md（唯一必填）+ scripts/（确定性脚本）+ references/（按需长手册）+ assets/（静态模板与素材）",
-          "SKILL.md 链接 references/ 一律使用单层相对路径（./references/xxx.md），禁止跨目录乱跳或多层套娃",
-          "严禁在技能包内残留嵌套 .git/（防止 Git Submodule 黑洞）或塞入常驻规则文件 AGENTS.md / GEMINI.md"
+          "标准四项结构：SKILL.md（唯一必填）+ scripts/（确定性脚本）+ references/（按需长文档）+ assets/（静态模板与素材）",
+          "SKILL.md 引用 references/ 时统一使用单层相对路径（./references/xxx.md），避免多层嵌套或跨目录跳转",
+          "入库前必须删除嵌套 .git/（防止形成残缺 Git Submodule），并避免混入 AGENTS.md / GEMINI.md 或 __pycache__/"
         ]
       },
       "quickCheck": {
-        "prompt": "20 秒直觉快检：你直接 git clone 了一本外部技能到仓库的 .agents/skills/my-skill/，却忘了删除里面的 .git/ 目录，会导致什么工程事故？",
+        "prompt": "你通过 git clone 把一个外部技能放进了仓库的 .agents/skills/my-skill/，却忘了删除里面的 .git/ 目录，会引发什么问题？",
         "options": [
-          "外层主仓库 Git 会将其识别为残缺 Submodule 指针，导致 push/clone 后队友拿到空目录丢失整本技能",
-          "只是多占几 KB 硬盘空间，对团队协作零副作用",
-          "Host 会自动用 .git/ 里的日志升级技能版本号"
+          "外层主仓库 Git 会将其识别为残缺 Submodule 指针，push/clone 后队友拿到空目录，导致整份技能丢失",
+          "只是多占几 KB 磁盘空间，对团队协作没有任何影响",
+          "Host 会自动读取 .git/ 日志来升级技能版本号"
         ],
         "correctIndex": 0,
-        "explanation": "嵌套 .git/ 会让外层主仓库只记录一个 gitlink 哈希而不追踪内部文件，推到远端后别人拉下来就是空壳子；克隆外部技能入库前必须清理嵌套 .git/。"
+        "explanation": "嵌套 .git/ 会导致外层仓库只记录一个 gitlink 哈希而不追踪实际文件，推送到远端后其他成员拉下来会是空目录；外部技能入库前必须先删除嵌套的 .git/。"
       },
       "protocolDrawer": {
-        "drawerTitle": "掀开引擎盖 · agent_study 本地技能包真实目录快照",
+        "drawerTitle": "协议示例 · agent_study 本地技能包真实目录结构",
         "protocolLabel": "agentskills.io · Package Topology",
         "monoPayload": "// 合规技能包拓扑（已验证于 agent_study/.agents/skills/）\n<skill-name>/\n  ├── SKILL.md           [REQUIRED] YAML 头部 + 精简 SOP 路由\n  ├── scripts/           [OPTIONAL] 纯标准库可执行卡尺\n  ├── references/        [OPTIONAL] ./references/*.md 单层直链\n  └── assets/            [OPTIONAL] templates/ | examples/ | resources/\n\n// 违禁清单（入库前强制清除）\n  [BAN] .git/            -> 触发嵌套 Git Submodule 丢文件黑洞\n  [BAN] AGENTS.md        -> 破坏按需激活边界、污染常驻规则\n  [BAN] __pycache__/     -> 运行期缓存垃圾污染版本库",
         "annotations": [
           {
             "marker": "01",
-            "label": "SKILL.md 唯一必填入口",
-            "detail": "最轻量的纯规范技能可以只有一个 SKILL.md；只有出现长参考表、脚本或静态模板时再建其余三个口袋。"
+            "label": "SKILL.md 为唯一必填入口",
+            "detail": "轻量级纯规范技能可以只包含一个 SKILL.md；需要长参考手册、校验脚本或静态模板时再创建其余三个目录。"
           },
           {
             "marker": "02",
-            "label": "单层相对路径链接 references/",
-            "detail": "使用 ./references/foo.md 可保证技能包拷贝到任何仓库或团队成员机器上都能稳定解析。"
+            "label": "单层相对路径引用 references/",
+            "detail": "采用 ./references/foo.md 格式可确保技能文件夹复制到任何仓库或机器上都能稳定解析。"
           },
           {
             "marker": "03",
-            "label": "严禁嵌套 .git/ 与常驻规则文件",
-            "detail": "技能包应作为纯粹可移植文件夹受外层主仓库 Git 统一版本管理，不夹带独立仓库头与全局规则文件。"
+            "label": "清除嵌套 .git/ 与常驻规则文件",
+            "detail": "技能包应作为可移植文件夹由外层主仓库 Git 统一追踪，避免携带独立仓库元数据或全局常驻规则。"
           }
         ]
       },
       "challenge": {
         "archetype": "protocol_routing_stepper",
-        "instruction": "技能包打包安检：以下 4 个准备塞进 .agents/skills/my-skill/ 的文件中，请勾选出必须立刻扔进【违禁粉碎机】的 2 个违规文件：",
+        "instruction": "技能包入库检查：以下 4 个准备放入 .agents/skills/my-skill/ 的文件中，请选出必须删除或移出的 2 个违规文件：",
         "items": [
           {
             "id": "f-1",
-            "label": "scripts/check_swift_sizes.py（纯标准库行数门禁脚本）",
+            "label": "scripts/check_swift_sizes.py（纯标准库行数检查脚本）",
             "detail": null
           },
           {
@@ -212,12 +212,12 @@
           },
           {
             "id": "f-3",
-            "label": "references/anti-ai-slop.md（由 SKILL.md 单层相对路径链接的专题手册）",
+            "label": "references/anti-ai-slop.md（由 SKILL.md 单层相对路径引用的专题手册）",
             "detail": null
           },
           {
             "id": "f-4",
-            "label": "AGENTS.md（试图塞进技能目录里的全局常驻规则文件）",
+            "label": "AGENTS.md（试图放进技能目录中的全局常驻规则文件）",
             "detail": null
           }
         ],
@@ -226,34 +226,34 @@
           "f-4"
         ],
         "requiresExactOrder": false,
-        "successCelebration": "安检零漏网！嵌套 .git/ 和越界 AGENTS.md 已被清空，你的技能包干爽得可以直接入库分发！",
+        "successCelebration": "检查准确！嵌套 .git/ 和越界的 AGENTS.md 已被识别清除，技能目录符合标准可移植规范。",
         "coaching": {
-          "whatHit": "你错把合法的 scripts/ 脚本或 references/ 参考文档当成违禁品，却放过了会引发 Git Submodule 黑洞的 .git/config 或越界的 AGENTS.md。",
-          "prodBlast": "主仓库提交含 .git/ 的子目录会变成空指针 Submodule，队友拉下代码直接少掉整本技能；把 AGENTS.md 混入技能目录则会破坏按需加载与常驻规则的清晰边界。",
-          "mantra": "SKILL.md 唯一必填，scripts/references/assets 按需配齐，打包前必剪嵌套 .git/、拒塞 AGENTS.md！"
+          "whatHit": "合法的 scripts/ 脚本或 references/ 参考文档被误判为违规，而容易导致 Git Submodule 异常的 .git/config 或越界的 AGENTS.md 被漏掉了。",
+          "prodBlast": "提交包含 .git/ 的子目录会使主仓库记录空指针 Submodule，队友拉取仓库后丢失整份技能；将 AGENTS.md 混入技能目录则会破坏按需加载与常驻规则的边界。",
+          "mantra": "SKILL.md 为唯一必填入口，scripts/references/assets 按需配置；入库前清理嵌套 .git/、__pycache__/，不混入 AGENTS.md。"
         }
       },
       "vaultCard": {
         "number": 9,
-        "title": "标准 Skill 文件夹解剖图",
-        "oneLineMantra": "SKILL.md 唯一必填，scripts/references/assets 按需配齐，打包前必剪嵌套 .git/、拒塞 AGENTS.md！",
-        "plainSummary": "标准技能包以 SKILL.md 为唯一必填入口，辅以 scripts/、references/、assets/ 三个可选口袋；入库前必须清理嵌套 .git/、缓存文件并杜绝混入 AGENTS.md。",
+        "title": "Skill 目录结构规范",
+        "oneLineMantra": "SKILL.md 为唯一必填入口，scripts/references/assets 按需配置；入库前清理嵌套 .git/、__pycache__/，不混入 AGENTS.md。",
+        "plainSummary": "标准技能目录以 SKILL.md 为唯一必填入口，辅以 scripts/、references/、assets/ 三个可选目录；提交前必须删除嵌套 .git/ 与缓存产物，并避免混入 AGENTS.md。",
         "protocolTemplate": "<skill-name>/\n  SKILL.md (REQUIRED) | scripts/ | references/ (single-level rel-links) | assets/\n  BAN: .git/ | AGENTS.md | GEMINI.md | __pycache__/",
         "productionChecklist": [
-          "从外部仓库导入技能后第一时间执行 rm -rf .git，确认所有文件被主仓库 Git 正常追踪",
-          "确保 SKILL.md 中所有参考链接采用单层相对路径 ./references/<file>.md，无死链",
-          "不在技能目录内混放 AGENTS.md、编译产物或 __pycache__/ 临时缓存"
+          "导入外部技能仓库后第一时间删除嵌套 .git/，确认所有文件被主仓库 Git 正常追踪",
+          "检查 SKILL.md 中所有参考链接均采用单层相对路径 ./references/<file>.md 且无死链",
+          "不在技能目录中混放 AGENTS.md、构建产物或 __pycache__/ 缓存目录"
         ],
         "tags": [
           "#架构选型",
-          "#安全防毒"
+          "#安全防护"
         ]
       },
       "evolutionTip": null,
       "fsrsSeed": {
         "cardId": "fsrs-02-02",
-        "frontPrompt": "一个符合 agentskills.io 标准的 Skill 目录包含哪四大槽位？打包入库时严禁残留哪两类文件？",
-        "backAnswer": "四大槽位：必填 SKILL.md，加可选 scripts/、references/（单层相对路径直链）、assets/。严禁残留嵌套 .git/（会变残缺 Submodule 丢文件）以及常驻规则文件 AGENTS.md / GEMINI.md。",
+        "frontPrompt": "符合 agentskills.io 标准的 Skill 目录包含哪四个主要部分？入库前严禁残留哪两类文件？",
+        "backAnswer": "四个主要部分：必填 SKILL.md，以及可选 scripts/、references/（单层相对路径引用）、assets/。严禁残留嵌套 .git/（会形成残缺 Submodule 丢文件）与常驻规则文件 AGENTS.md / GEMINI.md。",
         "protocolHint": "SKILL.md · scripts/ · references/ · assets/",
         "initialIntervalsDays": [
           1,
@@ -268,66 +268,66 @@
       "pillar": "skills",
       "code": "2.3",
       "slug": "skills-2-3-yaml-frontmatter-radar",
-      "title": "门禁森严的身份证 —— agentskills.io YAML Frontmatter 铁律与“触发雷达”",
+      "title": "SKILL.md 元数据与触发描述写法",
       "estimatedMinutes": 4,
       "tags": [
-        "#协议抓包",
+        "#协议规范",
         "#架构选型"
       ],
       "hookBlock": {
         "kickerMono": "SKILLS · LESSON 2.3",
         "sfSymbol": "person.text.rectangle.fill",
-        "headline": "名字差一个大小写当场黑户，简介写成广告词永远吃灰",
-        "body": "Agent 启动期只看得到 YAML 头部里的 name 和 description！name 必须全小写匹配父目录，description 就是你的意图触发雷达（What + When）。"
+        "headline": "名称不合规会直接拒载，描述太泛则永远不会被触发",
+        "body": "Agent 在启动阶段只能看到 SKILL.md 顶部 YAML 中的 name 和 description。name 必须全小写并与父目录同名，description 则决定模型何时准确调用这份技能。"
       },
       "conceptBlock": {
-        "sectionTitle": "agentskills.io 六字段身份证与正则门禁",
-        "plainExplanation": "每本 SKILL.md 顶部的 --- ... --- YAML Frontmatter 就是它的通关身份证，包含 2 个必填字段与 4 个标准可选字段：第一，name（必填）长度必须为 1–64 字符，严守正则 ^[a-z0-9]+(-[a-z0-9]+)*$（仅限小写字母、数字和单连字符，禁止大写、下划线、首尾横线或连续 --），且必须与父文件夹名 100% 一致，差一个字符 Harness 就会直接拒载。第二，description（必填）是启动期唯一暴露给大模型的“意图触发雷达”，必须用第三人称客观写透 What（这本技能能解决什么问题）和 When（用户说什么话、处于什么任务阶段时必须触发）；写成“超好用的开发助手”这种广告词，Agent 永远想不起叫它。第三，四个可选字段：license（开源协议如 MIT）、compatibility（运行环境或 CLI 前置依赖）、metadata（作者、版本等自定义键值对）、allowed-tools（预授权或收口该技能允许调用的工具白名单）。",
+        "sectionTitle": "agentskills.io 六字段规范与命名校验规则",
+        "plainExplanation": "每份 SKILL.md 顶部的 --- ... --- YAML Frontmatter 包含 2 个必填字段和 4 个标准可选字段：第一，name（必填）长度必须在 1 到 64 个字符之间，严格匹配正则 ^[a-z0-9]+(-[a-z0-9]+)*$（只允许小写字母、数字与单个连字符，禁止大写、下划线、首尾连字符或连续 --），且必须与所在父文件夹名称逐字符一致，否则加载器会直接拒绝识别。第二，description（必填）是启动阶段唯一提供给模型的触发索引，必须使用第三人称客观说明 What（这项技能解决什么问题）与 When（在什么任务场景或用户意图下应该触发）；如果写成“很好用的开发助手”这类空泛描述，模型在实际任务中很难召回它。第三，四个可选字段分别是 license（开源协议如 MIT）、compatibility（运行环境或 CLI 依赖说明）、metadata（作者、版本等扩展键值）以及 allowed-tools（限定该技能可调用的工具白名单）。",
         "humanViewLabel": "人类视角 UI",
-        "humanViewSummary": "在 .agents/skills/swiftui-pro/SKILL.md 顶部，一份严丝合缝的 YAML 身份证让 Agent 在你刚说“帮我审查 SwiftUI 性能”时毫秒级精准激活它。",
+        "humanViewSummary": "在 .agents/skills/swiftui-pro/SKILL.md 顶部，规范的 YAML 元数据能让 Agent 在你提出“审查 SwiftUI 性能”时迅速准确地匹配并激活该技能。",
         "modelViewLabel": "模型视角 JSON",
         "modelViewMono": "---\nname: swiftui-pro\ndescription: Reviews SwiftUI code for modern APIs, state management, and performance. Use when reading, writing, or reviewing SwiftUI projects.\nlicense: MIT\ncompatibility: iOS 17.0+ / Swift 6\nallowed-tools: view_file grep_search\nmetadata:\n  author: Paul Hudson\n  version: \"2.0.0\"\n---",
         "keyPoints": [
-          "name 严守 1–64 字符与正则 ^[a-z0-9]+(-[a-z0-9]+)*$，且必须与所在父目录名 100% 相同",
-          "description 决定技能会不会吃灰：必须用第三人称同时写清 What（能力边界）+ When（明确触发场景与关键词）",
-          "四项标准可选字段（license / compatibility / metadata / allowed-tools）补齐版权、环境前置条件与工具最小权限"
+          "name 必须满足 1–64 字符与正则 ^[a-z0-9]+(-[a-z0-9]+)*$，并且与所在父目录名称完全一致",
+          "description 决定技能的召回效果：应采用第三人称同时写清 What（能力范围）与 When（明确触发场景与关键词）",
+          "四个标准可选字段（license / compatibility / metadata / allowed-tools）用于补充协议、环境依赖与最小工具权限"
         ]
       },
       "quickCheck": {
-        "prompt": "20 秒直觉快检：技能目录路径为 .agents/skills/swiftui-pro/SKILL.md，下面哪个 YAML name 字段能通过 agentskills.io 门禁校验？",
+        "prompt": "技能文件路径为 .agents/skills/swiftui-pro/SKILL.md，下面哪一个 YAML name 字段能通过 agentskills.io 规范校验？",
         "options": [
           "name: SwiftUI_Pro",
           "name: swiftui--pro",
           "name: swiftui-pro"
         ],
         "correctIndex": 2,
-        "explanation": "name 必须严格匹配 ^[a-z0-9]+(-[a-z0-9]+)*$（禁止大写、下划线与双连字符 --），并且必须和父目录名 swiftui-pro 逐字符一致。"
+        "explanation": "name 必须匹配 ^[a-z0-9]+(-[a-z0-9]+)*$（禁止大写、下划线和双连字符 --），同时必须与父目录名 swiftui-pro 逐字符一致。"
       },
       "protocolDrawer": {
-        "drawerTitle": "掀开引擎盖 · YAML Frontmatter 六字段完整模板与烂/好描述对比",
+        "drawerTitle": "协议示例 · YAML Frontmatter 六字段模板与描述写法对比",
         "protocolLabel": "agentskills.io · Frontmatter v1",
-        "monoPayload": "// Name 校验规则\nRegex: ^[a-z0-9]+(-[a-z0-9]+)*$  |  Length: 1..64  |  Must equal parent folder\n\n// BAD description（必吃灰的空洞广告词）\ndescription: 这是一个非常强大的 iOS 开发好帮手。\n\n// GOOD description（精准 What + When 触发雷达）\ndescription: Reviews SwiftUI code for modern APIs, accessibility, and performance. Use when reading, writing, or refactoring SwiftUI views.",
+        "monoPayload": "// Name 校验规则\nRegex: ^[a-z0-9]+(-[a-z0-9]+)*$  |  Length: 1..64  |  Must equal parent folder\n\n// BAD description（缺乏具体触发条件的空泛描述）\ndescription: 这是一个非常强大的 iOS 开发好帮手。\n\n// GOOD description（写明 What + When 的清晰触发描述）\ndescription: Reviews SwiftUI code for modern APIs, accessibility, and performance. Use when reading, writing, or refactoring SwiftUI views.",
         "annotations": [
           {
             "marker": "01",
-            "label": "name 正则与目录同名锁",
-            "detail": "任何大写字母、下划线、中文或与父目录名不一致的拼写都会导致 Skill Loader 解析跳过或报错。"
+            "label": "name 正则与父目录同名约束",
+            "detail": "包含大写字母、下划线、中文或与父目录名不一致的拼写，都会导致 Skill Loader 解析失败或跳过加载。"
           },
           {
             "marker": "02",
-            "label": "description 第三人称 What+When",
-            "detail": "启动阶段大模型只能看到 name 和 description，把具体技术名词和触发时机写进去才能提高召回率并防误触发。"
+            "label": "description 写明 What 与 When",
+            "detail": "启动期模型只能读取 name 和 description，写入具体技术名词和触发时机才能兼顾高召回率与低误触发率。"
           },
           {
             "marker": "03",
             "label": "allowed-tools 最小权限收口",
-            "detail": "只读审计类技能可通过 allowed-tools 显式收口允许使用的工具集，降低越权修改代码的风险。"
+            "detail": "只读审查类技能可通过 allowed-tools 显式限定可用工具集合，降低误改业务代码的风险。"
           }
         ]
       },
       "challenge": {
         "archetype": "packet_assembly",
-        "instruction": "你刚建好目录 .agents/skills/swiftui-pro/，准备组装 SKILL.md 顶部的合规 YAML Frontmatter。请按“① 合法 name -> ② What+When 触发雷达 description -> ③ 可选 metadata 块”顺序点选 3 张正确积木（跳过违禁干扰项）：",
+        "instruction": "已创建目录 .agents/skills/swiftui-pro/，请按“① 合规 name -> ② 含 What+When 的 description -> ③ 可选 metadata 块”的顺序，选择 3 项正确配置（跳过不合规干扰项）：",
         "items": [
           {
             "id": "bad-name",
@@ -361,34 +361,34 @@
           "good-meta"
         ],
         "requiresExactOrder": true,
-        "successCelebration": "海关秒过！小写单横线同名锁 + 精准 What+When 触发雷达，这本秘籍再也不会在抽屉里吃灰！",
+        "successCelebration": "配置完全合规！小写单连字符的同名 name 搭配清晰的 What+When 触发描述，能让 Agent 在需要时准确激活该技能。",
         "coaching": {
-          "whatHit": "你误选了含大写下划线的非法 name、缺少具体触发条件的空洞广告 description，或者没按 name -> description -> metadata 的顺序拼装。",
-          "prodBlast": "name 违反 ^[a-z0-9]+(-[a-z0-9]+)*$ 或与父目录名不一致会被 Harness 直接拒载；没写清 What+When 的 description 会让模型在真正需要时根本想不起激活它。",
-          "mantra": "name 小写单横线（1–64 字符）死锁父目录，description 第三人称写透 What + When，六字段齐整才过关！"
+          "whatHit": "选入了含大写下划线的非法 name、缺乏触发条件的空泛 description，或者未按 name -> description -> metadata 的顺序排列。",
+          "prodBlast": "name 违反 ^[a-z0-9]+(-[a-z0-9]+)*$ 或与父目录不同名会导致技能加载器直接忽略；缺乏明确 What+When 的 description 会让技能在实际任务中难以被命中。",
+          "mantra": "name 全小写单连字符（1–64 字符）且与父目录同名，description 用第三人称写清 What 与 When，按需补齐四个可选字段。"
         }
       },
       "vaultCard": {
         "number": 10,
-        "title": "YAML Frontmatter 六字段通关表",
-        "oneLineMantra": "name 小写单横线（1–64 字符）死锁父目录，description 第三人称写透 What + When，六字段齐整才过关！",
-        "plainSummary": "SKILL.md 顶部的 YAML Frontmatter 决定技能能否被发现与精准召回：name 必须全小写单横线且与父目录同名，description 用第三人称写清能力与触发时机。",
+        "title": "YAML Frontmatter 编写清单",
+        "oneLineMantra": "name 全小写单连字符（1–64 字符）且与父目录同名，description 用第三人称写清 What 与 When，按需补齐四个可选字段。",
+        "plainSummary": "SKILL.md 顶部的 YAML Frontmatter 决定技能能否被正常识别和准确触发：name 需全小写单连字符且与父目录同名，description 需客观写明能力边界与触发时机。",
         "protocolTemplate": "name: ^[a-z0-9]+(-[a-z0-9]+)*$ (1..64 chars, == parent folder)\ndescription: <3rd-person What + When trigger radar>\noptional: license | compatibility | metadata | allowed-tools",
         "productionChecklist": [
-          "校验每个技能的 name 严格匹配 ^[a-z0-9]+(-[a-z0-9]+)*$ 且与所在目录名逐字符一致",
-          "审查 description 是否包含具体技术关键词与明确触发时机，彻底清除泛泛而谈的广告词",
-          "对外部环境有要求的技能填写 compatibility，对只读审计技能合理配置 allowed-tools"
+          "校验每个技能的 name 严格匹配 ^[a-z0-9]+(-[a-z0-9]+)*$ 并与父目录名逐字符一致",
+          "检查 description 是否写明具体技术关键词与触发时机，去掉空泛宣传用语",
+          "对有前置环境依赖的技能填写 compatibility，对只读审查类技能配置 allowed-tools"
         ],
         "tags": [
-          "#协议抓包",
+          "#协议规范",
           "#架构选型"
         ]
       },
       "evolutionTip": null,
       "fsrsSeed": {
         "cardId": "fsrs-02-03",
-        "frontPrompt": "agentskills.io 对 SKILL.md 顶部 YAML Frontmatter 的 name 与 description 有哪些硬约束？还有哪 4 个标准可选字段？",
-        "backAnswer": "name 限 1–64 字符、匹配 ^[a-z0-9]+(-[a-z0-9]+)*$ 且必须与父目录同名；description 须第三人称写透 What + When 触发条件。可选字段：license、compatibility、metadata、allowed-tools。",
+        "frontPrompt": "agentskills.io 对 SKILL.md 顶部 YAML Frontmatter 的 name 与 description 有哪些强制要求？还有哪 4 个标准可选字段？",
+        "backAnswer": "name 限 1–64 字符、匹配 ^[a-z0-9]+(-[a-z0-9]+)*$ 且必须与父目录同名；description 须用第三人称写清 What 与 When 触发条件。四个可选字段为 license、compatibility、metadata、allowed-tools。",
         "protocolHint": "agentskills.io · YAML Frontmatter",
         "initialIntervalsDays": [
           1,
@@ -403,80 +403,80 @@
       "pillar": "skills",
       "code": "2.4",
       "slug": "skills-2-4-progressive-disclosure",
-      "title": "装 100 本秘籍也不卡脑子 —— 三层渐进式披露（3-Tier Progressive Disclosure）的省钱魔法",
+      "title": "三层渐进式加载与上下文省流",
       "estimatedMinutes": 4,
       "tags": [
         "#架构选型",
-        "#极简外骨骼"
+        "#轻量内核"
       ],
       "hookBlock": {
         "kickerMono": "SKILLS · LESSON 2.4",
         "sfSymbol": "square.stack.3d.up.fill",
-        "headline": "把 4,000 行文档全塞进 SKILL.md 是在给大脑灌铅",
-        "body": "顶级学霸开卷考从不把整座图书馆摊在桌上！三层渐进式披露：启动只读 ~100 tok 名片，命中再读 <500 行正文，深层 references/ 临门一脚才单点翻阅。"
+        "headline": "挂载 100 个技能，如何不把上下文窗口塞满？",
+        "body": "把几千行文档全写进单个 SKILL.md 会迅速拖慢推理并抬高成本。三层渐进式加载只在启动时读约 100 Token 摘要，命中后读不超过 500 行的主文，深层参考文档在需要时单点拉取。"
       },
       "conceptBlock": {
-        "sectionTitle": "三层省脑漏斗与 lookup_skill -> get_skill_resources 两阶段时序",
-        "plainExplanation": "为什么仓库装上几十上百本本地技能，大模型依然能保持飞快响应和低廉账单？秘密就在三层渐进式披露（3-Tier Progressive Disclosure）漏斗：第一层（Tier 1 启动期名片簿，~100 tokens/技能），Host 扫描所有技能目录，只把每本技能的 name + description 注入初始目录，50 本技能总开销仅 ~5,000 tokens；第二层（Tier 2 正文按需激活，<500 行 / <5,000 tokens），只有当用户任务命中某本技能的触发雷达时，Agent 才调用 lookup_skill 把精炼的 SKILL.md 主干读入工作上下文；第三层（Tier 3 临门一脚懒加载），深层 references/*.md、scripts/ 与静态 assets/ 平时纹丝不动，只有走到具体子步骤需要某篇专题细则时，Agent 才单点调用 get_skill_resources(filenames: [\"references/accessibility.md\"]) 或执行脚本只收回精炼结果——严禁在调用 lookup_skill 时顺手并发全拉所有参考文件！",
+        "sectionTitle": "三层渐进式加载漏斗与两阶段按需拉取",
+        "plainExplanation": "之所以可以在仓库里安装几十甚至上百份本地技能，同时依然保持低延迟与可控成本，核心依赖三层渐进式加载机制（3-Tier Progressive Disclosure）：第一层（Tier 1 启动摘要，每份约 100 Token），Host 扫描所有技能目录，只把每份技能的 name 与 description 注入初始列表，50 份技能总开销仅约 5,000 Token；第二层（Tier 2 正文按需激活，控制在 500 行 / 5,000 Token 以内），只有任务意图命中对应技能时，Agent 才调用 lookup_skill 将精炼的 SKILL.md 主文读入上下文；第三层（Tier 3 按需单点拉取），深层的 references/*.md、scripts/ 与静态 assets/ 平时不进入上下文，直到具体子步骤需要某篇专题细则时，才调用 get_skill_resources(filenames: [\"references/accessibility.md\"]) 单点读取或运行脚本仅回收精炼结果——绝不在调用 lookup_skill 的同时并发预拉取全部参考文件。",
         "humanViewLabel": "人类视角 UI",
-        "humanViewSummary": "把一份 3,200 行的肥胖 SKILL.md（每次激活狂烧 28,000 tokens）重构为 180 行精炼路由主干 + 12 份按需 references/*.md，单次激活上下文瞬间暴降 88%。",
+        "humanViewSummary": "将一份 3,200 行的超长 SKILL.md（每次激活耗费 28,000 Token）重构为 180 行精炼主文加 12 份按需 references/*.md 后，单次激活的上下文消耗下降了约 88%。",
         "modelViewLabel": "模型视角 JSON",
         "modelViewMono": "// 两阶段懒加载时序（严禁并发盲拉全部 references/）\n1) lookup_skill(skill_name: \"swiftui-pro\")\n   -> 返回 122 行路由目录，指向 12 份专题 references/*.md\n2) // 仅在发现当前任务涉及 VoiceOver 时单点拉取 1 份\n   get_skill_resources(name: \"swiftui-pro\", filenames: [\"references/accessibility.md\"])",
         "keyPoints": [
-          "Tier 1 启动仅注 ~100 tok 名片；Tier 2 命中后通过 lookup_skill 读 <500 行（<5,000 tok）SKILL.md；Tier 3 临门按需单点读 references/",
-          "严禁把几千行参考手册堆进单个 SKILL.md，也严禁与 lookup_skill 并发盲拉全部附属资源",
-          "实测把 3,200 行臃肿手册拆成 180 行主干 + 12 份按需参考，单次任务上下文消耗直降 ~88%"
+          "Tier 1 启动仅注约 100 Token 摘要；Tier 2 命中后经 lookup_skill 加载不超过 500 行（<5,000 Token）的 SKILL.md；Tier 3 按需单点读取 references/",
+          "不将数千行参考文档堆进单个 SKILL.md，也不在与 lookup_skill 同一轮并发拉取全部附属文件",
+          "把 3,200 行长手册拆成 180 行主文 + 12 份按需专题文档后，单次任务的上下文消耗可降低约 88%"
         ]
       },
       "quickCheck": {
-        "prompt": "20 秒直觉快检：Agent 刚决定激活 swiftui-pro 技能，是否应该在调用 lookup_skill 的同一轮并发调用 get_skill_resources 把 12 份 references/*.md 一次性全拉进上下文？",
+        "prompt": "Agent 刚决定激活 swiftui-pro 技能，是否应该在调用 lookup_skill 的同一轮并发调用 get_skill_resources，把 12 份 references/*.md 一次性全部拉入上下文？",
         "options": [
-          "绝不可以；必须先读 SKILL.md 路由正文，再根据当前具体子任务单点按需拉取所需参考文件",
-          "应该全部并发预加载，反正上下文窗口很便宜",
-          "不如干脆把 12 份文件重新拼回一个 3,500 行的 SKILL.md 更省事"
+          "不可以；必须先阅读 SKILL.md 主文，再根据当前具体子任务单点按需拉取所需的参考文件",
+          "应该全部并发预加载，这样可以减少后续工具调用次数",
+          "干脆把 12 份文件合并回一个 3,500 行的 SKILL.md 更省事"
         ],
         "correctIndex": 0,
-        "explanation": "并发全拉全部 references/ 会直接击穿 Tier 3 懒加载设计，把无关长文档灌进上下文拖垮注意力并白烧 Token；必须先读主干再单点按需拉取。"
+        "explanation": "并发全拉全部 references/ 会破坏 Tier 3 按需加载设计，把大量无关文档灌入上下文、稀释注意力并浪费 Token；正确做法是先读主文，再按需单点拉取。"
       },
       "protocolDrawer": {
-        "drawerTitle": "掀开引擎盖 · 三层漏斗量化表与两阶段加载契约",
+        "drawerTitle": "协议示例 · 三层加载预算表与两阶段调用契约",
         "protocolLabel": "3-Tier Progressive Disclosure",
         "monoPayload": "Tier 1 [Startup Catalog]  : name + description ONLY (~100 tok/skill)\nTier 2 [Active SKILL.md]  : < 500 lines / < 5,000 tok via lookup_skill\nTier 3 [Just-in-Time Ref] : single-file get_skill_resources / script stdout\n\n// 真实样本（本仓库 swiftui-pro）\nSKILL.md = 122 lines (路由器) + 12 × references/*.md (仅命中具体维度才单点加载)",
         "annotations": [
           {
             "marker": "01",
-            "label": "Tier 1 零正文污染",
-            "detail": "未触发的技能绝不把正文、脚本或模板灌进系统提示词，保证挂 100 本秘籍首轮依然轻盈。"
+            "label": "Tier 1 零正文开销",
+            "detail": "未触发的技能不会将正文、脚本或模板写入系统提示词，确保挂载大量技能时首轮上下文依然轻盈。"
           },
           {
             "marker": "02",
-            "label": "Tier 2 严守 500 行上限",
-            "detail": "SKILL.md 超过 500 行就会变成难维护的长文巨石，应把细分专题果断拆入 references/ 并保留清晰目录索引。"
+            "label": "Tier 2 控制在 500 行以内",
+            "detail": "SKILL.md 超过 500 行后维护难度和激活成本都会显著上升，应将细分专题拆入 references/ 并保留清晰索引。"
           },
           {
             "marker": "03",
-            "label": "Tier 3 严禁盲目全拉",
-            "detail": "按需单点拉取确保每次只为真正用到的 1–2 份专题付 Token，同时保护主干前缀缓存不被无关噪声挤出。"
+            "label": "Tier 3 避免无差别全量拉取",
+            "detail": "按需单点拉取确保每次只为真正用到的 1 到 2 份专题付费，同时避免无关内容挤占上下文与前缀缓存。"
           }
         ]
       },
       "challenge": {
         "archetype": "guard_switch_replay",
-        "instruction": "瘦身重构复盘：一个 3,200 行的肥胖 SKILL.md 每次激活狂烧 28,000 tokens 导致上下文漂移。请拨开 2 个正确的渐进式披露护栏开关，将单次激活消耗压低 88%：",
+        "instruction": "上下文优化练习：一份 3,200 行的超长 SKILL.md 每次激活都会消耗 28,000 Token 并引发指令漂移。请开启 2 项正确的渐进式加载优化策略，将单次激活消耗降低 88%：",
         "items": [
           {
             "id": "sw-1",
-            "label": "开关 A：将 SKILL.md 压缩为 180 行（< 500 行）路由主干，把 12 章长手册拆入 references/*.md",
+            "label": "策略 A：将 SKILL.md 精简为 180 行（< 500 行）路由主文，把 12 章长手册拆分至 references/*.md",
             "detail": null
           },
           {
             "id": "sw-2",
-            "label": "开关 B：强制先 lookup_skill、命中具体子步骤后再单点调用 get_skill_resources 的懒加载门禁",
+            "label": "策略 B：采用先调用 lookup_skill、命中具体子步骤后再单点调用 get_skill_resources 的按需加载流程",
             "detail": null
           },
           {
             "id": "sw-3",
-            "label": "开关 C：会话启动时把全部 references/*.md 提前塞进 System Prompt 省得调工具",
+            "label": "策略 C：会话启动时把全部 references/*.md 提前写入 System Prompt 以省去工具调用",
             "detail": null
           }
         ],
@@ -485,34 +485,34 @@
           "sw-2"
         ],
         "requiresExactOrder": false,
-        "successCelebration": "手术漂亮！Token 仪表盘瞬间暴降 88%，装 100 本秘籍大模型照样神清气爽！",
+        "successCelebration": "优化配置准确！将主文精简到 500 行以内并按需单点读取参考文件，可以把单次激活上下文开销降低约 88%。",
         "coaching": {
-          "whatHit": "你拨开了把长手册提前硬塞进 System Prompt 的开关 C，或者漏掉了 <500 行拆表与懒加载两阶段门禁的组合配合。",
-          "prodBlast": "每次激活狂灌几万 Token 会迅速挤爆推理注意力窗口、拖垮前缀缓存命中率，并导致长链条任务里出现严重的指令遗忘与漂移。",
-          "mantra": "Tier 1 名片百 Token，Tier 2 正文不过五百行，Tier 3 附录临门单点翻！"
+          "whatHit": "选入了将长手册提前塞进 System Prompt 的策略 C，或者遗漏了 500 行拆分与按需单点拉取的协同配合。",
+          "prodBlast": "每次激活灌入数万 Token 会迅速挤占推理上下文、拉低前缀缓存命中率，并导致长链条任务中出现严重的指令遗忘。",
+          "mantra": "Tier 1 摘要百 Token，Tier 2 主文不超过 500 行，Tier 3 参考文档按需单点拉取。"
         }
       },
       "vaultCard": {
         "number": 11,
-        "title": "三层渐进式披露省脑漏斗",
-        "oneLineMantra": "Tier 1 名片百 Token，Tier 2 正文不过五百行，Tier 3 附录临门单点翻！",
-        "plainSummary": "把技能拆成启动名片（~100 tok）、轻量主干（<500 行）和临门按需参考/脚本三层，既能挂载海量团队经验，又绝不把大模型脑容量撑爆。",
+        "title": "三层渐进式加载机制",
+        "oneLineMantra": "Tier 1 摘要百 Token，Tier 2 主文不超过 500 行，Tier 3 参考文档按需单点拉取。",
+        "plainSummary": "将技能拆分为启动摘要（约 100 Token）、轻量主文（<500 行）与按需加载的参考文档/脚本三层，既能沉淀丰富的团队经验，又能保持上下文轻盈高效。",
         "protocolTemplate": "Tier 1 (~100 tok name+desc) -> Tier 2 (<500L / <5,000 tok lookup_skill) -> Tier 3 (JIT single-file get_skill_resources)",
         "productionChecklist": [
-          "审计每本 SKILL.md 行数严格控制在 500 行（< 5,000 tokens）以内，超标内容拆进 references/",
-          "在 SKILL.md 顶部提供清晰的 references/ 索引表，明确何时才需要读取对应专题文件",
-          "禁止在工作流里并发预加载整文件夹 references/，坚持先 lookup_skill 再单点 get_skill_resources"
+          "定期审查每份 SKILL.md，行数严格控制在 500 行（< 5,000 Token）以内，超出部分拆入 references/",
+          "在 SKILL.md 顶部维护清晰的 references/ 索引表，明确说明什么场景下才需要读取对应文件",
+          "不在工作流中并发预拉取整个 references/ 目录，坚持先 lookup_skill 再单点 get_skill_resources"
         ],
         "tags": [
           "#架构选型",
-          "#极简外骨骼"
+          "#轻量内核"
         ]
       },
       "evolutionTip": null,
       "fsrsSeed": {
         "cardId": "fsrs-02-04",
-        "frontPrompt": "Agent Skills 的三层渐进式披露（3-Tier Progressive Disclosure）每一层加载什么、预算红线各是多少？",
-        "backAnswer": "Tier 1 启动期仅加载 name+description（~100 tok/技能）；Tier 2 命中后经 lookup_skill 加载 <500 行（<5,000 tok）的 SKILL.md；Tier 3 临门一脚经 get_skill_resources 单点读取 references/ 或执行 scripts/。",
+        "frontPrompt": "Agent Skills 的三层渐进式加载（3-Tier Progressive Disclosure）每一层分别加载什么内容，预算上限是多少？",
+        "backAnswer": "Tier 1 启动期仅加载 name+description（约 100 Token/技能）；Tier 2 命中后经 lookup_skill 加载不超过 500 行（<5,000 Token）的 SKILL.md；Tier 3 在需要时经 get_skill_resources 单点读取 references/ 或执行 scripts/。",
         "protocolHint": "3-Tier · ~100 / <500L / JIT",
         "initialIntervalsDays": [
           1,
@@ -527,85 +527,85 @@
       "pillar": "skills",
       "code": "2.5",
       "slug": "skills-2-5-deterministic-scripts-offload",
-      "title": "别逼大模型心算行数和正则 —— 把确定性脏活甩给 scripts/",
+      "title": "用确定性脚本替代模型估算",
       "estimatedMinutes": 3,
       "tags": [
-        "#循环工程",
+        "#循环控制",
         "#架构选型"
       ],
       "hookBlock": {
         "kickerMono": "SKILLS · LESSON 2.5",
         "sfSymbol": "gearshape.2.fill",
-        "headline": "别请爱因斯坦心算找零，给他塞把脚本卡尺",
-        "body": "让千亿参数模型肉眼数 700 行 Swift 文件或手搓四层 awk 正则，又慢又容易数错！把 100% 确定性检查封进零依赖 scripts/，0.04 秒吐出精准退出码！"
+        "headline": "把精确计数与正则检查交给 scripts/，别让模型估算",
+        "body": "让大模型逐行估算 700 行 Swift 文件或人工核对 63 个 JSON 编号既慢又容易遗漏。将确定性检查封装为零依赖的 scripts/ 脚本，0.04 秒即可返回准确的退出码。"
       },
       "conceptBlock": {
-        "sectionTitle": "文武分家：概率推理归 LLM，确定性卡尺归 scripts/",
-        "plainExplanation": "大语言模型是概率推理大师，最擅长架构权衡、语义提炼、边界设计与代码生成；但逼它用肉眼数一个 700 行的文件是否超过 650 行，或者人工比对 11 份 JSON 里 63 个 ID 有没有漏号，它既慢又极易“幻觉漏报”。正确做法是文武分家——把 100% 确定性脏活外包进技能包内的 scripts/ 目录。合格的 scripts/ 必须遵守三条铁律：第一，零外部依赖（例如纯 Python 3 标准库 stdlib 或纯 POSIX Bash），换到任何队友电脑或离线 CI 沙箱都能免 pip install 一秒跑通；第二，具备清晰命令行参数（如 --help、--strict-all、--diff）；第三，返回明确进程退出码（0 表示 [PASS]，非 0 表示 [FAIL]）外加精炼的文件路径与行号诊断，既能直接驱动 Agent 下一轮自动修复，又不会吐出万行垃圾日志撑爆上下文。",
+        "sectionTitle": "清晰分工：概率推理归模型，确定性校验归 scripts/",
+        "plainExplanation": "大语言模型擅长语义推理、方案权衡、边界设计与代码编写，但让它靠肉眼数一个 700 行的文件有没有超过 650 行，或核对 11 份 JSON 里的 63 个 ID 有没有断号，既耗费 Token 又容易漏报。合理的工程做法是把 100% 确定性的校验封装到技能目录的 scripts/ 中。高质量的 scripts/ 需满足三条标准：第一，零外部依赖（例如纯 Python 3 标准库或 POSIX Bash），在任何队友机器或离线 CI 沙箱里无需 pip install 就能直接运行；第二，提供清晰的命令行参数（如 --help、--strict-all、--diff）；第三，返回明确的进程退出码（0 表示通过，非 0 表示失败）及精炼的文件路径与行号诊断，既能直接触发 Agent 下一轮自动修复，又不会输出冗长日志占用上下文。",
         "humanViewLabel": "人类视角 UI",
-        "humanViewSummary": "让大模型肉眼数文件行数花了 12 秒还漏掉 2 个超标文件；改由 Agent 运行 ./scripts/check_swift_sizes.py --strict-all，仅 0.04 秒就精准标出违规文件与退出码。",
+        "humanViewSummary": "让模型人工统计文件行数耗时 12 秒还漏掉 2 个超标文件；改为运行 ./scripts/check_swift_sizes.py --strict-all 后，仅 0.04 秒就准确列出超标文件并给出退出码。",
         "modelViewLabel": "模型视角 JSON",
         "modelViewMono": "$ PYTHONDONTWRITEBYTECODE=1 python3 -B \\\n  .agents/skills/swift-software-engineering/scripts/check_swift_sizes.py --strict-all\n\n[PASS] 30 Swift files checked | max=214L (warn>500, fail>650) | exit_code=0\n// 若某文件 712L -> [FAIL] LessonDetailView.swift: 712L > 650L | exit_code=1",
         "keyPoints": [
-          "文武分家：开放语义推理与设计权衡归 LLM；精确计数、正则扫描、JSON 断链校验等确定性卡尺归 scripts/",
-          "scripts/ 必须优先采用纯标准库零外部依赖（Python 3 stdlib / Bash），保证离线沙箱与任意开发环境开箱即跑",
-          "用明确的进程退出码（0 = PASS / 非 0 = FAIL）和精炼报错行号闭环，既不漏判又不刷爆上下文"
+          "明确分工：开放语义推理与设计权衡归模型；精确计数、正则审计与 JSON 完整性检查归 scripts/",
+          "scripts/ 应仅使用语言标准库（如 Python 3 stdlib / Bash），确保离线沙箱和不同开发环境开箱即用",
+          "用明确的进程退出码（0 = PASS / 非 0 = FAIL）和精炼报错行号闭环，既不漏检也不刷屏占用上下文"
         ]
       },
       "quickCheck": {
-        "prompt": "20 秒直觉快检：为什么技能包 scripts/ 里的校验脚本强烈要求只使用纯标准库（例如 Python 3 stdlib）而避免引入一堆第三方依赖包？",
+        "prompt": "为什么技能包 scripts/ 目录中的校验脚本强烈建议使用纯标准库（如 Python 3 stdlib），而尽量不引入第三方依赖包？",
         "options": [
-          "保证在任意队友本机与离线沙箱里零安装、零依赖漂移地即刻稳定执行",
-          "因为 Python 沙箱完全禁止运行脚本",
-          "为了让脚本输出尽可能冗长的安装日志塞满上下文"
+          "保证在任意成员本机和离线沙箱中无需安装额外依赖，避免环境漂移并随时稳定执行",
+          "因为 Python 沙箱完全禁止运行外部脚本",
+          "为了让脚本输出尽可能详细的依赖安装日志"
         ],
         "correctIndex": 0,
-        "explanation": "零外部依赖脚本无需联网 pip install，也不会因为环境版本冲突翻车，是 Agent Skills 跨机器可移植性的基石。"
+        "explanation": "零外部依赖的脚本不需要联网 pip install，也不会因为包版本冲突失败，是 Agent Skills 跨机器可移植性的关键保障。"
       },
       "protocolDrawer": {
-        "drawerTitle": "掀开引擎盖 · 零依赖 scripts/ 三原则与退出码契约",
+        "drawerTitle": "协议示例 · 零依赖 scripts/ 三原则与退出码契约",
         "protocolLabel": "SKILL.md · scripts/ Determinism",
         "monoPayload": "// 本仓真实脚本契约：check_swift_sizes.py (纯 Python 3 stdlib)\nModes:\n  --strict-all                   全量扫描 AgentStudy / AgentStudyWidget / Tests\n  --diff                         仅扫描本次 git 变更文件及超量增长\n  --soft-limit 500 --hard-limit 650 --freeze-threshold 800  文件行数门禁红线\n\nExit Code Contract:\n  0 -> [PASS] 全部 Swift 文件通过行数与增长门禁\n  1 -> [FAIL] 存在超过 hard-limit（默认 650 行）、触发 freeze-threshold（默认 800 行）或 --diff 超量增长的文件，stdout 精准列出文件路径与行数",
         "annotations": [
           {
             "marker": "01",
             "label": "纯标准库零外部依赖",
-            "detail": "只导入 os / sys / re / json / pathlib / argparse 等标准库，任何装有 Python 3 的环境零配置直接跑通。"
+            "detail": "只导入 os / sys / re / json / pathlib / argparse 等标准库，任何装有 Python 3 的环境零配置即可运行。"
           },
           {
             "marker": "02",
             "label": "明确退出码驱动自动修复",
-            "detail": "Harness 与 Agent 通过非零退出码瞬间感知门禁失败，拿着精准文件名与行号直接定向拆解重构。"
+            "detail": "外层循环与 Agent 通过非零退出码立即感知检查未通过，依据输出的文件名和行数定向拆分重构。"
           },
           {
             "marker": "03",
             "label": "输出精炼不污染上下文",
-            "detail": "只打印违规摘要与汇总指标，不倾倒无关全量明细，防止单次门禁吃掉几千 Token。"
+            "detail": "只输出违规摘要和汇总指标，不打印无关明细，避免单次校验消耗过多 Token。"
           }
         ]
       },
       "challenge": {
         "archetype": "protocol_routing_stepper",
-        "instruction": "文武分家派单器：下面 4 项工程任务中，请勾选出最应该外包给技能包内 scripts/ 确定性脚本（而非让 LLM 肉眼心算）的 2 项任务：",
+        "instruction": "任务分工判断：以下 4 项工程任务中，请选出最适合封装为 scripts/ 确定性脚本（而不是让大模型估算）的 2 项：",
         "items": [
           {
             "id": "t-1",
-            "label": "为《MCP 插排岛》微课撰写通俗带点野性的中文比喻与教练点评",
+            "label": "为《MCP 工具协议》课程撰写通俗清晰的概念讲解与反馈说明",
             "detail": null
           },
           {
             "id": "t-2",
-            "label": "扫描全仓所有 .swift 文件精确行数，拦截 > 650 行文件并输出违规清单与退出码 1",
+            "label": "扫描全仓所有 .swift 文件的精确行数，拦截超过 650 行的文件并输出违规清单与退出码 1",
             "detail": null
           },
           {
             "id": "t-3",
-            "label": "校验 11 份课程 JSON 中全部 63 个章节 ID 与 #01–#63 手账卡号是否存在断链或重复",
+            "label": "校验 11 份课程 JSON 中全部 63 个章节 ID 与 #01–#63 知识卡编号是否存在断链或重复",
             "detail": null
           },
           {
             "id": "t-4",
-            "label": "结合目标人群审美权衡 9 大世界的情绪色板搭配方案",
+            "label": "结合目标受众的阅读习惯权衡 9 个课程单元的配色方案",
             "detail": null
           }
         ],
@@ -614,34 +614,34 @@
           "t-3"
         ],
         "requiresExactOrder": false,
-        "successCelebration": "文武分家拿捏死死的！创意和架构权衡留给大模型动脑，数行数和查断链全交给 scripts/ 一秒铁面判案！",
+        "successCelebration": "分工判断准确！语义创作与视觉权衡交给模型，精确行数统计与 JSON 编号完整性校验交给 scripts/ 脚本执行。",
         "coaching": {
-          "whatHit": "你把需要语义审美权衡的创作任务丢给了死板脚本，或者还在逼大模型用肉眼去数几百行代码和核对 63 个 JSON ID。",
-          "prodBlast": "大模型心算行数与批量肉眼核对 JSON 极易发生“幻觉漏报”，把违规巨石文件或断链数据直接放进主干分支引发线上崩溃。",
-          "mantra": "语义权衡归大脑，确定性卡尺归 scripts/——纯标准库零依赖，退出码 0/1 铁面闭环！"
+          "whatHit": "需要语义判断和审美权衡的任务被分给了脚本，或者仍打算让模型人工数代码行数、逐条核对 63 个 JSON ID。",
+          "prodBlast": "大模型估算行数或人工核对大批量 JSON 极易发生遗漏，可能导致超长文件或断链数据进入主干分支并引发运行时异常。",
+          "mantra": "语义推理与权衡交给模型，确定性校验交给 scripts/：纯标准库零依赖，以 0/1 退出码稳定闭环。"
         }
       },
       "vaultCard": {
         "number": 12,
-        "title": "确定性脏活外包 scripts/ 铁律",
-        "oneLineMantra": "语义权衡归大脑，确定性卡尺归 scripts/——纯标准库零依赖，退出码 0/1 铁面闭环！",
-        "plainSummary": "把行数统计、正则审计、Schema 完整性校验等确定性工作封装进技能包的零依赖 scripts/ 脚本，用 0/非 0 退出码和精炼行号诊断替代大模型肉眼心算。",
+        "title": "scripts/ 脚本确定性原则",
+        "oneLineMantra": "语义推理与权衡交给模型，确定性校验交给 scripts/：纯标准库零依赖，以 0/1 退出码稳定闭环。",
+        "plainSummary": "将行数统计、正则扫描、Schema 完整性校验等确定性工作封装进技能目录的零依赖 scripts/ 脚本，用 0/非 0 退出码和精炼诊断替代模型估算。",
         "protocolTemplate": "PYTHONDONTWRITEBYTECODE=1 python3 -B ./scripts/check_swift_sizes.py --strict-all\n# Rule: stdlib-only | clear flags | exit 0 [PASS] / exit 1 [FAIL]",
         "productionChecklist": [
-          "把所有可编程验证的硬红线（文件行数、JSON 完整性、违禁 import）下沉为 scripts/ 确定性脚本",
-          "保证 scripts/ 仅依赖语言标准库，执行时带 -B 或 PYTHONDONTWRITEBYTECODE=1 避免残留 __pycache__",
-          "在 SKILL.md 明确写出执行命令与失败退出码后的自动修复步骤"
+          "将所有可自动化验证的约束（文件行数、JSON 完整性、违规 import）下沉为 scripts/ 确定性脚本",
+          "确保 scripts/ 仅使用语言标准库，执行时通过 -B 或 PYTHONDONTWRITEBYTECODE=1 避免生成 __pycache__",
+          "在 SKILL.md 中明确写出脚本执行命令，以及收到非零退出码后的修复步骤"
         ],
         "tags": [
-          "#循环工程",
+          "#循环控制",
           "#架构选型"
         ]
       },
       "evolutionTip": null,
       "fsrsSeed": {
         "cardId": "fsrs-02-05",
-        "frontPrompt": "在 Agent Skills 设计中，大模型和 scripts/ 应如何分工？编写 scripts/ 必须遵守哪三条工程铁律？",
-        "backAnswer": "大模型负责开放语义推理与设计权衡，scripts/ 承接计数、正则、Schema 校验等确定性脏活。三条铁律：纯标准库零外部依赖、清晰 CLI 参数、明确退出码（0/非 0）与精炼诊断输出。",
+        "frontPrompt": "在 Agent Skills 设计中，大模型与 scripts/ 应如何分工？编写 scripts/ 应遵守哪三条核心原则？",
+        "backAnswer": "大模型负责开放语义推理与设计权衡，scripts/ 承接计数、正则、Schema 校验等确定性检查。三条原则：纯标准库零外部依赖、清晰的 CLI 参数、明确的退出码（0/非 0）与精炼输出。",
         "protocolHint": "scripts/ · stdlib · Exit Codes",
         "initialIntervalsDays": [
           1,
@@ -656,75 +656,75 @@
       "pillar": "skills",
       "code": "2.6",
       "slug": "skills-2-6-precedence-and-agents-md-tax",
-      "title": "地头蛇压过强龙 —— 分层发现优先级与 AGENTS.md 常驻紧箍咒的隐形税",
+      "title": "技能发现优先级与 AGENTS.md 取舍",
       "estimatedMinutes": 4,
       "tags": [
         "#架构选型",
-        "#极简外骨骼"
+        "#轻量内核"
       ],
       "hookBlock": {
         "kickerMono": "SKILLS · LESSON 2.6",
         "sfSymbol": "line.3.horizontal.decrease.circle.fill",
-        "headline": "紧箍咒每回合都要念，锦囊妙计用时才拆封",
-        "body": "项目根目录 .agents/skills/ 是稳压全局配置的 Priority #1 地头蛇！千万别把几千字长手册糊进每轮必交 Token 税的 AGENTS.md 常驻规则里。"
+        "headline": "项目内技能优先覆盖全局，长手册不要塞进 AGENTS.md",
+        "body": "项目根目录的 .agents/skills/ 拥有最高发现优先级，可以无缝覆盖本机全局配置。同时要分清常驻规则与按需技能：AGENTS.md 每轮都会注入，只适合保留精简的全局底线。"
       },
       "conceptBlock": {
-        "sectionTitle": "五级同名覆盖金字塔与 Always-On 隐形税边界",
-        "plainExplanation": "当本机全局目录、宿主内置和当前代码仓库里同时存在同名技能时，谁说了算？Host 按从当前工作目录向上回溯的五级发现优先级（高 -> 低）裁决：第 1 级（最高）是项目工作区 .agents/skills/<name>/SKILL.md（随 Git 进仓库，保证全团队口径统一，稳压全局“地头蛇”）；第 2 级是工作区显式声明的 skills.json / plugins.json；第 3 级是本机用户全局 ~/.gemini/config/skills/；第 4 级是宿主内置技能；第 5 级是全局 JSON 声明。另一条常见烧钱坑是把按需技能（SKILL.md）和常驻规则（AGENTS.md / GEMINI.md）混为一谈：AGENTS.md 属于 Always-On（每轮必注）紧箍咒——哪怕用户只随口问一句“今天星期几”，放进去的几千字照样每回合无条件烧一遍 Token！因此 AGENTS.md 只应留几十行放之全仓皆准的底线铁律，具体发版、SwiftUI 审查、数据库迁移等任务级长 SOP 一律放进 .agents/skills/ 按需拆封。",
+        "sectionTitle": "五级发现优先级与 Always-On 常驻成本边界",
+        "plainExplanation": "当本机全局目录、宿主内置和当前代码仓库里同时存在同名技能时，Host 会按照五级发现优先级（从高到低）裁决：第 1 级（最高）是项目工作区 .agents/skills/<name>/SKILL.md（随 Git 入库，确保全团队标准一致）；第 2 级是工作区显式声明的 skills.json / plugins.json；第 3 级是本机用户全局 ~/.gemini/config/skills/；第 4 级是宿主内置技能；第 5 级是全局 JSON 声明。另一项常见成本误区是把按需技能（SKILL.md）与常驻规则（AGENTS.md / GEMINI.md）混为一谈：AGENTS.md 属于 Always-On 常驻注入文件——即便用户只问一句无关的简短问题，里面的几千字依然每轮都要计入输入 Token 并占用注意力。因此 AGENTS.md 应只保留几十行适用于整个仓库的通用原则，具体发版、SwiftUI 审查、数据库迁移等任务级规范都应放入 .agents/skills/ 按需激活。",
         "humanViewLabel": "人类视角 UI",
-        "humanViewSummary": "开发者本机全局 ~/.gemini/config/skills/ 写着 800 行上限，但切进 agent_study 仓库后，项目本地 .agents/skills/ 自动以 Priority #1 接管，把硬红线收紧到 650 行。",
+        "humanViewSummary": "开发者本机全局 ~/.gemini/config/skills/ 配置了 800 行上限，但切换到 agent_study 仓库后，项目本地 .agents/skills/ 自动以 Priority #1 生效，将硬上限收紧到 650 行。",
         "modelViewLabel": "模型视角 JSON",
         "modelViewMono": "// 技能发现解析日志（同名自动覆盖）\n[Priority #1 MATCH]  /repo/.agents/skills/swift-software-engineering/SKILL.md (hard=650L)\n[Priority #3 SHADOW] ~/.gemini/config/skills/swift-software-engineering/SKILL.md (hard=800L)\n\n// 常驻税对比\nAGENTS.md (3,000L) -> 每轮对话无条件付费\n.agents/skills/*   -> 启动仅 ~100 tok 名片，命中任务才付费",
         "keyPoints": [
           "五级优先级：1. 工作区 .agents/skills/ > 2. 工作区 skills.json > 3. 全局 ~/.gemini/config/skills/ > 4. 宿主内置 > 5. 全局 JSON",
-          "把项目定制技能放进 .agents/skills/ 随 Git 提交，所有队友与 CI 自动对齐同一套标准",
-          "严控常驻隐形税：AGENTS.md 只保留极简全局底线，所有任务级长流程 SOP 统统迁入按需 SKILL.md"
+          "把项目定制技能放进 .agents/skills/ 并纳入 Git 管理，确保所有协作者与 CI 对齐同一套标准",
+          "控制常驻上下文开销：AGENTS.md 只保留精简的全局约定，任务级长文档统一迁入按需激活的 SKILL.md"
         ]
       },
       "quickCheck": {
-        "prompt": "20 秒直觉快检：如果团队把一份 3,000 行的前端组件与发版长手册直接贴进根目录 AGENTS.md，日常对话会发生什么？",
+        "prompt": "如果团队将一份 3,000 行的前端组件与发版规范直接粘贴进仓库根目录的 AGENTS.md，日常对话会发生什么？",
         "options": [
-          "每一轮对话（哪怕只是顺嘴问无关小问题）都必须无条件为这 3,000 行支付输入 Token 税并稀释注意力",
+          "每一轮对话（即便只是问一个不相关的简单问题）都会无条件为这 3,000 行支付输入 Token 成本并稀释注意力",
           "只有当用户输入“开始发版”时 Host 才会按需加载这 3,000 行",
-          "Host 会自动把它拆成 Tier 3 references/ 文件"
+          "Host 会自动把它拆分成多个 Tier 3 references/ 文件"
         ],
         "correctIndex": 0,
-        "explanation": "AGENTS.md 属于 Always-On 常驻规则文件，每回合都会被完整注入上下文；长篇任务型手册必须转成按需激活的 SKILL.md 才能避开隐形税。"
+        "explanation": "AGENTS.md 属于 Always-On 常驻规则文件，每一轮都会完整注入上下文；低频或特定任务才会用到的长文档必须做成按需激活的 SKILL.md。"
       },
       "protocolDrawer": {
-        "drawerTitle": "掀开引擎盖 · 五级发现优先级表与 AGENTS.md / SKILL.md 选型对照",
+        "drawerTitle": "协议示例 · 五级发现优先级表与 AGENTS.md / SKILL.md 选型对照",
         "protocolLabel": "Discovery Precedence · Tier 1..5",
         "monoPayload": "Precedence (High -> Low):\n  #1 Workspace .agents/skills/<name>/SKILL.md   (Git-tracked, wins all)\n  #2 Workspace explicit skills.json / plugins.json\n  #3 User global ~/.gemini/config/skills/\n  #4 Host built-in skills\n  #5 User global JSON declarations\n\nRule vs Skill:\n  AGENTS.md -> Always-On every turn -> keep concise (global invariants only)\n  SKILL.md  -> On-Demand activation -> domain SOPs, scripts, checklists",
         "annotations": [
           {
             "marker": "01",
-            "label": "项目地头蛇压过全局",
-            "detail": "当项目需要收紧红线（如从 800 行收紧到 650 行），直接把定制版放进 .agents/skills/ 即可无痛覆盖全局旧版。"
+            "label": "项目目录优先于本机全局",
+            "detail": "当项目需要更严格的门禁（例如把上限从 800 行收紧到 650 行），直接将定制版本放入 .agents/skills/ 即可自动覆盖全局旧版。"
           },
           {
             "marker": "02",
-            "label": "随 Git 入库团队同频",
-            "detail": "避免出现“在我本机全局技能能过、在队友电脑和 CI 炸锅”的环境漂移。"
+            "label": "随 Git 版本化同步团队标准",
+            "detail": "避免出现“在本地全局配置能通过、在队友电脑或 CI 中检查失败”的环境不一致问题。"
           },
           {
             "marker": "03",
-            "label": "严防常驻规则隐形税",
-            "detail": "把低频长手册塞进 AGENTS.md 相当于给每一轮对话绑沙袋，既费钱又让关键约束淹没在废话堆里。"
+            "label": "控制常驻规则开销",
+            "detail": "把低频长手册塞进 AGENTS.md 会给每一轮对话增加额外 Token 负担，还会让关键全局约束被淹没在冗余文本中。"
           }
         ]
       },
       "challenge": {
         "archetype": "clinic_triage",
-        "instruction": "同名冲突裁决：你的本机全局 ~/.gemini/config/skills/swift-software-engineering 规定单文件硬上限 800 行，而当前仓库 .agents/skills/swift-software-engineering 规定硬上限 650 行。请选出唯一正确的生效结果与治理动作：",
+        "instruction": "同名覆盖判断：本机全局 ~/.gemini/config/skills/swift-software-engineering 规定单文件上限 800 行，而当前仓库 .agents/skills/swift-software-engineering 规定上限 650 行。请选择唯一正确的生效结果与管理策略：",
         "items": [
           {
             "id": "c-1",
-            "label": "生效阈值 800 行，因为用户主目录 ~/.gemini/config/ 优先级高于项目目录",
+            "label": "生效上限为 800 行，因为用户主目录 ~/.gemini/config/ 优先级高于项目目录",
             "detail": null
           },
           {
             "id": "c-2",
-            "label": "生效阈值 650 行（工作区 .agents/skills/ 为 Priority #1 覆盖本机全局），且应将具体 SwiftUI 长规范留在按需 SKILL.md 而非塞进常驻 AGENTS.md",
+            "label": "生效上限为 650 行（工作区 .agents/skills/ 为 Priority #1 覆盖本机全局），且应将具体 SwiftUI 长规范保留在按需 SKILL.md 而非写进常驻 AGENTS.md",
             "detail": null
           },
           {
@@ -734,7 +734,7 @@
           },
           {
             "id": "c-4",
-            "label": "把两套规范全文合并复制进 AGENTS.md，确保每次闲聊也能加载",
+            "label": "把两套规范全文合并复制进 AGENTS.md，确保每次对话都能加载",
             "detail": null
           }
         ],
@@ -742,34 +742,34 @@
           "c-2"
         ],
         "requiresExactOrder": false,
-        "successCelebration": "裁决干脆利落！地头蛇 .agents/skills/ 稳居 Priority #1，长流程走按需锦囊、绝不白交常驻紧箍咒税！",
+        "successCelebration": "判断准确！工作区 .agents/skills/ 以最高优先级覆盖全局配置，同时将长流程留在按需 Skill 中避免增加常驻 Token 开销。",
         "coaching": {
-          "whatHit": "你颠倒了工作区与本机全局的覆盖优先级，或者试图把长篇专业规范塞进每回合无条件扣费的 AGENTS.md。",
-          "prodBlast": "若全局旧规范压过仓库规范，团队成员会按不同标准写代码导致 CI 频频红灯；若把长手册全塞进 AGENTS.md，每轮对话都会白白多烧数千 Token 且稀释核心指令。",
-          "mantra": "工作区 .agents/skills/ 一级压全局，AGENTS.md 只留极简底线，任务长 SOP 统统走按需 Skill！"
+          "whatHit": "工作区与本机全局的覆盖优先级顺序判断反了，或者把特定领域的长规范放进了每轮都会注入的 AGENTS.md。",
+          "prodBlast": "如果全局旧标准覆盖了仓库标准，不同成员会按不一致的规则提交代码导致 CI 频繁失败；如果把长手册塞进 AGENTS.md，则每轮对话都会白白多耗数千 Token。",
+          "mantra": "工作区 .agents/skills/ 优先级最高并覆盖全局；AGENTS.md 只留精简全局底线，领域长规范统一使用按需 Skill。"
         }
       },
       "vaultCard": {
         "number": 13,
-        "title": "五级覆盖优先级与常驻税避坑卡",
-        "oneLineMantra": "工作区 .agents/skills/ 一级压全局，AGENTS.md 只留极简底线，任务长 SOP 统统走按需 Skill！",
-        "plainSummary": "同名技能按五级发现金字塔覆盖，仓库内 .agents/skills/ 居 Priority #1 稳压全局；AGENTS.md 属每轮必缴税的常驻规则，只放极简底线，长流程一律交按需 Skill。",
+        "title": "技能覆盖优先级与常驻开销",
+        "oneLineMantra": "工作区 .agents/skills/ 优先级最高并覆盖全局；AGENTS.md 只留精简全局底线，领域长规范统一使用按需 Skill。",
+        "plainSummary": "同名技能按五级发现优先级覆盖，仓库内 .agents/skills/ 位居第一并覆盖全局配置；AGENTS.md 每轮都会常驻注入，应保持精简，长流程交由按需 Skill 管理。",
         "protocolTemplate": "Precedence: 1. .agents/skills/ > 2. workspace skills.json > 3. ~/.gemini/config/skills/ > 4. built-in > 5. global JSON\nRule: AGENTS.md (minimal always-on) vs SKILL.md (on-demand domain SOP)",
         "productionChecklist": [
-          "团队共享的定制红线全部放进仓库 .agents/skills/ 并纳入 Git 版本管理",
-          "定期瘦身 AGENTS.md，把仅特定任务才用到的长指南拆出为按需 SKILL.md",
-          "升级技能门禁时验证工作区副本已正确覆盖开发者本机全局旧版"
+          "将团队共享的定制规范放入仓库 .agents/skills/ 并纳入 Git 版本控制",
+          "定期精简 AGENTS.md，将仅在特定任务中使用的长文档拆出为按需 SKILL.md",
+          "更新技能规则后确认工作区副本已正确覆盖本地全局旧版本"
         ],
         "tags": [
           "#架构选型",
-          "#极简外骨骼"
+          "#轻量内核"
         ]
       },
       "evolutionTip": null,
       "fsrsSeed": {
         "cardId": "fsrs-02-06",
-        "frontPrompt": "Agent Skills 的五级发现覆盖优先级从高到低怎么排？为什么不能把几千行任务手册直接写进 AGENTS.md？",
-        "backAnswer": "优先级：1. 工作区 .agents/skills/ > 2. 工作区 skills.json > 3. 全局 ~/.gemini/config/skills/ > 4. 宿主内置 > 5. 全局 JSON。AGENTS.md 每轮必注入会产生巨额常驻 Token 隐形税，任务长 SOP 须走按需 SKILL.md。",
+        "frontPrompt": "Agent Skills 的五级发现覆盖优先级从高到低如何排序？为什么不宜把几千行任务手册直接写进 AGENTS.md？",
+        "backAnswer": "优先级：1. 工作区 .agents/skills/ > 2. 工作区 skills.json > 3. 全局 ~/.gemini/config/skills/ > 4. 宿主内置 > 5. 全局 JSON。AGENTS.md 属于每轮必注入的常驻文件，会产生高额上下文开销，任务长规范应做成按需 SKILL.md。",
         "protocolHint": ".agents/skills/ > Global · AGENTS.md Tax",
         "initialIntervalsDays": [
           1,
@@ -784,80 +784,80 @@
       "pillar": "skills",
       "code": "2.7",
       "slug": "skills-2-7-agent-study-three-skills",
-      "title": "自家后院现身说法 —— agent_study 三大 SwiftUI 本地技能如何联手卡位？",
+      "title": "多技能协同实战：SwiftUI 三技能配合",
       "estimatedMinutes": 4,
       "tags": [
         "#架构选型",
-        "#极简外骨骼"
+        "#轻量内核"
       ],
       "hookBlock": {
         "kickerMono": "SKILLS · LESSON 2.7",
         "sfSymbol": "swift",
-        "headline": "掀开自家后厨：三位暴躁监工如何联手封杀烂代码",
-        "body": "光说不练假把式！此刻你正在用的 AgentStudy 自身就靠 .agents/skills/ 里三本正交 SwiftUI 秘籍三权分立把关：骨架、皮相、原生 API 一个都不放水！"
+        "headline": "实战案例：三份正交技能如何协作守护一个真实项目？",
+        "body": "以本应用 AgentStudy 仓库中的 .agents/skills/ 为例，三份 SwiftUI 本地技能分别负责架构、设计与现代 API，彼此边界清晰、互不冲突，共同把控代码质量。"
       },
       "conceptBlock": {
-        "sectionTitle": "真实战例：agent_study 三大本地技能正交协同与冲突裁决",
-        "plainExplanation": "打开本仓库 .agents/skills/，你能亲眼看到一套教科书级的多技能正交组合（三本 SKILL.md 全员远低于 500 行，启动名片合计仅约 ~300 tokens）：第一，swift-software-engineering（137 行 SKILL.md + references/module-boundaries.md + scripts/check_swift_sizes.py），充当骨架与防巨石守门员，死锁单向无环模块 DAG、目标 150–400 行（>500 行 [WARN]、>650 行 [FAIL]、>=800 行零容忍，单 var body <= 80 行）、11 份课程 JSON 数据代码分离，以及 Widget 扩展零 Lottie/零 UIKit 的 Track B 隔离；第二，swiftui-design-skill（270 行 SKILL.md + 5 份 references/ + brand-spec 模板），充当审美与反 AI 廉价感总监，封杀紫蓝霓虹渐变、纯黑 #000000、Inter/Roboto、4pt 左侧彩条与 Emoji 功能图标，锁死暖宣纸 #F7F5F0 / 暖炭 #161618、陶土橙 #D95D39 与五维评审 >= 7/10；第三，swiftui-pro（122 行 SKILL.md + 12 份按需 references/*.md），充当现代 Swift 6 原生 API 主刀医师，强制 @MainActor @Observable 与 NavigationStack，封杀过时的 ObservableObject 与 NavigationView，守护 Dynamic Type 与 VoiceOver。多本技能偶尔出现细则撞车怎么办？由项目级冲突裁决宪章一锤定音：用 Font.system(.largeTitle, design: .serif).bold() + @ScaledMetric 兼顾衬线审美与动态字号，用纯 SwiftUI SharedDesignTokens 替代 UIColor，用 iOS 17.0 基线 + #available(iOS 18.0/26.0, *) 同时兼容 iPad Pro 10.5 寸（iPadOS 17.7）与 iPhone 17（iOS 26.2）。",
+        "sectionTitle": "实战案例：agent_study 三项本地技能的正交协同与冲突裁决",
+        "plainExplanation": "查看本仓库的 .agents/skills/，可以看到一套典型的多技能正交组合（三份 SKILL.md 行数都远低于 500 行，启动摘要合计仅约 300 Token）：第一，swift-software-engineering（137 行 SKILL.md + references/module-boundaries.md + scripts/check_swift_sizes.py），负责代码结构与防巨石守卫，约束单向无环模块 DAG、目标 150–400 行（>500 行告警、>650 行拦截、>=800 行零容忍，单个 var body <= 80 行）、课程 JSON 数据代码分离，以及 Widget 扩展零 Lottie/零 UIKit 的隔离规则；第二，swiftui-design-skill（270 行 SKILL.md + 5 份 references/ + brand-spec 模板），负责视觉品质与设计一致性，规避高饱和紫蓝渐变、纯黑 #000000、4pt 左侧彩条和 Emoji 功能图标，统一语义色板与五维视觉评审标准（>= 7/10）；第三，swiftui-pro（122 行 SKILL.md + 12 份按需 references/*.md），负责现代 Swift 6 与 SwiftUI API 规范，强制使用 @MainActor @Observable 与 NavigationStack，替换过时的 ObservableObject 与 NavigationView，并守护 Dynamic Type 与 VoiceOver 无障碍体验。当多份技能在个别细节上出现重叠时，通过项目级冲突裁决规则统一收口：采用 Font.system(.largeTitle, design: .serif).bold() 配合 @ScaledMetric 兼顾衬线字阶与动态字号，采用纯 SwiftUI SharedDesignTokens 替代 UIColor，并以 iOS 17.0 为基线搭配 #available(iOS 18.0/26.0, *) 同时兼容 iPad Pro 10.5 寸（iPadOS 17.7）与 iPhone 17（iOS 26.2）。",
         "humanViewLabel": "人类视角 UI",
-        "humanViewSummary": "你手里正在滑动的每一张宣纸手账卡、每一帧 120Hz 物理弹簧动效和每一个 < 400 行的 Swift 文件，背后都是仓库内这三本本地秘籍正交卡位的成果。",
+        "humanViewSummary": "你在应用中看到的清晰卡片排版、顺滑的 120Hz 物理弹簧过渡以及每个精简可维护的 Swift 文件，背后都是仓库内这三份本地技能正交协同的结果。",
         "modelViewLabel": "模型视角 JSON",
-        "modelViewMono": "// agent_study/.agents/skills/ 真实三权分立清单\n1. swift-software-engineering : SKILL.md(137L) + 1 ref  + check_swift_sizes.py\n2. swiftui-design-skill       : SKILL.md(270L) + 5 refs + templates/brand-spec.md\n3. swiftui-pro                : SKILL.md(122L) + 12 refs (lazy Tier-3)\n// Cross-Skill Charter: Dynamic Type serif + pure SwiftUI tokens + iOS 17.0 #available",
+        "modelViewMono": "// agent_study/.agents/skills/ 三技能正交分工清单\n1. swift-software-engineering : SKILL.md(137L) + 1 ref  + check_swift_sizes.py\n2. swiftui-design-skill       : SKILL.md(270L) + 5 refs + templates/brand-spec.md\n3. swiftui-pro                : SKILL.md(122L) + 12 refs (lazy Tier-3)\n// Cross-Skill Charter: Dynamic Type serif + pure SwiftUI tokens + iOS 17.0 #available",
         "keyPoints": [
-          "三权分立零打架：swift-software-engineering 管骨架/DAG/行数，swiftui-design-skill 管审美/反塑料感，swiftui-pro 管现代 API/性能/无障碍",
-          "全部 3 本 SKILL.md 严守 <500 行（137L / 270L / 122L），共 18 份深度 references/ 走 Tier 3 惰性按需加载",
-          "跨技能冲突由项目治理宪章明文裁决（动态衬线字阶、零 UIColor 共享色板、iOS 17.0 + #available 双设备兼容）"
+          "职责正交不重叠：swift-software-engineering 管架构与行数，swiftui-design-skill 管视觉与设计品质，swiftui-pro 管现代 API、性能与无障碍",
+          "三份 SKILL.md 均严格小于 500 行（137L / 270L / 122L），全部 18 份深度 references/ 走 Tier 3 按需加载",
+          "跨技能细则冲突通过项目级裁决规则明文统一（语义动态衬线字阶、零 UIColor 共享色板、iOS 17.0 + #available 双设备兼容）"
         ]
       },
       "quickCheck": {
-        "prompt": "20 秒直觉快检：当 swiftui-design-skill 的示例代码用了固定字号 Font.system(size: 28)，而 swiftui-pro 严格要求支持 Dynamic Type 时，正确的多技能治理姿势是什么？",
+        "prompt": "当 swiftui-design-skill 的示例使用了固定字号 Font.system(size: 28)，而 swiftui-pro 要求支持 Dynamic Type 时，正确的多技能治理方式是什么？",
         "options": [
-          "由项目冲突裁决宪章统一收口为动态语义衬线字阶 Font.system(.largeTitle, design: .serif).bold() 配合 @ScaledMetric",
-          "为了不冲突直接删掉其中一本技能",
-          "让每次写代码的 Agent 自己凭心情二选一"
+          "在项目冲突裁决规则中统一收口为语义动态衬线字阶 Font.system(.largeTitle, design: .serif).bold() 并配合 @ScaledMetric",
+          "为了避免冲突直接删除其中一份技能",
+          "让每次写代码的 Agent 自行随机二选一"
         ],
         "correctIndex": 0,
-        "explanation": "多技能协作最怕隐性打架；在项目宪章中显式写明跨技能优先级与融合写法，才能同时拿满设计质感与系统无障碍分。"
+        "explanation": "多技能协作最忌隐性冲突；在项目规则中明确写出跨技能优先级与兼容写法，才能同时兼顾视觉风格与系统无障碍标准。"
       },
       "protocolDrawer": {
-        "drawerTitle": "掀开引擎盖 · agent_study 三技能真实文件清单与冲突裁决宪章",
+        "drawerTitle": "协议示例 · agent_study 三技能文件清单与冲突裁决规则",
         "protocolLabel": ".agents/skills/ · 3-Skill Composition",
         "monoPayload": ".agents/skills/\n  swift-software-engineering/SKILL.md  (137L) -> DAG | 150-400L | >650L [FAIL] | 11 JSONs\n  swiftui-design-skill/SKILL.md        (270L) -> Anti-AI-Slop | #F7F5F0/#161618 | >=7/10\n  swiftui-pro/SKILL.md                 (122L) -> @Observable | NavigationStack | A11y\n\nConflict Resolution Charter:\n  [Ruling 1] Fixed Font.system(size:) vs Dynamic Type -> semantic serif + @ScaledMetric\n  [Ruling 2] UIColor vs Pure SwiftUI                  -> SharedDesignTokens (Assets.xcassets)\n  [Ruling 3] iOS 18+/26+ vs iPad Pro 10.5\" (17.7)     -> iOS 17.0 base + #available(18/26)",
         "annotations": [
           {
             "marker": "01",
-            "label": "三本 SKILL.md 全员 < 500 行",
-            "detail": "137 行、270 行、122 行全部轻盈克制，保证同时激活三本技能时上下文依旧清爽。"
+            "label": "三份 SKILL.md 均少于 500 行",
+            "detail": "137 行、270 行与 122 行均简洁紧凑，确保同时启用三份技能时上下文依然保持轻量。"
           },
           {
             "marker": "02",
-            "label": "18 份 references/ 惰性拉取",
-            "detail": "写无障碍才翻 accessibility.md，做视觉复审才翻 anti-ai-slop.md，零盲目预加载。"
+            "label": "18 份 references/ 按需加载",
+            "detail": "处理无障碍时才读取 accessibility.md，做视觉复审时才读取 anti-ai-slop.md，避免无谓预加载。"
           },
           {
             "marker": "03",
-            "label": "冲突裁决宪章消除扯皮",
-            "detail": "把字号、色彩跨扩展隔离、双设备系统版本差异写死成唯一真理，Agent 不再反复摇摆。"
+            "label": "冲突裁决规则消除摇摆",
+            "detail": "将字号缩放、跨扩展色彩隔离和双设备系统版本兼容明确写入裁决规则，防止 Agent 反复来回修改。"
           }
         ]
       },
       "challenge": {
         "archetype": "protocol_routing_stepper",
-        "instruction": "PR 违规派单抓捕：按“① LessonDetailView.swift 膨胀到 712 行 -> ② 卡片涂了紫蓝霓虹渐变与纯黑 #000000 -> ③ 状态层写了已淘汰的 ObservableObject / NavigationView”的顺序，依次点选负责拦截每条违规的 3 本专属本地技能：",
+        "instruction": "PR 审查分工：按“① LessonDetailView.swift 膨胀到 712 行 -> ② 卡片使用了紫蓝霓虹渐变与纯黑 #000000 -> ③ 状态层使用了过时的 ObservableObject / NavigationView”的顺序，依次选择负责拦截对应问题的 3 份本地技能：",
         "items": [
           {
             "id": "sk-pro",
-            "label": "swiftui-pro（现代 SwiftUI API、@Observable 与无障碍主刀医师）",
+            "label": "swiftui-pro（现代 SwiftUI API、@Observable 与无障碍规范）",
             "detail": null
           },
           {
             "id": "sk-eng",
-            "label": "swift-software-engineering（单向 DAG 与 check_swift_sizes.py 防巨石守门员）",
+            "label": "swift-software-engineering（单向 DAG 与 check_swift_sizes.py 行数门禁）",
             "detail": null
           },
           {
             "id": "sk-des",
-            "label": "swiftui-design-skill（反 AI 廉价感与五维设计评审总监）",
+            "label": "swiftui-design-skill（视觉一致性与五维设计评审规范）",
             "detail": null
           },
           {
@@ -872,34 +872,34 @@
           "sk-pro"
         ],
         "requiresExactOrder": true,
-        "successCelebration": "三权分立卡位完美！工程守骨架、设计守审美、Pro 守现代原生 API，恭喜解锁《渐进式省脑大师》世界勋章！",
+        "successCelebration": "职责划分完全正确！工程技能守架构与行数，设计技能守视觉品质，Pro 技能守现代原生 API。恭喜获得《Skills 规范精通》徽章！",
         "coaching": {
-          "whatHit": "你把“文件超 650 行”、“紫蓝霓虹与纯黑廉价视觉”、“过时 ObservableObject/NavigationView API”三类违规的拦截顺序指派错位了，或误选了常驻规则 AGENTS.md。",
-          "prodBlast": "多技能一旦职责边界模糊，要么互相打架陷入反复修改，要么漏放巨石文件、AI 塑料界面和过时 API 混进生产主干。",
-          "mantra": "多技能贵在正交不打架：工程管骨架与行数、设计管皮相与反塑料、Pro 管现代 API 与无障碍，冲突由项目宪章一锤定音！"
+          "whatHit": "“文件超 650 行”、“视觉配色违规”和“过时 ObservableObject/NavigationView API”三类问题对应的负责技能顺序有误，或者误选了常驻规则 AGENTS.md。",
+          "prodBlast": "多技能职责边界不清会导致规则互相冲突、反复返工，或者遗漏超长文件、粗糙视觉与过时 API 进入主干分支。",
+          "mantra": "多技能组合讲究职责正交：工程守架构与行数，设计守视觉与体验，Pro 守现代 API 与无障碍，冲突由项目规则统一裁决。"
         }
       },
       "vaultCard": {
         "number": 14,
-        "title": "多技能正交组合实战样板卡",
-        "oneLineMantra": "多技能贵在正交不打架：工程管骨架与行数、设计管皮相与反塑料、Pro 管现代 API 与无障碍，冲突由项目宪章一锤定音！",
-        "plainSummary": "以 agent_study 自身 .agents/skills/ 为样板：三本正交技能分别守住架构行数、视觉反塑料与现代原生 API，并通过项目冲突裁决宪章统一边界。",
+        "title": "多技能正交组合示例",
+        "oneLineMantra": "多技能组合讲究职责正交：工程守架构与行数，设计守视觉与体验，Pro 守现代 API 与无障碍，冲突由项目规则统一裁决。",
+        "plainSummary": "以 agent_study 自身的 .agents/skills/ 为例：三份正交技能分别把关架构行数、视觉品质与现代原生 API，并通过项目级冲突裁决规则统一边界。",
         "protocolTemplate": "swift-software-engineering (DAG / <=650L / scripts)\n+ swiftui-design-skill     (Anti-AI-Slop / >=7/10)\n+ swiftui-pro              (@Observable / NavigationStack / iOS 17 + #available)",
         "productionChecklist": [
-          "组合多本本地技能前先画清正交职责矩阵，避免两本技能同时管同一条规则",
-          "在项目文档中显式记录跨技能冲突裁决条款（字号、色彩 token、最低部署系统版本）",
-          "定期核验所有本地技能 SKILL.md 均保持 < 500 行、零嵌套 .git/ 且脚本可执行"
+          "组合多份本地技能前先划清正交职责矩阵，避免两份技能重复约束同一维度",
+          "在项目文档中显式记录跨技能冲突裁决条款（字号缩放、色彩 Token、最低系统版本）",
+          "定期检查所有本地技能的 SKILL.md 均保持在 500 行以内、无嵌套 .git/ 且脚本可正常运行"
         ],
         "tags": [
           "#架构选型",
-          "#极简外骨骼"
+          "#轻量内核"
         ]
       },
       "evolutionTip": null,
       "fsrsSeed": {
         "cardId": "fsrs-02-07",
-        "frontPrompt": "agent_study 仓库安装的三大 SwiftUI 本地技能如何实现正交分工？遇到跨技能细则冲突时如何裁决？",
-        "backAnswer": "swift-software-engineering 管模块 DAG 与行数门禁，swiftui-design-skill 管视觉审美与反 AI 廉价感，swiftui-pro 管现代 SwiftUI API 与无障碍；冲突由项目治理宪章统一收口（如语义动态衬线字阶、SharedDesignTokens、iOS 17 + #available）。",
+        "frontPrompt": "agent_study 仓库安装的三份 SwiftUI 本地技能如何实现正交分工？遇到跨技能细则冲突时应如何处理？",
+        "backAnswer": "swift-software-engineering 负责模块 DAG 与行数门禁，swiftui-design-skill 负责视觉审美与一致性，swiftui-pro 负责现代 SwiftUI API 与无障碍；细则冲突通过项目级裁决规则统一收口（如语义动态衬线字阶、SharedDesignTokens、iOS 17 + #available）。",
         "protocolHint": ".agents/skills/ · 3-Skill Charter",
         "initialIntervalsDays": [
           1,

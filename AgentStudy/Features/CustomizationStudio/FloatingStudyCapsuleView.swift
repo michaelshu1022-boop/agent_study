@@ -67,9 +67,15 @@ public struct FloatingStudyCapsuleView: View {
                     )
                     VStack(alignment: .leading, spacing: 2) {
                         HStack(spacing: SharedDesignTokens.Space.xs8) {
-                            Text(session.workflow.compactTag)
-                                .font(SharedTypography.protocolBadge)
-                                .foregroundStyle(palette.accent)
+                            HStack(spacing: 4) {
+                                Circle()
+                                    .fill(palette.accent)
+                                    .frame(width: 6, height: 6)
+                                    .accessibilityHidden(true)
+                                Text(session.workflow.compactTag)
+                                    .font(SharedTypography.protocolBadge)
+                                    .foregroundStyle(SharedDesignTokens.inkPrimary)
+                            }
                             Text("第 \(session.chapterCode) 课")
                                 .font(SharedTypography.protocolBadge)
                                 .foregroundStyle(SharedDesignTokens.inkSecondary)
@@ -109,9 +115,15 @@ public struct FloatingStudyCapsuleView: View {
     private var timerAndStepSummary: some View {
         VStack(alignment: .trailing, spacing: 2) {
             if session.isPaused {
-                Text("已暂停")
-                    .font(SharedTypography.protocolBadge)
-                    .foregroundStyle(SharedDesignTokens.statusWarning)
+                HStack(spacing: 4) {
+                    Image(systemName: "pause.circle.fill")
+                        .font(.caption2)
+                        .foregroundStyle(SharedDesignTokens.statusWarning)
+                        .accessibilityHidden(true)
+                    Text("已暂停")
+                        .font(SharedTypography.protocolBadge)
+                        .foregroundStyle(SharedDesignTokens.inkPrimary)
+                }
             } else {
                 let now = Date.now
                 Text(timerInterval: now...max(now, session.endDate), countsDown: true)

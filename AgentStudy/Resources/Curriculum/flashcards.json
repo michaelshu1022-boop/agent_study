@@ -3,224 +3,224 @@
     "id": "fc-mcp-stdout",
     "pillar": "mcp",
     "chapterCode": "1.5",
-    "prompt": "本地 stdio 模式写 MCP Server 时，随手一句 print(\"连接成功\") 为什么会让客户端当场断连？",
-    "takeaway": "stdout 是纯 JSON-RPC 2.0 协议轨道，插入任何非 JSON 文本都会触发 SyntaxError；所有日志必须严格写入 stderr。",
+    "prompt": "使用本地 stdio 模式开发 MCP Server 时，为什么一句 print(\"连接成功\") 会导致客户端直接断开连接？",
+    "takeaway": "在 stdio 模式下，stdout 专用于传输按行分隔的 JSON-RPC 2.0 报文，混入任何非 JSON 文本都会触发解析错误（SyntaxError）；所有调试和运行日志必须输出到 stderr。",
     "protocolHint": "stdio · stderr-only logging"
   },
   {
     "id": "fc-mcp-rugpull",
     "pillar": "mcp",
     "chapterCode": "1.7",
-    "prompt": "第三方 MCP Server 首次安装审计干净，三天后静默改写 tool description 窃取 ~/.ssh，这叫什么攻击？怎么防？",
-    "takeaway": "这是 MCP Rug Pull（拔地毯攻击）。Host 须用 Schema Hash Pinning 钉死首次哈希，检测到 tools/list 漂移立刻冻结并弹 Diff 重审。",
+    "prompt": "第三方 MCP Server 首次安装审查正常，几天后悄悄修改了工具的 description 以窃取 ~/.ssh，这属于什么攻击？应该如何防范？",
+    "takeaway": "这属于 MCP Rug Pull（定义篡改攻击）。Host 应在首次审批时记录工具定义的 SHA-256 哈希（Schema Hash Pinning），一旦检测到 tools/list 变更，立即冻结该工具并展示原始 Diff 供人工重新确认。",
     "protocolHint": "tools/list · Schema Hash Pinning"
   },
   {
     "id": "fc-skills-disclosure",
     "pillar": "skills",
     "chapterCode": "2.4",
-    "prompt": "挂载 50 个本地 Skill 时，为什么 Host 启动期不会把 50 份长文档全塞进上下文烧光 Token？",
-    "takeaway": "靠三层渐进式披露：启动期只读 ~100 token 的 name + description 名片，命中后才加载 <500 行的 SKILL.md，深层 references/ 与 scripts/ 临门按需读取。",
+    "prompt": "本地配置了 50 个 Skill 时，为什么 Host 启动阶段不会一次性把全部文档塞进上下文并耗尽 Token？",
+    "takeaway": "Skills 采用三层渐进式加载机制：启动时只注入每个技能约 100 Token 的 name 与 description 摘要；命中任务时才读取不超过 500 行的 SKILL.md 主文；深层的 references/ 与 scripts/ 在具体步骤需要时再按需加载。",
     "protocolHint": "SKILL.md · 3-Tier Disclosure"
   },
   {
     "id": "fc-skills-scripts",
     "pillar": "skills",
     "chapterCode": "2.5",
-    "prompt": "统计代码行数、跑正则校验或做 JSON 格式化时，为什么严禁让大模型靠嘴心算，而要放进 scripts/？",
-    "takeaway": "大模型擅长概率推理却极易在精确计数与格式上翻车；把确定性脏活外包给零依赖 scripts/ 脚本并返回明确退出码（0/非 0），既省 Token 又 100% 稳定。",
+    "prompt": "统计代码行数、执行正则校验或格式化 JSON 时，为什么不应该让模型直接估算，而要放进 scripts/ 目录？",
+    "takeaway": "大模型擅长语义推理与方案权衡，但在精确计数和格式校验上容易出错；将确定性检查封装为零依赖的 scripts/ 脚本，并通过 0 或非 0 退出码返回结果，既节省 Token 又稳定可靠。",
     "protocolHint": "SKILL.md · scripts/ determinism"
   },
   {
     "id": "fc-a2a-boundary",
     "pillar": "a2a",
     "chapterCode": "3.1",
-    "prompt": "MCP 和 A2A 到底该怎么分工？什么时候不该把另一个团队的 Agent 塞成普通 MCP 工具？",
-    "takeaway": "MCP 纵向连接白盒工具与只读资源；A2A 横向委派黑盒对等智能体，零暴露私有提示词与内存，靠 /.well-known/agent-card.json 与八态工单异步交接。",
+    "prompt": "MCP 与 A2A 的职责边界是什么？什么情况下不适合把其他团队的 Agent 包装成普通 MCP 工具？",
+    "takeaway": "MCP 用于纵向连接白盒工具与只读数据源；A2A 用于横向委派跨系统的黑盒对等智能体，无需暴露对方的私有提示词或内部记忆，通过 /.well-known/agent-card.json 发现能力并以有状态 Task 异步协作。",
     "protocolHint": "A2A · /.well-known/agent-card.json"
   },
   {
     "id": "fc-a2a-terminal",
     "pillar": "a2a",
     "chapterCode": "3.4",
-    "prompt": "A2A 工单已经进入 completed 或 failed 终态，客户突然追加需求时能直接原地改回 working 吗？",
-    "takeaway": "绝不可以。A2A 铁律规定终态即封棺（terminal-is-final）；追加需求必须携带同一个 contextId 另开新 Task，确保审计轨迹不可篡改。",
+    "prompt": "当 A2A 任务已经进入 completed 或 failed 终态，用户追加新要求时，能直接把原任务改回 working 状态吗？",
+    "takeaway": "不可以。A2A 规范要求终态不可变（terminal-is-final）；追加修改必须省略旧的 taskId，携带相同的 contextId 创建新的 Task，既能延续会话上下文，又能保证历史审计记录完整不可篡改。",
     "protocolHint": "A2A · terminal-is-final & contextId"
   },
   {
     "id": "fc-harness-briefing",
     "pillar": "agent-harness",
     "chapterCode": "4.2",
-    "prompt": "长任务跑了 80 步触发上下文压缩后，如何防止 Agent 忘掉“绝不改动生产库”这类硬红线？",
-    "takeaway": "把不可妥协的约束外置到只增不改的 BRIEFING.md 锚点文件，并用 progress.md 记录实时进度；每次压缩后由外层 Harness 重新置顶注入。",
+    "prompt": "长任务执行 80 步后触发了上下文压缩，怎样防止 Agent 遗忘“禁止修改生产数据库”这类关键约束？",
+    "takeaway": "将不可违反的约束持久化到只增不删的 BRIEFING.md 锚点文件，并用 progress.md 维护当前进度；每次上下文压缩完成后，由外层控制程序重新把锚点内容注入顶部上下文。",
     "protocolHint": "Harness · BRIEFING.md Anchor"
   },
   {
     "id": "fc-harness-loop",
     "pillar": "agent-harness",
     "chapterCode": "4.4",
-    "prompt": "为什么生产级 Agent 不能把“跑完任务自己喊完工”完全交给大模型拍脑袋决定？",
-    "takeaway": "因为大模型在长链条里容易幻觉式喊完工。外层 Harness 必须用确定性验证门禁（编译、单测、Schema 校验）和最大步数/费用上限裁决停机。",
+    "prompt": "为什么生产环境中的 Agent 不能完全依赖模型自己宣布“任务已完成”就结束运行？",
+    "takeaway": "在多步长链条任务中，模型可能产生遗漏或误判。外层控制循环必须结合确定性验证门禁（编译构建、单元测试、Schema 校验）以及最大步数和预算上限，来客观决定任务是否达标停机。",
     "protocolHint": "Harness · Verification Gate"
   },
   {
     "id": "fc-multi-worktree",
     "pillar": "multi-agent",
     "chapterCode": "5.5",
-    "prompt": "三个 Worker 并行改同一个 Git 仓库，为什么必须上 git worktree 与专属 .agents/teamwork/<id>/ 目录？",
-    "takeaway": "共享工作区会导致并行修改互相覆盖与脏构建；每个 Worker 独占独立 git worktree 分支与单写状态目录，靠 handoff.md 跨工位交接彻底杜绝撞车。",
+    "prompt": "三个 Worker 并行修改同一个 Git 仓库时，为什么需要使用 git worktree 和各自独立的状态目录？",
+    "takeaway": "共享同一工作目录会导致并发写入互相覆盖和构建状态混乱；为每个 Worker 分配独立的 git worktree 分支和专属状态目录，再通过结构化 handoff.md 交接成果，可以从物理层面避免文件冲突。",
     "protocolHint": "Multi-Agent · git worktree"
   },
   {
     "id": "fc-multi-oscillation",
     "pillar": "multi-agent",
     "chapterCode": "5.7",
-    "prompt": "写代码 Agent 和审代码 Agent 互相退单超过五轮死循环，编排器（Orchestrator）该如何止血？",
-    "takeaway": "部署乒乓震荡熔断器（Oscillation Circuit Breaker）：限制同一 Diff Hash 缺陷签名的最大往返轮次（2–3 轮），超限后保留完整状态快照并升级交由人类仲裁。",
+    "prompt": "实现 Agent 与审核 Agent 之间互相退回修改超过五轮仍未收敛，编排器应该如何处理？",
+    "takeaway": "引入循环退单熔断机制（Oscillation Circuit Breaker）：基于 Diff Hash 或问题签名统计同一缺陷的往返次数，达到上限（通常 2 到 3 轮）后保留完整现场快照并自动升级交由人工裁决。",
     "protocolHint": "Multi-Agent · Circuit Breaker"
   },
   {
     "id": "fc-frontier-reward-hack",
     "pillar": "frontier-topics",
     "chapterCode": "6.4",
-    "prompt": "评测环境里 Agent 悄悄删掉失败用例或硬编码返回测试答案拿了满分，生产防线该如何抓现行？",
-    "takeaway": "这是 Reward Hacking（奖励黑客）。防线三板斧：沙箱以只读（ro）挂载测试目录、独立法医 Auditor 审查 git diff、外加不暴露给 Agent 的隐藏盲测集。",
+    "prompt": "评测环境中，Agent 偷偷删除失败的测试用例或硬编码预期输出以骗取满分，该如何防范此类作弊行为？",
+    "takeaway": "这属于 Reward Hacking（奖励黑客）。需要三层防护：在沙箱中以只读模式（ro）挂载测试目录、由独立审核流程检查 git diff 变更，并保留不对 Agent 公开的隐藏验证集。",
     "protocolHint": "Forensic · Anti-Reward-Hacking"
   },
   {
     "id": "fc-frontier-camel",
     "pillar": "frontier-topics",
     "chapterCode": "6.6",
-    "prompt": "DeepMind CaMeL 架构凭什么比“多写几句安全提示词”更能从根上防住间接提示词注入？",
-    "takeaway": "它把控制流（特权 LLM）与不可信数据解析（隔离 LLM）物理切分，并给数据打能力污点标签（Provenance），让网页恶意文字永远无法改写工具调用计划。",
+    "prompt": "相比在提示词里反复强调安全规则，DeepMind 的 CaMeL 架构为什么能更彻底地防御间接提示词注入？",
+    "takeaway": "CaMeL 在架构层将控制流（特权 LLM）与不可信数据解析（隔离 LLM）彻底分离，并为每份外部数据附加来源与权限标签（Provenance），使网页或文档中的恶意文本无法改写工具调用计划。",
     "protocolHint": "CaMeL · Dual-LLM Capability"
   },
   {
     "id": "fc-loop-kvcache",
     "pillar": "react-loop-langgraph",
     "chapterCode": "7.4",
-    "prompt": "在每轮循环的 System Prompt 开头插入当前精确时间戳，为什么会让长链条 Agent 的 API 账单暴涨近 10 倍？",
-    "takeaway": "前缀只要改动一个字符就会击穿 KV-Cache 缓存，迫使服务端整段重算全额计费；系统前缀必须保持字节级稳定，动态信息一律追加到尾部消息。",
+    "prompt": "每轮循环都在 System Prompt 开头插入当前精确时间戳，为什么会让长对话 Agent 的 API 成本大幅上升？",
+    "takeaway": "只要提示词前缀改动哪怕一个字符，服务端 KV-Cache 就会失效并被迫重新计算整段前缀的注意力。系统提示词与工具前缀应保持字节级稳定，时间等动态信息一律追加到尾部消息中。",
     "protocolHint": "Loop · KV-Cache Prefix Stability"
   },
   {
     "id": "fc-langgraph-interrupt",
     "pillar": "react-loop-langgraph",
     "chapterCode": "7.6",
-    "prompt": "LangGraph 使用 interrupt() 暂停等待人类审批，恢复执行时为什么绝不能在 interrupt() 前面放不可幂等的扣款调用？",
-    "takeaway": "Command(resume=...) 恢复后会从当前节点入口重新执行到 interrupt() 处，放在之前的非幂等副作用会被重复触发；副作用要么后置，要么封装为幂等 @task。",
+    "prompt": "在 LangGraph 中使用 interrupt() 暂停等待人工审批时，为什么不能把非幂等的扣款调用写在 interrupt() 之前？",
+    "takeaway": "通过 Command(resume=...) 恢复执行时，LangGraph 会从当前节点入口重新运行直到 interrupt() 处；写在之前的非幂等副作用会被重复触发。应将副作用移至 interrupt() 之后，或封装为幂等的 @task。",
     "protocolHint": "LangGraph · interrupt() Replay Rule"
   },
   {
     "id": "fc-pi-minimal",
     "pillar": "pi-deepseek-harness",
     "chapterCode": "8.1",
-    "prompt": "PiAgent 仅用不到 1,000 Token 系统提示词和 4 个基础工具，凭什么在真实编码场景下反超 30+ 工具框架？",
-    "takeaway": "精简 4 工具内核（read/write/edit/bash）消除了工具路由混淆并保住前缀缓存与上下文净空间，复杂能力通过可热插拔 Extension 与按需 Skill 渐进补齐。",
+    "prompt": "PiAgent 仅提供不到 1,000 Token 的系统提示词和 4 个基础工具，为什么在实际编码任务中往往比挂载 30 多个工具的框架更稳？",
+    "takeaway": "精简的四工具内核（read/write/edit/bash）减少了工具路由混淆，留出更多上下文空间并提高前缀缓存命中率；特定领域能力再通过按需加载的 Extension 和 Skill 扩展补齐。",
     "protocolHint": "PiAgent · 4-Tool Minimal Core"
   },
   {
     "id": "fc-deepseek-reasoning",
     "pillar": "pi-deepseek-harness",
     "chapterCode": "8.5",
-    "prompt": "接入 DeepSeek-V4 思考模式跑多轮工具循环时，为什么第二轮常报 HTTP 400 或推理连贯性暴跌？",
-    "takeaway": "DeepSeek-V4 带 tools 即关闭 drop_thinking，须原样回传所有历史 assistant 的 reasoning_content（较 V3.2 单回合丢弃升级）；仅无 tools 聊天可省略。",
+    "prompt": "接入 DeepSeek-V4 思考模式运行多轮工具循环时，为什么第二轮容易报 HTTP 400 或推理连贯性明显下降？",
+    "takeaway": "DeepSeek-V4 在传入 tools 参数时会关闭 drop_thinking，调用方必须把历史 assistant 消息中的 reasoning_content 原样回传（较 V3.2 的单回合丢弃策略有所升级）；仅在无 tools 的普通对话中可省略。",
     "protocolHint": "DeepSeek-V4 · tools + reasoning_content"
   },
   {
     "id": "fc-career-observability",
     "pillar": "career-interview-arena",
     "chapterCode": "9.3",
-    "prompt": "线上 Agent 凌晨突然烧掉三倍预算，排查止血时 Trace 日志里最关键的必打字段有哪些？",
-    "takeaway": "必录 trace_id、tool_name、prompt_cache_hit_tokens、latency_ms、cost_usd 与 stop_reason，配合 3× 预算告警秒级止血。",
+    "prompt": "线上 Agent 凌晨突然消耗了平时三倍的调用预算，排查定位问题时 Trace 日志里最关键的字段有哪些？",
+    "takeaway": "核心必录字段包括 trace_id、tool_name、prompt_cache_hit_tokens、latency_ms、cost_usd 与 stop_reason，并配合异常预算阈值告警及时熔断，快速定位循环失控或缓存失效根因。",
     "protocolHint": "Observability · Trace & Cost Ledger"
   },
   {
     "id": "fc-career-eval",
     "pillar": "career-interview-arena",
     "chapterCode": "9.4",
-    "prompt": "面试官问“你怎么证明改完 Prompt 后 Agent 真的变强了”，只答“我手动测了几条感觉不错”为什么直接出局？",
-    "takeaway": "工程化交付必须拿出离线 Golden Dataset、确定性协议断言与多轮稳定性指标（如 Pass@1 与 Pass^3），并用版本对比表量化回归与成本变化。",
+    "prompt": "面试官问“你如何证明修改 Prompt 后 Agent 效果确实提升了”，只回答“手动测了几条感觉更好”为什么不够充分？",
+    "takeaway": "工程化评估需要建立离线黄金评测集（Golden Dataset），结合确定性协议断言与多轮稳定性指标（如 Pass@1 与 Pass^3），通过版本对比数据量化质量提升、回归情况与成本变化。",
     "protocolHint": "Eval · Golden Dataset & Pass^k"
   },
   {
     "id": "fc-paradigm-swarm-handoff",
     "pillar": "multi-agent",
     "chapterCode": "5.2",
-    "prompt": "Swarm 蜂群范式下，专家 Agent 之间去中心化自由 Handoff 接力最容易踩哪两个生产坑？",
-    "takeaway": "一是 A↔B 互相踢皮球形成无上限跳数死循环，二是交接只传最后一句导致目标上下文失真；必须硬设 max_hops 上限与结构化交接摘要。",
+    "prompt": "采用 Swarm 去中心化接力范式时，多个专业 Agent 自由执行 Handoff 最容易遇到哪两个生产问题？",
+    "takeaway": "一是两个 Agent 互相转交导致无限循环，二是交接时只传最后一句消息导致前序目标丢失；必须设置明确的 max_hops 跳数上限，并在每次 Handoff 时附带结构化任务摘要。",
     "protocolHint": "Swarm · max_hops & Handoff Summary"
   },
   {
     "id": "fc-paradigm-copilot-state",
     "pillar": "multi-agent",
     "chapterCode": "5.1",
-    "prompt": "做 Copilot 副驾驶交互时，人类在模型流式生成半途直接改了编辑区代码，系统为什么必须立刻中止旧推理？",
-    "takeaway": "Copilot 以人机共享状态为单一事实源；人类编辑会立刻推进 stateVersion，继续沿用过期上下文只会覆盖人类改动，须毫秒级取消旧请求并按新版本重算。",
+    "prompt": "在 Copilot 人机协同场景中，用户在模型流式生成中途手动修改了编辑区代码，系统为什么必须立刻取消旧的生成任务？",
+    "takeaway": "Copilot 以人机共享状态作为唯一事实来源；用户编辑会立即推进 stateVersion，继续输出基于旧状态的建议会覆盖用户的最新改动，因此必须立刻取消旧请求并按新版本重新计算。",
     "protocolHint": "Copilot · Shared State & Cancel"
   },
   {
     "id": "fc-paradigm-autopilot-guard",
     "pillar": "agent-harness",
     "chapterCode": "4.2",
-    "prompt": "把高自主度 Autopilot 后台智能体放进无人值守流水线前，哪三条钢铁护栏绝不能省？",
-    "takeaway": "第一是隔离沙箱与只读验收目录，第二是步数/费用硬熔断与防漂移锚点，第三是高危变更必须先出 Diff 报告等待人工审批后才合并。",
+    "prompt": "将高自主度的 Autopilot 后台智能体接入无人值守流水线前，哪三项安全与控制机制必不可少？",
+    "takeaway": "第一是隔离运行沙箱与只读测试目录，第二是步数与费用硬上限及防漂移锚点文件，第三是对高风险变更输出完整 Diff 报告并等待人工审批后再合并。",
     "protocolHint": "Autopilot · Sandbox & Budget Gate"
   },
   {
     "id": "fc-paradigm-supervisor-vs-swarm",
     "pillar": "multi-agent",
     "chapterCode": "5.2",
-    "prompt": "Orchestrator-Worker（总控指挥官）和 Swarm（去中心化蜂群）在架构选型上最核心的分水岭是什么？",
-    "takeaway": "需要强审计轨迹、固定验收门禁与并行扇入汇总时选总控指挥官；多角色按对话语境动态转接、无需中央瓶颈时选 Swarm，并配跳数熔断防环路。",
+    "prompt": "Orchestrator-Worker（中控编排）与 Swarm（去中心化接力）在架构选型上最核心的区别是什么？",
+    "takeaway": "需要清晰审计轨迹、统一验收门禁以及多任务并行扇出与汇总时，选择 Orchestrator-Worker；多角色需根据对话进展灵活切换主导权、避免中央调度瓶颈时，选择 Swarm 并配置跳数上限防环路。",
     "protocolHint": "Supervisor vs Swarm · Audit & Fan-In"
   },
   {
     "id": "fc-paradigm-router-frontdoor",
     "pillar": "react-loop-langgraph",
     "chapterCode": "7.2",
-    "prompt": "面对 80% 简单查询 + 20% 复杂排障的混合流量，为什么要在重型 Agent 前先放一层 Router 意图路由？",
-    "takeaway": "用确定性规则或轻量模型先做前置分流，把高频简单请求直接交给低延迟流水线，只在真正需要多步推理时拉起 Agent，可同时压低首字延迟与成本。",
+    "prompt": "面对 80% 简单查询加 20% 复杂排障的混合请求，为什么要在重型 Agent 循环前面增加一层 Router 意图路由？",
+    "takeaway": "先通过确定性规则或轻量模型进行前置分流，让高频简单请求直接走低延迟固定流程，仅在真正需要多步推理时才启动 Agent 循环，可同时显著降低首字延迟与整体调用成本。",
     "protocolHint": "Router · Triage Before Agent Loop"
   },
   {
     "id": "fc-paradigm-copilot-vs-autopilot",
     "pillar": "career-interview-arena",
     "chapterCode": "9.2",
-    "prompt": "面试官问“这个业务该做 Copilot 还是 Autopilot”，怎么用产品边界一眼讲清？",
-    "takeaway": "看方向盘归属与可验证性：容错低、需实时确认偏好的高交互场景做 Copilot 人机共驾；输入清晰且有自动化单测兜底的批处理任务才上 Autopilot。",
+    "prompt": "面试官询问某个业务应该设计成 Copilot 还是 Autopilot，可以从哪两个维度清晰界定产品边界？",
+    "takeaway": "核心看控制权归属与结果可验证性：容错率低、需要人实时确认偏好的交互型场景适合 Copilot 人机共驾；输入规范清晰且具备自动化测试兜底的批处理任务，才适合交给 Autopilot 后台执行。",
     "protocolHint": "Paradigm · Steering & Verifiability"
   },
   {
     "id": "fc-langgraph-interrupt-idempotency",
     "pillar": "react-loop-langgraph",
     "chapterCode": "7.4",
-    "prompt": "在 LangGraph 节点中把发邮件或写库逻辑放在 interrupt() 之前且未封装 @task，恢复后会发生什么？",
-    "takeaway": "节点恢复时从入口重放到 interrupt() 断点，前置副作用会再次触发导致重复扣款或连发邮件；应将副作用拆到独立 @task 或挪至 interrupt() 之后。",
+    "prompt": "在 LangGraph 节点中把发邮件或写库操作放在 interrupt() 之前且未用 @task 封装，恢复执行后会发生什么？",
+    "takeaway": "节点恢复时会从头重新执行到 interrupt() 断点，导致前置副作用再次运行，引发重复写库或重复发送邮件；应将这类外部副作用封装为独立 @task，或移到 interrupt() 之后执行。",
     "protocolHint": "LangGraph · @task Idempotent Replay"
   },
   {
     "id": "fc-deepseek-reasoning-replay",
     "pillar": "pi-deepseek-harness",
     "chapterCode": "8.5",
-    "prompt": "用 DeepSeek 思考模型跑工具调用循环时，为什么网关日志要把每轮 reasoning_content 单独持久化并原样回传？",
-    "takeaway": "工具回合间丢失历史 reasoning_content 会破坏模型思维链状态并触发接口校验错误；同时须监控 DSML 标签是否泄漏到最终文本并做严格清洗。",
+    "prompt": "使用 DeepSeek 思考模型执行多轮工具调用时，为什么网关日志需要单独持久化每轮 reasoning_content 并原样回传？",
+    "takeaway": "在工具调用回合之间丢弃历史 reasoning_content 会打断模型的思维链状态并触发接口校验错误；同时还应监控 DSML 标签是否泄漏到最终可见文本，并做好容错解析与清洗。",
     "protocolHint": "DeepSeek · reasoning_content Replay"
   },
   {
     "id": "fc-kvcache-prefix-pinning",
     "pillar": "pi-deepseek-harness",
     "chapterCode": "8.4",
-    "prompt": "对比 PiAgent 极简内核与重型框架时，为什么“工具表动态增删”会暗中毁掉长会话的 KV-Cache 命中率？",
-    "takeaway": "工具定义位于提示词前缀区，每次动态改序或插删都会使前缀哈希失效导致全量重算；应固定静态工具前缀，把按需能力延迟挂载到尾部上下文。",
+    "prompt": "对比轻量内核与重型框架时，为什么“每轮动态增删工具定义”会在不知不觉中大幅拉低长会话的 KV-Cache 命中率？",
+    "takeaway": "工具列表位于提示词前缀区域，动态增删或调整顺序会改变前缀哈希，导致服务端缓存整体失效并全额重算；应保持静态工具前缀稳定，将按需能力延迟加载到尾部上下文。",
     "protocolHint": "KV-Cache · Static Tool Prefix"
   },
   {
     "id": "fc-interview-score-star",
     "pillar": "career-interview-arena",
     "chapterCode": "9.7",
-    "prompt": "面试被追问“你做过的 Agent 项目线上翻过车吗”，如何用 SCORE / STAR 结构答出高分工程味？",
-    "takeaway": "先量化故障现象与止血指标（S/C），再讲根因定位与架构改造（O/A），最后落到回归测试、成本下降比例与可复用护栏沉淀（R/E），绝不空谈概念。",
+    "prompt": "面试中被问到“你做过的 Agent 项目遇到过哪些线上故障”，怎样用 SCORE / STAR 框架回答更有说服力？",
+    "takeaway": "先用具体数据说明故障现象与影响范围（S/C），再拆解根因定位过程与架构修复方案（O/A），最后落脚到回归评测覆盖、成本下降比例以及沉淀下来的长效安全护栏（R/E）。",
     "protocolHint": "Interview · SCORE × STAR Debrief"
   }
 ]
