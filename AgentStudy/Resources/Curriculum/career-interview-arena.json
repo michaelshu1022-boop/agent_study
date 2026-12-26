@@ -157,14 +157,14 @@
       },
       "conceptBlock": {
         "sectionTitle": "五维框架选型决策树：按约束选栈，而不是按热搜选栈",
-        "plainExplanation": "系统设计面试中，面试官最看重按业务约束做克制选型，而非盲目堆流行框架。五维决策树把选型拆成三条主骨架加两条正交叠加层：① 控制流 100% 固定可预测（如固定字段发票抽取）→ 不造 Agent，直接上 Augmented LLM / 确定性 Workflow，延迟最低、账单最稳；② 单一自主工具循环且追求透明可魔改 → 300 行以内轻业务直接手写 Raw Bounded Loop，需要多模型网关（pi-ai）、JSONL /tree 与 < 1,000 Token 起步进程内扩展时选 PiAgent SDK + Extensions（OpenClaw 范式）；③ 确定性代码与 Agentic 节点混编、跨天人工暂停恢复、时光倒流审计或动态扇出 → 选 LangGraph v1.x（StateGraph / Functional API / create_agent + PostgresSaver）；④ 成本敏感的深度推理多步工具链 → 正交叠加 DeepSeek 原生外骨骼适配器（全轮次 reasoning_content + 硬盘缓存 + defer_loading + strict: true + DSML 修复）；⑤ 标准化外联工具、可复用 SOP 与跨组织黑盒外包 → 正交组合 MCP（或 Pi Codemode MCP）+ SKILL.md + A2A。",
+        "plainExplanation": "系统设计面试中，面试官最看重按业务约束做克制选型，并把技术栈和五大 Agent 范式（Router / Copilot / Autopilot / Orchestrator-Worker / Swarm）严丝合缝对上号：① 控制流 100% 固定可预测（如固定字段发票抽取）→ 不造自主 Agent，走 Router / Workflow Pipeline 确定性流水线，延迟最低、账单最稳；② 人类实时共编辑、由人类握紧方向盘确认 → 选 Copilot（人机共驾）配共享状态版本号；若追求单一循环极简可控，300 行以内手写 Raw Bounded Loop，需要多模型网关（pi-ai）、JSONL /tree 与 < 1,000 Token 起步进程内扩展时选 PiAgent SDK + Extensions（OpenClaw 范式）；③ 后台异步交付、确定性代码与 Agentic 节点混编、跨天人工暂停恢复或动态扇出 → 选 Autopilot / Orchestrator-Worker（LangGraph v1.x StateGraph / Supervisor + PostgresSaver），而开放式轻量专家分诊才选用带 max_hops 与结构化摘要的 Swarm（蜂群 Handoff）；④ 成本敏感的深度推理多步工具链 → 正交叠加 DeepSeek 原生外骨骼适配器（全轮次 reasoning_content + 硬盘缓存 + defer_loading + strict: true + DSML 修复）；⑤ 标准化外联工具、可复用 SOP 与跨组织黑盒外包 → 正交组合 MCP（或 Pi Codemode MCP）+ SKILL.md + A2A。",
         "humanViewLabel": "人类视角 UI",
-        "humanViewSummary": "业务方同时抛来四个需求：固定格式发票抽取、跨 3 天报销审批、可热插拔终端排障助手、跨公司合规黑盒外包——在五维决策树上各自落点泾渭分明。",
+        "humanViewSummary": "面对固定发票抽取（Router/Workflow）、IDE 实时辅助（Copilot）、跨 3 天审批（Orchestrator-Worker / LangGraph）、开放客服专家分诊（Swarm Handoff）与后台批量重构（Autopilot），五维决策树各归其位。",
         "modelViewLabel": "模型视角 JSON",
-        "modelViewMono": "{\n  \"branch_1_fixed_flow\": \"Deterministic Workflow / Augmented LLM (NO Agent)\",\n  \"branch_2_single_loop\": \"Raw Bounded Loop (<300L) OR PiAgent SDK + Extensions\",\n  \"branch_3_durable_graph\": \"LangGraph v1.x StateGraph + PostgresSaver + interrupt() + Send\",\n  \"layer_4_reasoning_cost\": \"+ DeepSeek Adapter (reasoning_content + disk cache + DSML)\",\n  \"layer_5_protocol_triad\": \"+ MCP (or Codemode MCP) + SKILL.md + A2A Opaque Peer\"\n}",
+        "modelViewMono": "{\n  \"branch_1_fixed_flow\": \"Router / Workflow Pipeline (NO autonomous Agent)\",\n  \"branch_2_single_or_codrive\": \"Copilot (shared state) OR Raw Loop (<300L) / PiAgent SDK\",\n  \"branch_3_durable_or_swarm\": \"Orchestrator-Worker (LangGraph v1.x + PostgresSaver) | Swarm (max_hops + summary) | Autopilot (CI gate)\",\n  \"layer_4_reasoning_cost\": \"+ DeepSeek Adapter (reasoning_content + disk cache + DSML)\",\n  \"layer_5_protocol_triad\": \"+ MCP (or Codemode MCP) + SKILL.md + A2A Opaque Peer\"\n}",
         "keyPoints": [
-          "第一原则是克制：控制流固定可预测时坚决不造自主 Agent，优先用确定性 Workflow 换最低延迟与成本",
-          "单环透明魔改选 Raw Loop / PiAgent；跨天持久化审批、确定性混编与时光倒流审计选 LangGraph v1.x",
+          "第一原则是克制：控制流固定可预测时坚决走 Router / Workflow Pipeline，绝不为炫技强造自主 Agent",
+          "把五大范式与骨架一一锚定：实时共驾选 Copilot，单环轻量选 Raw Loop / PiAgent，跨天审批与中控编排选 Orchestrator-Worker (LangGraph)，开放接力选受控 Swarm，后台批量交付选带 CI 门禁的 Autopilot",
           "DeepSeek 推理外骨骼适配器与 MCP + Skills + A2A 属于正交能力层，可按成本与跨组织边界按需叠加"
         ]
       },
@@ -179,24 +179,24 @@
         "explanation": "固定字段发票抽取的路径 100% 确定，采用确定性 Workflow 加结构化 Schema 校验即可实现最低延迟、最低成本与零自主循环漂移。"
       },
       "protocolDrawer": {
-        "drawerTitle": "掀开引擎盖 · 五大技术栈组合避坑与面试反问模板",
-        "protocolLabel": "ARCH DECISION TREE · 5 BRANCHES",
-        "monoPayload": "// 3 Anti-Overengineering Counter-Questions for System Design Interviews:\n// Q1 [Scope]     : 延迟 P95 与单工单成本上限是多少？哪些步骤完全固定可写死代码？\n// Q2 [Durable]   : 是否存在跨小时/跨天人工审批、重启恢复与审计回滚需求？\n// Q3 [Boundary]  : 下游协作者属于本团队白盒工具（MCP）还是跨组织黑盒主权（A2A）？\n\n// Orthogonality Check:\n// Core Skeleton (Workflow | Raw/Pi | LangGraph)\n//   x Model Adapter (DeepSeek reasoning_content + Disk Cache)\n//   x Interop Triad (MCP + SKILL.md + A2A)",
+        "drawerTitle": "掀开引擎盖 · 五维架构栈 × 五大 Agent 范式全景映射表",
+        "protocolLabel": "ARCH DECISION TREE · 5 PARADIGMS",
+        "monoPayload": "// Paradigm-to-Stack Mapping (System Design Cheat Sheet):\n// [1] Router / Workflow Pipeline -> Deterministic code + structured output (Fixed Flow)\n// [2] Copilot (Human Co-Driving) -> Shared UI state version + Raw Loop / Pi SDK\n// [3] Autopilot (Background)     -> Bounded Loop + Sandbox + Read-Only Tests + CI Gate\n// [4] Orchestrator-Worker        -> LangGraph v1.x Supervisor + PostgresSaver + interrupt()\n// [5] Swarm (Peer Handoff)       -> Guarded Handoff (max_hops + cycle check + summary)\n\n// Orthogonality Check:\n// Core Paradigm Skeleton x Model Adapter (DeepSeek) x Interop Triad (MCP + SKILL.md + A2A)",
         "annotations": [
           {
             "marker": "01",
             "label": "拒绝过度设计",
-            "detail": "开口先澄清是否真需要 Agent，能立刻向面试官展现资深工程师的成本与稳定性直觉。"
+            "detail": "开口先用 Router / Workflow 剥离确定性路径，再按方向盘归属切分 Copilot 与 Autopilot，立刻展现资深架构直觉。"
           },
           {
             "marker": "02",
-            "label": "持久化分水岭",
-            "detail": "跨天挂起审批与审计回滚是选择 LangGraph + PostgresSaver 的最硬判据，无需跨天挂起时轻环往往更优。"
+            "label": "中控与蜂群分水岭",
+            "detail": "跨天挂起审批与强顺序审计走 Orchestrator-Worker (LangGraph)；轻量动态专家分诊才走受控 Swarm Handoff。"
           },
           {
             "marker": "03",
             "label": "正交叠加思维",
-            "detail": "框架管控制流、DeepSeek 适配器管推理成本、MCP/Skills/A2A 管外联与 SOP，三层解耦互不绑架。"
+            "detail": "范式骨架管控制流、DeepSeek 适配器管推理成本、MCP/Skills/A2A 管外联与 SOP，三层解耦互不绑架。"
           }
         ]
       },
@@ -247,12 +247,12 @@
       "vaultCard": {
         "number": 58,
         "title": "五维 Agent 框架选型决策树卡",
-        "oneLineMantra": "按控制流稳定性、跨天持久化与组织边界做五维切分，绝不拿单一框架当万能锤。",
-        "plainSummary": "五维选型骨架：固定流程写 Workflow；单环魔改选 Raw Loop 或 PiAgent；跨天持久化审批与混编图选 LangGraph v1.x；成本敏感深度推理叠加 DeepSeek 适配器；工具、SOP 与跨司协作组合 MCP + SKILL.md + A2A。",
-        "protocolTemplate": "fixed_flow? -> Deterministic Workflow\nsingle_loop? -> Raw Loop (<300L) / PiAgent SDK\nmulti_day_HITL? -> LangGraph v1.x + PostgresSaver\n+ reasoning_cost? -> DeepSeek Harness Adapter\n+ interop? -> MCP + SKILL.md + A2A",
+        "oneLineMantra": "先对准五大范式（Router / Copilot / Autopilot / Supervisor / Swarm），再落五维技术栈，绝不拿单框架当万能锤。",
+        "plainSummary": "五维选型锚定五大范式：固定流程走 Router / Workflow；实时共驾选 Copilot，单环轻量选 Raw Loop 或 PiAgent；跨天持久化审批与中控编排选 Orchestrator-Worker (LangGraph v1.x)，开放分诊选受控 Swarm Handoff，后台批量选带 CI 门禁的 Autopilot；深度推理叠 DeepSeek，外联跨司叠 MCP + SKILL.md + A2A。",
+        "protocolTemplate": "fixed_flow? -> Router / Workflow Pipeline\nhuman_codrive? -> Copilot (shared_state_v) | single_loop -> Raw/Pi\ndurable_HITL? -> Orchestrator-Worker (LangGraph + PostgresSaver)\nopen_triage? -> Swarm Handoff (max_hops + summary) | async_batch -> Autopilot\n+ DeepSeek Adapter + MCP/SKILL.md/A2A",
         "productionChecklist": [
-          "需求评审先确认能否用确定性 Workflow 解决，拒绝为做 Agent 而造 Agent",
-          "核查是否存在跨天 HITL 审批与时光倒流审计，决定轻循环还是 LangGraph 状态图",
+          "需求评审先确认能否用 Router / Workflow Pipeline 解决，拒绝为做 Agent 而造 Agent",
+          "按控制权与拓扑划清 Copilot vs Autopilot、Orchestrator-Worker vs Swarm Handoff 边界",
           "将模型推理适配器与 MCP/Skills/A2A 协议层正交解耦，避免被单一框架锁死"
         ],
         "tags": [
@@ -836,13 +836,13 @@
       },
       "conceptBlock": {
         "sectionTitle": "SCORE 系统设计五步法 × STAR 踩坑复盘公式",
-        "plainExplanation": "终面 40 分钟系统设计用 SCORE 五步牢牢控场：S — Scope（定边界与非目标：延迟 SLA、单工单成本上限、写操作风险分级，先剥离不需要 Agent 的固定流程）；C — Compose（搭骨架与状态机：按五维决策树落子 Raw Loop / Pi / LangGraph / DeepSeek / MCP+Skills+A2A，画清 State、Checkpointer、沙箱与人工审批点）；O — Observe（可观测与账本：9 字段 Trace、缓存命中看板与脱敏重放）；R — Resilience（容错安全止血：四道停机刹车、KV-Cache 前缀保卫、沙箱/CaMeL 防注入、熔断降级预案）；E — Evaluate & Economics（量化评测与经济学：50–100 条 Golden Dataset、确定性断言 + 校准裁判、Pass^k CI 门禁与单工单成本核算）。项目深挖被问“最难忘的翻车”时，直接打 STAR + Failure Post-Mortem 五拍：Baseline（基线）→ Tradeoff（取舍）→ Surprise（真意外）→ Trace（靠链路定位）→ Metric Delta（前后量化跃升）。",
+        "plainExplanation": "终面 40 分钟系统设计用 SCORE 五步牢牢控场：S — Scope（定边界与非目标：延迟 SLA、单工单成本上限、写操作风险分级，先剥离不需要 Agent 的固定流程，并划清人类实时握方向盘的 Copilot 与后台自主交付的 Autopilot 边界）；C — Compose（搭骨架与状态机：按五维决策树落子 Raw Loop / Pi / LangGraph / DeepSeek / MCP+Skills+A2A，并讲清跨天审批与强审计为何选 Orchestrator-Worker / Supervisor、开放专家分诊何时才选带 max_hops 与结构化摘要防线的 Swarm Handoff）；O — Observe（可观测与账本：9 字段 Trace、缓存命中看板与脱敏重放）；R — Resilience（容错安全止血：四道停机刹车、KV-Cache 前缀保卫、沙箱/CaMeL 防注入、Swarm 防环熔断与降级预案）；E — Evaluate & Economics（量化评测与经济学：50–100 条 Golden Dataset、确定性断言 + 校准裁判、Pass^k CI 门禁与单工单成本核算）。项目深挖被问“最难忘的翻车”时，直接打 STAR + Failure Post-Mortem 五拍：Baseline（基线）→ Tradeoff（取舍）→ Surprise（真意外）→ Trace（靠链路定位）→ Metric Delta（前后量化跃升）。",
         "humanViewLabel": "人类视角 UI",
-        "humanViewSummary": "终面现场被追问“讲一次你项目里最难忘的线上事故”：弱回答只说“后来调了调提示词就好了”；强录回答 90 秒按基线→意外→Trace 定位→前后量化跃升一气呵成。",
+        "humanViewSummary": "终面现场被追问“Copilot 与 Autopilot 怎么切分、Swarm 与 Supervisor 怎么权衡，以及最难忘的线上事故”：弱回答空谈框架与体感；强录回答用 SCORE 划边界、90 秒 STAR 亮 Trace 与前后量化跃升。",
         "modelViewLabel": "模型视角 JSON",
-        "modelViewMono": "{\n  \"SCORE_system_design\": {\n    \"S_Scope\": \"SLA, USD/ticket cap, risk tier, non-agent parts\",\n    \"C_Compose\": \"5-way tree + State/Checkpointer/Sandbox/HITL\",\n    \"O_Observe\": \"9-field OTel Trace + Cache Hit % + redacted replay\",\n    \"R_Resilience\": \"4 stop contracts + N=3 breaker + injection guard\",\n    \"E_Evaluate_Economics\": \"60-case Golden CI + Pass^3 + unit cost\"\n  },\n  \"STAR_postmortem\": \"Baseline -> Tradeoff -> Surprise -> Trace -> Metric Delta\"\n}",
+        "modelViewMono": "{\n  \"SCORE_system_design\": {\n    \"S_Scope\": \"SLA, USD/ticket cap, Copilot vs Autopilot steering boundary\",\n    \"C_Compose\": \"5-way tree + Supervisor (durable) vs Swarm (max_hops + summary)\",\n    \"O_Observe\": \"9-field OTel Trace + Cache Hit % + redacted replay\",\n    \"R_Resilience\": \"4 stop contracts + N=3 breaker + injection guard\",\n    \"E_Evaluate_Economics\": \"60-case Golden CI + Pass^3 + unit cost\"\n  },\n  \"STAR_postmortem\": \"Baseline -> Tradeoff -> Surprise -> Trace -> Metric Delta\"\n}",
         "keyPoints": [
-          "SCORE 五步控场系统设计：Scope 定边界 → Compose 搭骨架 → Observe 装账本 → Resilience 锁护栏 → Evaluate & Economics 算闭环",
+          "SCORE 五步控场系统设计：Scope 划清 Copilot 共驾 vs Autopilot 托管边界，Compose 讲透 Supervisor 持久化 vs Swarm Handoff 防环权衡",
           "STAR + Failure Post-Mortem 拒绝完美童话：敢亮真实意外（Surprise），更要晒出 Trace 定位证据",
           "收口必给 Metric Delta 前后量化对比，让面试官确信你能独立扛起生产级 Agent 系统"
         ]
@@ -858,14 +858,14 @@
         "explanation": "SCORE 第一步永远是 S（Scope）：先对齐 SLA、单位成本上限、写操作风险与非目标边界，既防止答偏题，又能第一时间展现克制的架构师思维。"
       },
       "protocolDrawer": {
-        "drawerTitle": "掀开引擎盖 · 面试官终面评分 Rubric（SCORE × STAR 强弱信号对照）",
+        "drawerTitle": "掀开引擎盖 · 面试官终面评分 Rubric（SCORE × STAR × 范式权衡对照）",
         "protocolLabel": "FINALE RUBRIC · SCORE × STAR",
-        "monoPayload": "AXIS               | WEAK SIGNAL (No Hire)            | STRONG HIRE (L2 Offer)\n-------------------+----------------------------------+-------------------------------------------\nScope & Tradeoff   | Directly draws 5-agent swarm     | Clarifies SLA/cost; keeps fixed flow deterministic\nResilience & Safety| Trusts LLM to stop & obey prompt | 4 stop contracts + N=3 breaker + realpath/sandbox\nObservability      | Checks monthly API invoice only  | 9-field OTel Span + cache hit % + 3x burn alert\nFailure PostMortem | Tweaked prompt, felt much better | Baseline->Surprise->Trace->Cost -6x & CI 60/60",
+        "monoPayload": "AXIS               | WEAK SIGNAL (No Hire)            | STRONG HIRE (L2 Offer)\n-------------------+----------------------------------+-------------------------------------------\nScope & Steering   | Forces Autopilot everywhere      | Splits Copilot (shared state) vs Autopilot (CI gate)\nSwarm vs Supervisor| Free-roaming Swarm with no cap   | Supervisor for durable HITL; Swarm + max_hops/summary\nResilience & Safety| Trusts LLM to stop & obey prompt | 4 stop contracts + N=3 breaker + realpath/sandbox\nObservability      | Checks monthly API invoice only  | 9-field OTel Span + cache hit % + 3x burn alert\nFailure PostMortem | Tweaked prompt, felt much better | Baseline->Surprise->Trace->Cost -6x & CI 60/60",
         "annotations": [
           {
             "marker": "01",
-            "label": "Scope 先行",
-            "detail": "前 3 分钟把延迟、成本、风险分级和非 Agent 部分谈透，后面的技术选型才能句句有理有据。"
+            "label": "Scope 与范式先定界",
+            "detail": "前 3 分钟谈透延迟、成本、Copilot/Autopilot 方向盘归属与 Swarm/Supervisor 权衡，后续选型句句立得住。"
           },
           {
             "marker": "02",
@@ -926,13 +926,13 @@
       "vaultCard": {
         "number": 63,
         "title": "从调包侠到拿 Offer：SCORE × STAR 终极通关宪章",
-        "oneLineMantra": "系统设计 SCORE 五步立格局，项目复盘 STAR 带 Trace 与前后真数据拿 Strong Hire！",
-        "plainSummary": "终面压轴毕业金卡：用 SCORE（Scope → Compose → Observe → Resilience → Evaluate & Economics）掌控系统设计全局，用 STAR + Failure Post-Mortem（Baseline → Tradeoff → Surprise → Trace → Metric Delta）讲透真实工程硬实力。",
-        "protocolTemplate": "SCORE: Scope -> Compose -> Observe -> Resilience -> Evaluate & Economics\nSTAR + PostMortem: Baseline -> Tradeoff -> Surprise -> Trace -> Metric Delta",
+        "oneLineMantra": "系统设计 SCORE 五步讲清范式边界，项目复盘 STAR 带 Trace 与前后真数据拿 Strong Hire！",
+        "plainSummary": "终面压轴毕业金卡：用 SCORE 控场系统设计并讲清 Copilot vs Autopilot、Swarm Handoff vs Supervisor 架构权衡；用 STAR + Failure Post-Mortem（Baseline → Tradeoff → Surprise → Trace → Metric Delta）证明硬核生产交付力。",
+        "protocolTemplate": "SCORE: Scope(Copilot/Autopilot) -> Compose(Supervisor/Swarm) -> Observe -> Resilience -> Evaluate\nSTAR + PostMortem: Baseline -> Tradeoff -> Surprise -> Trace -> Metric Delta",
         "productionChecklist": [
-          "系统设计开口前 3 分钟必先对齐 Scope（延迟 SLA、单任务成本、写操作风险与非 Agent 边界）",
-          "提前打磨 2 个带真实 9 字段 Trace 定位与前后 Metric Delta 的线上或压测踩坑复盘",
-          "面试收口主动串联单位成本账本与 50–100 条 Golden Dataset CI 回归门禁"
+          "系统设计前 3 分钟对齐 Scope：SLA、成本上限、非 Agent 边界与 Copilot vs Autopilot 控制权",
+          "多智能体选型主动阐明 LangGraph Supervisor 持久化与 Swarm Handoff（max_hops + 摘要）取舍",
+          "提前打磨 2 个带 9 字段 Trace 定位、前后 Metric Delta 与 Golden Dataset CI 门禁的踩坑复盘"
         ],
         "tags": [
           "#求职面试",

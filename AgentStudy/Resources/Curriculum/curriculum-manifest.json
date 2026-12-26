@@ -464,7 +464,9 @@
             "Multi-Agent",
             "单兵作战",
             "协调税",
-            "准入三标尺"
+            "准入三标尺",
+            "Copilot",
+            "Autopilot"
           ]
         },
         {
@@ -477,7 +479,8 @@
           "vaultCardTitle": "总指挥禁写令与扇出扇入阵型卡",
           "keywords": [
             "Orchestrator-Worker",
-            "Swarm"
+            "Swarm",
+            "Swarm Handoff"
           ]
         },
         {
@@ -695,7 +698,10 @@
             "ReAct",
             "Plan-and-Execute",
             "ReWOO",
-            "Reflexion"
+            "Reflexion",
+            "Router",
+            "Copilot",
+            "Autopilot"
           ]
         },
         {
@@ -912,7 +918,11 @@
             "PiAgent",
             "LangGraph",
             "DeepSeek",
-            "MCP+Skills+A2A"
+            "MCP+Skills+A2A",
+            "Router",
+            "Copilot",
+            "Autopilot",
+            "Swarm Handoff"
           ]
         },
         {

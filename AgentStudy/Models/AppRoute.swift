@@ -53,4 +53,5 @@ public enum AppDestination: Hashable, Sendable {
     case microLesson(ChapterIndexEntry)
     case vaultCardDetail(Int)
     case customizationStudio
+    case careerArena
 }

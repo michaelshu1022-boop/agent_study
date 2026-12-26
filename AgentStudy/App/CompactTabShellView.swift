@@ -83,7 +83,15 @@ public struct CompactTabShellView: View {
         case .practiceLab:
             PracticeArenaHostView(appState: appState)
         case .reviewClinic:
-            ReviewDeskPreviewView(appState: appState)
+            ReviewDeskScreenView(
+                appState: appState,
+                onLaunchFaultDrill: {
+                    appState.requestPracticeLab("incidentReplayDesk", pillar: .careerInterviewArena)
+                },
+                onOpenCareerArena: {
+                    appState.push(.careerArena, on: .reviewClinic)
+                }
+            )
         }
     }
 }

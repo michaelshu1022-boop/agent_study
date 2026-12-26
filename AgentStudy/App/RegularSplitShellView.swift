@@ -43,7 +43,15 @@ public struct RegularSplitShellView: View {
         case .practiceLab:
             PracticeArenaHostView(appState: appState)
         case .reviewClinic:
-            ReviewDeskPreviewView(appState: appState)
+            ReviewDeskScreenView(
+                appState: appState,
+                onLaunchFaultDrill: {
+                    appState.requestPracticeLab("incidentReplayDesk", pillar: .careerInterviewArena)
+                },
+                onOpenCareerArena: {
+                    appState.push(.careerArena, on: .reviewClinic)
+                }
+            )
         }
     }
 
@@ -54,6 +62,7 @@ public struct RegularSplitShellView: View {
                     workspaceTabRow(for: tab)
                 }
 
+                careerArenaSidebarRow
                 commandPaletteSidebarRow
             }
 
@@ -116,6 +125,35 @@ public struct RegularSplitShellView: View {
         .buttonStyle(.plain)
         .accessibilityLabel(AppDestinationRouterView.displayAccessibilityLabel(for: tab))
         .accessibilityAddTraits(isSelected ? .isSelected : [])
+    }
+
+    private var careerArenaSidebarRow: some View {
+        let careerAccent = SharedDesignTokens.spacePalette(for: PillarID.careerInterviewArena.rawValue).accent
+
+        return Button {
+            appState.push(.careerArena, on: appState.selectedTab)
+        } label: {
+            HStack(spacing: SharedDesignTokens.Space.compact12) {
+                Image(systemName: "briefcase.fill")
+                    .foregroundStyle(careerAccent)
+                    .accessibilityHidden(true)
+
+                Text("就业实战演武场")
+                    .font(SharedTypography.cardTitle)
+                    .foregroundStyle(SharedDesignTokens.inkPrimary)
+
+                Spacer(minLength: SharedDesignTokens.Space.xs8)
+
+                Text("L0–L3")
+                    .font(SharedTypography.protocolBadge)
+                    .foregroundStyle(SharedDesignTokens.inkSecondary)
+            }
+            .padding(.horizontal, SharedDesignTokens.Space.xs8)
+            .frame(minHeight: SharedDesignTokens.minimumTapTarget)
+            .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("打开就业实战演武场，查看 L0 至 L3 能力雷达、五维选型树与面试复盘")
     }
 
     private var commandPaletteSidebarRow: some View {

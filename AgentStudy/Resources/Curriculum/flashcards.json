@@ -142,5 +142,85 @@
     "prompt": "面试官问“你怎么证明改完 Prompt 后 Agent 真的变强了”，只答“我手动测了几条感觉不错”为什么直接出局？",
     "takeaway": "工程化交付必须拿出离线 Golden Dataset、确定性协议断言与多轮稳定性指标（如 Pass@1 与 Pass^3），并用版本对比表量化回归与成本变化。",
     "protocolHint": "Eval · Golden Dataset & Pass^k"
+  },
+  {
+    "id": "fc-paradigm-swarm-handoff",
+    "pillar": "multi-agent",
+    "chapterCode": "5.2",
+    "prompt": "Swarm 蜂群范式下，专家 Agent 之间去中心化自由 Handoff 接力最容易踩哪两个生产坑？",
+    "takeaway": "一是 A↔B 互相踢皮球形成无上限跳数死循环，二是交接只传最后一句导致目标上下文失真；必须硬设 max_hops 上限与结构化交接摘要。",
+    "protocolHint": "Swarm · max_hops & Handoff Summary"
+  },
+  {
+    "id": "fc-paradigm-copilot-state",
+    "pillar": "multi-agent",
+    "chapterCode": "5.1",
+    "prompt": "做 Copilot 副驾驶交互时，人类在模型流式生成半途直接改了编辑区代码，系统为什么必须立刻中止旧推理？",
+    "takeaway": "Copilot 以人机共享状态为单一事实源；人类编辑会立刻推进 stateVersion，继续沿用过期上下文只会覆盖人类改动，须毫秒级取消旧请求并按新版本重算。",
+    "protocolHint": "Copilot · Shared State & Cancel"
+  },
+  {
+    "id": "fc-paradigm-autopilot-guard",
+    "pillar": "agent-harness",
+    "chapterCode": "4.2",
+    "prompt": "把高自主度 Autopilot 后台智能体放进无人值守流水线前，哪三条钢铁护栏绝不能省？",
+    "takeaway": "第一是隔离沙箱与只读验收目录，第二是步数/费用硬熔断与防漂移锚点，第三是高危变更必须先出 Diff 报告等待人工审批后才合并。",
+    "protocolHint": "Autopilot · Sandbox & Budget Gate"
+  },
+  {
+    "id": "fc-paradigm-supervisor-vs-swarm",
+    "pillar": "multi-agent",
+    "chapterCode": "5.2",
+    "prompt": "Orchestrator-Worker（总控指挥官）和 Swarm（去中心化蜂群）在架构选型上最核心的分水岭是什么？",
+    "takeaway": "需要强审计轨迹、固定验收门禁与并行扇入汇总时选总控指挥官；多角色按对话语境动态转接、无需中央瓶颈时选 Swarm，并配跳数熔断防环路。",
+    "protocolHint": "Supervisor vs Swarm · Audit & Fan-In"
+  },
+  {
+    "id": "fc-paradigm-router-frontdoor",
+    "pillar": "react-loop-langgraph",
+    "chapterCode": "7.2",
+    "prompt": "面对 80% 简单查询 + 20% 复杂排障的混合流量，为什么要在重型 Agent 前先放一层 Router 意图路由？",
+    "takeaway": "用确定性规则或轻量模型先做前置分流，把高频简单请求直接交给低延迟流水线，只在真正需要多步推理时拉起 Agent，可同时压低首字延迟与成本。",
+    "protocolHint": "Router · Triage Before Agent Loop"
+  },
+  {
+    "id": "fc-paradigm-copilot-vs-autopilot",
+    "pillar": "career-interview-arena",
+    "chapterCode": "9.2",
+    "prompt": "面试官问“这个业务该做 Copilot 还是 Autopilot”，怎么用产品边界一眼讲清？",
+    "takeaway": "看方向盘归属与可验证性：容错低、需实时确认偏好的高交互场景做 Copilot 人机共驾；输入清晰且有自动化单测兜底的批处理任务才上 Autopilot。",
+    "protocolHint": "Paradigm · Steering & Verifiability"
+  },
+  {
+    "id": "fc-langgraph-interrupt-idempotency",
+    "pillar": "react-loop-langgraph",
+    "chapterCode": "7.4",
+    "prompt": "在 LangGraph 节点中把发邮件或写库逻辑放在 interrupt() 之前且未封装 @task，恢复后会发生什么？",
+    "takeaway": "节点恢复时从入口重放到 interrupt() 断点，前置副作用会再次触发导致重复扣款或连发邮件；应将副作用拆到独立 @task 或挪至 interrupt() 之后。",
+    "protocolHint": "LangGraph · @task Idempotent Replay"
+  },
+  {
+    "id": "fc-deepseek-reasoning-replay",
+    "pillar": "pi-deepseek-harness",
+    "chapterCode": "8.5",
+    "prompt": "用 DeepSeek 思考模型跑工具调用循环时，为什么网关日志要把每轮 reasoning_content 单独持久化并原样回传？",
+    "takeaway": "工具回合间丢失历史 reasoning_content 会破坏模型思维链状态并触发接口校验错误；同时须监控 DSML 标签是否泄漏到最终文本并做严格清洗。",
+    "protocolHint": "DeepSeek · reasoning_content Replay"
+  },
+  {
+    "id": "fc-kvcache-prefix-pinning",
+    "pillar": "pi-deepseek-harness",
+    "chapterCode": "8.4",
+    "prompt": "对比 PiAgent 极简内核与重型框架时，为什么“工具表动态增删”会暗中毁掉长会话的 KV-Cache 命中率？",
+    "takeaway": "工具定义位于提示词前缀区，每次动态改序或插删都会使前缀哈希失效导致全量重算；应固定静态工具前缀，把按需能力延迟挂载到尾部上下文。",
+    "protocolHint": "KV-Cache · Static Tool Prefix"
+  },
+  {
+    "id": "fc-interview-score-star",
+    "pillar": "career-interview-arena",
+    "chapterCode": "9.7",
+    "prompt": "面试被追问“你做过的 Agent 项目线上翻过车吗”，如何用 SCORE / STAR 结构答出高分工程味？",
+    "takeaway": "先量化故障现象与止血指标（S/C），再讲根因定位与架构改造（O/A），最后落到回归测试、成本下降比例与可复用护栏沉淀（R/E），绝不空谈概念。",
+    "protocolHint": "Interview · SCORE × STAR Debrief"
   }
 ]

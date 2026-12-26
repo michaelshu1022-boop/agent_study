@@ -243,22 +243,27 @@ public enum HarnessTrajectoryEngine: Sendable {
 
 public enum PracticeLabKind: String, CaseIterable, Hashable, Identifiable, Sendable {
     case toxicSchemaAuditor, packetCapsuleAssembler, a2aTaskLifecycle, harnessTraceScrubber
+    case agentParadigmLab, incidentReplayDesk
     public var id: String { rawValue }; public var shortTitle: String { meta.0 }; public var fullTitle: String { meta.1 }
     public var subtitle: String { meta.2 }; public var symbolName: String { meta.3 }
     private var meta: (String, String, String, String) {
         switch self {
         case .toxicSchemaAuditor: ("毒化鉴毒", "毒化 Schema 鉴毒室", "切开 UI 表象与模型底层代码，精准隔离藏毒行", "exclamationmark.shield.fill")
-        case .packetCapsuleAssembler: ("协议拼装", "协议胶囊装填台", "免敲括号按序装填 JSON-RPC 与 SKILL.md 关键字段", "puzzlepiece.extension.fill")
+        case .packetCapsuleAssembler: ("协议拼装", "协议胶囊装填台", "免敲括号按序装填 JSON-RPC、SKILL.md 与外骨骼字段", "puzzlepiece.extension.fill")
         case .a2aTaskLifecycle: ("A2A 八态", "A2A 八态生命周期模拟器", "实操终态封棺拦截与同 contextId 续杯新工单", "arrow.triangle.branch")
         case .harnessTraceScrubber: ("护栏回放", "Harness 六步护栏回放器", "拨动 3 枚外骨骼开关，实时对比 8 种真实执行轨迹", "slider.horizontal.3")
+        case .agentParadigmLab: ("范式演练", "Agent 范式演练台", "对比 Swarm / Copilot / Autopilot / 中控 / 路由的控制权与防线", "arrow.triangle.swap")
+        case .incidentReplayDesk: ("故障复盘", "30 秒故障复盘台", "8 张生产故障工单，支持免计时专注模式演练根因排障", "stopwatch.fill")
         }
     }
     public static func recommended(for pillar: PillarID) -> PracticeLabKind {
         switch pillar {
         case .mcp: .toxicSchemaAuditor
         case .skills: .packetCapsuleAssembler
-        case .a2a, .multiAgent: .a2aTaskLifecycle
-        case .agentHarness, .frontierTopics, .reactLoopLangGraph, .piDeepSeekHarness, .careerInterviewArena: .harnessTraceScrubber
+        case .a2a: .a2aTaskLifecycle
+        case .agentHarness, .reactLoopLangGraph, .piDeepSeekHarness: .harnessTraceScrubber
+        case .multiAgent, .frontierTopics: .agentParadigmLab
+        case .careerInterviewArena: .incidentReplayDesk
         }
     }
 }

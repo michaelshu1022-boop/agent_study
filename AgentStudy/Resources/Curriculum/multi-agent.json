@@ -24,15 +24,15 @@
       },
       "conceptBlock": {
         "sectionTitle": "算清协调税再排兵：单兵快车道 vs 多智能体准入三标尺",
-        "plainExplanation": "很多新手一上来就给简单任务套上五个 Agent 互发消息，结果耗时翻倍、Token 暴涨、准确率反而暴跌——根源正是多智能体协调税（Coordination Tax）：Agent 之间每跳一次交接，都要重新消耗上下文窗口复述背景，并承担契约对齐与细节丢失风险。对于强共享上下文、紧耦合的单文件或单模块修改，单个 Agent 配合扎实 Harness 是更快更准的最优解。只有当任务明确命中以下“多智能体准入三标尺”之一时，组队收益才跑赢协调税：① 上下文污染隔离（Context Pollution Isolation），把翻查 40 份大文件/长网页的脏活外包给只读 Explorer，只回传 2KB 提纯蓝图保编码 Agent 头脑清爽；② 正交切片高并发（Orthogonal Parallelism），把零写冲突的独立子模块并行推进缩短工期；③ 独立盲审与利益隔离（Independent Adversarial Audit），派全新视角的 Reviewer / Challenger / Auditor 打破作者自身的确认偏误（Confirmation Bias）。",
+        "plainExplanation": "很多新手一上来就给简单任务套上五个 Agent 互发消息，结果耗时翻倍、Token 暴涨、准确率反而暴跌——根源正是多智能体协调税（Coordination Tax）：Agent 之间每跳一次交接，都要重新消耗上下文窗口复述背景，并承担契约对齐与细节丢失风险。动手拆多智能体前，先在“方向盘光谱”上找准单兵定位：当需求需要人类与 Agent 共享实时状态、低延迟行内建议且由人类握紧最终确认权时，采用人机共驾的 Copilot 范式；当任务边界清晰、可逆性可控且配齐沙箱与自动化测试门禁时，才切向后台异步自主推进的 Autopilot 范式。对于强共享上下文、紧耦合的单文件或单模块修改，单个 Copilot/Autopilot 配合扎实 Harness 是更快更准的最优解。只有当任务明确命中以下“多智能体准入三标尺”之一时，组队收益才跑赢协调税：① 上下文污染隔离（Context Pollution Isolation），把翻查 40 份大文件/长网页的脏活外包给只读 Explorer，只回传 2KB 提纯蓝图保编码 Agent 头脑清爽；② 正交切片高并发（Orthogonal Parallelism），把零写冲突的独立子模块并行推进缩短工期；③ 独立盲审与利益隔离（Independent Adversarial Audit），派全新视角的 Reviewer / Challenger / Auditor 打破作者自身的确认偏误（Confirmation Bias）。",
         "humanViewLabel": "人类视角 UI",
-        "humanViewSummary": "单文件改一行颜色常量直接交给 1 名单兵 30 秒搞定；而跨 40 份源码调研、4 条零写冲突里程碑并发开发与独立安全盲审，则果断启用多智能体特战队。",
+        "humanViewSummary": "单文件微调或实时协同改稿用 Copilot 人机共驾 30 秒搞定；边界明确且有 CI 门禁的批量迁移交由后台 Autopilot；跨 40 份源码调研、4 条零写冲突里程碑并发开发与独立安全盲审，则果断启用多智能体特战队。",
         "modelViewLabel": "模型视角 JSON",
-        "modelViewMono": "{\n  \"tight_coupled_1file_fix\": {\n    \"single_agent\": { \"hops\": 1, \"tokens\": 6400, \"coordination_tax\": 0 },\n    \"misused_5_agents\": { \"hops\": 5, \"tokens\": 34800, \"coordination_tax\": 28400, \"info_loss\": \"high\" }\n  },\n  \"admission_3_bars_or_gate\": [\n    \"context_pollution_isolation\",\n    \"orthogonal_parallelism\",\n    \"independent_adversarial_audit\"\n  ]\n}",
+        "modelViewMono": "{\n  \"steering_wheel_spectrum\": {\n    \"copilot\": \"human_in_loop_shared_state + inline_confirm\",\n    \"autopilot\": \"background_autonomous + sandbox + ci_gate\"\n  },\n  \"tight_coupled_1file_fix\": {\n    \"single_agent\": { \"hops\": 1, \"tokens\": 6400, \"coordination_tax\": 0 },\n    \"misused_5_agents\": { \"hops\": 5, \"tokens\": 34800, \"coordination_tax\": 28400, \"info_loss\": \"high\" }\n  },\n  \"admission_3_bars_or_gate\": [\n    \"context_pollution_isolation\",\n    \"orthogonal_parallelism\",\n    \"independent_adversarial_audit\"\n  ]\n}",
         "keyPoints": [
           "多智能体天然伴随协调税（多跳 Token 消耗、延迟叠加与信息折损），强共享上下文的紧耦合改动优先用单兵配 Harness",
-          "标尺 1（上下文污染隔离）与标尺 2（正交切片高并发）分别解决“大调研挤爆编码窗”与“零冲突并行提速”",
-          "标尺 3（独立盲审与利益隔离）用零历史包袱的审校角色打破单 Agent 自写自查的确认偏误"
+          "先分清人机方向盘光谱：高交互低延迟共编辑走 Copilot（人类掌舵确认），具备沙箱与确定性门禁的后台批量任务才走 Autopilot",
+          "唯有命中污染隔离、正交切片并发或独立盲审三大准入标尺之一时，拉起多智能体特战队的收益才能跑赢协调税"
         ]
       },
       "quickCheck": {
@@ -46,24 +46,24 @@
         "explanation": "单文件 5 行修复既无上下文污染、又无法正交并行，强行拉大群只会白白支付 Coordination Tax，单兵配确定性验证门禁效率最高。"
       },
       "protocolDrawer": {
-        "drawerTitle": "掀开引擎盖 · 多智能体协调税与三标尺决策模型",
-        "protocolLabel": "Multi-Agent · 3-Bar Admission Policy",
-        "monoPayload": "total_token_cost = core_work_tokens + (agent_hops - 1) * (handoff_tax + contract_overhead)\n\nadmit_multi_agent = (\n    bar_1_context_pollution_isolation   # e.g. 150KB raw survey -> 2KB distilled blueprint\n    OR bar_2_orthogonal_parallelism     # e.g. M1/M2/M3/E2E disjoint write ownership\n    OR bar_3_independent_audit          # e.g. fresh Reviewer/Challenger breaking confirmation bias\n)\n# if admit_multi_agent == false -> dispatch Single Agent + Deterministic Harness",
+        "drawerTitle": "掀开引擎盖 · 协调税、Copilot/Autopilot 方向盘与三标尺决策模型",
+        "protocolLabel": "Multi-Agent · Copilot/Autopilot & 3-Bar",
+        "monoPayload": "total_token_cost = core_work_tokens + (agent_hops - 1) * (handoff_tax + contract_overhead)\n\n# Step 1: Single-Agent Steering-Wheel Spectrum\nif human_shared_editing_and_inline_confirm -> Copilot (Human holds steering wheel)\nelif sandbox_and_deterministic_ci_gate     -> Autopilot (Background autonomous)\n\n# Step 2: Escalate to Multi-Agent ONLY when hitting 3-Bar Gate\nadmit_multi_agent = (\n    bar_1_context_pollution_isolation   # e.g. 150KB raw survey -> 2KB distilled blueprint\n    OR bar_2_orthogonal_parallelism     # e.g. M1/M2/M3/E2E disjoint write ownership\n    OR bar_3_independent_audit          # e.g. fresh Reviewer/Challenger breaking confirmation bias\n)",
         "annotations": [
           {
             "marker": "01",
-            "label": "协调税账单公式",
-            "detail": "每增加 1 跳交接都会叠加一次交接成本与契约对齐开销，任务越紧耦合，协调税占比越离谱。"
+            "label": "人机方向盘光谱",
+            "detail": "Copilot 与人类共享编辑态并由人类拍板确认；Autopilot 在后台自主跑完，前提是有只读测试与沙箱硬门禁兜底。"
           },
           {
             "marker": "02",
             "label": "三标尺或门准入",
-            "detail": "三大标尺只需明确命中其一即具备组队正收益，三者皆不沾边时强拉大群纯属负优化。"
+            "detail": "三大标尺只需明确命中其一即具备组队正收益，三者皆不沾边时强拉大群纯属支付负优化协调税。"
           },
           {
             "marker": "03",
             "label": "单兵兜底策略",
-            "detail": "不满足三标尺时不要硬拆架构，直接用单 Agent + 清晰验证门禁（World 04）一把梭最稳。"
+            "detail": "不满足三标尺时不要硬拆架构，直接用单兵 Copilot 或 Autopilot + 清晰验证门禁（World 04）一把梭最稳。"
           }
         ]
       },
@@ -108,13 +108,13 @@
       "vaultCard": {
         "number": 29,
         "title": "多智能体准入三标尺决策卡",
-        "oneLineMantra": "紧耦合单兵配好 Harness 秒杀；唯有污染隔离、正交并发、独立盲审三标尺命中其一才拉特战队！",
-        "plainSummary": "多智能体不是越热闹越强，每次交接都在付协调税（Coordination Tax）。单模块紧耦合优先单兵配 Harness；只有命中上下文污染隔离、正交切片并发或独立盲审三标尺之一时才组队。",
-        "protocolTemplate": "if tight_coupled_shared_context -> SingleAgent + Harness\nelse if (pollution_isolation || orthogonal_parallelism || independent_audit) -> MultiAgent",
+        "oneLineMantra": "先分清 Copilot 共驾与 Autopilot 托管，紧耦合交给单兵秒杀，唯有命中三标尺才拉特战队！",
+        "plainSummary": "多智能体每次交接都在付协调税（Coordination Tax）。单兵先按方向盘归属区分人机共驾 Copilot（共享状态+人类确认）与后台自主 Autopilot（沙箱+CI 门禁）；唯有命中上下文污染隔离、正交切片并发或独立盲审三标尺之一时才升级组队。",
+        "protocolTemplate": "if human_co_driving -> Single Copilot (shared_state_version + confirm)\nelif tight_coupled_with_ci -> Single Autopilot + Harness\nelse if (pollution_isolation || orthogonal_parallelism || independent_audit) -> MultiAgent",
         "productionChecklist": [
-          "启动多智能体前先核对是否明确命中“污染隔离 / 正交并发 / 独立盲审”三标尺之一",
-          "把高噪音大文件调研外包给只读 Explorer，仅向编码 Worker 交付 <= 2KB 提纯蓝图",
-          "拒绝给单文件微调硬套多 Agent 流程，避免无谓的 Coordination Tax 与跨跳信息衰减"
+          "单兵阶段先界定人机方向盘归属：实时共编辑选 Copilot，带沙箱与 CI 门禁的异步批量任务选 Autopilot",
+          "启动多智能体前核对是否明确命中“污染隔离 / 正交并发 / 独立盲审”三标尺之一",
+          "把高噪音大文件调研外包给只读 Explorer，仅向编码 Worker 交付 <= 2KB 提纯蓝图"
         ],
         "tags": [
           "#架构选型",
@@ -150,19 +150,19 @@
         "kickerMono": "MULTI-AGENT · LESSON 5.2",
         "sfSymbol": "person.3.sequence.fill",
         "headline": "亲自下战壕拧螺丝的总指挥，是整个集群最大的单点故障",
-        "body": "一旦总指挥（Orchestrator）按捺不住亲自打开 600 行源码改 CSS、狂吞报错堆栈，它的全局架构视野就会瞬间塌方。纯调度禁写令配上 Swarm 扇出/扇入屏障，才是打群架不撞车的阵型。"
+        "body": "一旦总指挥（Orchestrator）按捺不住亲自打开 600 行源码改 CSS、狂吞报错堆栈，它的全局架构视野就会瞬间塌方。纯调度禁写令配上 Swarm 扇出/扇入屏障与蜂群 Handoff 防环闸门，才是打群架不撞车的阵型。"
       },
       "conceptBlock": {
-        "sectionTitle": "Dispatch-Only 总指挥铁律 × Swarm 并行扇出与扇入汇聚屏障",
-        "plainExplanation": "在工业级 Orchestrator-Worker 架构中，Orchestrator 承担四项专属职责：拆分正交里程碑、编写全局接口契约（PROJECT.md）、派发并监控子 Worker、在跨模块汇聚点拍板消解冲突。有一条铁律绝对不可突破——Dispatch-Only（纯调度禁写业务代码）：Orchestrator 严禁直接修改业务源码，更禁止把几千行编译堆栈或 600 行 HTML 原文倒进自己上下文里逐行调试，否则它的全局窗口会被细节垃圾淹没，丢失并行里程碑的边界把控。配套的并发阵型是 Swarm 并行扇出/扇入（Fan-Out / Fan-In）：扇出阶段同时拉起 N 个无写冲突的 Explorer 或 Worker 并发推进；扇入阶段设立硬同步汇聚屏障（Fan-In Synthesis Barrier），必须收齐全部上游结构化交接件并在 PROJECT.md 消解接口分歧后，才放行下一波施工。",
+        "sectionTitle": "Dispatch-Only 中控铁律 × Swarm 蜂群 Handoff 防环与扇入屏障",
+        "plainExplanation": "在工业级多智能体编排中，主流存在两条阵型路线：第一条是中控指挥官式的 Orchestrator-Worker / Supervisor，由总指挥承担拆分正交里程碑、维护全局契约（PROJECT.md）、派发监控子 Worker 与汇聚裁决四项职责，并死守 Dispatch-Only（纯调度禁写业务代码）铁律——绝不亲自吞咽 600 行源码或海量堆栈以免冲垮全局规划窗口，在波次交界设硬同步汇聚屏障（Fan-In Synthesis Barrier）冻结接口后再放行下游；第二条是去中心化的 Swarm（蜂群 Peer Handoff）范式，各专精 Agent 按当前对话上下文直接触发 `transfer_to_specialist()` 交接控制权，省去中心调度瓶颈，非常适合动态客服分诊与轻量专家接力。但 Swarm 生产落地存在两大致命雷区：无上限跳转容易酿成 `A → B → A` 乒乓死循环，裸转交若只传最后一句消息更会导致上下文严重丢失——因此 Swarm 必须硬锁 `max_hops` 跳数熔断、跳链环路检测与结构化 Handoff 摘要载荷（携带目标、已验证事实与约束）。",
         "humanViewLabel": "人类视角 UI",
-        "humanViewSummary": "总指挥手里只捏着全局作战图（PROJECT.md）和精炼交接摘要：先并行扇出 3 路探路兵，在扇入屏障收齐蓝图锁定接口，再并行扇出多路隔离施工兵，全程不碰一行业务源码。",
+        "humanViewSummary": "复杂研发交付走 Orchestrator-Worker（总指挥禁写 + 正交扇出 + 扇入屏障锁契约）；动态专家分诊走去中心化 Swarm Handoff，并强制挂上 max_hops 熔断与结构化摘要接力袋防丢记忆。",
         "modelViewLabel": "模型视角 JSON",
-        "modelViewMono": "{\n  \"orchestrator_dispatch_only\": {\n    \"PROJECT.md\": \"4KB\",\n    \"handoff_summaries_x3\": \"6KB\",\n    \"window_fill\": \"5%\",\n    \"business_code_write\": \"DENY\"\n  },\n  \"orchestrator_trench_violation\": {\n    \"raw_html_source\": \"150KB\",\n    \"css_debug_logs\": \"42KB\",\n    \"global_plan_evicted\": true,\n    \"cross_milestone_collision_risk\": \"CRITICAL\"\n  }\n}",
+        "modelViewMono": "{\n  \"orchestrator_supervisor\": {\n    \"business_code_write\": \"DENY\",\n    \"fan_in_barrier\": \"freeze(PROJECT.md)\",\n    \"best_for\": \"deterministic_milestones_and_audit\"\n  },\n  \"swarm_peer_handoff\": {\n    \"routing\": \"decentralized_transfer_to_peer\",\n    \"guardrails\": [\"max_hops <= 4\", \"cycle_detector(A->B->A)\", \"structured_summary_payload\"],\n    \"failure_if_unguarded\": \"ping_pong_loop + context_loss\"\n  }\n}",
         "keyPoints": [
-          "Dispatch-Only 铁律：Orchestrator 只做任务拆解、契约维护、派单监控与跨模块裁决，严禁亲自下场写业务代码",
-          "Swarm Fan-Out 把文件写入完全正交的探路或施工切片并发拉起，成倍压缩端到端耗时",
-          "Fan-In Synthesis Barrier 强制在波次边界收齐上游交接件并冻结 PROJECT.md 接口契约，杜绝下游接口打架"
+          "Dispatch-Only 铁律：Orchestrator / Supervisor 只画契约、派单与汇聚裁决，严禁亲自下场写业务代码冲垮全局窗口",
+          "去中心化 Swarm 靠 Peer Handoff 动态交接专精角色，适合开放式分诊，而强顺序合规与跨天审计优先用中控 Supervisor",
+          "Swarm 生产防线三件套：硬锁 max_hops、跳链环路检测（拦截 A→B→A 死循环）与必带结构化摘要载荷（杜绝上下文丢失）"
         ]
       },
       "quickCheck": {
@@ -176,24 +176,24 @@
         "explanation": "Fan-In 汇聚屏障的核心价值是“先对齐唯一契约再放行施工”：未汇聚就抢跑会让多路 Worker 按不同口径写代码，导致集成期接口大撞车。"
       },
       "protocolDrawer": {
-        "drawerTitle": "掀开引擎盖 · Orchestrator 禁写契约与 Fan-Out / Fan-In 状态流",
-        "protocolLabel": "Orchestrator-Worker · Swarm Barrier",
-        "monoPayload": "# Wave 1: Swarm Fan-Out (Read-Only Parallel Exploration)\nOrchestrator --fan_out--> [Explorer_1, Explorer_2, Explorer_3]\n\n# Fan-In Synthesis Barrier (Mandatory Sync)\nwait_all(handoffs) -> resolve_conflicts() -> freeze(PROJECT.md)\n\n# Wave 2: Swarm Fan-Out (Disjoint Write-Owned Workers)\nOrchestrator --fan_out--> [Worker_M1(Models/), Worker_M2(Act1), Worker_M3(Act2)]\n\n# Dispatch-Only ACL\norchestrator_acl:\n  write_allow: [\"PROJECT.md\", \".agents/teamwork/orchestrator/*\"]\n  write_deny:  [\"AgentStudy/**\", \"Tests/**\"]",
+        "drawerTitle": "掀开引擎盖 · Supervisor 禁写契约 vs Swarm Handoff 防环与摘要载荷",
+        "protocolLabel": "Supervisor vs Swarm · Handoff Guard",
+        "monoPayload": "# Pattern A: Orchestrator-Worker / Supervisor (Centralized)\nOrchestrator (write: PROJECT.md only, NO business code)\n  --fan_out--> [Worker_M1, Worker_M2, Worker_M3] --fan_in_barrier--> freeze(contract)\n\n# Pattern B: Decentralized Swarm Peer Handoff (Guarded)\nhandoff_packet = {\n  \"from\": \"triage_agent\", \"to\": \"billing_specialist\",\n  \"hop_count\": 2, \"max_hops\": 4, \"visited_trail\": [\"triage\", \"billing\"],\n  \"summary_payload\": {\"goal\": \"...\", \"verified_facts\": [...], \"constraints\": [...]}\n}\nif hop_count > max_hops or detect_cycle(visited_trail): escalate_to_human()",
         "annotations": [
           {
             "marker": "01",
-            "label": "禁写业务代码边界",
-            "detail": "Orchestrator 仅写全局契约与自身调度记录，将全部业务修改外包给受限 Worker，保住 95% 全局规划带宽。"
+            "label": "Supervisor 禁写边界",
+            "detail": "中控总指挥仅维护全局契约与调度记录，保住 95% 全局规划带宽，适合多阶段确定性交付。"
           },
           {
             "marker": "02",
-            "label": "并行扇出提速",
-            "detail": "文件所有权完全互斥的切片同时起飞，端到端耗时由“所有切片之和”降为“最慢单片时长”。"
+            "label": "Swarm 跳数与防环闸门",
+            "detail": "去中心化蜂群必须记录 visited_trail 并硬锁 max_hops，一旦出现 A→B→A 震荡立刻熔断升级。"
           },
           {
             "marker": "03",
-            "label": "扇入契约消解屏障",
-            "detail": "同步屏障把各路独立探路结果收拢为一份无矛盾的 PROJECT.md 契约，是防并行写歪的总闸门。"
+            "label": "结构化摘要防丢上下文",
+            "detail": "Peer Handoff 严禁只丢一句原始闲聊，必须携带提纯后的目标、已核实事实与约束载荷。"
           }
         ]
       },
@@ -236,13 +236,13 @@
       "vaultCard": {
         "number": 30,
         "title": "总指挥禁写令与扇出扇入阵型卡",
-        "oneLineMantra": "总指挥只画契约与派兵、绝不下战壕写业务代码；并行靠扇出，防撞靠扇入屏障！",
-        "plainSummary": "Orchestrator 严守 Dispatch-Only 禁写令保住全局上下文洁净；通过 Swarm Fan-Out 并发推进正交切片，并在波次交界处用 Fan-In 同步屏障收齐交接件、冻结 PROJECT.md 契约再放行下游。",
-        "protocolTemplate": "Orchestrator (write: PROJECT.md only, NO business code)\nWave: Fan-Out(disjoint slices) -> Fan-In Barrier(merge & freeze contract) -> Next Wave",
+        "oneLineMantra": "中控总指挥禁写保全局、扇入屏障锁契约；去中心化 Swarm 接力必挂 max_hops 与结构化摘要！",
+        "plainSummary": "Orchestrator-Worker / Supervisor 严守 Dispatch-Only 禁写令与 Fan-In 汇聚屏障保多波次零撞车；去中心化 Swarm 通过 Peer Handoff 实现灵活专家接力，但必须强制配置 max_hops、防环检测与结构化摘要载荷阻止死循环与上下文丢失。",
+        "protocolTemplate": "Supervisor: write(PROJECT.md only) + Fan-Out -> Fan-In Barrier\nSwarm Handoff: transfer(to, summary_payload) + max_hops<=4 + cycle_breaker",
         "productionChecklist": [
-          "对 Orchestrator 配置硬写权限边界，严禁其直接编辑业务源码或吞咽海量编译/样式堆栈",
-          "并行扇出前先在 PROJECT.md 划清互斥文件所有权，确保同波次 Worker 零写重叠",
-          "在调研与施工波次之间设立 Fan-In 汇聚屏障，消解完接口分歧后再解锁下游派单"
+          "对 Orchestrator / Supervisor 配置硬写权限边界，严禁直接编辑业务源码或吞咽海量堆栈",
+          "并行扇出前划清互斥文件所有权，波次交界处用 Fan-In 屏障消解接口分歧",
+          "采用 Swarm Peer Handoff 时硬锁 max_hops、visited_trail 环路熔断与结构化摘要载荷"
         ],
         "tags": [
           "#架构选型",

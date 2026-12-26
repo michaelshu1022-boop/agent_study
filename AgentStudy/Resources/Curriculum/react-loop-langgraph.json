@@ -164,15 +164,15 @@
       },
       "conceptBlock": {
         "sectionTitle": "四大控制流范式与 Anthropic 三层架构标尺",
-        "plainExplanation": "架构选型先过 Anthropic《Building Effective Agents》三层标尺：单次增强调用（Augmented LLM）→ 代码掌舵的确定性流水线（Workflow）→ LLM 动态决策循环（Agent）。凡是步骤固定、分支可枚举的业务，直接由宿主代码写死 Workflow，省钱且零路由幻觉。真要动态推理，再按环境不确定性选四兄弟：① ReAct 边走边看，适合未知报错堆栈探索，但每步重读全量历史 Token 滚雪球；② ReWOO（arXiv:2305.18323）由 Planner 一次性产出带 #E1/#E2 证据变量的完整工具计划，Workers 并发执行后交 Solver 汇总，HotpotQA 上约省 5× Token，弱点是步骤 N+1 强依赖步骤 N 不可预知结果时会卡壳；③ Plan-and-Execute 先列长程大纲并配 Re-Planner 中途改道；④ Reflexion 在失败后写入口头自我反思到情景记忆（Episodic Memory）二刷修复，前提是有明确单测/校验反馈。",
+        "plainExplanation": "架构选型先过 Anthropic《Building Effective Agents》三层标尺：单次增强调用（Augmented LLM）→ 代码掌舵的确定性流水线（Router / Workflow Pipeline）→ LLM 动态决策循环（Agent）。凡是意图可枚举、路径固定的业务，优先由 Router 确定性前门直接分流进固定 Workflow，省钱且零路由幻觉。若确需进入动态循环，还要先划清人机与多专员控制模式：人类在场实时共享上下文、随时打断微调并亲手拍板确认的是 Copilot（人机共驾循环）；交由后台异步跑完多步工具、靠只读测试与沙箱门禁自动验收的是 Autopilot（后台自主循环）；而多专员按运行时上下文轻量交接控制权（Handoff）的则是去中心化 Swarm 范式（与需要持久化检查点和审批恢复的 LangGraph Supervisor 形成互补）。再按环境不确定性选四兄弟：① ReAct 边走边看，适合未知报错堆栈探索，但每步重读全量历史 Token 滚雪球；② ReWOO（arXiv:2305.18323）由 Planner 一次性产出带 #E1/#E2 证据变量的完整工具计划，Workers 并发执行后交 Solver 汇总，HotpotQA 上约省 5× Token，弱点是步骤 N+1 强依赖步骤 N 不可预知结果时会卡壳；③ Plan-and-Execute 先列长程大纲并配 Re-Planner 中途改道；④ Reflexion 在失败后写入口头自我反思到情景记忆（Episodic Memory）二刷修复，前提是有明确单测/校验反馈。",
         "humanViewLabel": "业务场景视角",
-        "humanViewSummary": "需求：并发拉取 4 个季度的公开财报接口并汇总同比增速。ReAct 会串行 4 轮重复喂入全量历史，而 ReWOO 只需 1 次规划 + 4 路并发取证 + 1 次汇总。",
+        "humanViewSummary": "固定意图分流直接过 Router / Workflow Pipeline；并发拉取 4 季度财报选 ReWOO 一次规划并发取证；未知排障按是否需要人类随时介入微调再区分 Copilot 共驾循环与 Autopilot 后台循环。",
         "modelViewLabel": "ReWOO 蓝图",
-        "modelViewMono": "# ReWOO (arXiv:2305.18323) — 1次规划 + 并发 Workers + 1次汇总\nPlan1: 拉取 Q1 营收 -> #E1 = fetch_report(quarter=\"Q1\")\nPlan2: 拉取 Q2 营收 -> #E2 = fetch_report(quarter=\"Q2\")\nPlan3: 计算增速     -> #E3 = calc_growth(base=#E1, curr=#E2)\nSolver(question, {#E1, #E2, #E3}) -> Final Answer  # HotpotQA 约省 5x Token",
+        "modelViewMono": "# Front Door: Router / Workflow Pipeline (Deterministic) before Dynamic Loops\n# Loop Mode : Copilot (shared state + inline confirm) vs Autopilot (async + CI gate)\n# ReWOO (arXiv:2305.18323) — 1次规划 + 并发 Workers + 1次汇总\nPlan1: 拉取 Q1 营收 -> #E1 = fetch_report(quarter=\"Q1\")\nPlan2: 拉取 Q2 营收 -> #E2 = fetch_report(quarter=\"Q2\")\nPlan3: 计算增速     -> #E3 = calc_growth(base=#E1, curr=#E2)\nSolver(question, {#E1, #E2, #E3}) -> Final Answer  # HotpotQA 约省 5x Token",
         "keyPoints": [
-          "Anthropic 三层标尺：Augmented LLM → 确定性 Workflow → 动态 Agent，能用确定性代码流绝不硬上自由循环",
-          "ReWOO（arXiv:2305.18323）用 #E1/#E2 证据变量解耦规划与执行，并发取证在 HotpotQA 上约省 5× Token",
-          "未知环境逐探选 ReAct，长链路动态改道选 Plan-and-Execute，带明确单测反馈的试错二刷选 Reflexion"
+          "先守住 Router / Workflow Pipeline 确定性前门：固定意图分流与可枚举流程绝不硬上自主循环",
+          "进入动态循环前分清控制权：实时共享上下文选 Copilot，后台异步验收选 Autopilot，多专员轻量接力选 Swarm（需持久化审批恢复再上 LangGraph）",
+          "ReWOO（#E1/#E2）并发取证省约 5× Token；未知环境探路选 ReAct，长程改道选 Plan-and-Execute，带单测反馈二刷选 Reflexion"
         ]
       },
       "quickCheck": {
@@ -186,24 +186,24 @@
         "explanation": "ReWOO 将规划与取证解耦：Planner 一次输出带证据变量的依赖图，Workers 并发执行后由 Solver 一次汇总，消除了 ReAct 每步重读全部观测的上下文开销。"
       },
       "protocolDrawer": {
-        "drawerTitle": "掀开引擎盖 · 四大控制流选型矩阵与 Anthropic 三层标尺",
-        "protocolLabel": "Control Flow · ReWOO & Workflow",
-        "monoPayload": "Anthropic Spectrum:\n  [1] Augmented LLM : Single LLM call + Tools/RAG (no loop)\n  [2] Workflow      : Host code owns control flow (Chaining / Routing / Parallel)\n  [3] Agent         : LLM owns dynamic loop & tool selection\n\nControl-Flow Matrix:\n  ReAct            -> Unknown env; step N+1 depends on unpredictable step N output\n  ReWOO (#E1/#E2)  -> Independent multi-source fetch (~5x token savings)\n  Plan-and-Execute -> Long multi-stage task + Re-Planner mid-course edits\n  Reflexion        -> Verifiable trial-and-error + Episodic verbal self-critique",
+        "drawerTitle": "掀开引擎盖 · Router 前门、Copilot/Autopilot 循环与四大控制流矩阵",
+        "protocolLabel": "Control Flow · Router / Copilot / ReWOO",
+        "monoPayload": "Anthropic Spectrum + Steering Mode:\n  [1] Router / Workflow Pipeline : Host owns deterministic intent route & chain\n  [2] Copilot Loop               : Shared UI state + low-latency inline human confirm\n  [3] Autopilot Loop             : Async background loop + sandbox + deterministic CI gate\n\nControl-Flow Matrix:\n  ReAct            -> Unknown env; step N+1 depends on unpredictable step N output\n  ReWOO (#E1/#E2)  -> Independent multi-source fetch (~5x token savings)\n  Plan-and-Execute -> Long multi-stage task + Re-Planner mid-course edits\n  Reflexion        -> Verifiable trial-and-error + Episodic verbal self-critique",
         "annotations": [
           {
             "marker": "01",
-            "label": "优先降级 Workflow",
-            "detail": "凡是路径稳定、分支可枚举的业务，交由宿主代码编排确定性 Workflow，延迟最低且可控。"
+            "label": "Router 确定性前门",
+            "detail": "凡是意图可分类、路径稳定的业务，优先经 Router / Workflow Pipeline 确定性落位，延迟与成本最低。"
           },
           {
             "marker": "02",
-            "label": "ReWOO 刚性边界",
-            "detail": "一旦下一步查询参数依赖上一步不可预知的报错堆栈，预编的 #E1 计划会失效，必须退回 ReAct 或 Plan-and-Execute。"
+            "label": "Copilot 与 Autopilot 分界",
+            "detail": "Copilot 追求毫秒级共享态协同与随时可打断；Autopilot 脱离人工盯屏，必须由确定性验收门禁兜底。"
           },
           {
             "marker": "03",
-            "label": "Reflexion 前提",
-            "detail": "Reflexion 依赖明确成败信号（如编译器或单测反馈）生成有效反思，无校验信号时盲目自我反思收益极低。"
+            "label": "ReWOO 与 Reflexion 边界",
+            "detail": "ReWOO 遇不可预知堆栈会失灵需退回 ReAct；Reflexion 依赖明确单测/Schema 反馈才具反思价值。"
           }
         ]
       },
@@ -253,13 +253,13 @@
       "vaultCard": {
         "number": 44,
         "title": "四大 Agent 控制流选型罗盘",
-        "oneLineMantra": "固定并行 ReWOO 省五倍，摸黑探路 ReAct，边走边改 Plan-Execute，挂科复盘 Reflexion，能写死代码就别给循环！",
-        "plainSummary": "先按 Anthropic 三层标尺决定是否真需要 Agent；确定性流程写固定 Workflow，固定多源并行用 ReWOO（#E1 证据变量省约 5× Token），未知环境排障用 ReAct，长程改道用 Plan-and-Execute，带单测反馈的试错用 Reflexion。",
-        "protocolTemplate": "if fixed_path: use_workflow()\nelif parallel_known_sources: use_rewoo(\"#E1/#E2\")\nelif unknown_env: use_react()\nelif has_verifier_retry: use_reflexion()",
+        "oneLineMantra": "确定性前门先走 Router / Workflow，循环先分 Copilot 共驾与 Autopilot 后台，再选 ReWOO / ReAct！",
+        "plainSummary": "先用 Router / Workflow Pipeline 兜住全部固定路由流程；进入动态循环后按人机控制权分清 Copilot（实时共驾）与 Autopilot（后台托管），再按任务形态选 ReWOO（#E1 并发省约 5× Token）、ReAct、Plan-and-Execute 或 Reflexion。",
+        "protocolTemplate": "if fixed_route: use_router_workflow()\nelif human_co_driving: use_copilot_loop()\nelif parallel_known_sources: use_rewoo(\"#E1/#E2\")\nelif unknown_env: use_react()  # Autopilot with CI gate",
         "productionChecklist": [
-          "立项先对照 Anthropic 三层标尺，确认固定 Workflow 确实无法覆盖再启用动态 Agent 循环",
-          "固定多源并行取证优先评测 ReWOO 方案，核算单任务总输入 Token 降幅",
-          "启用 Reflexion 时配套确定性单测或 Schema 失败信号，杜绝无反馈空转反思"
+          "先用 Router / Workflow Pipeline 剥离固定路由步骤，绝不为简单分流强造自主 Agent",
+          "动态循环明确区分 Copilot（共享编辑态版本控制）与 Autopilot（沙箱与 CI 验收门禁）",
+          "固定多源并行取证优先评测 ReWOO 方案，启用 Reflexion 时必配确定性单测反馈信号"
         ],
         "tags": [
           "#架构选型",

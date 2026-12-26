@@ -58,6 +58,18 @@ public struct AppDestinationRouterView: View {
             VaultCardDetailView(cardNumber: cardNumber, appState: appState)
         case .customizationStudio:
             customizationStudioView
+        case .careerArena:
+            CareerArenaScreenView(
+                appState: appState,
+                onJumpToPillar: { pillar in
+                    appState.selectPillar(pillar)
+                    appState.setPath([], for: .pathMap)
+                    appState.selectTab(.pathMap)
+                },
+                onOpenParadigmLab: {
+                    appState.requestPracticeLab("agentParadigmLab", pillar: .multiAgent)
+                }
+            )
         }
     }
 

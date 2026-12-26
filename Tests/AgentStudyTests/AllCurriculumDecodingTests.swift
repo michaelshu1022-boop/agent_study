@@ -242,27 +242,27 @@ final class AllCurriculumDecodingTests: XCTestCase {
         }
     }
 
-    func testFlashcardsDecodeAllNineWorldsHarnessCodeAndStayWithinSixteenKB() async throws {
+    func testFlashcardsDecodeAllNineWorldsHarnessCodeAndStayWithinTwentyKB() async throws {
         let url = Bundle.main.url(forResource: "flashcards", withExtension: "json", subdirectory: "Curriculum")
             ?? Bundle.main.url(forResource: "flashcards", withExtension: "json")
         let unwrappedURL = try XCTUnwrap(url, "Expected bundled Curriculum/flashcards.json in Bundle.main")
         let rawData = try Data(contentsOf: unwrappedURL)
         XCTAssertGreaterThan(rawData.count, 0)
-        XCTAssertLessThanOrEqual(rawData.count, 16_384)
+        XCTAssertLessThanOrEqual(rawData.count, 20_480)
 
         let repository = CurriculumRepository(bundle: .main)
         let manifest = try await repository.loadManifest()
         let flashcards: [FlashcardItem] = try await repository.loadFlashcards()
 
-        XCTAssertEqual(flashcards.count, 18)
-        XCTAssertEqual(Set(flashcards.map(\.id)).count, 18)
+        XCTAssertEqual(flashcards.count, 28)
+        XCTAssertEqual(Set(flashcards.map(\.id)).count, 28)
         XCTAssertEqual(Set(flashcards.map(\.pillar)), Set(PillarID.allCases))
 
         for pillar in PillarID.allCases {
-            XCTAssertEqual(
+            XCTAssertGreaterThanOrEqual(
                 flashcards.filter { $0.pillar == pillar }.count,
                 2,
-                "Expected 2 flashcards for \(pillar.rawValue)"
+                "Expected at least 2 flashcards for \(pillar.rawValue)"
             )
         }
 

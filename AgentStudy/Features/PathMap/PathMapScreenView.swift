@@ -227,6 +227,10 @@ public struct PathMapScreenView: View {
                 onLaunchFocusChapter: handleOpenChapter
             )
 
+            if world.id == .careerInterviewArena {
+                careerArenaEntryCard
+            }
+
             WindingSkillPathView(
                 pillar: world.id,
                 chapters: world.chapters,
@@ -236,6 +240,47 @@ public struct PathMapScreenView: View {
                 onSelectChapter: handleOpenChapter
             )
         }
+    }
+
+    private var careerArenaEntryCard: some View {
+        let palette = SharedDesignTokens.spacePalette(for: PillarID.careerInterviewArena.rawValue)
+
+        return Button {
+            appState.push(.careerArena, on: .pathMap)
+        } label: {
+            CraftSurfaceCardView {
+                HStack(spacing: SharedDesignTokens.Space.compact12) {
+                    RaycastSquircleIconView(symbolName: "briefcase.fill", palette: palette, size: 40)
+
+                    VStack(alignment: .leading, spacing: SharedDesignTokens.Space.xxs4) {
+                        Text("进入就业实战演武场 · L0–L3 能力雷达")
+                            .font(SharedTypography.cardTitle)
+                            .foregroundStyle(SharedDesignTokens.inkPrimary)
+                            .multilineTextAlignment(.leading)
+                            .fixedSize(horizontal: false, vertical: true)
+
+                        Text("九维短板体检、五维范式选型树与 SCORE/STAR 面试复盘")
+                            .font(SharedTypography.footnote)
+                            .foregroundStyle(SharedDesignTokens.inkSecondary)
+                            .multilineTextAlignment(.leading)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+
+                    Spacer(minLength: SharedDesignTokens.Space.xs8)
+
+                    Image(systemName: "chevron.right")
+                        .font(SharedTypography.footnote.weight(.semibold))
+                        .foregroundStyle(palette.accent)
+                        .accessibilityHidden(true)
+                }
+                .frame(maxWidth: .infinity, minHeight: SharedDesignTokens.minimumTapTarget, alignment: .leading)
+            }
+            .contentShape(.rect)
+        }
+        .buttonStyle(TactilePressButtonStyle())
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel("进入就业实战演武场，查看 L0 至 L3 能力雷达、五维选型树与面试复盘")
+        .accessibilityHint("轻点打开就业实战演武场")
     }
 
     private var isStudiedToday: Bool {

@@ -1,37 +1,33 @@
 import SwiftUI
 
-/// Dedicated Practice Arena ("沙盒") tab hosting the 4 interactive protocol and
-/// harness simulators inside the calibrated `ArcSpaceFrameView` bezel.
+/// Single-visual-focus Practice Arena ("沙盒") tab hosting all 6 interactive labs
+/// behind a compact top bar (title + 1 lab switcher pill + icon-only `⌘K` button)
+/// so learners engage immediately with one focused drill per screen.
 public struct PracticeArenaHostView: View {
     private let appState: AppStateStore
+    private let initialLab: PracticeLabKind?
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.accessibilityDifferentiateWithoutColor) private var differentiateWithoutColor
-    @Namespace private var labSwitcherNamespace
 
-    @State private var selectedLab: PracticeLabKind = .toxicSchemaAuditor
+    @State private var selectedLab: PracticeLabKind
+    @State private var hasAppliedInitialRecommendation: Bool = false
+    @State private var isLabPickerPresented: Bool = false
 
-    public init(appState: AppStateStore) {
+    public init(appState: AppStateStore, initialLab: PracticeLabKind? = nil) {
         self.appState = appState
+        self.initialLab = initialLab
+        self._selectedLab = State(initialValue: initialLab ?? .toxicSchemaAuditor)
     }
 
     public var body: some View {
-        let store = appState
         let pillar = appState.activePillar
         let palette = SharedDesignTokens.spacePalette(for: pillar.rawValue)
 
         ArcSpaceFrameView(activePillar: pillar) {
             ScrollView {
                 VStack(alignment: .leading, spacing: SharedDesignTokens.Space.sm16) {
-                    headerRow(pillar: pillar, palette: palette)
-                    RaycastCommandBarView(
-                        activePillar: pillar,
-                        resultCount: appState.manifest?.totalChapters ?? 63,
-                        onActivate: { store.openCommandPalette() }
-                    )
-                    worldContextBanner(pillar: pillar, palette: palette)
-                    labSwitcherBar(palette: palette)
-                    activeLabDescriptionCard(palette: palette)
+                    compactTopBar(palette: palette)
                     activeLabStage
                 }
                 .frame(maxWidth: 860, alignment: .leading)
@@ -42,196 +38,159 @@ public struct PracticeArenaHostView: View {
         }
         .adaptiveNavigationBarHidden()
         .sensoryFeedback(.selection, trigger: selectedLab)
+        .onAppear {
+            applyPendingLabRequestIfNeeded()
+            applyInitialRecommendationIfNeeded()
+        }
+        .onChange(of: appState.pendingPracticeLabID) { _, _ in
+            applyPendingLabRequestIfNeeded()
+        }
+        .sheet(isPresented: $isLabPickerPresented) {
+            PracticeLabPickerSheetView(
+                selectedLab: selectedLab,
+                recommendedLab: PracticeLabKind.recommended(for: pillar),
+                activePillar: pillar,
+                onSelect: { selectLab($0) }
+            )
+        }
     }
 
-    private func headerRow(
-        pillar: PillarID,
-        palette: SharedDesignTokens.WorldSpacePalette
-    ) -> some View {
-        ViewThatFits(in: .horizontal) {
-            HStack(alignment: .bottom, spacing: SharedDesignTokens.Space.compact12) {
-                titleStack(pillar: pillar, accent: palette.accent)
+    private func compactTopBar(palette: SharedDesignTokens.WorldSpacePalette) -> some View {
+        let titleView = Text("沙盒演练")
+            .font(SharedTypography.sectionTitle)
+            .foregroundStyle(SharedDesignTokens.inkPrimary)
+            .fixedSize(horizontal: false, vertical: true)
+
+        let controlsRow = HStack(spacing: SharedDesignTokens.Space.xs8) {
+            labSwitcherPill(accent: palette.accent)
+            commandPaletteButton
+        }
+
+        return ViewThatFits(in: .horizontal) {
+            HStack(alignment: .center, spacing: SharedDesignTokens.Space.compact12) {
+                titleView
                 Spacer(minLength: SharedDesignTokens.Space.xs8)
-                arenaCountBadge(accent: palette.accent)
+                controlsRow
             }
             VStack(alignment: .leading, spacing: SharedDesignTokens.Space.xs8) {
-                titleStack(pillar: pillar, accent: palette.accent)
-                arenaCountBadge(accent: palette.accent)
-            }
-        }
-    }
-
-    private func titleStack(pillar: PillarID, accent: Color) -> some View {
-        VStack(alignment: .leading, spacing: SharedDesignTokens.Space.xxs4) {
-            HStack(spacing: SharedDesignTokens.Space.xxs4) {
-                Image(systemName: pillar.symbolName)
-                    .font(SharedTypography.footnote)
-                    .foregroundStyle(accent)
-                    .accessibilityHidden(true)
-                Text(pillar.actLabel)
-                    .font(SharedTypography.protocolBadge)
-                    .foregroundStyle(SharedDesignTokens.inkSecondary)
-            }
-            Text("协议与外骨骼沙盒")
-                .font(SharedTypography.displayTitle)
-                .foregroundStyle(SharedDesignTokens.inkPrimary)
-                .fixedSize(horizontal: false, vertical: true)
-        }
-    }
-
-    private func arenaCountBadge(accent: Color) -> some View {
-        SemanticStatusBadgeView(
-            label: "4 座交互实验室",
-            tone: .accent(accent),
-            systemImage: "slider.horizontal.3"
-        )
-    }
-
-    private func worldContextBanner(
-        pillar: PillarID,
-        palette: SharedDesignTokens.WorldSpacePalette
-    ) -> some View {
-        let recommended = PracticeLabKind.recommended(for: pillar)
-
-        return CraftSurfaceCardView {
-            VStack(alignment: .leading, spacing: SharedDesignTokens.Space.compact12) {
-                HStack(alignment: .top, spacing: SharedDesignTokens.Space.compact12) {
-                    RaycastSquircleIconView(
-                        symbolName: pillar.symbolName,
-                        palette: palette,
-                        size: 44
-                    )
-
-                    VStack(alignment: .leading, spacing: SharedDesignTokens.Space.xxs4) {
-                        Text("\(pillar.worldCode) · \(pillar.shortTitle)")
-                            .font(SharedTypography.cardTitle)
-                            .foregroundStyle(SharedDesignTokens.inkPrimary)
-                        Text(pillar.conciseSummary)
-                            .font(SharedTypography.footnote)
-                            .foregroundStyle(SharedDesignTokens.inkSecondary)
-                            .fixedSize(horizontal: false, vertical: true)
-                    }
+                HStack(alignment: .center, spacing: SharedDesignTokens.Space.xs8) {
+                    titleView
+                    Spacer(minLength: SharedDesignTokens.Space.xs8)
+                    commandPaletteButton
                 }
-
-                if recommended != selectedLab {
-                    let buttonShape = RoundedRectangle(cornerRadius: SharedDesignTokens.Radius.inset, style: .continuous)
-                    Button {
-                        selectLab(recommended)
-                    } label: {
-                        HStack(spacing: SharedDesignTokens.Space.xs8) {
-                            Image(systemName: recommended.symbolName)
-                                .font(SharedTypography.footnote.weight(.semibold))
-                                .foregroundStyle(palette.accent)
-                                .accessibilityHidden(true)
-                            Text("切至本世界推荐：\(recommended.shortTitle)")
-                                .font(SharedTypography.footnote.weight(.semibold))
-                                .foregroundStyle(SharedDesignTokens.inkPrimary)
-                                .multilineTextAlignment(.center)
-                                .fixedSize(horizontal: false, vertical: true)
-                        }
-                        .padding(.horizontal, SharedDesignTokens.Space.compact12)
-                        .padding(.vertical, SharedDesignTokens.Space.xs8)
-                        .frame(maxWidth: .infinity, minHeight: SharedDesignTokens.minimumTapTarget)
-                        .background {
-                            ZStack {
-                                buttonShape.fill(SharedDesignTokens.surfaceCard)
-                                buttonShape.fill(palette.accent.opacity(0.08))
-                            }
-                        }
-                        .overlay {
-                            buttonShape.strokeBorder(
-                                palette.accent,
-                                lineWidth: differentiateWithoutColor ? 2 : 1.5
-                            )
-                        }
-                    }
-                    .buttonStyle(TactilePressButtonStyle())
-                }
+                labSwitcherPill(accent: palette.accent)
             }
         }
     }
 
-    private func labSwitcherBar(palette: SharedDesignTokens.WorldSpacePalette) -> some View {
-        ScrollView(.horizontal) {
-            HStack(spacing: SharedDesignTokens.Space.xs8) {
-                ForEach(PracticeLabKind.allCases) { lab in
-                    labSwitchPill(lab: lab, accent: palette.accent)
-                }
-            }
-        }
-        .scrollIndicators(.hidden)
-    }
-
-    private func labSwitchPill(lab: PracticeLabKind, accent: Color) -> some View {
-        let isSelected = selectedLab == lab
+    private func labSwitcherPill(accent: Color) -> some View {
         let shape = RoundedRectangle(cornerRadius: SharedDesignTokens.Radius.inset, style: .continuous)
 
-        return Button {
-            selectLab(lab)
-        } label: {
+        return Button(action: openLabPicker) {
             HStack(spacing: SharedDesignTokens.Space.xs8) {
-                Image(systemName: lab.symbolName)
-                    .font(SharedTypography.footnote)
-                    .foregroundStyle(isSelected ? accent : SharedDesignTokens.inkSecondary)
+                Image(systemName: selectedLab.symbolName)
+                    .font(SharedTypography.footnote.weight(.semibold))
+                    .foregroundStyle(accent)
                     .accessibilityHidden(true)
-                Text(lab.shortTitle)
+                Text("当前：\(selectedLab.shortTitle)")
                     .font(SharedTypography.subheadline.weight(.semibold))
                     .foregroundStyle(SharedDesignTokens.inkPrimary)
+                    .lineLimit(1)
+                Image(systemName: "chevron.down")
+                    .font(SharedTypography.footnote.weight(.semibold))
+                    .foregroundStyle(SharedDesignTokens.inkSecondary)
+                    .accessibilityHidden(true)
             }
-            .padding(.horizontal, SharedDesignTokens.Space.sm16)
+            .padding(.horizontal, SharedDesignTokens.Space.compact12)
             .frame(minHeight: SharedDesignTokens.minimumTapTarget)
             .background {
-                if isSelected {
-                    ZStack {
-                        shape.fill(SharedDesignTokens.surfaceCard)
-                        shape.fill(accent.opacity(0.08))
-                    }
-                    .matchedGeometryEffect(
-                        id: reduceMotion ? "lab-selected-\(lab.id)" : "active-lab-pill",
-                        in: labSwitcherNamespace
-                    )
-                } else {
+                ZStack {
                     shape.fill(SharedDesignTokens.surfaceCard)
+                    shape.fill(accent.opacity(0.08))
                 }
             }
             .overlay {
                 shape.strokeBorder(
-                    isSelected ? accent : SharedDesignTokens.borderHairline,
-                    lineWidth: isSelected ? (differentiateWithoutColor ? 2 : 1.5) : 1
+                    accent.opacity(differentiateWithoutColor ? 0.95 : 0.45),
+                    lineWidth: differentiateWithoutColor ? 2 : 1
                 )
             }
             .contentShape(.rect)
         }
         .buttonStyle(TactilePressButtonStyle())
-        .accessibilityLabel("\(lab.fullTitle)，\(lab.subtitle)")
-        .accessibilityAddTraits(isSelected ? .isSelected : [])
+        .accessibilityLabel("当前实验室：\(selectedLab.fullTitle)，轻点切换全部 6 座实验室")
+        .accessibilityHint("打开实验室分组切换抽屉")
     }
 
-    private func activeLabDescriptionCard(palette: SharedDesignTokens.WorldSpacePalette) -> some View {
-        CraftSurfaceCardView(isInset: true) {
-            VStack(alignment: .leading, spacing: SharedDesignTokens.Space.xxs4) {
-                Text(selectedLab.fullTitle)
-                    .font(SharedTypography.cardTitle)
-                    .foregroundStyle(SharedDesignTokens.inkPrimary)
-                Text(selectedLab.subtitle)
-                    .font(SharedTypography.footnote)
-                    .foregroundStyle(SharedDesignTokens.inkSecondary)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
+    private var commandPaletteButton: some View {
+        let shape = RoundedRectangle(cornerRadius: SharedDesignTokens.Radius.inset, style: .continuous)
+        let store = appState
+
+        return Button {
+            store.openCommandPalette()
+        } label: {
+            Label("全局命令面板", systemImage: "magnifyingglass")
+                .labelStyle(.iconOnly)
+                .font(SharedTypography.cardTitle)
+                .foregroundStyle(SharedDesignTokens.inkPrimary)
+                .frame(
+                    minWidth: SharedDesignTokens.minimumTapTarget,
+                    minHeight: SharedDesignTokens.minimumTapTarget
+                )
+                .background { shape.fill(SharedDesignTokens.surfaceCard) }
+                .overlay { shape.strokeBorder(SharedDesignTokens.borderHairline, lineWidth: 1) }
+                .contentShape(.rect)
         }
+        .buttonStyle(TactilePressButtonStyle())
+        .accessibilityLabel("打开全局命令面板")
+        .accessibilityHint("使用快捷键或搜索跳转课程、手账卡与实验室")
     }
 
     @ViewBuilder
     private var activeLabStage: some View {
         switch selectedLab {
         case .toxicSchemaAuditor:
-            ToxicSchemaAuditorLabView()
+            ToxicSchemaAuditorLabView(
+                scenarios: InteractiveLabFixtures.toxicScenarios
+                    + ProductionFrameworkGuardEngine.frameworkToxicScenarios
+            )
         case .packetCapsuleAssembler:
-            PacketCapsuleAssemblerView()
+            PacketCapsuleAssemblerView(
+                scenarios: InteractiveLabFixtures.capsuleScenarios
+                    + ProductionFrameworkGuardEngine.frameworkCapsuleScenarios
+            )
         case .a2aTaskLifecycle:
             A2ATaskLifecycleSimView()
         case .harnessTraceScrubber:
             HarnessTraceScrubberLabView()
+        case .agentParadigmLab:
+            AgentParadigmLabView()
+        case .incidentReplayDesk:
+            IncidentReplayLabView(
+                initialUntimedMode: appState.untimedFaultDrillMode,
+                onUntimedModeChanged: { appState.setUntimedFaultDrillMode($0) },
+                onDrillPassed: { Task { await appState.recordFaultDrillCompletion() } }
+            )
+        }
+    }
+
+    private func openLabPicker() {
+        isLabPickerPresented = true
+    }
+
+    private func applyPendingLabRequestIfNeeded() {
+        if let requested = appState.consumePendingPracticeLabID(),
+           let target = PracticeLabKind(rawValue: requested) {
+            hasAppliedInitialRecommendation = true
+            selectedLab = target
+        }
+    }
+
+    private func applyInitialRecommendationIfNeeded() {
+        guard !hasAppliedInitialRecommendation else { return }
+        hasAppliedInitialRecommendation = true
+        if initialLab == nil {
+            selectedLab = PracticeLabKind.recommended(for: appState.activePillar)
         }
     }
 

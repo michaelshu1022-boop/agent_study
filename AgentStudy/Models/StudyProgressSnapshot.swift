@@ -39,6 +39,10 @@ public struct StudyProgressSnapshot: Codable, Hashable, Sendable {
     public var lastStudiedChapterID: String?
     public var lastStudyDayKey: String?
     public var updatedAt: Date
+    public var fsrsCardStates: [String: FSRSCardState]
+    public var dailyReviewLedger: DailyReviewLedger?
+    public var weekendShieldSnooze: Bool
+    public var careerSelfAuditIDs: Set<String>
 
     public static var initial: StudyProgressSnapshot {
         StudyProgressSnapshot()
@@ -55,7 +59,11 @@ public struct StudyProgressSnapshot: Codable, Hashable, Sendable {
         activePillar: PillarID = .mcp,
         lastStudiedChapterID: String? = nil,
         lastStudyDayKey: String? = nil,
-        updatedAt: Date = .now
+        updatedAt: Date = .now,
+        fsrsCardStates: [String: FSRSCardState] = [:],
+        dailyReviewLedger: DailyReviewLedger? = nil,
+        weekendShieldSnooze: Bool = false,
+        careerSelfAuditIDs: Set<String> = []
     ) {
         self.schemaVersion = max(1, schemaVersion)
         self.completedChapterIDs = completedChapterIDs
@@ -68,6 +76,10 @@ public struct StudyProgressSnapshot: Codable, Hashable, Sendable {
         self.lastStudiedChapterID = lastStudiedChapterID
         self.lastStudyDayKey = lastStudyDayKey
         self.updatedAt = updatedAt
+        self.fsrsCardStates = fsrsCardStates
+        self.dailyReviewLedger = dailyReviewLedger
+        self.weekendShieldSnooze = weekendShieldSnooze
+        self.careerSelfAuditIDs = careerSelfAuditIDs
     }
 
     private enum CodingKeys: String, CodingKey {
@@ -82,6 +94,10 @@ public struct StudyProgressSnapshot: Codable, Hashable, Sendable {
         case lastStudiedChapterID
         case lastStudyDayKey
         case updatedAt
+        case fsrsCardStates
+        case dailyReviewLedger
+        case weekendShieldSnooze
+        case careerSelfAuditIDs
     }
 
     public init(from decoder: Decoder) throws {
@@ -97,6 +113,10 @@ public struct StudyProgressSnapshot: Codable, Hashable, Sendable {
         let decodedLastChapter = try container.decodeIfPresent(String.self, forKey: .lastStudiedChapterID)
         let decodedLastDayKey = try container.decodeIfPresent(String.self, forKey: .lastStudyDayKey)
         let decodedUpdatedAt = try container.decodeIfPresent(Date.self, forKey: .updatedAt)
+        let decodedFSRSStates = try container.decodeIfPresent([String: FSRSCardState].self, forKey: .fsrsCardStates)
+        let decodedLedger = try container.decodeIfPresent(DailyReviewLedger.self, forKey: .dailyReviewLedger)
+        let decodedSnooze = try container.decodeIfPresent(Bool.self, forKey: .weekendShieldSnooze)
+        let decodedAuditIDs = try container.decodeIfPresent(Set<String>.self, forKey: .careerSelfAuditIDs)
 
         self.init(
             schemaVersion: decodedSchema ?? Self.currentSchemaVersion,
@@ -109,7 +129,11 @@ public struct StudyProgressSnapshot: Codable, Hashable, Sendable {
             activePillar: decodedPillar ?? .mcp,
             lastStudiedChapterID: decodedLastChapter,
             lastStudyDayKey: decodedLastDayKey,
-            updatedAt: decodedUpdatedAt ?? .now
+            updatedAt: decodedUpdatedAt ?? .now,
+            fsrsCardStates: decodedFSRSStates ?? [:],
+            dailyReviewLedger: decodedLedger,
+            weekendShieldSnooze: decodedSnooze ?? false,
+            careerSelfAuditIDs: decodedAuditIDs ?? []
         )
     }
 

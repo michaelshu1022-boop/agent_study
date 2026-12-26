@@ -287,3 +287,48 @@ Locked across M1 (`MicroLessonModels.swift`), M2–M4 (9 World JSONs), M5–M6 (
 - Bottom 4 primary navigation tabs: **`星图` / `手账` / `沙盒` / `复盘`** (`PrimaryTab.reviewClinic.title = "复盘"`, `accessibilityLabel = "闪卡复盘台，间隔复习与故障复盘"`).
 - Full module name: **`闪卡复盘台`**. Live Activity `StudyActivityWorkflow.emergencyClinic30s.compactTag = "复盘"`.
 - Replace clinical/medical phrasing (`急诊开方`, `故障急诊`, `30 秒急诊`, `面试急诊室`) with unambiguous engineering copy (`故障复盘`, `排障复盘`, `30 秒闪卡复盘`, `手撕代码面试复盘台`, etc.). Enforced by Tier-2 hard gate & anti-vacuous mutant in `verification/run_p1_p2_e2e.py`.
+
+---
+
+# Stage 2 (P3–P4): Interactive Labs, Agent Paradigms, FSRS Review Desk & Career Arena
+
+- **Baseline Commit**: `781ccdd3deaeabe9978a131f357094aa673acbf7` (Stage 1 P1–P2 `VICTORY CONFIRMED`; `221/221` P1–P2 E2E PASS; `65/65` Swift files `<= 500L`)
+- **Execution Mode**: Flat Max Parallel Fan-Out — 4 disjoint Wave 1 Tracks → Wave 2 App Shell Integration → Single High-Intensity Verification Wave (2R + 2C + 1A) → Bundled Fix (if needed) → Clean Commit & Push.
+
+## Stage 2 Milestones & Exclusive Write Ownership
+| Track | Scope | Exclusive Write Paths | Status |
+|---|---|---|---|
+| **Track 1 (P3)** | 5+ Interactive Labs + **Agent 范式演练台** (`Swarm / Copilot / Autopilot / Orchestrator-Worker / Router`) + **30 秒故障复盘台** + Framework Drills + Single-Visual-Focus `PracticeArenaHostView` | `AgentStudy/InteractiveLabs/{AgentParadigmSimModels,AgentParadigmLabView,IncidentReplayModels,IncidentReplayLabView,PracticeLabScenarios}.swift`, `AgentStudy/InteractiveLabs/ProtocolSimModels.swift` (`<= 385L`), `AgentStudy/Features/PracticeLab/{PracticeArenaHostView,PracticeLabPickerSheetView}.swift` | DONE (Iter 2 Gate 5/5 PASS, Auditor CLEAN) |
+| **Track 2 (P4)** | FSRS Engine (`1d→3d→7d→21d→60d`, `5+1` cap, shield) + Backward-Compatible Persistence + **闪卡复盘台 (`ReviewDesk`)** 3D Flip + Expanded `flashcards.json` (`28` cards, `13,988B <= 16.3 KB <= 20 KB`) | `AgentStudy/Models/{FSRSModels,StudyProgressSnapshot,AppStateStore}.swift` (`AppStateStore 365L <= 395L`), `AgentStudy/Services/FSRSSchedulerService.swift`, `AgentStudy/Features/ReviewDesk/{ReviewDeskStore,Flashcard3DStageView,ReviewDeskSettingsSheetView,ReviewDeskScreenView}.swift`, `AgentStudy/Resources/Curriculum/flashcards.json` | DONE (Iter 2 Gate 5/5 PASS, Auditor CLEAN) |
+| **Track 3 (P4)** | **就业实战演武场 (`CareerArena`)** (`L0–L3` 9-Axis Canvas Radar, 5-Dim Framework/Paradigm Decision Tree, SCORE/STAR Debrief) + Non-Breaking Paradigm Enrichment (`Worlds 05/07/09`, manifest `keywords`, `docs/DESIGN_PLAN_ZH.md`) | `AgentStudy/Models/CareerArenaModels.swift`, `AgentStudy/Features/CareerArena/{CareerArenaStore,CompetencyRadarCanvasView,FrameworkDecisionTreeView,InterviewDebriefDrillView,CareerArenaScreenView}.swift`, `AgentStudy/Resources/Curriculum/{multi-agent,react-loop-langgraph,career-interview-arena,curriculum-manifest}.json`, `docs/DESIGN_PLAN_ZH.md` | DONE (Iter 2 Gate 5/5 PASS, Auditor CLEAN) |
+| **Track 4 (QA)** | Lean 2-File P3–P4 Verification (`run_p3_p4_e2e.py` 243L + `p3_p4_checks.py` 444L, `< 450L` each) + 3 Substantive XCTests | `verification/{run_p3_p4_e2e,p3_p4_checks}.py`, `Tests/AgentStudyTests/{FSRSSchedulerTests,AgentParadigmLabTests,CareerArenaTests}.swift` | DONE (Iter 2 Gate 5/5 PASS, `247/247` E2E, `6/6` smoke, `11/11` mutants caught) |
+| **Wave 2 (Int)** | Root Shell Wiring (`App/*`, `AppRoute.swift`, `PathMapScreenView.swift`), Retire `ReviewDeskPreviewView.swift`, Align `AllCurriculumDecodingTests.swift`, Bundled Fix Pass | `AgentStudy/Models/AppRoute.swift`, `AgentStudy/App/{CompactTabShellView,RegularSplitShellView,AppDestinationRouterView,CommandPaletteSheetView}.swift`, `AgentStudy/Features/PathMap/PathMapScreenView.swift`, DELETE `AgentStudy/App/ReviewDeskPreviewView.swift`, `Tests/AgentStudyTests/AllCurriculumDecodingTests.swift` | DONE (Iter 2 Gate 5/5 PASS, ADA `9.54/10`, Auditor CLEAN) |
+
+## Stage 2 Locked Swift 6 Public API Contracts
+1. **Track 1 (`InteractiveLabs/`)**:
+   - `PracticeLabKind`: preserves `.toxicSchemaAuditor`, `.packetCapsuleAssembler`, `.a2aTaskLifecycle`, `.harnessTraceScrubber`; adds `.agentParadigmLab`, `.incidentReplayDesk` (`allCases.count == 6`).
+   - `AgentParadigmKind: String, CaseIterable, Codable, Hashable, Identifiable, Sendable`: `.routerWorkflow`, `.copilot`, `.autopilot`, `.orchestratorWorker`, `.swarm` (`id`, `chineseTitle`, `shortTag`, `controlOwnerLabel`, `contextTransferMode`, `bestForSummary`, `primaryFailureMode`, `guardrails`, `sfSymbol`).
+   - `AgentParadigmScenario`, `SwarmHandoffAudit`, `CopilotTurnAudit`, `AgentParadigmEngine: Sendable` (`scenarios`, `evaluateSelection(scenario:chosen:)`, `simulateSwarmHandoff(route:maxHops:preserveSummaryPayload:)`, `simulateCopilotTurn(humanEditedSharedState:initialStateVersion:isAutopilotMode:)`).
+   - `ProductionFrameworkGuardEngine: Sendable` (`frameworkToxicScenarios`, `frameworkCapsuleScenarios`, `validateLangGraphInterruptReplay(hasSideEffectBeforeInterrupt:wrappedInTaskNode:)`, `validateDeepSeekToolReplay(includesPriorReasoningContent:hasWellFormedDSMLTags:)`).
+   - `IncidentTicket`, `IncidentReplayEngine: Sendable` (`tickets` [8 tickets], `evaluate(ticket:selectedOptionID:)`).
+2. **Track 2 (`Models/FSRSModels.swift`, `Services/FSRSSchedulerService.swift`, `Features/ReviewDesk/`)**:
+   - `FSRSReviewRating: String, CaseIterable, Codable, Hashable, Identifiable, Sendable`: `.again10m`, `.good3d`, `.easy14d` (`id`, `title`, `subtitle`, `systemImage`).
+   - `FSRSCardState: Codable, Hashable, Sendable` (`cardID`, `stabilityDays`, `intervalDays`, `repetitions`, `lapses`, `dueAt`, `lastReviewedAt`, `needsLessonReview`).
+   - `DailyReviewLedger: Codable, Hashable, Sendable` (`dayKey`, `completedFlashcardIDs`, `completedDrillCount`, `maxDailyFlashcards = 5`, `maxDailyDrills = 1`, `remainingFlashcardQuota`, `remainingDrillQuota`, `isDailyGoalComplete`).
+   - `FSRSShieldOutcome: Hashable, Sendable` (`preservedStreak`, `consumedShields`, `remainingShields`, `updatedStreakDays`).
+   - `FSRSSchedulerService: Sendable` (`intervalLadderDays = [1, 3, 7, 21, 60]`, `init()`, `schedule(cardID:current:rating:now:)`, `buildDailyQueue(cards:states:ledger:now:calendar:)`, `dueCount(cards:states:now:)`, `evaluateShieldProtection(streakDays:lastStudyDayKey:freezeShields:weekendSnoozeEnabled:now:calendar:)`).
+   - `StudyProgressSnapshot`: keeps `currentSchemaVersion = 1` and backward-compatible `decodeIfPresent` for `fsrsCardStates`, `dailyReviewLedger`, `weekendShieldSnooze`, `careerSelfAuditIDs`.
+   - `AppStateStore` (`<= 395L`): adds `fsrsCardStates`, `dailyReviewLedger`, `weekendShieldSnooze`, `careerSelfAuditIDs`, `recordFSRSReview(cardID:rating:vaultCardNumber:reviewedAt:calendar:)`, `recordFaultDrillCompletion(completedAt:calendar:)`, `setWeekendShieldSnooze(_:)`, `toggleCareerSelfAudit(_:)`; preserves `makeWidgetSnapshot` fallback when `fsrsCardStates.isEmpty`.
+   - `ReviewDeskStore` (`@MainActor @Observable public final class`), `ReviewDeskScreenView(appState:onLaunchFaultDrill:onOpenCareerArena:)`.
+3. **Track 3 (`Models/CareerArenaModels.swift`, `Features/CareerArena/`)**:
+   - `CareerReadinessLevel: String, CaseIterable, Codable, Hashable, Comparable, Sendable`: `.l0Explorer`, `.l1JuniorBuilder`, `.l2ProductionEngineer`, `.l3SystemArchitect` (`code`, `chineseTitle`, `roleSummary`, `nextMilestoneHint`).
+   - `CareerAxisScore`, `CareerReadinessReport`, `CareerReadinessEngine: Sendable` (`evaluate(completedByPillar:masteredByPillar:totalLessonsPerPillar:selfAuditCompletedCount:selfAuditTotalCount:)` — 9 axes in `PillarID.allCases` order; `l3SystemArchitect` requires `overallScore >= 0.85` AND min axis `>= 0.55`).
+   - `FrameworkDecisionInput`, `FrameworkRecommendation`, `FrameworkDecisionEngine: Sendable` (`recommend(for:)`).
+   - `ScoreStarScenario`, `ScoreStarAuditResult`, `ScoreStarRubricEvaluator: Sendable` (`scenarios`, `evaluate(selectedCheckIDs:requiredCheckIDs:)`).
+   - `CareerArenaStore` (`@MainActor @Observable public final class`), `CareerArenaScreenView(appState:onJumpToPillar:onOpenParadigmLab:)`.
+
+## Stage 2 Non-Negotiable Hard Redlines
+- **Single Visual Focus / Anti-Page-Clutter**: 1 Primary CTA per screen, collapsible lab/settings/rubric sheets, zero flat multi-dashboard dumps.
+- **Swift 6 & Maintainability**: Every `.swift` file `<= 400L` (hard `<= 500L` incl. `Tests/`), `var body <= 80L`, explicit `public init` on private-state views, `@MainActor @Observable public final class`, ZERO `Date()` repo-wide (use `Date.now` / `Date(timeIntervalSince1970:)`), ZERO unguarded `.count(where:)`, ZERO `Timer.publish`/`Timer.scheduledTimer`/`.repeatForever`/`Task.sleep(nanoseconds:)`, `.rotation3DEffect` MUST check `accessibilityReduceMotion`, ZERO `AppStateStore` in `InteractiveLabs/`, ZERO cross-feature references (`Features:A -> Features:B`), ZERO `SwiftUI`/`UIKit` in `Models/` & `Services/`, ZERO `UIKit`/`Lottie` in `AgentStudyWidgetExtension`.
+- **WCAG & Copy**: Terracotta foreground = `colorScheme == .dark ? SharedDesignTokens.canvasPrimary : SharedDesignTokens.inkPrimary`; ZERO `急诊`/`急诊室`/`急症`/`急症室`; ZERO `"mock"` string literals in Swift; ZERO `赋能`/`抓手`/`很遗憾`/`值得注意的是`/`释放潜能`/`闭环生态`; `flashcards.json <= 20_480B` (target `<= 16_384B`, 28 cards, valid manifest `(pillar, chapterCode)`, `fc-harness-loop == "4.4"`); exact `63` lessons (`#01–#63`, `9` canonical tags only, 1:1 manifest parity).
+

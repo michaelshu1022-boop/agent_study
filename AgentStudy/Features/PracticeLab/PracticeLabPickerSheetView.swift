@@ -1,0 +1,196 @@
+import SwiftUI
+
+/// Collapsible lab switcher sheet preserving Single Visual Focus on `PracticeArenaHostView`
+/// by grouping the 6 interactive labs into two scannable categories.
+public struct PracticeLabPickerSheetView: View {
+    private let selectedLab: PracticeLabKind
+    private let recommendedLab: PracticeLabKind
+    private let activePillar: PillarID
+    private let onSelect: @MainActor (PracticeLabKind) -> Void
+
+    @Environment(\.dismiss) private var dismiss
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.accessibilityDifferentiateWithoutColor) private var differentiateWithoutColor
+    @ScaledMetric(relativeTo: .headline) private var rowSymbolWidth: CGFloat = 24
+
+    private static let coreProtocolLabs: [PracticeLabKind] = [
+        .toxicSchemaAuditor,
+        .packetCapsuleAssembler,
+        .a2aTaskLifecycle,
+        .harnessTraceScrubber
+    ]
+
+    private static let paradigmAndReplayLabs: [PracticeLabKind] = [
+        .agentParadigmLab,
+        .incidentReplayDesk
+    ]
+
+    public init(
+        selectedLab: PracticeLabKind,
+        recommendedLab: PracticeLabKind,
+        activePillar: PillarID,
+        onSelect: @escaping @MainActor (PracticeLabKind) -> Void
+    ) {
+        self.selectedLab = selectedLab
+        self.recommendedLab = recommendedLab
+        self.activePillar = activePillar
+        self.onSelect = onSelect
+    }
+
+    public var body: some View {
+        let palette = SharedDesignTokens.spacePalette(for: activePillar.rawValue)
+
+        ScrollView {
+            VStack(alignment: .leading, spacing: SharedDesignTokens.Space.sm16) {
+                sheetHeader
+                labGroupSection(
+                    title: "核心协议与外骨骼 (4)",
+                    labs: Self.coreProtocolLabs,
+                    accent: palette.accent
+                )
+                labGroupSection(
+                    title: "范式与生产排障 (2)",
+                    labs: Self.paradigmAndReplayLabs,
+                    accent: palette.accent
+                )
+            }
+            .padding(SharedDesignTokens.Space.sm16)
+        }
+        .scrollIndicators(.hidden)
+        .background { SharedDesignTokens.canvasPrimary.ignoresSafeArea() }
+        .presentationDetents([.medium, .large])
+        .presentationDragIndicator(.visible)
+        .presentationCornerRadius(SharedDesignTokens.Radius.card)
+        .presentationBackground(SharedDesignTokens.canvasPrimary)
+    }
+
+    private var sheetHeader: some View {
+        HStack(alignment: .center, spacing: SharedDesignTokens.Space.xs8) {
+            VStack(alignment: .leading, spacing: SharedDesignTokens.Space.xxs4) {
+                Text("切换沙盒实验室")
+                    .font(SharedTypography.sectionTitle)
+                    .foregroundStyle(SharedDesignTokens.inkPrimary)
+                Text("当前世界：\(activePillar.worldCode) · \(activePillar.shortTitle)")
+                    .font(SharedTypography.footnote)
+                    .foregroundStyle(SharedDesignTokens.inkSecondary)
+            }
+            Spacer(minLength: SharedDesignTokens.Space.xs8)
+            Button(action: handleDismiss) {
+                Label("关闭实验室列表", systemImage: "xmark.circle.fill")
+                    .labelStyle(.iconOnly)
+                    .font(SharedTypography.sectionTitle)
+                    .foregroundStyle(SharedDesignTokens.inkSecondary)
+                    .frame(
+                        minWidth: SharedDesignTokens.minimumTapTarget,
+                        minHeight: SharedDesignTokens.minimumTapTarget
+                    )
+                    .contentShape(.rect)
+            }
+            .buttonStyle(TactilePressButtonStyle())
+        }
+    }
+
+    private func labGroupSection(
+        title: String,
+        labs: [PracticeLabKind],
+        accent: Color
+    ) -> some View {
+        VStack(alignment: .leading, spacing: SharedDesignTokens.Space.xs8) {
+            Text(title)
+                .font(SharedTypography.footnote.weight(.semibold))
+                .foregroundStyle(SharedDesignTokens.inkSecondary)
+
+            VStack(spacing: SharedDesignTokens.Space.xs8) {
+                ForEach(labs) { lab in
+                    labOptionRow(lab: lab, accent: accent)
+                }
+            }
+        }
+    }
+
+    private func labOptionRow(lab: PracticeLabKind, accent: Color) -> some View {
+        let isSelected = lab == selectedLab
+        let isRecommended = lab == recommendedLab
+        let shape = RoundedRectangle(cornerRadius: SharedDesignTokens.Radius.inset, style: .continuous)
+
+        return Button { chooseLab(lab) } label: {
+            HStack(alignment: .top, spacing: SharedDesignTokens.Space.compact12) {
+                Image(systemName: lab.symbolName)
+                    .font(SharedTypography.cardTitle)
+                    .foregroundStyle(isSelected ? accent : SharedDesignTokens.inkSecondary)
+                    .frame(minWidth: rowSymbolWidth)
+                    .accessibilityHidden(true)
+
+                VStack(alignment: .leading, spacing: SharedDesignTokens.Space.xxs4) {
+                    ViewThatFits(in: .horizontal) {
+                        HStack(spacing: SharedDesignTokens.Space.xs8) {
+                            Text(lab.fullTitle)
+                                .font(SharedTypography.cardTitle)
+                                .foregroundStyle(SharedDesignTokens.inkPrimary)
+                            if isRecommended {
+                                recommendedBadge(accent: accent)
+                            }
+                        }
+                        VStack(alignment: .leading, spacing: SharedDesignTokens.Space.xxs4) {
+                            Text(lab.fullTitle)
+                                .font(SharedTypography.cardTitle)
+                                .foregroundStyle(SharedDesignTokens.inkPrimary)
+                            if isRecommended {
+                                recommendedBadge(accent: accent)
+                            }
+                        }
+                    }
+
+                    Text(lab.subtitle)
+                        .font(SharedTypography.footnote)
+                        .foregroundStyle(SharedDesignTokens.inkSecondary)
+                        .multilineTextAlignment(.leading)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+
+                if isSelected {
+                    Image(systemName: "checkmark.circle.fill")
+                        .font(SharedTypography.cardTitle)
+                        .foregroundStyle(accent)
+                        .accessibilityHidden(true)
+                }
+            }
+            .padding(SharedDesignTokens.Space.compact12)
+            .frame(maxWidth: .infinity, minHeight: SharedDesignTokens.minimumTapTarget, alignment: .leading)
+            .background {
+                ZStack {
+                    shape.fill(SharedDesignTokens.surfaceCard)
+                    if isSelected { shape.fill(accent.opacity(0.08)) }
+                }
+            }
+            .overlay {
+                shape.strokeBorder(
+                    isSelected ? accent : SharedDesignTokens.borderHairline,
+                    lineWidth: isSelected ? (differentiateWithoutColor ? 2 : 1.5) : 1
+                )
+            }
+            .contentShape(.rect)
+        }
+        .buttonStyle(TactilePressButtonStyle())
+        .accessibilityLabel("\(lab.fullTitle)，\(lab.subtitle)\(isRecommended ? "，本世界推荐" : "")")
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
+    }
+
+    private func recommendedBadge(accent: Color) -> some View {
+        SemanticStatusBadgeView(
+            label: "本世界推荐",
+            tone: .accent(accent),
+            systemImage: "sparkles"
+        )
+    }
+
+    private func chooseLab(_ lab: PracticeLabKind) {
+        withAnimation(SharedDesignTokens.snappySpring(reduceMotion: reduceMotion)) {
+            onSelect(lab)
+        }
+        dismiss()
+    }
+
+    private func handleDismiss() { dismiss() }
+}

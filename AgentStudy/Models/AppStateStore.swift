@@ -19,6 +19,12 @@ public final class AppStateStore {
     public private(set) var masteredCardNumbers: Set<Int> = []
     public private(set) var lastStudiedChapterID: String?
     public private(set) var lastStudyDayKey: String?
+    public private(set) var fsrsCardStates: [String: FSRSCardState] = [:]
+    public private(set) var dailyReviewLedger: DailyReviewLedger?
+    public private(set) var weekendShieldSnooze = false
+    public private(set) var careerSelfAuditIDs: Set<String> = []
+    public private(set) var pendingPracticeLabID: String?
+    public private(set) var untimedFaultDrillMode: Bool = false
 
     public private(set) var manifest: CurriculumManifest?
     public private(set) var flashcards: [FlashcardItem] = []
@@ -148,30 +154,31 @@ public final class AppStateStore {
         tabPaths[tab] = current
     }
 
-    public func completeLesson(
-        _ lesson: MicroLesson,
-        completedAt: Date = .now,
-        calendar: Calendar = .current
-    ) async {
-        await completeLesson(
-            chapterID: lesson.id,
-            vaultCardNumber: lesson.vaultCard.number,
-            completedAt: completedAt,
-            calendar: calendar
-        )
+    public func requestPracticeLab(_ labRawValue: String, pillar: PillarID) {
+        pendingPracticeLabID = labRawValue
+        selectPillar(pillar)
+        setPath([], for: .practiceLab)
+        selectTab(.practiceLab)
     }
 
-    public func completeLesson(
-        _ chapter: ChapterIndexEntry,
-        completedAt: Date = .now,
-        calendar: Calendar = .current
-    ) async {
-        await completeLesson(
-            chapterID: chapter.id,
-            vaultCardNumber: chapter.vaultCardNumber,
-            completedAt: completedAt,
-            calendar: calendar
-        )
+    @discardableResult
+    public func consumePendingPracticeLabID() -> String? {
+        let requested = pendingPracticeLabID
+        pendingPracticeLabID = nil
+        return requested
+    }
+
+    public func setUntimedFaultDrillMode(_ enabled: Bool) {
+        guard untimedFaultDrillMode != enabled else { return }
+        untimedFaultDrillMode = enabled
+    }
+
+    public func completeLesson(_ lesson: MicroLesson, completedAt: Date = .now, calendar: Calendar = .current) async {
+        await completeLesson(chapterID: lesson.id, vaultCardNumber: lesson.vaultCard.number, completedAt: completedAt, calendar: calendar)
+    }
+
+    public func completeLesson(_ chapter: ChapterIndexEntry, completedAt: Date = .now, calendar: Calendar = .current) async {
+        await completeLesson(chapterID: chapter.id, vaultCardNumber: chapter.vaultCardNumber, completedAt: completedAt, calendar: calendar)
     }
 
     public func completeLesson(
@@ -181,9 +188,7 @@ public final class AppStateStore {
         calendar: Calendar = .current
     ) async {
         let isNewCompletion = completedChapterIDs.insert(chapterID).inserted
-        if vaultCardNumber > 0 {
-            unlockedCardNumbers.insert(vaultCardNumber)
-        }
+        if vaultCardNumber > 0 { unlockedCardNumbers.insert(vaultCardNumber) }
         lastStudiedChapterID = chapterID
 
         advanceStreak(completedAt: completedAt, calendar: calendar)
@@ -193,26 +198,60 @@ public final class AppStateStore {
            freezeShields < StudyProgressSnapshot.maxFreezeShields {
             freezeShields = min(StudyProgressSnapshot.maxFreezeShields, freezeShields + 1)
         }
-
         await persistAndSync(now: completedAt, forceWidgetReload: true)
     }
 
     public func toggleFavorite(cardNumber: Int) async {
-        if favoriteCardNumbers.contains(cardNumber) {
-            favoriteCardNumbers.remove(cardNumber)
-        } else {
-            favoriteCardNumbers.insert(cardNumber)
-        }
+        if !favoriteCardNumbers.insert(cardNumber).inserted { favoriteCardNumbers.remove(cardNumber) }
         await persistAndSync(now: .now, forceWidgetReload: false)
     }
 
     public func toggleMastery(cardNumber: Int) async {
-        if masteredCardNumbers.contains(cardNumber) {
-            masteredCardNumbers.remove(cardNumber)
-        } else {
-            masteredCardNumbers.insert(cardNumber)
-        }
+        if !masteredCardNumbers.insert(cardNumber).inserted { masteredCardNumbers.remove(cardNumber) }
         await persistAndSync(now: .now, forceWidgetReload: true)
+    }
+
+    public func recordFSRSReview(
+        cardID: String,
+        rating: FSRSReviewRating,
+        vaultCardNumber: Int? = nil,
+        reviewedAt: Date = .now,
+        calendar: Calendar = .current
+    ) async {
+        fsrsCardStates[cardID] = FSRSCardState.evolved(cardID: cardID, current: fsrsCardStates[cardID], rating: rating, now: reviewedAt)
+        var ledger = DailyReviewLedger.active(from: dailyReviewLedger, dayKey: Self.dayKey(for: reviewedAt, calendar: calendar))
+        if rating != .again10m { ledger.completedFlashcardIDs.insert(cardID) }
+        dailyReviewLedger = ledger
+
+        if let vaultCardNumber, vaultCardNumber > 0 {
+            if rating == .again10m {
+                masteredCardNumbers.remove(vaultCardNumber)
+            } else {
+                unlockedCardNumbers.insert(vaultCardNumber)
+                if rating == .easy14d { masteredCardNumbers.insert(vaultCardNumber) }
+            }
+        }
+        advanceStreak(completedAt: reviewedAt, calendar: calendar)
+        await persistAndSync(now: reviewedAt, forceWidgetReload: true)
+    }
+
+    public func recordFaultDrillCompletion(completedAt: Date = .now, calendar: Calendar = .current) async {
+        var ledger = DailyReviewLedger.active(from: dailyReviewLedger, dayKey: Self.dayKey(for: completedAt, calendar: calendar))
+        ledger.completedDrillCount += 1
+        dailyReviewLedger = ledger
+        advanceStreak(completedAt: completedAt, calendar: calendar)
+        await persistAndSync(now: completedAt, forceWidgetReload: true)
+    }
+
+    public func setWeekendShieldSnooze(_ enabled: Bool) async {
+        guard weekendShieldSnooze != enabled else { return }
+        weekendShieldSnooze = enabled
+        await persistAndSync(now: .now, forceWidgetReload: false)
+    }
+
+    public func toggleCareerSelfAudit(_ itemID: String) async {
+        if !careerSelfAuditIDs.insert(itemID).inserted { careerSelfAuditIDs.remove(itemID) }
+        await persistAndSync(now: .now, forceWidgetReload: false)
     }
 
     public func completedCount(for pillar: PillarID) -> Int {
@@ -233,7 +272,6 @@ public final class AppStateStore {
 
     public func makeWidgetSnapshot(now: Date = .now) -> WidgetStudySnapshot {
         let nextChapter = resolveNextUncompletedChapter()
-        let dueCount = unlockedCardNumbers.subtracting(masteredCardNumbers).count
         return WidgetStudySnapshot(
             updatedAt: now,
             activePillar: activePillar,
@@ -241,7 +279,7 @@ public final class AppStateStore {
             freezeShields: freezeShields,
             completedChapters: completedChapterIDs.count,
             totalChapters: manifest?.totalChapters ?? 63,
-            dueReviewCount: dueCount,
+            dueReviewCount: resolvedWidgetDueCount(now: now),
             activeFlashcardIndex: 0,
             isFlashcardFlipped: false,
             nextChapterCode: nextChapter.code,
@@ -251,25 +289,17 @@ public final class AppStateStore {
     }
 
     public static func dayKey(for date: Date, calendar: Calendar = .current) -> String {
-        let parts = calendar.dateComponents([.year, .month, .day], from: date)
-        let y = zeroPad(parts.year ?? 1970, width: 4)
-        let m = zeroPad(parts.month ?? 1, width: 2)
-        let d = zeroPad(parts.day ?? 1, width: 2)
-        return "\(y)-\(m)-\(d)"
+        FSRSShieldOutcome.formatDayKey(for: date, calendar: calendar)
     }
 
     private func makeProgressSnapshot(updatedAt: Date) -> StudyProgressSnapshot {
         StudyProgressSnapshot(
-            completedChapterIDs: completedChapterIDs,
-            unlockedCardNumbers: unlockedCardNumbers,
-            favoriteCardNumbers: favoriteCardNumbers,
-            masteredCardNumbers: masteredCardNumbers,
-            streakDays: streakDays,
-            freezeShields: freezeShields,
-            activePillar: activePillar,
-            lastStudiedChapterID: lastStudiedChapterID,
-            lastStudyDayKey: lastStudyDayKey,
-            updatedAt: updatedAt
+            completedChapterIDs: completedChapterIDs, unlockedCardNumbers: unlockedCardNumbers,
+            favoriteCardNumbers: favoriteCardNumbers, masteredCardNumbers: masteredCardNumbers,
+            streakDays: streakDays, freezeShields: freezeShields, activePillar: activePillar,
+            lastStudiedChapterID: lastStudiedChapterID, lastStudyDayKey: lastStudyDayKey,
+            updatedAt: updatedAt, fsrsCardStates: fsrsCardStates, dailyReviewLedger: dailyReviewLedger,
+            weekendShieldSnooze: weekendShieldSnooze, careerSelfAuditIDs: careerSelfAuditIDs
         )
     }
 
@@ -283,45 +313,40 @@ public final class AppStateStore {
         activePillar = snapshot.activePillar
         lastStudiedChapterID = snapshot.lastStudiedChapterID
         lastStudyDayKey = snapshot.lastStudyDayKey
+        fsrsCardStates = snapshot.fsrsCardStates
+        dailyReviewLedger = snapshot.dailyReviewLedger
+        weekendShieldSnooze = snapshot.weekendShieldSnooze
+        careerSelfAuditIDs = snapshot.careerSelfAuditIDs
     }
 
     private func advanceStreak(completedAt: Date, calendar: Calendar) {
-        let todayStart = calendar.startOfDay(for: completedAt)
-        let todayKey = Self.dayKey(for: todayStart, calendar: calendar)
+        let outcome = FSRSShieldOutcome.evaluate(
+            streakDays: streakDays, lastStudyDayKey: lastStudyDayKey,
+            freezeShields: freezeShields, weekendSnoozeEnabled: weekendShieldSnooze,
+            now: completedAt, calendar: calendar
+        )
+        streakDays = outcome.updatedStreakDays
+        freezeShields = outcome.remainingShields
+        let todayKey = Self.dayKey(for: completedAt, calendar: calendar)
+        if lastStudyDayKey == nil || (lastStudyDayKey ?? "") < todayKey { lastStudyDayKey = todayKey }
+    }
 
-        guard let previousKey = lastStudyDayKey else {
-            streakDays = max(1, streakDays)
-            lastStudyDayKey = todayKey
-            return
+    private func resolvedWidgetDueCount(now: Date) -> Int {
+        guard !fsrsCardStates.isEmpty else {
+            return unlockedCardNumbers.subtracting(masteredCardNumbers).count
         }
-        if previousKey == todayKey || previousKey > todayKey {
-            streakDays = max(1, streakDays)
-            return
+        let ledger = DailyReviewLedger.active(from: dailyReviewLedger, dayKey: Self.dayKey(for: now))
+        let dueEligible = flashcards.reduce(0) { count, card in
+            guard !ledger.completedFlashcardIDs.contains(card.id) else { return count }
+            if let state = fsrsCardStates[card.id] { return count + (state.dueAt <= now ? 1 : 0) }
+            return count + 1
         }
-
-        let yesterdayKey = calendar.date(byAdding: .day, value: -1, to: todayStart)
-            .map { Self.dayKey(for: $0, calendar: calendar) }
-        let twoDaysAgoKey = calendar.date(byAdding: .day, value: -2, to: todayStart)
-            .map { Self.dayKey(for: $0, calendar: calendar) }
-
-        if previousKey == yesterdayKey {
-            streakDays = max(1, streakDays) + 1
-        } else if previousKey == twoDaysAgoKey, freezeShields > 0 {
-            freezeShields -= 1
-            streakDays = max(1, streakDays) + 1
-        } else {
-            streakDays = 1
-        }
-        lastStudyDayKey = todayKey
+        return min(ledger.remainingFlashcardQuota, dueEligible)
     }
 
     private func persistAndSync(now: Date, forceWidgetReload: Bool) async {
-        if let progressService {
-            try? await progressService.saveProgress(makeProgressSnapshot(updatedAt: now))
-        }
-        if let snapshotBridge {
-            await snapshotBridge.publish(makeWidgetSnapshot(now: now), forceReload: forceWidgetReload)
-        }
+        if let progressService { try? await progressService.saveProgress(makeProgressSnapshot(updatedAt: now)) }
+        if let snapshotBridge { await snapshotBridge.publish(makeWidgetSnapshot(now: now), forceReload: forceWidgetReload) }
     }
 
     private func resolveNextUncompletedChapter() -> (code: String, title: String) {
@@ -336,11 +361,5 @@ public final class AppStateStore {
             }
         }
         return ("\(manifest.totalChapters)/\(manifest.totalChapters)", "全部九大世界已通关")
-    }
-
-    private static func zeroPad(_ value: Int, width: Int) -> String {
-        let raw = "\(max(0, value))"
-        guard raw.count < width else { return raw }
-        return String(repeating: "0", count: width - raw.count) + raw
     }
 }
