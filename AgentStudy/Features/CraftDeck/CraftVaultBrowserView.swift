@@ -1,8 +1,8 @@
 import SwiftUI
 
-/// Full Craft Vault browser (`#01`–`#63`) wrapped in `ArcSpaceFrameView`.
-/// Provides live off-body bilingual search, 9-world space filtering, 5 mastery/evolution
-/// status filters, 9 canonical semantic tag chips, and an adaptive 1-col / 2-col `LazyVGrid`.
+/// Knowledge Notes browser (`#01`–`#63`) on a full-bleed canvas.
+/// Provides a single clean search bar, a slim 3-segment scope bar (`全部` / `已解锁` / `收藏`),
+/// a progressive-disclosure filter sheet for Units (`第 1–9 单元`) & Tags, and an adaptive grid.
 public struct CraftVaultBrowserView: View {
     private let appState: AppStateStore
 
@@ -11,9 +11,12 @@ public struct CraftVaultBrowserView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.accessibilityDifferentiateWithoutColor) private var differentiateWithoutColor
     @Environment(\.colorScheme) private var colorScheme
-    @Namespace private var filterNamespace
+    @Namespace private var scopeNamespace
     @State private var vaultStore: CraftVaultStore
     @State private var hasAttemptedInitialLoad = false
+    @State private var isFilterSheetPresented = false
+
+    private static let primaryScopes: [CraftVaultStore.StatusFilter] = [.all, .unlocked, .favorited]
 
     public init(appState: AppStateStore) {
         self.appState = appState
@@ -24,20 +27,15 @@ public struct CraftVaultBrowserView: View {
 
     public var body: some View {
         @Bindable var bindableVault = vaultStore
-        let store = appState
 
-        ArcSpaceFrameView(activePillar: activeBezelPillar) {
+        ArcSpaceFrameView(activePillar: activeDisplayPillar) {
             ScrollView {
-                VStack(alignment: .leading, spacing: SharedDesignTokens.Space.sm16) {
+                VStack(alignment: .leading, spacing: SharedDesignTokens.Space.compact12) {
                     headerSection
-                    RaycastCommandBarView(
-                        activePillar: activeBezelPillar,
-                        resultCount: appState.manifest?.totalChapters ?? 63,
-                        onActivate: { store.openCommandPalette() }
-                    )
-                    inlineSearchBar(query: $bindableVault.searchQuery)
-                    filterShelfSection
-                    vaultContentSection
+                    searchBar(query: $bindableVault.searchQuery)
+                    slimFilterBar
+                    if hasSecondarySheetFilters { activeFilterBanner }
+                    notesContentSection
                 }
                 .padding(.horizontal, SharedDesignTokens.Space.sm16)
                 .padding(.top, SharedDesignTokens.Space.sm16)
@@ -48,6 +46,7 @@ public struct CraftVaultBrowserView: View {
             .scrollIndicators(.hidden)
         }
         .adaptiveNavigationBarHidden()
+        .sheet(isPresented: $isFilterSheetPresented) { filterSheetContent }
         .task {
             await appState.loadInitialDataIfNeeded()
             vaultStore.sync(with: appState)
@@ -59,87 +58,51 @@ public struct CraftVaultBrowserView: View {
         .onChange(of: appState.masteredCardNumbers) { vaultStore.sync(with: appState) }
     }
 
-    private var activeBezelPillar: PillarID { vaultStore.selectedPillar ?? appState.activePillar }
-
-    private var activePalette: SharedDesignTokens.WorldSpacePalette {
-        SharedDesignTokens.spacePalette(for: activeBezelPillar.rawValue)
-    }
-
-    private var onTerracottaForeground: Color {
-        colorScheme == .dark ? SharedDesignTokens.canvasPrimary : SharedDesignTokens.inkPrimary
-    }
+    private var activeDisplayPillar: PillarID { vaultStore.selectedPillar ?? appState.activePillar }
+    private var activePalette: SharedDesignTokens.WorldSpacePalette { SharedDesignTokens.spacePalette(for: activeDisplayPillar.rawValue) }
+    private var onTerracottaForeground: Color { colorScheme == .dark ? SharedDesignTokens.canvasPrimary : SharedDesignTokens.inkPrimary }
 
     private var gridColumns: [GridItem] {
         let item = GridItem(.flexible(), spacing: SharedDesignTokens.Space.compact12, alignment: .top)
         return (horizontalSizeClass == .regular && !dynamicTypeSize.isAccessibilitySize) ? [item, item] : [item]
     }
 
+    private var secondaryFilterCount: Int {
+        (vaultStore.selectedPillar != nil ? 1 : 0)
+            + (vaultStore.selectedTag != nil ? 1 : 0)
+            + ((vaultStore.selectedStatus == .mastered || vaultStore.selectedStatus == .withEvolutionTip) ? 1 : 0)
+    }
+
+    private var hasSecondarySheetFilters: Bool { secondaryFilterCount > 0 }
+
     private var headerSection: some View {
         let totalCards = max(vaultStore.metrics.totalCount, 63)
-        let matchBadge = SemanticStatusBadgeView(
-            label: "匹配 \(vaultStore.filteredCards.count) 张", tone: .neutral, systemImage: "books.vertical.fill"
-        )
-        return ViewThatFits(in: .horizontal) {
-            HStack(alignment: .top, spacing: SharedDesignTokens.Space.compact12) {
-                headerTitleCluster(totalCards: totalCards)
-                Spacer(minLength: SharedDesignTokens.Space.xs8)
-                matchBadge
-            }
-            VStack(alignment: .leading, spacing: SharedDesignTokens.Space.xs8) {
-                headerTitleCluster(totalCards: totalCards)
-                matchBadge
-            }
-        }
-    }
-
-    private func headerTitleCluster(totalCards: Int) -> some View {
-        let metrics = vaultStore.metrics
-        return VStack(alignment: .leading, spacing: SharedDesignTokens.Space.xxs4) {
-            HStack(spacing: SharedDesignTokens.Space.xxs4) {
-                Image(systemName: "sparkles")
-                    .font(SharedTypography.protocolBadge)
-                    .foregroundStyle(activePalette.accent)
-                    .accessibilityHidden(true)
-                Text("CRAFT VAULT · #01–#63")
-                    .font(SharedTypography.protocolBadge)
-                    .foregroundStyle(SharedDesignTokens.inkSecondary)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-            Text("手账")
-                .font(SharedTypography.displayTitle)
-                .foregroundStyle(SharedDesignTokens.inkPrimary)
+        return HStack(alignment: .firstTextBaseline, spacing: SharedDesignTokens.Space.compact12) {
+            Text("知识笔记")
+                .font(SharedTypography.displayTitle).foregroundStyle(SharedDesignTokens.inkPrimary)
                 .accessibilityAddTraits(.isHeader)
-            Text("已解锁 \(metrics.unlockedCount) / \(totalCards) 张 · 已收藏 \(metrics.favoriteCount) · 已掌握 \(metrics.masteredCount)")
-                .font(SharedTypography.footnote)
-                .monospacedDigit()
-                .contentTransition(.numericText())
-                .animation(SharedDesignTokens.snappySpring(reduceMotion: reduceMotion), value: metrics)
+            Spacer(minLength: SharedDesignTokens.Space.xs8)
+            Text("已解锁 \(vaultStore.metrics.unlockedCount) / \(totalCards) 张")
+                .font(SharedTypography.footnote.weight(.medium)).monospacedDigit().contentTransition(.numericText())
+                .animation(SharedDesignTokens.snappySpring(reduceMotion: reduceMotion), value: vaultStore.metrics)
                 .foregroundStyle(SharedDesignTokens.inkSecondary)
-                .fixedSize(horizontal: false, vertical: true)
         }
     }
 
-    private func inlineSearchBar(query: Binding<String>) -> some View {
+    private func searchBar(query: Binding<String>) -> some View {
         let fieldShape = RoundedRectangle(cornerRadius: SharedDesignTokens.Radius.inset, style: .continuous)
         return HStack(spacing: SharedDesignTokens.Space.xs8) {
             Image(systemName: "magnifyingglass")
                 .font(SharedTypography.subheadline.weight(.semibold))
-                .foregroundStyle(SharedDesignTokens.inkSecondary)
-                .accessibilityHidden(true)
-
-            TextField("搜卡号 #07、协议关键字、演进版本或口诀…", text: query)
-                .font(SharedTypography.body)
-                .foregroundStyle(SharedDesignTokens.inkPrimary)
-                .autocorrectionDisabled()
-                .textInputAutocapitalization(.never)
-                .submitLabel(.search)
-                .accessibilityLabel("搜索随身手账卡")
-
+                .foregroundStyle(SharedDesignTokens.inkSecondary).accessibilityHidden(true)
+            TextField("搜索知识点、协议名或关键词", text: query)
+                .font(SharedTypography.body).foregroundStyle(SharedDesignTokens.inkPrimary)
+                .autocorrectionDisabled().textInputAutocapitalization(.never)
+                .submitLabel(.search).accessibilityLabel("搜索知识笔记")
             if !vaultStore.searchQuery.isEmpty {
                 Button { vaultStore.clearSearchQuery() } label: {
-                    Label("清空手账搜索词", systemImage: "xmark.circle.fill")
-                        .labelStyle(.iconOnly)
-                        .font(SharedTypography.cardTitle)
+                    Label("清空搜索词", systemImage: "xmark.circle.fill")
+                        .labelStyle(.iconOnly).font(SharedTypography.cardTitle)
                         .foregroundStyle(SharedDesignTokens.inkSecondary)
                         .frame(minWidth: SharedDesignTokens.minimumTapTarget, minHeight: SharedDesignTokens.minimumTapTarget)
                         .contentShape(.rect)
@@ -154,154 +117,198 @@ public struct CraftVaultBrowserView: View {
         .overlay { fieldShape.strokeBorder(SharedDesignTokens.borderHairline, lineWidth: 1) }
     }
 
-    private var filterShelfSection: some View {
-        VStack(alignment: .leading, spacing: SharedDesignTokens.Space.xs8) {
-            ScrollView(.horizontal) {
-                HStack(spacing: SharedDesignTokens.Space.xs8) {
-                    filterChipButton(
-                        title: "全部世界", symbolName: "globe.asia.australia.fill",
-                        isSelected: vaultStore.selectedPillar == nil,
-                        accent: SharedDesignTokens.accentTerracotta, matchedID: "vault-world-pill"
-                    ) { animateFilter { vaultStore.selectPillar(nil) } }
-
-                    ForEach(PillarID.allCases) { pillar in
-                        filterChipButton(
-                            title: "\(pillar.worldCode) \(pillar.shortTitle)", symbolName: pillar.symbolName,
-                            isSelected: vaultStore.selectedPillar == pillar,
-                            accent: SharedDesignTokens.spacePalette(for: pillar.rawValue).accent,
-                            matchedID: "vault-world-pill"
-                        ) { animateFilter { vaultStore.selectPillar(pillar) } }
-                    }
-                }
-                .padding(.vertical, SharedDesignTokens.Space.xxs4)
-            }
-            .scrollIndicators(.hidden)
-            .sensoryFeedback(.selection, trigger: vaultStore.selectedPillar)
-
-            ScrollView(.horizontal) {
-                HStack(spacing: SharedDesignTokens.Space.xs8) {
-                    ForEach(CraftVaultStore.StatusFilter.allCases) { status in
-                        filterChipButton(
-                            title: "\(status.title) \(vaultStore.count(for: status))",
-                            symbolName: status.symbolName,
-                            isSelected: vaultStore.selectedStatus == status,
-                            accent: statusAccent(for: status),
-                            matchedID: "vault-status-pill"
-                        ) { animateFilter { vaultStore.selectStatus(status) } }
-                    }
-                }
-                .padding(.vertical, SharedDesignTokens.Space.xxs4)
-            }
-            .scrollIndicators(.hidden)
+    private var slimFilterBar: some View {
+        let layout = dynamicTypeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: SharedDesignTokens.Space.xs8))
+            : AnyLayout(HStackLayout(spacing: SharedDesignTokens.Space.xs8))
+        return layout { scopeSegmentedPicker; filterSheetTriggerButton }
             .sensoryFeedback(.selection, trigger: vaultStore.selectedStatus)
-
-            tagFilterStrip
-        }
     }
 
-    private var tagFilterStrip: some View {
-        let chipShape = RoundedRectangle(cornerRadius: SharedDesignTokens.Radius.inset, style: .continuous)
-        return ScrollView(.horizontal) {
-            HStack(spacing: SharedDesignTokens.Space.xs8) {
-                if vaultStore.hasActiveFilters {
-                    Button { animateFilter { vaultStore.resetFilters() } } label: {
-                        Label("重置筛选", systemImage: "arrow.counterclockwise")
-                            .font(SharedTypography.footnote.weight(.semibold))
-                            .foregroundStyle(SharedDesignTokens.inkPrimary)
-                            .padding(.horizontal, SharedDesignTokens.Space.compact12)
-                            .frame(minHeight: SharedDesignTokens.minimumTapTarget)
-                            .contentShape(.rect)
-                            .background { chipShape.fill(SharedDesignTokens.surfaceInset) }
-                            .overlay { chipShape.strokeBorder(SharedDesignTokens.borderHairline, lineWidth: 1) }
-                    }
-                    .buttonStyle(TactilePressButtonStyle())
+    private var scopeSegmentedPicker: some View {
+        let trackShape = RoundedRectangle(cornerRadius: SharedDesignTokens.Radius.inset, style: .continuous)
+        let pillShape = RoundedRectangle(cornerRadius: SharedDesignTokens.Radius.pill, style: .continuous)
+        return HStack(spacing: SharedDesignTokens.Space.xxs4) {
+            ForEach(Self.primaryScopes) { scope in
+                let isSelected = vaultStore.selectedStatus == scope
+                Button { animateFilter { vaultStore.selectStatus(scope) } } label: {
+                    Text(scope.title)
+                        .font(SharedTypography.footnote.weight(isSelected ? .semibold : .regular))
+                        .foregroundStyle(isSelected ? SharedDesignTokens.inkPrimary : SharedDesignTokens.inkSecondary)
+                        .frame(maxWidth: .infinity, minHeight: 38).contentShape(.rect)
+                        .background {
+                            if isSelected {
+                                let fill = pillShape.fill(SharedDesignTokens.surfaceCard)
+                                    .overlay { pillShape.strokeBorder(SharedDesignTokens.borderHairline, lineWidth: 1) }
+                                if reduceMotion { fill } else { fill.matchedGeometryEffect(id: "notes-scope-pill", in: scopeNamespace) }
+                            }
+                        }
                 }
-
-                ForEach(CraftVaultStore.canonicalTags, id: \.self) { tag in
-                    filterChipButton(
-                        title: tag, symbolName: "tag.fill",
-                        isSelected: vaultStore.selectedTag == tag,
-                        accent: activePalette.accent, matchedID: nil
-                    ) { animateFilter { vaultStore.toggleTag(tag) } }
-                }
+                .buttonStyle(TactilePressButtonStyle()).accessibilityAddTraits(isSelected ? .isSelected : [])
             }
-            .padding(.vertical, SharedDesignTokens.Space.xxs4)
         }
-        .scrollIndicators(.hidden)
-        .sensoryFeedback(.selection, trigger: vaultStore.selectedTag)
+        .padding(SharedDesignTokens.Space.xxs4).frame(minHeight: SharedDesignTokens.minimumTapTarget)
+        .background { trackShape.fill(SharedDesignTokens.surfaceInset) }
+        .overlay { trackShape.strokeBorder(SharedDesignTokens.borderHairline, lineWidth: 1) }
     }
 
-    private func filterChipButton(
-        title: String, symbolName: String, isSelected: Bool, accent: Color, matchedID: String?,
-        action: @escaping @MainActor () -> Void
-    ) -> some View {
-        let shape = RoundedRectangle(cornerRadius: SharedDesignTokens.Radius.inset, style: .continuous)
-        return Button(action: action) {
+    private var filterSheetTriggerButton: some View {
+        let pillShape = RoundedRectangle(cornerRadius: SharedDesignTokens.Radius.inset, style: .continuous)
+        let isActive = hasSecondarySheetFilters
+        let labelText = isActive ? "筛选 · \(secondaryFilterCount)" : "筛选"
+        return Button { isFilterSheetPresented = true } label: {
             HStack(spacing: SharedDesignTokens.Space.xxs4) {
-                Image(systemName: symbolName)
+                Image(systemName: "slider.horizontal.3")
                     .font(SharedTypography.footnote.weight(.semibold))
-                    .foregroundStyle(isSelected ? accent : SharedDesignTokens.inkSecondary)
-                    .accessibilityHidden(true)
-                Text(title)
-                    .font(SharedTypography.footnote.weight(.semibold))
-                    .monospacedDigit()
-                    .foregroundStyle(isSelected ? SharedDesignTokens.inkPrimary : SharedDesignTokens.inkSecondary)
-                    .lineLimit(1)
+                    .foregroundStyle(isActive ? activePalette.accent : SharedDesignTokens.inkSecondary).accessibilityHidden(true)
+                Text(labelText)
+                    .font(SharedTypography.footnote.weight(.semibold)).monospacedDigit()
+                    .foregroundStyle(SharedDesignTokens.inkPrimary).lineLimit(1)
             }
             .padding(.horizontal, SharedDesignTokens.Space.compact12)
             .frame(minHeight: SharedDesignTokens.minimumTapTarget)
+            .background { pillShape.fill(SharedDesignTokens.surfaceCard).overlay { if isActive { pillShape.fill(activePalette.accent.opacity(0.08)) } } }
+            .overlay { pillShape.strokeBorder(isActive ? activePalette.accent : SharedDesignTokens.borderHairline, lineWidth: isActive ? (differentiateWithoutColor ? 2 : 1.5) : 1) }
             .contentShape(.rect)
-            .background {
-                if isSelected, let matchedID, !reduceMotion {
-                    shape.fill(SharedDesignTokens.surfaceCard)
-                        .overlay { shape.fill(accent.opacity(0.08)) }
-                        .matchedGeometryEffect(id: matchedID, in: filterNamespace)
-                } else {
-                    shape.fill(SharedDesignTokens.surfaceCard)
-                        .overlay { if isSelected { shape.fill(accent.opacity(0.08)) } }
-                }
-            }
-            .overlay {
-                shape.strokeBorder(
-                    isSelected ? accent : SharedDesignTokens.borderHairline,
-                    lineWidth: isSelected ? (differentiateWithoutColor ? 2 : 1.5) : 1
-                )
-            }
         }
         .buttonStyle(TactilePressButtonStyle())
-        .accessibilityAddTraits(isSelected ? .isSelected : [])
+        .accessibilityLabel(isActive ? "打开筛选，当前已启用 \(secondaryFilterCount) 项条件" : "按单元和标签筛选")
     }
 
-    private func statusAccent(for status: CraftVaultStore.StatusFilter) -> Color {
-        switch status {
-        case .all: activePalette.accent
-        case .unlocked, .favorited: SharedDesignTokens.accentTerracotta
-        case .mastered: SharedDesignTokens.statusVerified
-        case .withEvolutionTip: SharedDesignTokens.statusWarning
+    private var activeFilterBanner: some View {
+        let pillShape = RoundedRectangle(cornerRadius: SharedDesignTokens.Radius.pill, style: .continuous)
+        var labels: [String] = []
+        if let pillar = vaultStore.selectedPillar { labels.append("\(pillar.worldCode) · \(pillar.shortTitle)") }
+        if let tag = vaultStore.selectedTag { labels.append(tag) }
+        if vaultStore.selectedStatus == .mastered || vaultStore.selectedStatus == .withEvolutionTip { labels.append(vaultStore.selectedStatus.title) }
+        return HStack(spacing: SharedDesignTokens.Space.xs8) {
+            Text(labels.joined(separator: " · "))
+                .font(SharedTypography.footnote).foregroundStyle(SharedDesignTokens.inkSecondary).lineLimit(1)
+            Spacer(minLength: SharedDesignTokens.Space.xxs4)
+            Button { animateFilter { vaultStore.resetFilters() } } label: {
+                HStack(spacing: SharedDesignTokens.Space.xxs4) {
+                    Image(systemName: "xmark.circle.fill")
+                        .foregroundStyle(SharedDesignTokens.accentTerracotta)
+                        .accessibilityHidden(true)
+                    Text("清除").foregroundStyle(SharedDesignTokens.inkPrimary)
+                }
+                .font(SharedTypography.footnote.weight(.semibold))
+                .padding(.horizontal, SharedDesignTokens.Space.compact12)
+                .frame(minHeight: SharedDesignTokens.minimumTapTarget)
+                .background { pillShape.fill(SharedDesignTokens.surfaceInset) }
+                .overlay { pillShape.strokeBorder(SharedDesignTokens.accentTerracotta.opacity(0.45), lineWidth: 1) }
+            }
+            .buttonStyle(TactilePressButtonStyle())
         }
+    }
+
+    private var filterSheetContent: some View {
+        NavigationStack {
+            ScrollView {
+                VStack(alignment: .leading, spacing: SharedDesignTokens.Space.md24) {
+                    unitFilterSection
+                    tagFilterSection
+                    extraStatusSection
+                }
+                .padding(SharedDesignTokens.Space.sm16)
+            }
+            .background(SharedDesignTokens.canvasPrimary.ignoresSafeArea())
+            .navigationTitle("筛选知识笔记").navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                if vaultStore.hasActiveFilters {
+                    ToolbarItem(placement: .cancellationAction) {
+                        Button("重置") { animateFilter { vaultStore.resetFilters() } }.foregroundStyle(SharedDesignTokens.inkSecondary)
+                    }
+                }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("完成") { isFilterSheetPresented = false }.font(SharedTypography.cardTitle).foregroundStyle(SharedDesignTokens.inkPrimary)
+                }
+            }
+        }
+        .presentationDetents([.medium, .large]).presentationDragIndicator(.visible)
+    }
+
+    private var unitFilterSection: some View {
+        VStack(alignment: .leading, spacing: SharedDesignTokens.Space.xs8) {
+            Text("按单元筛选").font(SharedTypography.cardTitle).foregroundStyle(SharedDesignTokens.inkPrimary)
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: 150), spacing: SharedDesignTokens.Space.xs8)], spacing: SharedDesignTokens.Space.xs8) {
+                sheetOptionChip(title: "全部单元", isSelected: vaultStore.selectedPillar == nil, accent: SharedDesignTokens.accentTerracotta) {
+                    animateFilter { vaultStore.selectPillar(nil) }
+                }
+                ForEach(PillarID.allCases) { pillar in
+                    sheetOptionChip(
+                        title: "\(pillar.worldCode) · \(pillar.shortTitle)",
+                        isSelected: vaultStore.selectedPillar == pillar,
+                        accent: SharedDesignTokens.spacePalette(for: pillar.rawValue).accent
+                    ) { animateFilter { vaultStore.selectPillar(pillar) } }
+                }
+            }
+        }
+    }
+
+    private var tagFilterSection: some View {
+        VStack(alignment: .leading, spacing: SharedDesignTokens.Space.xs8) {
+            Text("按知识标签筛选").font(SharedTypography.cardTitle).foregroundStyle(SharedDesignTokens.inkPrimary)
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: 108), spacing: SharedDesignTokens.Space.xs8)], spacing: SharedDesignTokens.Space.xs8) {
+                ForEach(CraftVaultStore.canonicalTags, id: \.self) { tag in
+                    sheetOptionChip(title: tag, isSelected: vaultStore.selectedTag == tag, accent: activePalette.accent) {
+                        animateFilter { vaultStore.toggleTag(tag) }
+                    }
+                }
+            }
+        }
+    }
+
+    private var extraStatusSection: some View {
+        let extras: [CraftVaultStore.StatusFilter] = [.mastered, .withEvolutionTip]
+        return VStack(alignment: .leading, spacing: SharedDesignTokens.Space.xs8) {
+            Text("其他条件").font(SharedTypography.cardTitle).foregroundStyle(SharedDesignTokens.inkPrimary)
+            HStack(spacing: SharedDesignTokens.Space.xs8) {
+                ForEach(extras) { status in
+                    let isSelected = vaultStore.selectedStatus == status
+                    let accent = status == .mastered ? SharedDesignTokens.statusVerified : SharedDesignTokens.statusWarning
+                    sheetOptionChip(title: "\(status.title) (\(vaultStore.count(for: status)))", isSelected: isSelected, accent: accent) {
+                        animateFilter { vaultStore.selectStatus(isSelected ? .all : status) }
+                    }
+                }
+            }
+        }
+    }
+
+    private func sheetOptionChip(
+        title: String, isSelected: Bool, accent: Color, action: @escaping @MainActor () -> Void
+    ) -> some View {
+        let shape = RoundedRectangle(cornerRadius: SharedDesignTokens.Radius.inset, style: .continuous)
+        return Button(action: action) {
+            Text(title)
+                .font(SharedTypography.footnote.weight(isSelected ? .semibold : .regular))
+                .foregroundStyle(isSelected ? SharedDesignTokens.inkPrimary : SharedDesignTokens.inkSecondary).lineLimit(1)
+                .frame(maxWidth: .infinity, minHeight: SharedDesignTokens.minimumTapTarget)
+                .padding(.horizontal, SharedDesignTokens.Space.xs8)
+                .background { shape.fill(SharedDesignTokens.surfaceCard).overlay { if isSelected { shape.fill(accent.opacity(0.10)) } } }
+                .overlay { shape.strokeBorder(isSelected ? accent : SharedDesignTokens.borderHairline, lineWidth: isSelected ? 1.5 : 1) }
+                .contentShape(.rect)
+        }
+        .buttonStyle(TactilePressButtonStyle()).accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 
     @ViewBuilder
-    private var vaultContentSection: some View {
-        let isAwaitingInitialCatalog = appState.isLoadingCurriculum
+    private var notesContentSection: some View {
+        let isAwaitingCatalog = appState.isLoadingCurriculum
             || (appState.curriculumLoadMessage == nil && !hasAttemptedInitialLoad)
-        if appState.vaultCards.isEmpty && isAwaitingInitialCatalog {
+        if appState.vaultCards.isEmpty && isAwaitingCatalog {
             CraftSurfaceCardView(isInset: true) {
                 HStack(spacing: SharedDesignTokens.Space.compact12) {
                     ProgressView()
-                    Text("正在载入 63 张典藏手账卡…")
-                        .font(SharedTypography.subheadline)
-                        .foregroundStyle(SharedDesignTokens.inkSecondary)
+                    Text("正在加载 63 张知识卡…").font(SharedTypography.subheadline).foregroundStyle(SharedDesignTokens.inkSecondary)
                 }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(.vertical, SharedDesignTokens.Space.xs8)
+                .frame(maxWidth: .infinity, alignment: .leading).padding(.vertical, SharedDesignTokens.Space.xs8)
             }
         } else if appState.vaultCards.isEmpty {
             unavailableActionCard(
-                title: "手账卡库暂不可用", systemImage: "exclamationmark.triangle.fill",
-                description: appState.curriculumLoadMessage ?? "本地 63 张典藏手账卡尚未载入，请重新载入本地课程。",
-                buttonTitle: "重新载入本地课程",
-                buttonSymbol: "arrow.clockwise", action: reloadCurriculum
+                title: "知识笔记暂不可用", systemImage: "exclamationmark.triangle.fill",
+                description: appState.curriculumLoadMessage ?? "本地 63 张知识卡尚未加载，请重试。",
+                buttonTitle: "重新加载", buttonSymbol: "arrow.clockwise", action: reloadCurriculum
             )
         } else if vaultStore.filteredCards.isEmpty {
             emptyFilterResultSection
@@ -327,19 +334,18 @@ public struct CraftVaultBrowserView: View {
                 VStack(spacing: SharedDesignTokens.Space.compact12) {
                     ContentUnavailableView.search(text: vaultStore.trimmedSearchQuery)
                     if vaultStore.hasActiveFilters {
-                        primaryTerracottaButton(
-                            title: "重置全部筛选", symbolName: "arrow.counterclockwise"
-                        ) { animateFilter { vaultStore.resetFilters() } }
+                        primaryTerracottaButton(title: "重置筛选", symbolName: "arrow.counterclockwise") {
+                            animateFilter { vaultStore.resetFilters() }
+                        }
                     }
                 }
-                .frame(maxWidth: .infinity)
-                .padding(.vertical, SharedDesignTokens.Space.xs8)
+                .frame(maxWidth: .infinity).padding(.vertical, SharedDesignTokens.Space.xs8)
             }
         } else {
             unavailableActionCard(
-                title: "当前筛选下暂无手账卡", systemImage: "line.3.horizontal.decrease.circle",
-                description: "可以放宽世界、状态或标签条件，或先完成对应微课来解锁更多典藏卡。",
-                buttonTitle: "重置全部筛选", buttonSymbol: "arrow.counterclockwise"
+                title: "当前筛选下暂无知识卡", systemImage: "line.3.horizontal.decrease.circle",
+                description: "可以放宽单元、状态或标签条件，或先完成对应课程来解锁更多知识卡。",
+                buttonTitle: "重置筛选", buttonSymbol: "arrow.counterclockwise"
             ) { animateFilter { vaultStore.resetFilters() } }
         }
     }
@@ -350,11 +356,9 @@ public struct CraftVaultBrowserView: View {
     ) -> some View {
         CraftSurfaceCardView {
             ContentUnavailableView {
-                Label(title, systemImage: systemImage)
-                    .font(SharedTypography.cardTitle).foregroundStyle(SharedDesignTokens.inkPrimary)
+                Label(title, systemImage: systemImage).font(SharedTypography.cardTitle).foregroundStyle(SharedDesignTokens.inkPrimary)
             } description: {
-                Text(description)
-                    .font(SharedTypography.subheadline).foregroundStyle(SharedDesignTokens.inkSecondary)
+                Text(description).font(SharedTypography.subheadline).foregroundStyle(SharedDesignTokens.inkSecondary)
                     .multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
             } actions: {
                 primaryTerracottaButton(title: buttonTitle, symbolName: buttonSymbol, action: action)
@@ -369,11 +373,9 @@ public struct CraftVaultBrowserView: View {
         let shape = RoundedRectangle(cornerRadius: SharedDesignTokens.Radius.inset, style: .continuous)
         return Button(action: action) {
             Label(title, systemImage: symbolName)
-                .font(SharedTypography.subheadline.weight(.semibold))
-                .foregroundStyle(onTerracottaForeground)
+                .font(SharedTypography.subheadline.weight(.semibold)).foregroundStyle(onTerracottaForeground)
                 .padding(.horizontal, SharedDesignTokens.Space.sm16)
-                .frame(minHeight: SharedDesignTokens.minimumTapTarget)
-                .contentShape(.rect)
+                .frame(minHeight: SharedDesignTokens.minimumTapTarget).contentShape(.rect)
                 .background { shape.fill(SharedDesignTokens.accentTerracotta) }
         }
         .buttonStyle(TactilePressButtonStyle())

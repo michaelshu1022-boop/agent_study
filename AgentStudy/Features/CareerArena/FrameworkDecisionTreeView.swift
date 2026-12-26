@@ -59,28 +59,28 @@ public struct FrameworkDecisionTreeView: View {
     private var currentPrompt: (kicker: String, question: String, detail: String, yesTitle: String, yesSub: String, noTitle: String, noSub: String) {
         switch stepIndex {
         case 0:
-            ("STEP 1 · 确定性边界", "业务控制流是否 100% 固定、分支完全可枚举？",
-             "例如固定字段发票抽取或确定性意图分流，不需要自主循环探索。",
-             "是 · 路径固定可写死", "优先走 Router / 确定性 Workflow，省成本且零漂移",
-             "否 · 需要动态推理决策", "进入下一步，判断人机控制权归属")
+            ("第 1 步 · 确定性边界", "业务控制流是否完全固定、分支可枚举？",
+             "例如固定字段表单抽取或明确规则的意图分流，不需要自主循环探索。",
+             "是 · 路径固定明确", "优先使用 Router / 确定性工作流，延迟低且稳定",
+             "否 · 需要动态推理决策", "进入下一步，确认人机控制权分配")
         case 1:
-            ("STEP 2 · 人机方向盘", "是否需要人类与 Agent 实时共享编辑态并即时拍板？",
-             "例如 IDE 行内补全、文档协同润色，延迟敏感且由人类掌握最终确认权。",
-             "是 · 人类握方向盘共驾", "走 Copilot 副驾驶范式，共享状态版本号防覆盖",
-             "否 · 允许异步或自主推进", "进入下一步，排查持久化挂起需求")
+            ("第 2 步 · 控制权分配", "是否需要人工与 Agent 实时共享编辑状态并即时确认？",
+             "例如 IDE 行内补全、文档协同润色，对响应延迟敏感且由人工保留最终确认权。",
+             "是 · 人机协同确认", "选择 Copilot 协同模式，使用版本号防止状态覆盖",
+             "否 · 允许异步或自主执行", "进入下一步，确认持久化暂停需求")
         case 2:
-            ("STEP 3 · 跨天持久化审批", "是否需要跨小时/跨天数据库暂停恢复或时光倒流审计？",
-             "例如财务报销人工审批、容器重启后按 thread_id 无重放续跑。",
-             "是 · 必须持久化状态图", "走 LangGraph v1.x StateGraph + PostgresSaver",
-             "否 · 无需跨天挂起检查点", "进入下一步，判断多专家接力拓扑")
+            ("第 3 步 · 持久化审批", "是否需要跨小时或跨天的任务暂停恢复与状态审计？",
+             "例如财务报销人工审批、服务重启后按 thread_id 无重放续跑。",
+             "是 · 需要持久化状态图", "选择 LangGraph v1.x StateGraph + PostgresSaver",
+             "否 · 无需跨天检查点", "进入下一步，确认多角色协作方式")
         case 3:
-            ("STEP 4 · 去中心化接力", "是否需要多个专精角色按上下文动态 Peer Handoff 接力？",
-             "例如开放式客服分诊、免中心调度瓶颈的轻量专家转交。",
-             "是 · 轻量蜂群按需接力", "走 Swarm 范式，配 max_hops 与结构化摘要防死环",
-             "否 · 单核循环或中控编排", "进入最后一步，确定模型推理与 Token 预算偏好")
+            ("第 4 步 · 去中心化接力", "是否需要多个专业角色按上下文动态转交任务？",
+             "例如开放式客服分诊、无需中心调度器的轻量角色接力。",
+             "是 · 按需动态接力", "选择 Swarm 模式，配置 max_hops 与摘要防死循环",
+             "否 · 单核循环或中心编排", "进入最后一步，确认推理与成本偏好")
         default:
-            ("STEP 5 · 内核与成本约束", "核心循环最看重深度推理省账、极简低 Token 还是后台自主编排？",
-             "三选一落定最终生产架构栈，可随时返回上一步推演。", "", "", "", "")
+            ("第 5 步 · 内核与成本偏好", "核心循环最看重推理缓存优化、轻量低 Token 还是后台异步交付？",
+             "选择最贴合团队约束的方案，可随时返回上一步调整。", "", "", "", "")
         }
     }
 
@@ -160,8 +160,8 @@ public struct FrameworkDecisionTreeView: View {
         } else {
             VStack(spacing: SharedDesignTokens.Space.compact12) {
                 decisionChoiceCard(
-                    title: "深度推理多步工具（DeepSeek Harness）",
-                    subtitle: "全轮次 reasoning_content 续传 + 硬盘前缀缓存 + DSML 修复",
+                    title: "深度推理多步工具（DeepSeek 适配）",
+                    subtitle: "全轮次 reasoning_content 续传、硬盘前缀缓存与 DSML 容错",
                     symbolName: "cpu.fill",
                     symbolTint: SharedDesignTokens.accentTerracotta
                 ) {
@@ -169,8 +169,8 @@ public struct FrameworkDecisionTreeView: View {
                     onAnswerFinalPreference(.reasoningTools)
                 }
                 decisionChoiceCard(
-                    title: "极简低 Token 可魔改（PiAgent / Raw Loop）",
-                    subtitle: "<1,000 Token 提示词起步，4 把手术刀工具零黑盒抽象税",
+                    title: "轻量低 Token 易于定制（PiAgent / 原生循环）",
+                    subtitle: "少于 1,000 Token 系统提示词，轻量四工具内核无多余抽象",
                     symbolName: "wrench.and.screwdriver.fill",
                     symbolTint: SharedDesignTokens.statusVerified
                 ) {
@@ -178,8 +178,8 @@ public struct FrameworkDecisionTreeView: View {
                     onAnswerFinalPreference(.minimalTokens)
                 }
                 decisionChoiceCard(
-                    title: "异步长程后台交付（Autopilot / Orchestrator-Worker）",
-                    subtitle: "总指挥禁写 + 正交 Worker 沙箱施工 + 确定性验收门禁",
+                    title: "后台异步长程交付（Autopilot / Orchestrator-Worker）",
+                    subtitle: "主控规划、子任务沙箱隔离执行与自动化验证门禁",
                     symbolName: "person.3.sequence.fill",
                     symbolTint: SharedDesignTokens.statusWarning
                 ) {
@@ -234,7 +234,7 @@ public struct FrameworkDecisionTreeView: View {
                     tone: .verified,
                     systemImage: "checkmark.seal.fill"
                 )
-                let resetButton = Button("重新推演") {
+                let resetButton = Button("重新选择") {
                     feedbackPulse += 1
                     onReset()
                 }
@@ -271,7 +271,7 @@ public struct FrameworkDecisionTreeView: View {
                             .foregroundStyle(SharedDesignTokens.statusWarning)
                             .accessibilityHidden(true)
                         VStack(alignment: .leading, spacing: SharedDesignTokens.Space.xxs4) {
-                            Text("架构权衡警示")
+                            Text("注意事项")
                                 .font(SharedTypography.protocolBadge)
                                 .foregroundStyle(SharedDesignTokens.inkPrimary)
                             Text(recommendation.tradeoffWarning)
@@ -282,7 +282,7 @@ public struct FrameworkDecisionTreeView: View {
                     }
                 }
 
-                Text("关联微课：第 \(recommendation.linkedChapterCode) 节 · 手账卡 #\(recommendation.linkedVaultCardNumber < 10 ? "0" : "")\(recommendation.linkedVaultCardNumber)")
+                Text("关联课程：第 \(recommendation.linkedChapterCode) 课 · 知识卡 #\(recommendation.linkedVaultCardNumber < 10 ? "0" : "")\(recommendation.linkedVaultCardNumber)")
                     .font(SharedTypography.protocolBadge)
                     .foregroundStyle(SharedDesignTokens.inkSecondary)
             }
@@ -299,7 +299,7 @@ public struct FrameworkDecisionTreeView: View {
                 Image(systemName: "flask.fill")
                     .font(SharedTypography.cardTitle)
                     .accessibilityHidden(true)
-                Text("前往范式演练台实操")
+                Text("前往架构范式练习")
                     .font(SharedTypography.cardTitle)
             }
             .foregroundStyle(onTerracottaForeground)

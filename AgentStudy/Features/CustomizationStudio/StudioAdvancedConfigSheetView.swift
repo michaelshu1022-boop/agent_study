@@ -1,7 +1,7 @@
 import SwiftUI
 
-/// Progressive-disclosure configuration sheet keeping world-palette overrides, surface finishes,
-/// Dynamic Island & iPadOS 17.7 switches, and Track B memory/payload budgets off the main fold.
+/// Progressive-disclosure configuration sheet for widget appearance,
+/// unit color theme, and Dynamic Island / iPad floating window toggles.
 public struct StudioAdvancedConfigSheetView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -28,13 +28,12 @@ public struct StudioAdvancedConfigSheetView: View {
                         showTimerInIsland: $bindableStore.draftPreference.showTimerInIsland,
                         showFloatingCapsuleOnPad: $bindableStore.draftPreference.showFloatingCapsuleOnPad
                     )
-                    hardwareBudgetSection
                 }
                 .padding(SharedDesignTokens.Space.sm16)
             }
             .scrollIndicators(.hidden)
-            .background(SharedDesignTokens.canvasPrimary)
-            .navigationTitle("细节定制")
+            .background(SharedDesignTokens.canvasPrimary.ignoresSafeArea())
+            .navigationTitle("高级设置")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
@@ -56,10 +55,10 @@ public struct StudioAdvancedConfigSheetView: View {
     private var surfaceFinishSection: some View {
         CraftSurfaceCardView {
             VStack(alignment: .leading, spacing: SharedDesignTokens.Space.compact12) {
-                Text("组件表面材质")
+                Text("外观风格")
                     .font(SharedTypography.cardTitle)
                     .foregroundStyle(SharedDesignTokens.inkPrimary)
-                Text("iOS 26 自动呈现液态玻璃高光，iPadOS 17.7 优雅回退至研习纸感。")
+                Text("选择桌面小组件的视觉风格，在不同系统版本上均保持清晰易读。")
                     .font(SharedTypography.footnote)
                     .foregroundStyle(SharedDesignTokens.inkSecondary)
 
@@ -73,7 +72,7 @@ public struct StudioAdvancedConfigSheetView: View {
                         } label: {
                             Text(finish.displayTitle)
                                 .font(SharedTypography.footnote.weight(.semibold))
-                                .foregroundStyle(isSelected ? palette.accent : SharedDesignTokens.inkPrimary)
+                                .foregroundStyle(SharedDesignTokens.inkPrimary)
                                 .frame(maxWidth: .infinity, minHeight: SharedDesignTokens.minimumTapTarget)
                                 .background(
                                     RoundedRectangle(cornerRadius: SharedDesignTokens.Radius.inset, style: .continuous)
@@ -98,7 +97,7 @@ public struct StudioAdvancedConfigSheetView: View {
         CraftSurfaceCardView {
             VStack(alignment: .leading, spacing: SharedDesignTokens.Space.compact12) {
                 HStack {
-                    Text("世界空间配色")
+                    Text("课程主题色")
                         .font(SharedTypography.cardTitle)
                         .foregroundStyle(SharedDesignTokens.inkPrimary)
                     Spacer()
@@ -107,9 +106,9 @@ public struct StudioAdvancedConfigSheetView: View {
                             store.selectAccentWorld(nil)
                         }
                     } label: {
-                        Text(store.draftPreference.accentWorldKey == nil ? "正在跟随当前世界" : "恢复跟随当前世界")
+                        Text(store.draftPreference.accentWorldKey == nil ? "跟随当前单元" : "恢复跟随当前单元")
                             .font(SharedTypography.protocolBadge)
-                            .foregroundStyle(palette.accent)
+                            .foregroundStyle(SharedDesignTokens.inkPrimary)
                             .frame(minHeight: SharedDesignTokens.minimumTapTarget)
                     }
                     .buttonStyle(.plain)
@@ -162,7 +161,7 @@ public struct StudioAdvancedConfigSheetView: View {
             )
         }
         .buttonStyle(TactilePressButtonStyle())
-        .accessibilityLabel("锁定组件配色为\(pillar.shortTitle)")
+        .accessibilityLabel("固定小组件主题色为\(pillar.shortTitle)")
     }
 
     private func deviceBehaviorSection(
@@ -171,60 +170,20 @@ public struct StudioAdvancedConfigSheetView: View {
     ) -> some View {
         CraftSurfaceCardView {
             VStack(alignment: .leading, spacing: SharedDesignTokens.Space.compact12) {
-                Text("双设备实况与胶囊开关")
+                Text("灵动岛与悬浮窗")
                     .font(SharedTypography.cardTitle)
                     .foregroundStyle(SharedDesignTokens.inkPrimary)
 
-                Toggle("灵动岛显示实时倒计时", isOn: showTimerInIsland)
+                Toggle("灵动岛显示学习倒计时", isOn: showTimerInIsland)
                     .font(SharedTypography.subheadline)
                     .foregroundStyle(SharedDesignTokens.inkPrimary)
                     .tint(SharedDesignTokens.accentTerracotta)
 
-                Toggle("iPadOS 17.7 启用应用内悬浮学习胶囊", isOn: showFloatingCapsuleOnPad)
+                Toggle("在 iPad 上启用学习悬浮窗", isOn: showFloatingCapsuleOnPad)
                     .font(SharedTypography.subheadline)
                     .foregroundStyle(SharedDesignTokens.inkPrimary)
                     .tint(SharedDesignTokens.accentTerracotta)
             }
-        }
-    }
-
-    private var hardwareBudgetSection: some View {
-        CraftSurfaceCardView(isInset: true) {
-            VStack(alignment: .leading, spacing: SharedDesignTokens.Space.xs8) {
-                Text("扩展性能与内存硬守卫")
-                    .font(SharedTypography.cardTitle)
-                    .foregroundStyle(SharedDesignTokens.inkPrimary)
-
-                budgetRow(
-                    label: "Widget 扩展常驻内存上限",
-                    value: "< \(WidgetStudySnapshot.Budget.maxExtensionRAMMegabytes) MB（零 Lottie / 零 UIKit）"
-                )
-                budgetRow(
-                    label: "ActivityKit 实况载荷上限",
-                    value: "<= \(WidgetStudySnapshot.Budget.maxActivityPayloadBytes) B（约 2.5 KB）"
-                )
-                budgetRow(
-                    label: "App Group 原子快照上限",
-                    value: "<= \(WidgetStudySnapshot.Budget.maxSnapshotBytes) B（16 KB）"
-                )
-                budgetRow(
-                    label: "锁屏实况卡片高度上限",
-                    value: "<= \(Int(WidgetStudySnapshot.Budget.maxLockScreenHeightPoints)) pt"
-                )
-            }
-        }
-    }
-
-    private func budgetRow(label: String, value: String) -> some View {
-        HStack(alignment: .firstTextBaseline, spacing: SharedDesignTokens.Space.xs8) {
-            Text(label)
-                .font(SharedTypography.footnote)
-                .foregroundStyle(SharedDesignTokens.inkSecondary)
-            Spacer(minLength: SharedDesignTokens.Space.xs8)
-            Text(value)
-                .font(SharedTypography.protocolBadge)
-                .foregroundStyle(SharedDesignTokens.inkPrimary)
-                .multilineTextAlignment(.trailing)
         }
     }
 }

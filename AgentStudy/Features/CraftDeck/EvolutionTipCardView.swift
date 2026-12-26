@@ -62,12 +62,12 @@ public struct EvolutionTipCardView: View {
             )
         }
         .accessibilityElement(children: .combine)
-        .accessibilityLabel("版本演进标识，\(tip.badgeMono)")
+        .accessibilityLabel("版本标识，\(tip.badgeMono)")
     }
 
     private var headerTitle: some View {
         VStack(alignment: .leading, spacing: SharedDesignTokens.Space.xxs4) {
-            Text("跨版本演进对照")
+            Text("版本变更说明")
                 .font(SharedTypography.footnote.weight(.semibold))
                 .foregroundStyle(SharedDesignTokens.inkSecondary)
 
@@ -83,21 +83,21 @@ public struct EvolutionTipCardView: View {
     private var comparisonStack: some View {
         VStack(alignment: .leading, spacing: SharedDesignTokens.Space.compact12) {
             comparisonWell(
-                sectionTitle: "旧版行为",
+                sectionTitle: "旧版方式",
                 symbolName: "clock.arrow.circlepath",
                 accentTint: SharedDesignTokens.statusWarning,
                 bodyText: tip.legacyBehavior
             )
 
             comparisonWell(
-                sectionTitle: "现代标准",
+                sectionTitle: "当前标准",
                 symbolName: "checkmark.seal.fill",
                 accentTint: SharedDesignTokens.statusVerified,
                 bodyText: tip.modernStandard
             )
 
             comparisonWell(
-                sectionTitle: "工程迁移动作",
+                sectionTitle: "迁移建议",
                 symbolName: "arrow.right.circle.fill",
                 accentTint: SharedDesignTokens.accentTerracotta,
                 bodyText: tip.migrationAction

@@ -131,7 +131,7 @@ private struct StudySessionLockScreenCardView: View {
                     .foregroundStyle(palette.accent)
                     .accessibilityHidden(true)
 
-                Text("\(context.attributes.payload.workflow.compactTag) · 第 \(context.attributes.payload.chapterCode) 节")
+                Text("\(context.attributes.payload.workflow.compactTag) · 第 \(context.attributes.payload.chapterCode) 课")
                     .font(SharedTypography.protocolBadge)
                     .foregroundStyle(SharedDesignTokens.inkPrimary)
                     .lineLimit(1)
@@ -208,7 +208,7 @@ private struct StudyTimerLabelView: View {
                 .foregroundStyle(accent)
                 .monospacedDigit()
         } else {
-            Text("待收尾")
+            Text("即将完成")
                 .font(SharedTypography.protocolBadge)
                 .foregroundStyle(accent)
         }

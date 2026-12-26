@@ -1,8 +1,8 @@
 import SwiftUI
 
-/// Single-Visual-Focus FSRS Flashcard Review Desk (`闪卡复盘台`).
-/// Keeps one primary action focus per state (flip CTA before reveal; 3-rating FSRS dock after reveal)
-/// and moves secondary preferences into `ReviewDeskSettingsSheetView`.
+/// Single-Visual-Focus Flashcard Review screen (`闪卡复习`).
+/// Shows ONLY the centered 3D flashcard and bottom CTA during active review,
+/// separating extended drills (`故障排查练习` / `面试备考`) into a clean top toggle and post-quota state.
 public struct ReviewDeskScreenView: View {
     private let appState: AppStateStore
     private let onLaunchFaultDrill: @MainActor () -> Void
@@ -12,6 +12,7 @@ public struct ReviewDeskScreenView: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Namespace private var modeNamespace
     @ScaledMetric(relativeTo: .headline) private var entrySymbolWidth: CGFloat = 28
     @State private var store = ReviewDeskStore()
 
@@ -33,6 +34,10 @@ public struct ReviewDeskScreenView: View {
         colorScheme == .dark ? SharedDesignTokens.canvasPrimary : SharedDesignTokens.inkPrimary
     }
 
+    private var hasBottomActionDock: Bool {
+        store.selectedMode == .todayReview && (store.currentCard != nil || !appState.flashcards.isEmpty)
+    }
+
     public var body: some View {
         @Bindable var bindableStore = store
         let palette = SharedDesignTokens.spacePalette(for: activeDisplayPillar.rawValue)
@@ -41,8 +46,8 @@ public struct ReviewDeskScreenView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: SharedDesignTokens.Space.sm16) {
                     compactHeaderBar(palette: palette)
-                    primaryStageSection(palette: palette)
-                    secondaryEntrySection
+                    modeSegmentedControl
+                    activeContentSection(palette: palette)
                 }
                 .frame(maxWidth: horizontalSizeClass == .regular ? 720 : .infinity, alignment: .leading)
                 .frame(maxWidth: .infinity)
@@ -51,7 +56,7 @@ public struct ReviewDeskScreenView: View {
                 .padding(.bottom, SharedDesignTokens.Space.lg32)
             }
             .scrollIndicators(.hidden)
-            .adaptiveBottomActionBar { primaryBottomActionDock }
+            .adaptiveBottomActionBar(isPresented: hasBottomActionDock) { bottomActionDock }
         }
         .adaptiveNavigationBarHidden()
         .sensoryFeedback(.selection, trigger: store.flipTriggerCount)
@@ -79,25 +84,18 @@ public struct ReviewDeskScreenView: View {
     }
 
     private func compactHeaderBar(palette: SharedDesignTokens.WorldSpacePalette) -> some View {
-        let titleBlock = VStack(alignment: .leading, spacing: SharedDesignTokens.Space.xxs4) {
-            Text("闪卡复盘台")
-                .font(SharedTypography.displayTitle)
-                .foregroundStyle(SharedDesignTokens.inkPrimary)
-                .accessibilityAddTraits(.isHeader)
-            Text("每日上限 5 张 · 零积压间隔复盘")
-                .font(SharedTypography.footnote)
-                .foregroundStyle(SharedDesignTokens.inkSecondary)
-                .fixedSize(horizontal: false, vertical: true)
-        }
-
         let badgeShape = RoundedRectangle(cornerRadius: SharedDesignTokens.Radius.pill, style: .continuous)
+        let progressText = store.isExtraPracticeRound
+            ? "加练剩余 \(store.extraRoundRemainingCount) 张"
+            : "今日 \(store.displayedCompletedFlashcards) / \(store.dailyFlashcardQuota)"
+
         let controlsCluster = HStack(spacing: SharedDesignTokens.Space.xs8) {
             HStack(spacing: SharedDesignTokens.Space.xxs4) {
                 Image(systemName: "checkmark.circle.fill")
                     .font(SharedTypography.footnote)
                     .foregroundStyle(palette.accent)
                     .accessibilityHidden(true)
-                Text("今日 \(store.displayedCompletedFlashcards)/\(store.dailyFlashcardQuota)")
+                Text(progressText)
                     .font(SharedTypography.protocolBadge)
                     .monospacedDigit()
                     .contentTransition(.numericText())
@@ -108,10 +106,14 @@ public struct ReviewDeskScreenView: View {
             .background { badgeShape.fill(SharedDesignTokens.surfaceInset) }
             .overlay { badgeShape.strokeBorder(SharedDesignTokens.borderHairline, lineWidth: 1) }
             .accessibilityElement(children: .combine)
-            .accessibilityLabel("今日已完成 \(store.displayedCompletedFlashcards) 张，共 \(store.dailyFlashcardQuota) 张复盘配额")
+            .accessibilityLabel(
+                store.isExtraPracticeRound
+                    ? "加练剩余 \(store.extraRoundRemainingCount) 张"
+                    : "今日已完成 \(store.displayedCompletedFlashcards) 张，目标 \(store.dailyFlashcardQuota) 张"
+            )
 
             Button { store.openSettings() } label: {
-                Label("复盘台设置", systemImage: "gearshape")
+                Label("复习设置", systemImage: "gearshape")
                     .labelStyle(.iconOnly)
                     .font(SharedTypography.cardTitle)
                     .foregroundStyle(SharedDesignTokens.inkPrimary)
@@ -123,26 +125,69 @@ public struct ReviewDeskScreenView: View {
             .buttonStyle(TactilePressButtonStyle())
         }
 
+        let titleText = Text("闪卡复习")
+            .font(SharedTypography.displayTitle).foregroundStyle(SharedDesignTokens.inkPrimary)
+            .accessibilityAddTraits(.isHeader)
+
         return ViewThatFits(in: .horizontal) {
-            HStack(alignment: .top, spacing: SharedDesignTokens.Space.compact12) {
-                titleBlock
+            HStack(alignment: .center, spacing: SharedDesignTokens.Space.compact12) {
+                titleText
                 Spacer(minLength: SharedDesignTokens.Space.xs8)
                 controlsCluster
             }
             VStack(alignment: .leading, spacing: SharedDesignTokens.Space.xs8) {
-                titleBlock
+                titleText
                 controlsCluster
             }
         }
     }
 
+    private var modeSegmentedControl: some View {
+        let trackShape = RoundedRectangle(cornerRadius: SharedDesignTokens.Radius.inset, style: .continuous)
+        let pillShape = RoundedRectangle(cornerRadius: SharedDesignTokens.Radius.pill, style: .continuous)
+        return HStack(spacing: SharedDesignTokens.Space.xxs4) {
+            ForEach(ReviewDeskStore.DeskMode.allCases) { mode in
+                let isSelected = store.selectedMode == mode
+                Button {
+                    withAnimation(SharedDesignTokens.snappySpring(reduceMotion: reduceMotion)) { store.selectMode(mode) }
+                } label: {
+                    Text(mode.title)
+                        .font(SharedTypography.subheadline.weight(isSelected ? .semibold : .regular))
+                        .foregroundStyle(isSelected ? SharedDesignTokens.inkPrimary : SharedDesignTokens.inkSecondary)
+                        .frame(maxWidth: .infinity, minHeight: 38).contentShape(.rect)
+                        .background {
+                            if isSelected {
+                                let fill = pillShape.fill(SharedDesignTokens.surfaceCard)
+                                    .overlay { pillShape.strokeBorder(SharedDesignTokens.borderHairline, lineWidth: 1) }
+                                if reduceMotion { fill } else { fill.matchedGeometryEffect(id: "review-mode-pill", in: modeNamespace) }
+                            }
+                        }
+                }
+                .buttonStyle(TactilePressButtonStyle()).accessibilityAddTraits(isSelected ? .isSelected : [])
+            }
+        }
+        .padding(SharedDesignTokens.Space.xxs4)
+        .background { trackShape.fill(SharedDesignTokens.surfaceInset) }
+        .overlay { trackShape.strokeBorder(SharedDesignTokens.borderHairline, lineWidth: 1) }
+    }
+
     @ViewBuilder
-    private func primaryStageSection(palette: SharedDesignTokens.WorldSpacePalette) -> some View {
+    private func activeContentSection(palette: SharedDesignTokens.WorldSpacePalette) -> some View {
+        switch store.selectedMode {
+        case .todayReview:
+            todayReviewStage(palette: palette)
+        case .extendedPractice:
+            extendedPracticeSection
+        }
+    }
+
+    @ViewBuilder
+    private func todayReviewStage(palette: SharedDesignTokens.WorldSpacePalette) -> some View {
         if appState.flashcards.isEmpty && (appState.isLoadingCurriculum || !store.hasLoadedInitialDeck) {
             CraftSurfaceCardView(isInset: true) {
                 HStack(spacing: SharedDesignTokens.Space.compact12) {
                     ProgressView()
-                    Text("正在整理今日防积压复盘队列…")
+                    Text("正在准备今日复习闪卡…")
                         .font(SharedTypography.subheadline)
                         .foregroundStyle(SharedDesignTokens.inkSecondary)
                 }
@@ -160,14 +205,17 @@ public struct ReviewDeskScreenView: View {
                 }
             }
         } else {
-            dailyCompleteCard(palette: palette)
+            VStack(alignment: .leading, spacing: SharedDesignTokens.Space.sm16) {
+                dailyCompleteCard(palette: palette)
+                extendedPracticeSection
+            }
         }
     }
 
     private func feedbackBanner(message: String, accent: Color) -> some View {
         let shape = RoundedRectangle(cornerRadius: SharedDesignTokens.Radius.inset, style: .continuous)
         return HStack(alignment: .top, spacing: SharedDesignTokens.Space.xs8) {
-            Image(systemName: "waveform.path.ecg")
+            Image(systemName: "checkmark.circle")
                 .font(SharedTypography.footnote)
                 .foregroundStyle(accent)
                 .accessibilityHidden(true)
@@ -184,49 +232,60 @@ public struct ReviewDeskScreenView: View {
     }
 
     private func dailyCompleteCard(palette: SharedDesignTokens.WorldSpacePalette) -> some View {
-        let heading = store.isFlashcardQuotaComplete ? "今日 5 张闪卡已清空" : "当前无到期复盘卡"
+        let heading = store.isFlashcardQuotaComplete ? "今日复习已完成" : "当前暂无到期闪卡"
         let detail = store.isDailyGoalComplete
-            ? "今日 5 张避坑闪卡与 1 局故障复盘全部达成，记忆曲线已妥善锁定，放心休息。"
-            : "今日闪卡配额已收工，无积压焦虑。可顺手完成 1 局 30 秒故障复盘，或去演武场体检能力雷达。"
+            ? "今日 5 张核心闪卡与故障排查练习均已完成，可以放心休息或继续巩固。"
+            : "今日 5 张闪卡目标已完成。你可以再练一组闪卡，或继续做一次故障排查与面试备考。"
 
         return CraftSurfaceCardView {
             VStack(alignment: .leading, spacing: SharedDesignTokens.Space.compact12) {
                 HStack(spacing: SharedDesignTokens.Space.compact12) {
                     RaycastSquircleIconView(symbolName: "checkmark.seal.fill", palette: palette, size: 40)
                     VStack(alignment: .leading, spacing: SharedDesignTokens.Space.xxs4) {
-                        Text(heading).font(SharedTypography.sectionTitle).foregroundStyle(SharedDesignTokens.inkPrimary)
-                        Text("待复习队列 0 张 · 连胜 \(appState.streakDays) 天")
-                            .font(SharedTypography.footnote).monospacedDigit().foregroundStyle(SharedDesignTokens.inkSecondary)
+                        Text(heading)
+                            .font(SharedTypography.sectionTitle)
+                            .foregroundStyle(SharedDesignTokens.inkPrimary)
+                        Text("已完成 \(store.displayedCompletedFlashcards) / \(store.dailyFlashcardQuota) 张 · 连胜 \(appState.streakDays) 天")
+                            .font(SharedTypography.footnote)
+                            .monospacedDigit()
+                            .foregroundStyle(SharedDesignTokens.inkSecondary)
                     }
                 }
-                Text(detail).font(SharedTypography.body).foregroundStyle(SharedDesignTokens.inkSecondary)
+                Text(detail)
+                    .font(SharedTypography.body)
+                    .foregroundStyle(SharedDesignTokens.inkSecondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
         }
     }
 
     @ViewBuilder
-    private var primaryBottomActionDock: some View {
-        if store.currentCard != nil {
-            if store.isCardFlipped {
-                ratingDock
-            } else {
-                primaryTerracottaButton(title: "翻转核对要点", systemImage: "arrow.triangle.2.circlepath") {
-                    store.revealBackFace()
+    private var bottomActionDock: some View {
+        if store.selectedMode == .todayReview {
+            if store.currentCard != nil {
+                if store.isCardFlipped {
+                    ratingDock
+                } else {
+                    primaryTerracottaButton(title: "查看答案", systemImage: "eye.fill") {
+                        store.revealBackFace()
+                    }
+                }
+            } else if !appState.flashcards.isEmpty {
+                primaryTerracottaButton(title: "再练一组", systemImage: "arrow.clockwise") {
+                    store.startExtraPracticeRound(using: appState)
                 }
             }
-        } else if store.todayCompletedDrills < store.dailyDrillQuota {
-            primaryTerracottaButton(title: "开启 1 局 30 秒故障复盘", systemImage: "bolt.shield.fill", action: onLaunchFaultDrill)
-        } else {
-            primaryTerracottaButton(title: "进入就业实战演武场", systemImage: "briefcase.fill", action: onOpenCareerArena)
         }
     }
 
     private var ratingDock: some View {
         let buttons = ForEach(FSRSReviewRating.allCases) { rating in ratingButton(for: rating) }
         return Group {
-            if dynamicTypeSize.isAccessibilitySize { VStack(spacing: SharedDesignTokens.Space.xs8) { buttons } }
-            else { HStack(spacing: SharedDesignTokens.Space.xs8) { buttons } }
+            if dynamicTypeSize.isAccessibilitySize {
+                VStack(spacing: SharedDesignTokens.Space.xs8) { buttons }
+            } else {
+                HStack(spacing: SharedDesignTokens.Space.xs8) { buttons }
+            }
         }
         .animation(SharedDesignTokens.snappySpring(reduceMotion: reduceMotion), value: store.isCardFlipped)
     }
@@ -242,11 +301,15 @@ public struct ReviewDeskScreenView: View {
 
         return Button { Task { await store.submitRating(rating, using: appState) } } label: {
             VStack(spacing: SharedDesignTokens.Space.xxs4) {
-                Image(systemName: rating.systemImage).font(SharedTypography.footnote.weight(.semibold))
-                    .foregroundStyle(isPrimaryChoice ? onTerracottaForeground : accent).accessibilityHidden(true)
-                Text(rating.title).font(SharedTypography.footnote.weight(.semibold))
+                Image(systemName: rating.systemImage)
+                    .font(SharedTypography.footnote.weight(.semibold))
+                    .foregroundStyle(isPrimaryChoice ? onTerracottaForeground : accent)
+                    .accessibilityHidden(true)
+                Text(rating.title)
+                    .font(SharedTypography.footnote.weight(.semibold))
                     .foregroundStyle(isPrimaryChoice ? onTerracottaForeground : SharedDesignTokens.inkPrimary)
-                    .multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
+                    .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
             }
             .padding(SharedDesignTokens.Space.xs8)
             .frame(maxWidth: .infinity, minHeight: SharedDesignTokens.minimumTapTarget)
@@ -275,28 +338,34 @@ public struct ReviewDeskScreenView: View {
         .buttonStyle(TactilePressButtonStyle())
     }
 
-    private var secondaryEntrySection: some View {
-        VStack(alignment: .leading, spacing: SharedDesignTokens.Space.xs8) {
-            Text("延伸实战入口")
-                .font(SharedTypography.footnote)
-                .foregroundStyle(SharedDesignTokens.inkSecondary)
-            secondaryEntryRow(
-                title: "开启 1 局 30 秒故障复盘",
-                subtitle: "今日配额 \(store.displayedCompletedDrills)/\(store.dailyDrillQuota) · 真实线上事故排雷",
+    private var extendedPracticeSection: some View {
+        VStack(alignment: .leading, spacing: SharedDesignTokens.Space.compact12) {
+            if store.selectedMode == .extendedPractice && !appState.flashcards.isEmpty {
+                extendedPracticeRow(
+                    title: "再练一组",
+                    subtitle: "按记忆曲线抽取 5 张重点闪卡继续巩固",
+                    systemImage: "rectangle.stack.fill"
+                ) {
+                    store.startExtraPracticeRound(using: appState)
+                }
+            }
+            extendedPracticeRow(
+                title: "故障排查练习",
+                subtitle: "今日进度 \(store.displayedCompletedDrills)/\(store.dailyDrillQuota) · 分析典型线上故障并选择修复方案",
                 systemImage: "bolt.shield.fill",
                 action: onLaunchFaultDrill
             )
-            secondaryEntryRow(
-                title: "进入就业实战演武场 · L0–L3 雷达",
-                subtitle: "九维能力评估、框架选型决策树与 SCORE/STAR 面试演练",
+            extendedPracticeRow(
+                title: "面试备考",
+                subtitle: "能力维度评估、架构选型决策树与面试表达练习",
                 systemImage: "briefcase.fill",
                 action: onOpenCareerArena
             )
         }
     }
 
-    private func secondaryEntryRow(title: String, subtitle: String, systemImage: String, action: @escaping @MainActor () -> Void) -> some View {
-        let shape = RoundedRectangle(cornerRadius: SharedDesignTokens.Radius.inset, style: .continuous)
+    private func extendedPracticeRow(title: String, subtitle: String, systemImage: String, action: @escaping @MainActor () -> Void) -> some View {
+        let shape = RoundedRectangle(cornerRadius: SharedDesignTokens.Radius.card, style: .continuous)
         return Button(action: action) {
             HStack(spacing: SharedDesignTokens.Space.compact12) {
                 Image(systemName: systemImage)
@@ -320,7 +389,7 @@ public struct ReviewDeskScreenView: View {
                     .foregroundStyle(SharedDesignTokens.inkSecondary)
                     .accessibilityHidden(true)
             }
-            .padding(SharedDesignTokens.Space.compact12)
+            .padding(SharedDesignTokens.Space.sm16)
             .frame(maxWidth: .infinity, minHeight: SharedDesignTokens.minimumTapTarget, alignment: .leading)
             .background { shape.fill(SharedDesignTokens.surfaceCard) }
             .overlay { shape.strokeBorder(SharedDesignTokens.borderHairline, lineWidth: 1) }

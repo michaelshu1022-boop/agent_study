@@ -1,9 +1,8 @@
 import SwiftUI
 
-/// Primary Craft Tactile Brick micro-lesson engine screen (Contract 3 entry point).
-/// Hosts the 6-segment progress strip, full editorial lesson brick stack, scroll-to-protocol-drawer
-/// handoff, sticky thumb-zone CTA via `.adaptiveBottomActionBar`, and collision-free coaching &
-/// takeaway modal sheets.
+/// Duolingo-style 4-step single-focus micro-lesson runner (`核心原理` → `快速自测` →
+/// `动手练习` → `要点总结`). Features a sleek top linear progress header, step-back
+/// navigation, one clear sticky bottom CTA per step, and clean coaching feedback.
 public struct MicroLessonRunnerView: View {
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -26,166 +25,170 @@ public struct MicroLessonRunnerView: View {
         ArcSpaceFrameView(activePillar: chapter.pillar) {
             VStack(spacing: 0) {
                 topProgressHeader(palette: palette)
-                lessonContentCanvas(
-                    palette: palette,
-                    isProtocolDrawerExpanded: $bindableStore.isProtocolDrawerExpanded
-                )
+                lessonContentCanvas(palette: palette, isProtocolDrawerExpanded: $bindableStore.isProtocolDrawerExpanded)
             }
         }
-        .navigationTitle("\(chapter.code) · \(chapter.pillar.shortTitle)")
-        .navigationBarTitleDisplayMode(.inline)
-        .task(id: chapter.id) {
-            await store.load(for: chapter)
-        }
-        .sheet(item: $bindableStore.coachingResult, onDismiss: {
-            store.handleCoachingSheetDismissed()
-        }) { result in
-            CoachingFeedbackSheetView(
-                result: result,
-                pillar: chapter.pillar,
-                protocolReferenceTitle: store.currentLesson?.protocolDrawer.protocolLabel,
-                primaryActionTitle: "铸造并收下 \(store.currentFormattedCardNumber) 手账卡",
-                onRetry: { store.retryChallengeFromCoaching() },
-                onPrimaryAction: {
-                    store.prepareTakeawayFromCoaching()
-                    Task { await store.persistLessonCompletionIfNeeded() }
-                },
-                onInspectProtocol: {
-                    withAnimation(SharedDesignTokens.standardSpring(reduceMotion: reduceMotion)) {
-                        store.openProtocolDrawerFromCoaching()
-                    }
-                }
-            )
+        .adaptiveNavigationBarHidden()
+        .task(id: chapter.id) { await store.load(for: chapter) }
+        .sheet(item: $bindableStore.coachingResult, onDismiss: { store.handleCoachingSheetDismissed() }) { result in
+            coachingSheet(result: result)
         }
         .sheet(isPresented: $bindableStore.isTakeawaySheetPresented) {
-            if let lesson = store.currentLesson {
-                MicroLessonTakeawaySheetView(
-                    lesson: lesson,
-                    nextChapter: store.nextChapterInWorld,
-                    isFavorited: store.isCurrentCardFavorited,
-                    onToggleFavorite: { Task { await store.toggleCurrentCardFavorite() } },
-                    onContinueNext: { _ in store.openNextChapterIfAvailable() },
-                    onReturnToMap: { dismiss() }
-                )
-            }
+            if let lesson = store.currentLesson { takeawayView(lesson: lesson, isEmbedded: false) }
         }
+    }
+
+    private func takeawayView(lesson: MicroLesson, isEmbedded: Bool) -> some View {
+        MicroLessonTakeawaySheetView(
+            lesson: lesson, nextChapter: store.nextChapterInWorld,
+            isFavorited: store.isCurrentCardFavorited, isEmbedded: isEmbedded,
+            onToggleFavorite: { Task { await store.toggleCurrentCardFavorite() } },
+            onContinueNext: { _ in store.openNextChapterIfAvailable() },
+            onReturnToMap: { dismiss() }
+        )
+    }
+
+    private func coachingSheet(result: AttemptEvaluationResult) -> some View {
+        CoachingFeedbackSheetView(
+            result: result, pillar: chapter.pillar,
+            protocolReferenceTitle: store.currentLesson?.protocolDrawer.protocolLabel,
+            primaryActionTitle: "保存知识卡 \(store.currentFormattedCardNumber)",
+            onRetry: { store.retryChallengeFromCoaching() },
+            onPrimaryAction: {
+                store.prepareTakeawayFromCoaching()
+                Task { await store.persistLessonCompletionIfNeeded() }
+            },
+            onInspectProtocol: {
+                withAnimation(SharedDesignTokens.standardSpring(reduceMotion: reduceMotion)) { store.openProtocolDrawerFromCoaching() }
+            }
+        )
     }
 
     private func topProgressHeader(palette: SharedDesignTokens.WorldSpacePalette) -> some View {
-        VStack(alignment: .leading, spacing: SharedDesignTokens.Space.xs8) {
+        VStack(spacing: SharedDesignTokens.Space.xxs4) {
             HStack(spacing: SharedDesignTokens.Space.compact12) {
-                VStack(alignment: .leading, spacing: SharedDesignTokens.Space.xxs4) {
-                    Text("\(chapter.pillar.worldCode) · 第 \(chapter.code) 节")
-                        .font(SharedTypography.protocolBadge)
-                        .foregroundStyle(SharedDesignTokens.inkPrimary)
-                    Text("阶段 \(store.completedSegmentCount)/\(store.totalSegmentCount) · \(store.highestReachedSegment.shortTitle)")
-                        .font(SharedTypography.footnote)
+                Button { dismiss() } label: {
+                    Label("退出本课", systemImage: "xmark")
+                        .labelStyle(.iconOnly)
+                        .font(SharedTypography.cardTitle)
                         .foregroundStyle(SharedDesignTokens.inkSecondary)
-                }
-
-                Spacer(minLength: SharedDesignTokens.Space.xs8)
-
-                Button {
-                    Task { await store.toggleCurrentCardFavorite() }
-                } label: {
-                    Label(
-                        store.isCurrentCardFavorited ? "取消收藏手账卡" : "收藏手账卡",
-                        systemImage: store.isCurrentCardFavorited ? "bookmark.fill" : "bookmark"
-                    )
-                    .labelStyle(.iconOnly)
-                    .font(SharedTypography.cardTitle)
-                    .foregroundStyle(
-                        store.isCurrentCardFavorited ? SharedDesignTokens.accentTerracotta : SharedDesignTokens.inkSecondary
-                    )
-                    .frame(minWidth: SharedDesignTokens.minimumTapTarget, minHeight: SharedDesignTokens.minimumTapTarget)
-                    .contentShape(.rect)
+                        .frame(minWidth: SharedDesignTokens.minimumTapTarget, minHeight: SharedDesignTokens.minimumTapTarget)
+                        .contentShape(.rect)
                 }
                 .buttonStyle(TactilePressButtonStyle())
-                .sensoryFeedback(.selection, trigger: store.isCurrentCardFavorited)
+                linearProgressBar(palette: palette)
+                Text("\(store.currentStepNumber)/\(store.totalStepCount)")
+                    .font(SharedTypography.protocolBadge)
+                    .monospacedDigit()
+                    .foregroundStyle(SharedDesignTokens.inkSecondary)
+                    .fixedSize()
+                bookmarkButton
             }
-
-            sixSegmentProgressStrip(palette: palette)
+            stepSubheaderRow(palette: palette)
         }
         .padding(.horizontal, SharedDesignTokens.Space.sm16)
-        .padding(.vertical, SharedDesignTokens.Space.compact12)
+        .padding(.vertical, SharedDesignTokens.Space.xs8)
         .frame(maxWidth: 720)
         .frame(maxWidth: .infinity)
-        .background(SharedDesignTokens.surfaceCard)
-        .overlay(alignment: .bottom) {
-            Rectangle().fill(SharedDesignTokens.borderHairline).frame(height: 1)
+        .background(SharedDesignTokens.canvasPrimary)
+        .overlay(alignment: .bottom) { Rectangle().fill(SharedDesignTokens.borderHairline).frame(height: 1) }
+    }
+
+    private func linearProgressBar(palette: SharedDesignTokens.WorldSpacePalette) -> some View {
+        let fillTint = (store.activeStep == .summary || store.hasPassedChallenge) ? SharedDesignTokens.statusVerified : palette.accent
+        let fraction = max(0.08, min(1.0, store.stepProgressFraction))
+        return GeometryReader { proxy in
+            ZStack(alignment: .leading) {
+                Capsule().fill(SharedDesignTokens.surfaceInset)
+                Capsule().fill(fillTint).frame(width: max(12, proxy.size.width * fraction))
+                    .overlay(alignment: .top) {
+                        Capsule().fill(Color.white.opacity(0.24)).frame(height: 3).padding(.horizontal, 6).padding(.top, 2)
+                    }
+                    .animation(SharedDesignTokens.standardSpring(reduceMotion: reduceMotion), value: store.activeStep)
+            }
+        }
+        .frame(height: 11)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("课程进度")
+        .accessibilityValue("第 \(store.currentStepNumber) 步，共 \(store.totalStepCount) 步，\(store.activeStep.title)")
+    }
+
+    private var bookmarkButton: some View {
+        Button { Task { await store.toggleCurrentCardFavorite() } } label: {
+            Label(store.isCurrentCardFavorited ? "取消收藏知识卡" : "收藏知识卡", systemImage: store.isCurrentCardFavorited ? "bookmark.fill" : "bookmark")
+                .labelStyle(.iconOnly)
+                .font(SharedTypography.cardTitle)
+                .foregroundStyle(store.isCurrentCardFavorited ? SharedDesignTokens.accentTerracotta : SharedDesignTokens.inkSecondary)
+                .frame(minWidth: SharedDesignTokens.minimumTapTarget, minHeight: SharedDesignTokens.minimumTapTarget)
+                .contentShape(.rect)
+        }
+        .buttonStyle(TactilePressButtonStyle())
+        .sensoryFeedback(.selection, trigger: store.isCurrentCardFavorited)
+    }
+
+    private func stepSubheaderRow(palette: SharedDesignTokens.WorldSpacePalette) -> some View {
+        let label = HStack(spacing: SharedDesignTokens.Space.xs8) {
+            Circle().fill(palette.accent).frame(width: 6, height: 6).accessibilityHidden(true)
+            Text("\(chapter.pillar.worldCode) · 第 \(chapter.code) 课 ·").font(SharedTypography.footnote).foregroundStyle(SharedDesignTokens.inkSecondary)
+            Text(store.activeStep.title).font(SharedTypography.footnote.weight(.semibold)).foregroundStyle(SharedDesignTokens.inkPrimary)
+        }
+        return ViewThatFits(in: .horizontal) {
+            HStack(spacing: SharedDesignTokens.Space.xs8) { label; Spacer(minLength: SharedDesignTokens.Space.xs8); if store.canGoToPreviousStep { previousStepButton } }
+            VStack(alignment: .leading, spacing: SharedDesignTokens.Space.xxs4) { label; if store.canGoToPreviousStep { previousStepButton } }
         }
     }
 
-    private func sixSegmentProgressStrip(palette: SharedDesignTokens.WorldSpacePalette) -> some View {
-        let isAllComplete = store.completedSegmentCount >= store.totalSegmentCount
-        let activeColor = isAllComplete ? SharedDesignTokens.statusVerified : palette.accent
-
-        return HStack(spacing: SharedDesignTokens.Space.xxs4) {
-            ForEach(MicroLessonSessionStore.LessonSegment.allCases) { segment in
-                Capsule()
-                    .fill(segment <= store.highestReachedSegment ? activeColor : SharedDesignTokens.borderHairline)
-                    .frame(height: 5)
-                    .animation(
-                        SharedDesignTokens.standardSpring(reduceMotion: reduceMotion),
-                        value: store.highestReachedSegment
-                    )
+    private var previousStepButton: some View {
+        Button {
+            withAnimation(SharedDesignTokens.snappySpring(reduceMotion: reduceMotion)) { store.goToPreviousStep() }
+        } label: {
+            HStack(spacing: SharedDesignTokens.Space.xxs4) {
+                Image(systemName: "chevron.left").font(SharedTypography.footnote.weight(.semibold))
+                Text("上一步").font(SharedTypography.footnote.weight(.semibold))
             }
+            .foregroundStyle(SharedDesignTokens.inkSecondary)
+            .padding(.horizontal, SharedDesignTokens.Space.xs8)
+            .frame(minWidth: SharedDesignTokens.minimumTapTarget, minHeight: SharedDesignTokens.minimumTapTarget)
+            .contentShape(.rect)
         }
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel("本节微课六段进度")
-        .accessibilityValue("已完成 \(store.completedSegmentCount) / \(store.totalSegmentCount) 段，当前阶段：\(store.highestReachedSegment.shortTitle)")
+        .buttonStyle(TactilePressButtonStyle())
     }
 
     @ViewBuilder
-    private func lessonContentCanvas(
-        palette: SharedDesignTokens.WorldSpacePalette,
-        isProtocolDrawerExpanded: Binding<Bool>
-    ) -> some View {
+    private func lessonContentCanvas(palette: SharedDesignTokens.WorldSpacePalette, isProtocolDrawerExpanded: Binding<Bool>) -> some View {
         switch store.loadState {
         case .loading:
-            loadingStateView
-        case .failed(let message):
-            errorStateView(message: message, palette: palette)
-        case .loaded(let lesson):
-            loadedLessonScrollView(
-                lesson: lesson,
-                palette: palette,
-                isProtocolDrawerExpanded: isProtocolDrawerExpanded
-            )
-        }
-    }
-
-    private var loadingStateView: some View {
-        VStack {
-            CraftSurfaceCardView(isInset: true) {
-                HStack(spacing: SharedDesignTokens.Space.compact12) {
-                    ProgressView()
-                    Text("正在载入第 \(chapter.code) 节微课积木…")
-                        .font(SharedTypography.subheadline)
-                        .foregroundStyle(SharedDesignTokens.inkSecondary)
+            VStack {
+                CraftSurfaceCardView(isInset: true) {
+                    HStack(spacing: SharedDesignTokens.Space.compact12) {
+                        ProgressView()
+                        Text("正在载入第 \(chapter.code) 课内容…").font(SharedTypography.subheadline).foregroundStyle(SharedDesignTokens.inkSecondary)
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
                 }
-                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(SharedDesignTokens.Space.sm16)
+                .frame(maxWidth: 720)
+                Spacer()
             }
-            .padding(SharedDesignTokens.Space.sm16)
-            .frame(maxWidth: 720)
-            Spacer()
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+        case .failed(let message):
+            errorStateView(message: message)
+        case .loaded(let lesson):
+            steppedLessonScrollView(lesson: lesson, palette: palette, isProtocolDrawerExpanded: isProtocolDrawerExpanded)
         }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 
-    private func errorStateView(message: String, palette: SharedDesignTokens.WorldSpacePalette) -> some View {
+    private func errorStateView(message: String) -> some View {
         let buttonShape = RoundedRectangle(cornerRadius: SharedDesignTokens.Radius.inset, style: .continuous)
         return ContentUnavailableView {
-            Label("微课积木载入受阻", systemImage: "exclamationmark.triangle.fill")
+            Label("课程内容载入失败", systemImage: "exclamationmark.triangle.fill")
         } description: {
             Text(message)
         } actions: {
-            Button {
-                Task { await store.retryLoad() }
-            } label: {
-                Label("重新载入微课", systemImage: "arrow.clockwise")
+            Button { Task { await store.retryLoad() } } label: {
+                Label("重新载入", systemImage: "arrow.clockwise")
                     .font(SharedTypography.cardTitle)
-                    .foregroundStyle(onTerracottaForeground)
+                    .foregroundStyle(onPrimaryAccentForeground)
                     .padding(.horizontal, SharedDesignTokens.Space.sm16)
                     .frame(minHeight: SharedDesignTokens.minimumTapTarget)
                     .background { buttonShape.fill(SharedDesignTokens.accentTerracotta) }
@@ -195,7 +198,7 @@ public struct MicroLessonRunnerView: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 
-    private func loadedLessonScrollView(
+    private func steppedLessonScrollView(
         lesson: MicroLesson,
         palette: SharedDesignTokens.WorldSpacePalette,
         isProtocolDrawerExpanded: Binding<Bool>
@@ -203,138 +206,168 @@ public struct MicroLessonRunnerView: View {
         ScrollViewReader { proxy in
             ScrollView {
                 VStack(alignment: .leading, spacing: SharedDesignTokens.Space.md24) {
-                    lessonEditorialHeader(lesson: lesson, palette: palette)
-
-                    CraftHookAndConceptView(
-                        hookBlock: lesson.hookBlock,
-                        estimatedMinutes: lesson.estimatedMinutes,
-                        tags: lesson.tags,
-                        quickCheck: lesson.quickCheck,
-                        palette: palette,
-                        selectedQuickCheckIndex: store.selectedQuickCheckIndex,
-                        onSelectQuickCheck: { store.selectQuickCheckOption($0) },
-                        onResetQuickCheck: { store.resetQuickCheck() }
-                    ) {
-                        DualPerspectiveCardView(
-                            conceptBlock: lesson.conceptBlock,
-                            palette: palette,
-                            onPerspectiveExplored: { store.markConceptInspected() }
-                        )
-                    }
-
-                    ProtocolTraceDrawerView(
-                        drawer: lesson.protocolDrawer,
-                        palette: palette,
-                        isExpanded: isProtocolDrawerExpanded,
-                        onExpanded: { store.markSegmentReached(.protocolDrawer) }
-                    )
-                    .id("protocol-drawer-anchor")
-
-                    MicroLessonChallengeView(
-                        challenge: lesson.challenge,
-                        selectionMode: store.challengeSelectionMode,
-                        palette: palette,
-                        selectedItemIDs: store.selectedChallengeItemIDs,
-                        isPassed: store.hasPassedChallenge,
-                        isHistoricallyCompleted: store.isCurrentLessonCompleted,
-                        onSelectItem: { store.selectChallengeItem($0) },
-                        onResetSelection: { store.resetChallengeSelection() }
-                    )
+                    Color.clear.frame(height: 0).id("step-top-anchor")
+                    activeStepContent(lesson: lesson, palette: palette, isProtocolDrawerExpanded: isProtocolDrawerExpanded)
                 }
                 .padding(SharedDesignTokens.Space.sm16)
                 .frame(maxWidth: 720, alignment: .leading)
                 .frame(maxWidth: .infinity)
             }
             .scrollIndicators(.hidden)
-            .adaptiveBottomActionBar {
-                stickyThumbActionBar(lesson: lesson)
+            .adaptiveBottomActionBar { stickyBottomActionBar(lesson: lesson) }
+            .onChange(of: store.activeStep) { _, _ in
+                withAnimation(SharedDesignTokens.standardSpring(reduceMotion: reduceMotion)) { proxy.scrollTo("step-top-anchor", anchor: .top) }
             }
             .onChange(of: store.protocolDrawerFocusTrigger) { _, _ in
-                withAnimation(SharedDesignTokens.standardSpring(reduceMotion: reduceMotion)) {
-                    proxy.scrollTo("protocol-drawer-anchor", anchor: .top)
-                }
+                withAnimation(SharedDesignTokens.standardSpring(reduceMotion: reduceMotion)) { proxy.scrollTo("protocol-drawer-anchor", anchor: .top) }
             }
         }
     }
 
-    private func lessonEditorialHeader(lesson: MicroLesson, palette: SharedDesignTokens.WorldSpacePalette) -> some View {
-        let showCompleted = store.isCurrentLessonCompleted || store.hasPassedChallenge
-        let worldTag = Text("\(lesson.pillar.worldCode) · \(lesson.code)")
-            .font(SharedTypography.protocolBadge)
-            .foregroundStyle(SharedDesignTokens.inkSecondary)
-        let masteredBadge = SemanticStatusBadgeView(
-            label: "已掌握 \(lesson.vaultCard.formattedNumber)",
-            tone: .verified,
-            systemImage: "checkmark.seal.fill"
+    @ViewBuilder
+    private func activeStepContent(
+        lesson: MicroLesson,
+        palette: SharedDesignTokens.WorldSpacePalette,
+        isProtocolDrawerExpanded: Binding<Bool>
+    ) -> some View {
+        switch store.activeStep {
+        case .concept:
+            lessonTitleHeader(lesson: lesson)
+            hookAndConceptView(lesson: lesson, palette: palette, mode: .conceptOnly)
+            protocolExampleDisclosure(lesson: lesson, palette: palette, isExpanded: isProtocolDrawerExpanded)
+        case .quickCheck:
+            hookAndConceptView(lesson: lesson, palette: palette, mode: .quickCheckOnly)
+        case .challenge:
+            MicroLessonChallengeView(
+                challenge: lesson.challenge,
+                selectionMode: store.challengeSelectionMode,
+                palette: palette,
+                selectedItemIDs: store.selectedChallengeItemIDs,
+                isPassed: store.hasPassedChallenge,
+                isHistoricallyCompleted: store.isCurrentLessonCompleted,
+                onSelectItem: { store.selectChallengeItem($0) },
+                onResetSelection: { store.resetChallengeSelection() }
+            )
+            protocolExampleDisclosure(lesson: lesson, palette: palette, isExpanded: isProtocolDrawerExpanded)
+        case .summary:
+            takeawayView(lesson: lesson, isEmbedded: true)
+        }
+    }
+
+    private func hookAndConceptView(
+        lesson: MicroLesson,
+        palette: SharedDesignTokens.WorldSpacePalette,
+        mode: CraftHookAndConceptView<DualPerspectiveCardView>.DisplayMode
+    ) -> some View {
+        CraftHookAndConceptView(
+            hookBlock: lesson.hookBlock, estimatedMinutes: lesson.estimatedMinutes,
+            tags: lesson.tags, quickCheck: lesson.quickCheck, palette: palette,
+            selectedQuickCheckIndex: store.selectedQuickCheckIndex, displayMode: mode,
+            onSelectQuickCheck: { store.selectQuickCheckOption($0) },
+            onResetQuickCheck: { store.resetQuickCheck() }
+        ) {
+            DualPerspectiveCardView(
+                conceptBlock: lesson.conceptBlock, palette: palette,
+                onPerspectiveExplored: { store.markConceptInspected() }
+            )
+        }
+    }
+
+    private func protocolExampleDisclosure(
+        lesson: MicroLesson, palette: SharedDesignTokens.WorldSpacePalette, isExpanded: Binding<Bool>
+    ) -> some View {
+        ProtocolTraceDrawerView(
+            drawer: lesson.protocolDrawer, palette: palette, isExpanded: isExpanded,
+            onExpanded: { store.markSegmentReached(.protocolDrawer) }
         )
+        .id("protocol-drawer-anchor")
+    }
 
-        return VStack(alignment: .leading, spacing: SharedDesignTokens.Space.xs8) {
-            ViewThatFits(in: .horizontal) {
-                HStack(spacing: SharedDesignTokens.Space.xs8) {
-                    worldTag
-                    if showCompleted { masteredBadge }
-                }
-                VStack(alignment: .leading, spacing: SharedDesignTokens.Space.xxs4) {
-                    worldTag
-                    if showCompleted { masteredBadge }
-                }
+    private func lessonTitleHeader(lesson: MicroLesson) -> some View {
+        VStack(alignment: .leading, spacing: SharedDesignTokens.Space.xs8) {
+            if store.isCurrentLessonCompleted || store.hasPassedChallenge {
+                SemanticStatusBadgeView(
+                    label: "已完成 · 知识卡 \(lesson.vaultCard.formattedNumber)",
+                    tone: .verified, systemImage: "checkmark.circle.fill"
+                )
             }
-
             Text(lesson.title)
-                .font(SharedTypography.sectionTitle)
+                .font(SharedTypography.displayTitle)
                 .foregroundStyle(SharedDesignTokens.inkPrimary)
                 .lineSpacing(3)
                 .fixedSize(horizontal: false, vertical: true)
         }
     }
 
-    private func stickyThumbActionBar(lesson: MicroLesson) -> some View {
-        let isReady = store.hasPassedChallenge
-        let isEnabled = isReady || store.canSubmitChallenge
-        let statusLine = isReady
-            ? "实战演练已通关"
-            : store.challengeSelectionMode.counterLabel(selectedCount: store.selectedChallengeItemIDs.count)
-        let statusView = Text(statusLine)
-            .font(SharedTypography.protocolBadge)
-            .foregroundStyle(isReady ? SharedDesignTokens.inkPrimary : SharedDesignTokens.inkSecondary)
-        let ctaButton = primaryCTAButton(
-            title: primaryCTATitle(for: lesson, isReadyToOpenVault: isReady),
-            isEnabled: isEnabled,
-            fillColor: isReady ? SharedDesignTokens.statusVerified : SharedDesignTokens.accentTerracotta,
-            isReadyToOpenVault: isReady
-        )
-
-        return ViewThatFits(in: .horizontal) {
-            HStack(spacing: SharedDesignTokens.Space.compact12) {
-                statusView
-                ctaButton
-            }
-            VStack(alignment: .leading, spacing: SharedDesignTokens.Space.xs8) {
-                statusView
-                ctaButton
+    private func stickyBottomActionBar(lesson: MicroLesson) -> some View {
+        Group {
+            switch store.activeStep {
+            case .concept:
+                primaryActionButton(title: "继续", isEnabled: true, useVerifiedFill: true) { advanceWithSpring() }
+            case .quickCheck:
+                primaryActionButton(title: "继续", isEnabled: true, useVerifiedFill: store.isQuickCheckAnswered) { advanceWithSpring() }
+            case .challenge:
+                challengeStepCTA(lesson: lesson)
+            case .summary:
+                summaryStepCTA
             }
         }
         .frame(maxWidth: 720)
         .frame(maxWidth: .infinity)
     }
 
-    private func primaryCTAButton(
-        title: String,
-        isEnabled: Bool,
-        fillColor: Color,
-        isReadyToOpenVault: Bool
-    ) -> some View {
-        let shape = RoundedRectangle(cornerRadius: SharedDesignTokens.Radius.inset, style: .continuous)
-        let activeForeground: Color = colorScheme == .dark
-            ? SharedDesignTokens.canvasPrimary
-            : (isReadyToOpenVault ? Color.white : SharedDesignTokens.inkPrimary)
-        return Button {
-            if isReadyToOpenVault {
+    private func challengeStepCTA(lesson: MicroLesson) -> some View {
+        let isPassed = store.hasPassedChallenge
+        let isEnabled = (isPassed || store.canSubmitChallenge) && !store.isCompletingLesson
+        let title = isPassed ? "查看本节总结" : (store.selectedChallengeItemIDs.isEmpty
+            ? store.challengeSelectionMode.emptySubmitPrompt
+            : store.challengeSelectionMode.submitButtonTitle(for: lesson.challenge.archetype))
+        return primaryActionButton(title: title, isEnabled: isEnabled, useVerifiedFill: isPassed) {
+            if isPassed {
                 Task { await store.completeLessonAndPresentTakeaway() }
             } else if store.submitChallengeAttempt()?.isPassed == true {
                 Task { await store.persistLessonCompletionIfNeeded() }
             }
-        } label: {
+        }
+    }
+
+    @ViewBuilder
+    private var summaryStepCTA: some View {
+        if let next = store.nextChapterInWorld {
+            let nextButton = primaryActionButton(title: "继续下一课 · \(next.code)", isEnabled: true, useVerifiedFill: true) {
+                store.openNextChapterIfAvailable()
+            }
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: SharedDesignTokens.Space.compact12) { secondaryReturnButton; nextButton }
+                VStack(spacing: SharedDesignTokens.Space.xs8) { nextButton; secondaryReturnButton }
+            }
+        } else {
+            primaryActionButton(title: "完成", isEnabled: true, useVerifiedFill: true) { dismiss() }
+        }
+    }
+
+    private var secondaryReturnButton: some View {
+        let shape = RoundedRectangle(cornerRadius: SharedDesignTokens.Radius.inset, style: .continuous)
+        return Button { dismiss() } label: {
+            Text("返回课程")
+                .font(SharedTypography.cardTitle)
+                .foregroundStyle(SharedDesignTokens.inkPrimary)
+                .frame(maxWidth: .infinity, minHeight: SharedDesignTokens.minimumTapTarget)
+                .contentShape(.rect)
+                .background { shape.fill(SharedDesignTokens.surfaceCard) }
+                .overlay { shape.strokeBorder(SharedDesignTokens.borderHairline, lineWidth: 1) }
+        }
+        .buttonStyle(TactilePressButtonStyle())
+    }
+
+    private func primaryActionButton(
+        title: String, isEnabled: Bool, useVerifiedFill: Bool, action: @escaping @MainActor () -> Void
+    ) -> some View {
+        let shape = RoundedRectangle(cornerRadius: SharedDesignTokens.Radius.inset, style: .continuous)
+        let fillColor: Color = useVerifiedFill ? SharedDesignTokens.statusVerified : SharedDesignTokens.accentTerracotta
+        let activeForeground: Color = useVerifiedFill ? onVerifiedForeground : onPrimaryAccentForeground
+
+        return Button(action: action) {
             Text(title)
                 .font(SharedTypography.cardTitle)
                 .foregroundStyle(isEnabled ? activeForeground : SharedDesignTokens.inkSecondary)
@@ -347,17 +380,14 @@ public struct MicroLessonRunnerView: View {
                 .background { shape.fill(isEnabled ? fillColor : SharedDesignTokens.surfaceInset) }
                 .overlay { shape.strokeBorder(isEnabled ? fillColor : SharedDesignTokens.borderHairline, lineWidth: 1) }
         }
-        .disabled(!isEnabled || store.isCompletingLesson)
+        .disabled(!isEnabled)
         .buttonStyle(TactilePressButtonStyle())
     }
 
-    private var onTerracottaForeground: Color {
-        colorScheme == .dark ? SharedDesignTokens.canvasPrimary : SharedDesignTokens.inkPrimary
+    private func advanceWithSpring() {
+        withAnimation(SharedDesignTokens.standardSpring(reduceMotion: reduceMotion)) { store.advanceStep() }
     }
 
-    private func primaryCTATitle(for lesson: MicroLesson, isReadyToOpenVault: Bool) -> String {
-        if isReadyToOpenVault { return "查看并收下 \(lesson.vaultCard.formattedNumber) 手账卡" }
-        if store.selectedChallengeItemIDs.isEmpty { return store.challengeSelectionMode.emptySubmitPrompt }
-        return store.challengeSelectionMode.submitButtonTitle(for: lesson.challenge.archetype)
-    }
+    private var onVerifiedForeground: Color { colorScheme == .dark ? SharedDesignTokens.canvasPrimary : Color.white }
+    private var onPrimaryAccentForeground: Color { colorScheme == .dark ? SharedDesignTokens.canvasPrimary : SharedDesignTokens.inkPrimary }
 }

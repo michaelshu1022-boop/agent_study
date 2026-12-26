@@ -1,13 +1,30 @@
 import Foundation
 import Observation
 
-/// Observable state coordinator for the FSRS Flashcard Review Desk (`闪卡复盘台`).
-/// Enforces the daily anti-backlog quota (`5` flashcards + `1` fault drill) and
-/// coordinates 3D card flips, FSRS rating commits, and settings sheet presentation.
+/// Observable state coordinator for Focused Flashcard Review (`闪卡复习`).
+/// Enforces the daily review target (`5` flashcards + `1` troubleshooting drill), supports
+/// optional bonus practice rounds, and coordinates 3D card flips, FSRS rating commits, and settings.
 @MainActor
 @Observable
 public final class ReviewDeskStore {
+    public enum DeskMode: String, CaseIterable, Hashable, Identifiable, Sendable {
+        case todayReview
+        case extendedPractice
+
+        public var id: String { rawValue }
+
+        public var title: String {
+            switch self {
+            case .todayReview: "今日复习"
+            case .extendedPractice: "扩展练习"
+            }
+        }
+    }
+
+    public var selectedMode: DeskMode = .todayReview
     public private(set) var dailyQueue: [FlashcardItem] = []
+    public private(set) var extraQueue: [FlashcardItem] = []
+    public private(set) var isExtraPracticeRound = false
     public private(set) var isCardFlipped = false
     public var isSettingsSheetPresented = false
     public var untimedAccessibilityMode = false
@@ -20,6 +37,7 @@ public final class ReviewDeskStore {
     public private(set) var flipTriggerCount = 0
     public private(set) var ratingTriggerCount = 0
 
+    @ObservationIgnored private var recentExtraCardIDs: Set<String> = []
     private let scheduler: FSRSSchedulerService
 
     public init(scheduler: FSRSSchedulerService = FSRSSchedulerService()) {
@@ -27,7 +45,7 @@ public final class ReviewDeskStore {
     }
 
     public var currentCard: FlashcardItem? {
-        dailyQueue.first
+        isExtraPracticeRound ? extraQueue.first : dailyQueue.first
     }
 
     public var dailyFlashcardQuota: Int {
@@ -52,6 +70,15 @@ public final class ReviewDeskStore {
 
     public var isDailyGoalComplete: Bool {
         isFlashcardQuotaComplete && todayCompletedDrills >= dailyDrillQuota
+    }
+
+    public var extraRoundRemainingCount: Int {
+        extraQueue.count
+    }
+
+    public func selectMode(_ mode: DeskMode) {
+        guard selectedMode != mode else { return }
+        selectedMode = mode
     }
 
     public func refresh(
@@ -79,10 +106,49 @@ public final class ReviewDeskStore {
             calendar: calendar
         )
 
-        if dailyQueue.first?.id != previousCardID || dailyQueue.isEmpty {
+        if !dailyQueue.isEmpty && !isExtraPracticeRound {
+            extraQueue = []
+        }
+
+        if currentCard?.id != previousCardID || currentCard == nil {
             isCardFlipped = false
         }
         hasLoadedInitialDeck = true
+    }
+
+    public func startExtraPracticeRound(using appState: AppStateStore) {
+        let allCards = appState.flashcards
+        guard !allCards.isEmpty else { return }
+
+        let states = appState.fsrsCardStates
+        let sorted = allCards.sorted { lhs, rhs in
+            let lState = states[lhs.id]
+            let rState = states[rhs.id]
+            let lNeeds = (lState?.needsLessonReview ?? false) || (lState?.lapses ?? 0) > 0
+            let rNeeds = (rState?.needsLessonReview ?? false) || (rState?.lapses ?? 0) > 0
+            if lNeeds != rNeeds { return lNeeds }
+            let lLast = lState?.lastReviewedAt ?? .distantPast
+            let rLast = rState?.lastReviewedAt ?? .distantPast
+            if lLast != rLast { return lLast < rLast }
+            return lhs.id < rhs.id
+        }
+
+        var batch = Array(sorted.filter { !recentExtraCardIDs.contains($0.id) }.prefix(dailyFlashcardQuota))
+        if batch.isEmpty {
+            recentExtraCardIDs.removeAll()
+            batch = Array(sorted.prefix(dailyFlashcardQuota))
+        }
+        recentExtraCardIDs.formUnion(batch.map(\.id))
+
+        extraQueue = batch
+        isExtraPracticeRound = !batch.isEmpty
+        isCardFlipped = false
+        lastFeedbackMessage = nil
+        selectedMode = .todayReview
+
+        if let first = batch.first {
+            appState.selectPillar(first.pillar)
+        }
     }
 
     public func toggleFlip() {
@@ -121,18 +187,25 @@ public final class ReviewDeskStore {
         let updatedInterval = appState.fsrsCardStates[card.id]?.intervalDays ?? 0
         switch rating {
         case .again10m:
-            lastFeedbackMessage = "已排入 10 分钟后重练，稍后可回看第 \(card.chapterCode) 节微课巩固。"
+            lastFeedbackMessage = "已安排 10 分钟后重练，稍后可复习第 \(card.chapterCode) 课巩固。"
         case .good3d:
-            lastFeedbackMessage = "已安排 \(max(1, updatedInterval)) 天后巩固，记忆曲线稳步拉长。"
+            lastFeedbackMessage = "已设为 \(max(1, updatedInterval)) 天后复习，记忆间隔稳步拉长。"
         case .easy14d:
-            lastFeedbackMessage = "已跃升 \(max(14, updatedInterval)) 天长间隔，核心要点更牢固。"
+            lastFeedbackMessage = "已设为 \(max(14, updatedInterval)) 天后复习，该知识点掌握牢固。"
+        }
+
+        if isExtraPracticeRound {
+            extraQueue.removeAll { $0.id == card.id }
+            if extraQueue.isEmpty {
+                isExtraPracticeRound = false
+            }
         }
 
         isCardFlipped = false
         ratingTriggerCount += 1
         refresh(from: appState, now: now, calendar: calendar)
 
-        if let nextCard = dailyQueue.first {
+        if let nextCard = currentCard {
             appState.selectPillar(nextCard.pillar)
         }
     }

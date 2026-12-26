@@ -57,7 +57,7 @@ public struct CompetencyRadarCanvasView: View {
         let badge = SemanticStatusBadgeView(
             label: "\(report.level.code) · \(report.level.chineseTitle)", tone: levelTone, systemImage: "seal.fill"
         )
-        let scoreLabel = Text("综合就绪度 \(report.overallPercentage)%")
+        let scoreLabel = Text("综合评分 \(report.overallPercentage)%")
             .font(SharedTypography.protocolBadge)
             .foregroundStyle(SharedDesignTokens.inkPrimary)
         return CraftSurfaceCardView {
@@ -85,10 +85,24 @@ public struct CompetencyRadarCanvasView: View {
         }
     }
 
+    private func shortRadarLabel(for pillar: PillarID) -> String {
+        switch pillar {
+        case .mcp: "MCP"
+        case .skills: "Skills"
+        case .a2a: "A2A"
+        case .agentHarness: "运行控制"
+        case .multiAgent: "多智能体"
+        case .frontierTopics: "安全前沿"
+        case .reactLoopLangGraph: "LangGraph"
+        case .piDeepSeekHarness: "PiAgent"
+        case .careerInterviewArena: "求职面试"
+        }
+    }
+
     private var radarCanvasCard: some View {
         CraftSurfaceCardView {
             VStack(alignment: .leading, spacing: SharedDesignTokens.Space.compact12) {
-                let radarTitle = Text("九大世界能力雷达")
+                let radarTitle = Text("能力维度评估")
                     .font(SharedTypography.cardTitle)
                     .foregroundStyle(SharedDesignTokens.inkPrimary)
                 let selfAuditButton = Button {
@@ -110,7 +124,7 @@ public struct CompetencyRadarCanvasView: View {
                     )
                 }
                 .buttonStyle(TactilePressButtonStyle())
-                .accessibilityLabel("打开工程师自评核对清单，当前已完成 \(completedSelfAuditIDs.count) 项")
+                .accessibilityLabel("打开工程能力自评清单，当前已完成 \(completedSelfAuditIDs.count) 项")
 
                 ViewThatFits(in: .horizontal) {
                     HStack(spacing: SharedDesignTokens.Space.xs8) {
@@ -126,9 +140,9 @@ public struct CompetencyRadarCanvasView: View {
 
                 radarCanvas
                     .frame(maxWidth: .infinity)
-                    .frame(height: 276)
+                    .frame(height: 288)
                     .accessibilityElement(children: .ignore)
-                    .accessibilityLabel("九维能力雷达图，当前段位 \(report.level.code) \(report.level.chineseTitle)")
+                    .accessibilityLabel("能力维度评估图，当前等级 \(report.level.code) \(report.level.chineseTitle)")
                     .accessibilityValue(radarAccessibilitySummary)
 
                 highlightStrip
@@ -154,7 +168,7 @@ public struct CompetencyRadarCanvasView: View {
             guard count >= 3, size.width > 40, size.height > 40 else { return }
 
             let center = CGPoint(x: size.width * 0.5, y: size.height * 0.5)
-            let radius = max(24, min(size.width, size.height) * 0.34)
+            let radius = max(24, min(size.width, size.height) * 0.31)
             let stepAngle = (Double.pi * 2.0) / Double(count)
 
             func point(at index: Int, fraction: Double) -> CGPoint {
@@ -201,10 +215,10 @@ public struct CompetencyRadarCanvasView: View {
                 let axis = axes[idx]
                 let pt = point(at: idx, fraction: max(0.08, axis.normalizedScore))
                 context.fill(Path(ellipseIn: CGRect(x: pt.x - 3.5, y: pt.y - 3.5, width: 7, height: 7)), with: .color(strokeTint))
-                let tagText = Text("W0\(axis.pillar.worldNumber) \(axis.percentage)%")
-                    .font(SharedTypography.protocolBadge)
+                let tagText = Text("\(shortRadarLabel(for: axis.pillar)) \(axis.percentage)%")
+                    .font(SharedTypography.footnote.weight(.medium))
                     .foregroundStyle(axis.pillar == weakest ? labelPrimary : labelSecondary)
-                context.draw(context.resolve(tagText), at: point(at: idx, fraction: 1.24), anchor: .center)
+                context.draw(context.resolve(tagText), at: point(at: idx, fraction: 1.28), anchor: .center)
             }
         }
         .animation(SharedDesignTokens.standardSpring(reduceMotion: reduceMotion), value: report)
@@ -212,12 +226,12 @@ public struct CompetencyRadarCanvasView: View {
 
     private var highlightStrip: some View {
         let strongestBadge = SemanticStatusBadgeView(
-            label: "最强：\(report.strongestPillar.shortTitle)",
+            label: "优势项：\(report.strongestPillar.shortTitle)",
             tone: .verified,
             systemImage: "arrow.up.right.circle.fill"
         )
         let weakestBadge = SemanticStatusBadgeView(
-            label: "最短板：\(report.weakestPillar.shortTitle)",
+            label: "待提升：\(report.weakestPillar.shortTitle)",
             tone: .warning,
             systemImage: "flag.fill"
         )
@@ -235,13 +249,14 @@ public struct CompetencyRadarCanvasView: View {
     }
 
     private var numericReadoutGrid: some View {
-        let columns = [GridItem(.adaptive(minimum: 118), spacing: SharedDesignTokens.Space.xs8)]
+        let columns = [GridItem(.adaptive(minimum: 132), spacing: SharedDesignTokens.Space.xs8)]
         return LazyVGrid(columns: columns, alignment: .leading, spacing: SharedDesignTokens.Space.xs8) {
             ForEach(report.axes) { axis in
                 HStack(spacing: SharedDesignTokens.Space.xxs4) {
-                    Text("W0\(axis.pillar.worldNumber)")
-                        .font(SharedTypography.protocolBadge)
+                    Text(shortRadarLabel(for: axis.pillar))
+                        .font(SharedTypography.footnote.weight(.semibold))
                         .foregroundStyle(SharedDesignTokens.inkSecondary)
+                        .lineLimit(1)
                     Text("\(axis.percentage)%")
                         .font(SharedTypography.protocolBadge)
                         .foregroundStyle(SharedDesignTokens.inkPrimary)
@@ -270,7 +285,7 @@ public struct CompetencyRadarCanvasView: View {
                 Image(systemName: "arrow.forward.circle.fill")
                     .font(SharedTypography.cardTitle)
                     .accessibilityHidden(true)
-                Text("补齐最短板：\(report.weakestPillar.shortTitle)")
+                Text("优先补齐：\(report.weakestPillar.shortTitle)")
                     .font(SharedTypography.cardTitle)
                     .multilineTextAlignment(.center)
                     .fixedSize(horizontal: false, vertical: true)
@@ -287,7 +302,7 @@ public struct CompetencyRadarCanvasView: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: SharedDesignTokens.Space.compact12) {
-                    Text("勾选已具备可复现代码或线上证据的工程项，将实时计入 L0–L3 职业就绪度。")
+                    Text("勾选已具备可复现代码或线上实践经验的工程项，将实时计入 L0–L3 能力等级。")
                         .font(SharedTypography.footnote)
                         .foregroundStyle(SharedDesignTokens.inkSecondary)
 
@@ -322,7 +337,7 @@ public struct CompetencyRadarCanvasView: View {
                 .padding(SharedDesignTokens.Space.sm16)
             }
             .background(SharedDesignTokens.canvasPrimary.ignoresSafeArea())
-            .navigationTitle("工程师实战自评清单")
+            .navigationTitle("工程能力自评清单")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
@@ -334,6 +349,6 @@ public struct CompetencyRadarCanvasView: View {
 
     private var radarAccessibilitySummary: String {
         let axisDescriptions = report.axes.map { "\($0.pillar.shortTitle) \($0.percentage)%" }.joined(separator: "，")
-        return "综合就绪度 \(report.overallPercentage)%，最短板 \(report.weakestPillar.shortTitle)，最强项 \(report.strongestPillar.shortTitle)。各支柱：\(axisDescriptions)"
+        return "综合评分 \(report.overallPercentage)%，待提升 \(report.weakestPillar.shortTitle)，优势项 \(report.strongestPillar.shortTitle)。各单元：\(axisDescriptions)"
     }
 }

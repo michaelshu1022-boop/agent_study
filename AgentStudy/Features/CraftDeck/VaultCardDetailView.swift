@@ -1,8 +1,8 @@
 import SwiftUI
 
-/// Collectible Craft Vault detail screen featuring `[极简人话版]` <-> `[标准协议报文版]`
-/// leaf-state flipping, persisted bookmark & mastery toggles, Markdown `ShareLink` export,
-/// production checklist, optional `EvolutionTipCardView`, and deep-link back to the source lesson.
+/// Knowledge Note detail screen featuring `[通俗理解]` <-> `[协议模板]`
+/// view switching, persisted bookmark & mastery toggles, Markdown `ShareLink` export,
+/// checklist, optional `EvolutionTipCardView`, and deep-link back to the source lesson.
 public struct VaultCardDetailView: View {
     private let cardNumber: Int
     private let appState: AppStateStore
@@ -56,7 +56,7 @@ public struct VaultCardDetailView: View {
     private func detailNavigationTitle(for entry: VaultCardCatalogEntry?) -> String {
         let badge = entry?.card.formattedNumber
             ?? ((1...9).contains(cardNumber) ? "#0\(cardNumber)" : (cardNumber >= 10 ? "#\(cardNumber)" : "#--"))
-        return "\(badge) 典藏手账"
+        return "知识卡 \(badge)"
     }
 
     private func markdownShareButton(for entry: VaultCardCatalogEntry) -> some View {
@@ -70,7 +70,7 @@ public struct VaultCardDetailView: View {
             Label("导出 Markdown", systemImage: "square.and.arrow.up")
                 .font(SharedTypography.subheadline.weight(.semibold))
         }
-        .accessibilityLabel("导出 \(entry.card.formattedNumber) 纯文本 Markdown 笔记")
+        .accessibilityLabel("导出 \(entry.card.formattedNumber) Markdown 笔记")
     }
 
     @ViewBuilder
@@ -100,7 +100,7 @@ public struct VaultCardDetailView: View {
             CraftSurfaceCardView(isInset: true) {
                 HStack(spacing: SharedDesignTokens.Space.compact12) {
                     ProgressView()
-                    Text("正在载入典藏手账卡…")
+                    Text("正在加载知识卡…")
                         .font(SharedTypography.subheadline).foregroundStyle(SharedDesignTokens.inkSecondary)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -110,23 +110,23 @@ public struct VaultCardDetailView: View {
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         } else if appState.vaultCards.isEmpty {
             ContentUnavailableView {
-                Label("手账卡库暂不可用", systemImage: "exclamationmark.triangle.fill")
+                Label("知识笔记暂不可用", systemImage: "exclamationmark.triangle.fill")
                     .font(SharedTypography.cardTitle).foregroundStyle(SharedDesignTokens.inkPrimary)
             } description: {
-                Text(appState.curriculumLoadMessage ?? "本地 63 张典藏手账卡尚未载入，请重新载入本地课程。")
+                Text(appState.curriculumLoadMessage ?? "本地 63 张知识卡尚未加载，请重试。")
                     .font(SharedTypography.subheadline).foregroundStyle(SharedDesignTokens.inkSecondary)
                     .multilineTextAlignment(.center)
             } actions: {
                 terracottaActionButton(
-                    title: "重新载入本地课程", symbolName: "arrow.clockwise",
+                    title: "重新加载", symbolName: "arrow.clockwise",
                     font: SharedTypography.subheadline.weight(.semibold), maxWidth: nil
                 ) { Task { await appState.loadInitialDataIfNeeded(); hasAttemptedInitialLoad = true } }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         } else {
             ContentUnavailableView(
-                "未找到该编号手账卡", systemImage: "doc.questionmark",
-                description: Text("请返回手账库重新选择有效的 #01–#63 典藏手账卡。")
+                "未找到该知识卡", systemImage: "doc.questionmark",
+                description: Text("请返回知识笔记列表重新选择有效的 #01–#63 知识卡。")
             )
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
@@ -139,30 +139,39 @@ public struct VaultCardDetailView: View {
         let masteryTone: SemanticStatusTone = mastery == .mastered ? .verified : .neutral
         let chipShape = roundedShape(SharedDesignTokens.Radius.pill)
         return CraftSurfaceCardView(isInset: false) {
-            VStack(alignment: .leading, spacing: SharedDesignTokens.Space.sm16) {
-                HStack(alignment: .center, spacing: SharedDesignTokens.Space.compact12) {
-                    RaycastSquircleIconView(symbolName: entry.pillar.symbolName, palette: palette, size: 46)
-                    VStack(alignment: .leading, spacing: SharedDesignTokens.Space.xxs4) {
-                        Text("\(entry.card.formattedNumber) · \(entry.pillar.worldCode) · 第 \(entry.chapterCode) 节")
-                            .font(SharedTypography.protocolBadge).monospacedDigit()
+            VStack(alignment: .leading, spacing: SharedDesignTokens.Space.compact12) {
+                adaptiveHeaderRow {
+                    HStack(spacing: SharedDesignTokens.Space.xxs4) {
+                        Image(systemName: entry.pillar.symbolName)
+                            .font(SharedTypography.footnote.weight(.semibold))
+                            .foregroundStyle(palette.accent)
+                            .accessibilityHidden(true)
+                        Text("\(entry.pillar.worldCode) · \(entry.pillar.shortTitle) · 第 \(entry.chapterCode) 课")
+                            .font(SharedTypography.footnote.weight(.medium))
                             .foregroundStyle(SharedDesignTokens.inkSecondary)
                             .fixedSize(horizontal: false, vertical: true)
-                        SemanticStatusBadgeView(
-                            label: mastery.displayTitle, tone: masteryTone, systemImage: mastery.symbolName
-                        )
                     }
+                } trailing: {
+                    SemanticStatusBadgeView(
+                        label: mastery.displayTitle, tone: masteryTone, systemImage: mastery.symbolName
+                    )
                 }
+
                 Text(entry.card.title)
                     .font(SharedTypography.sectionTitle).foregroundStyle(SharedDesignTokens.inkPrimary)
                     .fixedSize(horizontal: false, vertical: true).accessibilityAddTraits(.isHeader)
+
                 CraftSurfaceCardView(isInset: true) {
                     VStack(alignment: .leading, spacing: SharedDesignTokens.Space.xxs4) {
-                        Text("一句话保命口诀").font(SharedTypography.protocolBadge).foregroundStyle(SharedDesignTokens.inkSecondary)
+                        Text("核心要点")
+                            .font(SharedTypography.protocolBadge)
+                            .foregroundStyle(SharedDesignTokens.inkSecondary)
                         Text(entry.card.oneLineMantra)
                             .font(SharedTypography.cardTitle).foregroundStyle(SharedDesignTokens.inkPrimary)
                             .lineSpacing(4).fixedSize(horizontal: false, vertical: true)
                     }
                 }
+
                 if !entry.card.tags.isEmpty {
                     ScrollView(.horizontal) {
                         HStack(spacing: SharedDesignTokens.Space.xs8) {
@@ -177,6 +186,7 @@ public struct VaultCardDetailView: View {
                     }
                     .scrollIndicators(.hidden)
                 }
+
                 persistenceActionsRow(for: entry)
             }
         }
@@ -250,8 +260,8 @@ public struct VaultCardDetailView: View {
         return CraftSurfaceCardView(isInset: false) {
             VStack(alignment: .leading, spacing: SharedDesignTokens.Space.sm16) {
                 switcherLayout {
-                    flipSegmentButton("极简人话版", "text.quote", targetProtocol: false, palette: palette)
-                    flipSegmentButton("标准协议报文版", "chevron.left.forwardslash.chevron.right", targetProtocol: true, palette: palette)
+                    flipSegmentButton("通俗理解", "text.quote", targetProtocol: false, palette: palette)
+                    flipSegmentButton("协议模板", "chevron.left.forwardslash.chevron.right", targetProtocol: true, palette: palette)
                 }
                 .padding(SharedDesignTokens.Space.xxs4)
                 .background { trackShape.fill(SharedDesignTokens.surfaceInset) }
@@ -261,13 +271,10 @@ public struct VaultCardDetailView: View {
                     if showsProtocolView {
                         protocolFaceContent(entry.card.protocolTemplate).transition(.opacity)
                     } else {
-                        VStack(alignment: .leading, spacing: SharedDesignTokens.Space.compact12) {
-                            SemanticStatusBadgeView(label: "极简人话版", tone: .neutral, systemImage: "text.quote")
-                            Text(entry.card.plainSummary)
-                                .font(SharedTypography.body).foregroundStyle(SharedDesignTokens.inkPrimary)
-                                .lineSpacing(6).fixedSize(horizontal: false, vertical: true)
-                        }
-                        .transition(.opacity)
+                        Text(entry.card.plainSummary)
+                            .font(SharedTypography.body).foregroundStyle(SharedDesignTokens.inkPrimary)
+                            .lineSpacing(6).fixedSize(horizontal: false, vertical: true)
+                            .transition(.opacity)
                     }
                 }
             }
@@ -316,14 +323,8 @@ public struct VaultCardDetailView: View {
 
     private func protocolFaceContent(_ template: String) -> some View {
         VStack(alignment: .leading, spacing: SharedDesignTokens.Space.compact12) {
-            adaptiveHeaderRow {
-                SemanticStatusBadgeView(
-                    label: "标准协议报文版", tone: .neutral, systemImage: "chevron.left.forwardslash.chevron.right"
-                )
-            } trailing: {
-                Text("左右滑动查看完整报文")
-                    .font(SharedTypography.footnote).foregroundStyle(SharedDesignTokens.inkSecondary)
-            }
+            Text("左右滑动查看完整代码")
+                .font(SharedTypography.footnote).foregroundStyle(SharedDesignTokens.inkSecondary)
             ScrollView(.horizontal) {
                 Text(template)
                     .font(SharedTypography.protocolCode).foregroundStyle(SharedDesignTokens.inkPrimary)
@@ -338,11 +339,11 @@ public struct VaultCardDetailView: View {
         CraftSurfaceCardView(isInset: false) {
             VStack(alignment: .leading, spacing: SharedDesignTokens.Space.compact12) {
                 adaptiveHeaderRow {
-                    Text("上线前核对清单")
+                    Text("上线核对清单")
                         .font(SharedTypography.cardTitle).foregroundStyle(SharedDesignTokens.inkPrimary)
                 } trailing: {
                     SemanticStatusBadgeView(
-                        label: "\(entry.card.productionChecklist.count) 项必检",
+                        label: "\(entry.card.productionChecklist.count) 项",
                         tone: .neutral,
                         systemImage: "checklist"
                     )
@@ -365,7 +366,7 @@ public struct VaultCardDetailView: View {
 
     private func lessonDeepLinkBar(for entry: VaultCardCatalogEntry) -> some View {
         let ctaTitle = appState.isChapterCompleted(entry.chapterID)
-            ? "回看第 \(entry.chapterCode) 节微课" : "前往第 \(entry.chapterCode) 节解锁"
+            ? "复习第 \(entry.chapterCode) 课" : "学习第 \(entry.chapterCode) 课"
         return terracottaActionButton(
             title: ctaTitle, symbolName: "arrow.up.right.square.fill", font: SharedTypography.cardTitle, maxWidth: 720
         ) {

@@ -115,7 +115,7 @@ public struct StudioWidgetPreviewCards: View {
                 Spacer(minLength: SharedDesignTokens.Space.xs8)
                 Text(snapshot.nextChapterCode)
                     .font(SharedTypography.protocolBadge)
-                    .foregroundStyle(palette.accent)
+                    .foregroundStyle(SharedDesignTokens.inkSecondary)
             }
 
             Text(primarySignalHeadline)
@@ -163,7 +163,7 @@ public struct StudioWidgetPreviewCards: View {
                     size: 36
                 )
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("下一节断点续学 · \(snapshot.nextChapterCode)")
+                    Text("继续学习 · 第 \(snapshot.nextChapterCode) 课")
                         .font(SharedTypography.protocolBadge)
                         .foregroundStyle(SharedDesignTokens.inkSecondary)
                     Text(snapshot.nextChapterTitle)
@@ -174,9 +174,9 @@ public struct StudioWidgetPreviewCards: View {
             }
 
             VStack(alignment: .leading, spacing: SharedDesignTokens.Space.xs8) {
-                Text(isFlipped ? "避坑结论" : "今日唯一待翻避坑卡")
+                Text(isFlipped ? "要点解析" : "每日闪卡")
                     .font(SharedTypography.protocolBadge)
-                    .foregroundStyle(palette.accent)
+                    .foregroundStyle(SharedDesignTokens.inkSecondary)
                 Text(isFlipped ? flashcard.takeaway : flashcard.prompt)
                     .font(SharedTypography.subheadline)
                     .foregroundStyle(SharedDesignTokens.inkPrimary)
@@ -215,7 +215,7 @@ public struct StudioWidgetPreviewCards: View {
                     .font(SharedTypography.footnote)
                     .foregroundStyle(palette.accent)
                     .accessibilityHidden(true)
-                Text("锁屏极简行 · \(focusMode.displayTitle)")
+                Text("锁屏组件 · \(focusMode.displayTitle)")
                     .font(SharedTypography.protocolBadge)
                     .foregroundStyle(SharedDesignTokens.inkSecondary)
             }
@@ -258,17 +258,17 @@ public struct StudioWidgetPreviewCards: View {
         case .flashcardFlip:
             isFlipped ? flashcard.takeaway : flashcard.prompt
         case .nextLesson:
-            "第 \(snapshot.nextChapterCode) 节 · \(snapshot.nextChapterTitle)"
+            "第 \(snapshot.nextChapterCode) 课 · \(snapshot.nextChapterTitle)"
         case .quickReview30s:
             snapshot.dueReviewCount > 0
-                ? "待复盘 \(snapshot.dueReviewCount) 张卡 · 30 秒清空核心盲区"
-                : "今日待复盘已清空 · 随时巩固协议底线"
+                ? "今日待复习 \(snapshot.dueReviewCount) 张闪卡"
+                : "今日复习已完成，可随时巩固重点"
         }
     }
 
     private var actionChipTitle: String {
         if focusMode == .flashcardFlip {
-            return isFlipped ? "回到题面" : focusMode.conciseActionLabel
+            return isFlipped ? "查看题目" : focusMode.conciseActionLabel
         }
         return focusMode.conciseActionLabel
     }
@@ -276,11 +276,11 @@ public struct StudioWidgetPreviewCards: View {
     private var secondarySignalCaption: String {
         switch focusMode {
         case .flashcardFlip:
-            "协议提示 · \(flashcard.chapterCode)"
+            "章节 · \(flashcard.chapterCode)"
         case .nextLesson:
-            "已完成 \(snapshot.completedChapters)/\(snapshot.totalChapters) 节"
+            "已完成 \(snapshot.completedChapters)/\(snapshot.totalChapters) 课"
         case .quickReview30s:
-            "直达复盘台"
+            "前往复习"
         }
     }
 

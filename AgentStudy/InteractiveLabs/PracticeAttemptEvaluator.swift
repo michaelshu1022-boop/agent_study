@@ -150,22 +150,22 @@ public enum PracticeAttemptEvaluator: Sendable {
     ) -> String {
         if isPassed {
             return switch archetype {
-            case .packetAssembly: "报文拼装一次通过"
-            case .toxicLineHunt: "毒化报文精准排雷"
-            case .protocolRoutingStepper: "状态机路由推演通过"
-            case .guardSwitchReplay: "护栏开关配置达标"
-            case .clinicTriage: "生产故障复盘精准命中"
+            case .packetAssembly: "协议顺序完全正确"
+            case .toxicLineHunt: "风险代码已准确定位"
+            case .protocolRoutingStepper: "流程与选型判断正确"
+            case .guardSwitchReplay: "安全护栏配置达标"
+            case .clinicTriage: "故障修复方案正确"
             }
         }
         if hasUnknownIDs { return "检测到无效选项，请重新作答" }
         if !requiresExactOrder && hasDuplicates { return "检测到重复选项，请取消重复后重试" }
-        if isOrderMismatchOnly { return "积木选对了，但协议顺序有误" }
+        if isOrderMismatchOnly { return "步骤选对了，但先后顺序有误" }
         return switch archetype {
-        case .packetAssembly: "报文顺序或关键字段有漏缺"
-        case .toxicLineHunt: "排雷尚未清干净，再查底层字段"
-        case .protocolRoutingStepper: "路由或状态迁移踩到边界雷"
-        case .guardSwitchReplay: "外骨骼护栏尚未形成完整闭环"
-        case .clinicTriage: "故障复盘方案仍存在生产隐患"
+        case .packetAssembly: "步骤顺序或关键字段有遗漏"
+        case .toxicLineHunt: "仍有风险行未定位，请再检查底层字段"
+        case .protocolRoutingStepper: "状态流转或边界条件判断有误"
+        case .guardSwitchReplay: "安全护栏尚未形成完整防护"
+        case .clinicTriage: "当前方案仍存在线上风险，请重新评估"
         }
     }
 }

@@ -1,8 +1,8 @@
 import SwiftUI
 
-/// Data-driven thumb-zone实战 challenge card supporting all 5 `ChallengeArchetype`
-/// variants and all 3 real-curriculum selection modes (`.singleSelect`, `.multiSelect`,
-/// and `.orderedSequence`) with constant-shape `ForEach` rows and full AX5 wrapping.
+/// Data-driven interactive challenge view supporting all 5 `ChallengeArchetype`
+/// variants and all 3 selection modes (`.singleSelect`, `.multiSelect`, `.orderedSequence`)
+/// with clean Duolingo-style choice tiles and full AX5 wrapping.
 public struct MicroLessonChallengeView: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -39,25 +39,24 @@ public struct MicroLessonChallengeView: View {
     }
 
     public var body: some View {
-        CraftSurfaceCardView(isInset: false) {
-            VStack(alignment: .leading, spacing: SharedDesignTokens.Space.sm16) {
-                challengeHeader
-                selectionRuleStrip
+        VStack(alignment: .leading, spacing: SharedDesignTokens.Space.sm16) {
+            challengeHeader
 
-                Text(challenge.instruction)
-                    .font(SharedTypography.cardTitle)
-                    .foregroundStyle(SharedDesignTokens.inkPrimary)
-                    .lineSpacing(5)
-                    .fixedSize(horizontal: false, vertical: true)
+            Text(challenge.instruction)
+                .font(SharedTypography.sectionTitle)
+                .foregroundStyle(SharedDesignTokens.inkPrimary)
+                .lineSpacing(4)
+                .fixedSize(horizontal: false, vertical: true)
 
-                if case .orderedSequence(let expectedCount) = selectionMode {
-                    orderedSequenceTray(expectedCount: expectedCount)
-                }
+            selectionRuleCaption
 
-                VStack(spacing: SharedDesignTokens.Space.compact12) {
-                    ForEach(Array(challenge.items.enumerated()), id: \.element.id) { _, item in
-                        challengeItemRow(item: item)
-                    }
+            if case .orderedSequence(let expectedCount) = selectionMode {
+                orderedSequenceTray(expectedCount: expectedCount)
+            }
+
+            VStack(spacing: SharedDesignTokens.Space.compact12) {
+                ForEach(Array(challenge.items.enumerated()), id: \.element.id) { _, item in
+                    challengeItemRow(item: item)
                 }
             }
         }
@@ -82,16 +81,16 @@ public struct MicroLessonChallengeView: View {
         let title = challenge.archetype.displayTitle
         let showsCompleted = isPassed || isHistoricallyCompleted
         return SemanticStatusBadgeView(
-            label: showsCompleted ? "\(title) · 已通关" : title,
+            label: showsCompleted ? "\(title) · 已通过" : title,
             tone: showsCompleted ? .verified : .accent(palette.accent),
-            systemImage: showsCompleted ? "checkmark.seal.fill" : challenge.archetype.symbolName
+            systemImage: showsCompleted ? "checkmark.circle.fill" : challenge.archetype.symbolName
         )
     }
 
     private var resetButton: some View {
         let resetTitle: String
         if case .orderedSequence = selectionMode {
-            resetTitle = "清空重排"
+            resetTitle = "重新排序"
         } else {
             resetTitle = "清空已选"
         }
@@ -116,26 +115,28 @@ public struct MicroLessonChallengeView: View {
         .buttonStyle(TactilePressButtonStyle())
     }
 
-    private var selectionRuleStrip: some View {
-        let shape = RoundedRectangle(cornerRadius: SharedDesignTokens.Radius.inset, style: .continuous)
+    private var selectionRuleCaption: some View {
         let symbolName = challenge.archetype == .guardSwitchReplay ? "switch.2" : selectionMode.ruleSymbolName
+        let countText = selectionMode.counterLabel(selectedCount: selectedItemIDs.count)
 
         return ViewThatFits(in: .horizontal) {
-            HStack(alignment: .center, spacing: SharedDesignTokens.Space.xs8) {
+            HStack(spacing: SharedDesignTokens.Space.xs8) {
                 ruleLabel(symbolName: symbolName)
                 Spacer(minLength: SharedDesignTokens.Space.xs8)
-                selectionCounterBadge
+                selectionCounterBadge(text: countText)
             }
-            VStack(alignment: .leading, spacing: SharedDesignTokens.Space.xs8) {
+            VStack(alignment: .leading, spacing: SharedDesignTokens.Space.xxs4) {
                 ruleLabel(symbolName: symbolName)
-                selectionCounterBadge
+                selectionCounterBadge(text: countText)
             }
         }
-        .padding(.horizontal, SharedDesignTokens.Space.compact12)
-        .padding(.vertical, SharedDesignTokens.Space.xs8)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background { shape.fill(SharedDesignTokens.surfaceInset) }
-        .overlay { shape.strokeBorder(SharedDesignTokens.borderHairline, lineWidth: 1) }
+    }
+
+    private func selectionCounterBadge(text: String) -> some View {
+        let count = selectedItemIDs.count
+        let expected = selectionMode.expectedCount
+        let tone: SemanticStatusTone = count > expected ? .warning : (count == expected ? .verified : .neutral)
+        return SemanticStatusBadgeView(label: text, tone: tone, systemImage: tone.defaultSymbolName)
     }
 
     private func ruleLabel(symbolName: String) -> some View {
@@ -145,23 +146,10 @@ public struct MicroLessonChallengeView: View {
                 .foregroundStyle(palette.accent)
                 .accessibilityHidden(true)
             Text(selectionMode.ruleHeadline)
-                .font(SharedTypography.footnote.weight(.semibold))
-                .foregroundStyle(SharedDesignTokens.inkPrimary)
+                .font(SharedTypography.footnote)
+                .foregroundStyle(SharedDesignTokens.inkSecondary)
                 .fixedSize(horizontal: false, vertical: true)
         }
-    }
-
-    private var selectionCounterBadge: some View {
-        let selectedCount = selectedItemIDs.count
-        let expected = selectionMode.expectedCount
-        let tone: SemanticStatusTone = selectedCount > expected
-            ? .warning
-            : (selectedCount == expected ? .verified : .neutral)
-        return SemanticStatusBadgeView(
-            label: selectionMode.counterLabel(selectedCount: selectedCount),
-            tone: tone,
-            systemImage: selectedCount > expected ? "exclamationmark.triangle.fill" : "number"
-        )
     }
 
     private func orderedSequenceTray(expectedCount: Int) -> some View {
@@ -170,12 +158,12 @@ public struct MicroLessonChallengeView: View {
         let orderedItems: [ChallengeItem] = selectedItemIDs.compactMap { lookup[$0] }
 
         return VStack(alignment: .leading, spacing: SharedDesignTokens.Space.xs8) {
-            Text("当前装配顺序")
+            Text("当前顺序")
                 .font(SharedTypography.protocolBadge)
                 .foregroundStyle(SharedDesignTokens.inkSecondary)
 
             if orderedItems.isEmpty {
-                Text("按序点选下方积木，你的 \(expectedCount) 步装配链路将实时排在这里。")
+                Text("依次点选下方选项，你的 \(expectedCount) 个步骤会按顺序排在这里。")
                     .font(SharedTypography.footnote)
                     .foregroundStyle(SharedDesignTokens.inkSecondary)
                     .fixedSize(horizontal: false, vertical: true)
@@ -219,7 +207,7 @@ public struct MicroLessonChallengeView: View {
                     .foregroundStyle(SharedDesignTokens.inkPrimary)
                     .frame(minWidth: 20, minHeight: 20)
                     .background {
-                        ZStack { Circle().fill(SharedDesignTokens.surfaceCard); Circle().fill(palette.accent.opacity(0.10)) }
+                        ZStack { Circle().fill(SharedDesignTokens.surfaceCard); Circle().fill(palette.accent.opacity(0.12)) }
                     }
                     .overlay { Circle().strokeBorder(palette.accent, lineWidth: 1.5) }
                 Text(compactLabel)
@@ -234,7 +222,7 @@ public struct MicroLessonChallengeView: View {
             .overlay { chipShape.strokeBorder(palette.accent.opacity(0.45), lineWidth: 1) }
         }
         .buttonStyle(TactilePressButtonStyle())
-        .accessibilityLabel("移除第 \(stepNumber) 步：\(compactLabel)")
+        .accessibilityLabel("移除步骤 \(stepNumber)：\(compactLabel)")
     }
 
     private func challengeItemRow(item: ChallengeItem) -> some View {
@@ -242,7 +230,7 @@ public struct MicroLessonChallengeView: View {
         let isSelected = orderIndex != nil
         let rowShape = RoundedRectangle(cornerRadius: SharedDesignTokens.Radius.inset, style: .continuous)
         let accentColor = isPassed && isSelected ? SharedDesignTokens.statusVerified : palette.accent
-        let strokeWidth: CGFloat = isSelected ? (differentiateWithoutColor ? 2.5 : 1.5) : 1
+        let strokeWidth: CGFloat = isSelected ? (differentiateWithoutColor ? 2.5 : 2) : 1.5
 
         return Button {
             withAnimation(SharedDesignTokens.snappySpring(reduceMotion: reduceMotion)) {
@@ -255,7 +243,9 @@ public struct MicroLessonChallengeView: View {
                         HStack(alignment: .center, spacing: SharedDesignTokens.Space.xs8) {
                             leadingIndicator(orderIndex: orderIndex, isSelected: isSelected, accentColor: accentColor)
                             Spacer(minLength: 0)
-                            trailingStatusBadge(orderIndex: orderIndex, isSelected: isSelected, accentColor: accentColor)
+                            if isSelected {
+                                selectedStepBadge(orderIndex: orderIndex, accentColor: accentColor)
+                            }
                         }
                         challengeItemTextStack(item: item)
                     }
@@ -263,18 +253,20 @@ public struct MicroLessonChallengeView: View {
                     HStack(alignment: .top, spacing: SharedDesignTokens.Space.compact12) {
                         leadingIndicator(orderIndex: orderIndex, isSelected: isSelected, accentColor: accentColor)
                         challengeItemTextStack(item: item)
-                        trailingStatusBadge(orderIndex: orderIndex, isSelected: isSelected, accentColor: accentColor)
+                        if isSelected {
+                            selectedStepBadge(orderIndex: orderIndex, accentColor: accentColor)
+                        }
                     }
                 }
             }
-            .padding(SharedDesignTokens.Space.compact12)
+            .padding(SharedDesignTokens.Space.sm16)
             .frame(maxWidth: .infinity, minHeight: SharedDesignTokens.minimumTapTarget, alignment: .leading)
             .contentShape(.rect)
             .background {
                 if isSelected {
                     ZStack { rowShape.fill(SharedDesignTokens.surfaceCard); rowShape.fill(accentColor.opacity(0.08)) }
                 } else {
-                    rowShape.fill(SharedDesignTokens.surfaceInset)
+                    rowShape.fill(SharedDesignTokens.surfaceCard)
                 }
             }
             .overlay { rowShape.strokeBorder(isSelected ? accentColor : SharedDesignTokens.borderHairline, lineWidth: strokeWidth) }
@@ -288,7 +280,7 @@ public struct MicroLessonChallengeView: View {
     private func challengeItemTextStack(item: ChallengeItem) -> some View {
         VStack(alignment: .leading, spacing: SharedDesignTokens.Space.xxs4) {
             Text(item.label)
-                .font(useMonospaceFont(for: item) ? SharedTypography.protocolCode : SharedTypography.subheadline.weight(.medium))
+                .font(useMonospaceFont(for: item) ? SharedTypography.protocolCode : SharedTypography.body.weight(.medium))
                 .foregroundStyle(SharedDesignTokens.inkPrimary)
                 .multilineTextAlignment(.leading)
                 .lineSpacing(4)
@@ -323,40 +315,46 @@ public struct MicroLessonChallengeView: View {
         }
         .padding(.horizontal, SharedDesignTokens.Space.xxs4)
         .frame(minWidth: leadingBadgeSize, minHeight: leadingBadgeSize)
-        .background { ZStack { shape.fill(SharedDesignTokens.surfaceCard); if isSelected { shape.fill(accentColor.opacity(0.08)) } } }
+        .background { ZStack { shape.fill(SharedDesignTokens.surfaceCard); if isSelected { shape.fill(accentColor.opacity(0.12)) } } }
         .overlay { shape.strokeBorder(borderColor, lineWidth: isSelected ? 1.5 : 1) }
         .accessibilityHidden(true)
     }
 
-    private func trailingStatusBadge(orderIndex: Int?, isSelected: Bool, accentColor: Color) -> some View {
-        let text: String
-        switch selectionMode {
-        case .orderedSequence:
-            text = orderIndex.map { "第 \($0 + 1) 步" } ?? "待排"
-        case .singleSelect, .multiSelect:
-            if challenge.archetype == .guardSwitchReplay {
-                text = isSelected ? "已开启" : "已关闭"
-            } else if challenge.archetype == .toxicLineHunt {
-                text = isSelected ? "已标记" : "正常"
-            } else {
-                text = isSelected ? "已选" : "未选"
-            }
-        }
-        let pillShape = RoundedRectangle(cornerRadius: SharedDesignTokens.Radius.pill, style: .continuous)
-        return Text(text)
-            .font(SharedTypography.protocolBadge)
-            .foregroundStyle(isSelected ? SharedDesignTokens.inkPrimary : SharedDesignTokens.inkSecondary)
-            .fixedSize(horizontal: true, vertical: false)
-            .padding(.horizontal, SharedDesignTokens.Space.xs8)
-            .padding(.vertical, SharedDesignTokens.Space.xxs4)
-            .background {
-                ZStack {
-                    pillShape.fill(SharedDesignTokens.surfaceCard)
-                    if isSelected { pillShape.fill(accentColor.opacity(0.08)) }
+    @ViewBuilder
+    private func selectedStepBadge(orderIndex: Int?, accentColor: Color) -> some View {
+        if case .orderedSequence = selectionMode, let orderIndex {
+            let pillShape = RoundedRectangle(cornerRadius: SharedDesignTokens.Radius.pill, style: .continuous)
+            Text("步骤 \(orderIndex + 1)")
+                .font(SharedTypography.protocolBadge)
+                .foregroundStyle(SharedDesignTokens.inkPrimary)
+                .fixedSize(horizontal: true, vertical: false)
+                .padding(.horizontal, SharedDesignTokens.Space.xs8)
+                .padding(.vertical, SharedDesignTokens.Space.xxs4)
+                .background {
+                    ZStack {
+                        pillShape.fill(SharedDesignTokens.surfaceCard)
+                        pillShape.fill(accentColor.opacity(0.10))
+                    }
                 }
-            }
-            .overlay { pillShape.strokeBorder(isSelected ? accentColor : SharedDesignTokens.borderHairline, lineWidth: isSelected ? 1.5 : 1) }
-            .accessibilityHidden(true)
+                .overlay { pillShape.strokeBorder(accentColor, lineWidth: 1.5) }
+                .accessibilityHidden(true)
+        } else if challenge.archetype == .guardSwitchReplay {
+            let pillShape = RoundedRectangle(cornerRadius: SharedDesignTokens.Radius.pill, style: .continuous)
+            Text("已开启")
+                .font(SharedTypography.protocolBadge)
+                .foregroundStyle(SharedDesignTokens.inkPrimary)
+                .fixedSize(horizontal: true, vertical: false)
+                .padding(.horizontal, SharedDesignTokens.Space.xs8)
+                .padding(.vertical, SharedDesignTokens.Space.xxs4)
+                .background {
+                    ZStack {
+                        pillShape.fill(SharedDesignTokens.surfaceCard)
+                        pillShape.fill(accentColor.opacity(0.10))
+                    }
+                }
+                .overlay { pillShape.strokeBorder(accentColor, lineWidth: 1.5) }
+                .accessibilityHidden(true)
+        }
     }
 
     private func leadingSymbolName(isSelected: Bool) -> String {
@@ -386,7 +384,7 @@ public struct MicroLessonChallengeView: View {
 
     private func itemAccessibilityValue(orderIndex: Int?, isSelected: Bool) -> String {
         if case .orderedSequence = selectionMode {
-            return orderIndex.map { "已排在第 \($0 + 1) 步" } ?? "未加入顺序"
+            return orderIndex.map { "已排在步骤 \($0 + 1)" } ?? "未加入顺序"
         }
         if challenge.archetype == .guardSwitchReplay {
             return isSelected ? "护栏已开启" : "护栏已关闭"

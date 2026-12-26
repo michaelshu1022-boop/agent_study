@@ -98,8 +98,8 @@ struct DailyFlashcardWidget: Widget {
         StaticConfiguration(kind: kind, provider: DailyFlashcardProvider()) { entry in
             DailyFlashcardWidgetView(entry: entry)
         }
-        .configurationDisplayName("今日避坑闪卡")
-        .description("抬眼 2 秒看清今日唯一待翻避坑卡，支持桌面直接翻面与一键续学。")
+        .configurationDisplayName("每日闪卡")
+        .description("在桌面查看每日一张重点闪卡，点按即可翻面查看解析。")
         .supportedFamilies([.systemSmall, .systemMedium, .systemLarge])
     }
 }

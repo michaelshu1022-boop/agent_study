@@ -1,8 +1,8 @@
 import SwiftUI
 
-/// Focused SCORE / STAR interview debrief drill showing one active scenario at a time,
-/// a `[弱信号]` <-> `[强录信号]` segmented comparison, and a single Primary CTA opening
-/// the interactive rubric self-audit sheet.
+/// Focused SCORE / STAR interview expression drill showing one active scenario at a time,
+/// a `[常见误区]` <-> `[参考结构]` segmented comparison, and a single Primary CTA opening
+/// the interactive rubric checklist sheet.
 public struct InterviewDebriefDrillView: View {
     private let scenario: ScoreStarScenario
     private let scenarioIndex: Int
@@ -64,7 +64,7 @@ public struct InterviewDebriefDrillView: View {
     private var scenarioNavigatorBar: some View {
         HStack(spacing: SharedDesignTokens.Space.xs8) {
             SemanticStatusBadgeView(
-                label: "面试复盘 \(scenarioIndex + 1) / \(max(1, totalScenarios))",
+                label: "面试表达练习 \(scenarioIndex + 1) / \(max(1, totalScenarios))",
                 tone: auditResult.isStrongHireSignal ? .verified : .neutral,
                 systemImage: "person.badge.shield.checkmark.fill"
             )
@@ -83,7 +83,7 @@ public struct InterviewDebriefDrillView: View {
                     )
             }
             .buttonStyle(TactilePressButtonStyle())
-            .accessibilityLabel("切换上一道模拟面试题")
+            .accessibilityLabel("切换上一道面试题")
 
             Button {
                 feedbackPulse += 1
@@ -99,7 +99,7 @@ public struct InterviewDebriefDrillView: View {
                     )
             }
             .buttonStyle(TactilePressButtonStyle())
-            .accessibilityLabel("切换下一道模拟面试题")
+            .accessibilityLabel("切换下一道面试题")
         }
     }
 
@@ -115,7 +115,7 @@ public struct InterviewDebriefDrillView: View {
                     .foregroundStyle(SharedDesignTokens.inkPrimary)
                     .fixedSize(horizontal: false, vertical: true)
 
-                Text("面试官追问：\(scenario.interviewQuestion)")
+                Text("面试问题：\(scenario.interviewQuestion)")
                     .font(SharedTypography.body)
                     .foregroundStyle(SharedDesignTokens.inkPrimary)
                     .fixedSize(horizontal: false, vertical: true)
@@ -131,7 +131,7 @@ public struct InterviewDebriefDrillView: View {
                 CraftSurfaceCardView(isInset: true) {
                     VStack(alignment: .leading, spacing: SharedDesignTokens.Space.xs8) {
                         SemanticStatusBadgeView(
-                            label: isShowingStrongSignal ? "强录信号（Strong Hire）" : "弱信号（易被淘汰）",
+                            label: isShowingStrongSignal ? "高分要点（参考结构）" : "常见误区（缺少依据）",
                             tone: isShowingStrongSignal ? .verified : .fault,
                             systemImage: isShowingStrongSignal ? "checkmark.seal.fill" : "xmark.octagon.fill"
                         )
@@ -148,8 +148,8 @@ public struct InterviewDebriefDrillView: View {
 
     private var signalSegmentPicker: some View {
         HStack(spacing: SharedDesignTokens.Space.xs8) {
-            signalSegmentButton(title: "弱信号", symbol: "exclamationmark.triangle.fill", isStrongOption: false)
-            signalSegmentButton(title: "强录信号", symbol: "checkmark.seal.fill", isStrongOption: true)
+            signalSegmentButton(title: "常见误区", symbol: "exclamationmark.triangle.fill", isStrongOption: false)
+            signalSegmentButton(title: "参考结构", symbol: "checkmark.seal.fill", isStrongOption: true)
         }
         .padding(SharedDesignTokens.Space.xxs4)
         .background(
@@ -181,10 +181,14 @@ public struct InterviewDebriefDrillView: View {
             .frame(maxWidth: .infinity, minHeight: SharedDesignTokens.minimumTapTarget)
             .background {
                 if isSelected {
-                    shape
+                    let pill = shape
                         .fill(SharedDesignTokens.surfaceCard)
                         .overlay(shape.strokeBorder(SharedDesignTokens.borderHairline, lineWidth: 1))
-                        .matchedGeometryEffect(id: "signal_tab_pill", in: signalNamespace)
+                    if reduceMotion {
+                        pill
+                    } else {
+                        pill.matchedGeometryEffect(id: "signal_tab_pill", in: signalNamespace)
+                    }
                 }
             }
         }
@@ -202,7 +206,7 @@ public struct InterviewDebriefDrillView: View {
                 Image(systemName: "checklist.checked")
                     .font(SharedTypography.cardTitle)
                     .accessibilityHidden(true)
-                Text("展开 SCORE / STAR 自评清单")
+                Text("核对高分要点（SCORE / STAR）")
                     .font(SharedTypography.cardTitle)
             }
             .foregroundStyle(onTerracottaForeground)
@@ -217,12 +221,17 @@ public struct InterviewDebriefDrillView: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: SharedDesignTokens.Space.compact12) {
+                    Text("SCORE（范围/编排/监控/容错/成本）与 STAR（背景/任务/行动/结果）是系统设计与案例分析的常用表达结构。")
+                        .font(SharedTypography.footnote)
+                        .foregroundStyle(SharedDesignTokens.inkSecondary)
+                        .fixedSize(horizontal: false, vertical: true)
+
                     CraftSurfaceCardView(isInset: true) {
                         VStack(alignment: .leading, spacing: SharedDesignTokens.Space.xxs4) {
                             SemanticStatusBadgeView(
                                 label: auditResult.isStrongHireSignal
-                                    ? "Strong Hire · \(Int((auditResult.completionRatio * 100.0).rounded()))%"
-                                    : "待补强 · \(Int((auditResult.completionRatio * 100.0).rounded()))%",
+                                    ? "高分要点达标 · \(Int((auditResult.completionRatio * 100.0).rounded()))%"
+                                    : "待补充要点 · \(Int((auditResult.completionRatio * 100.0).rounded()))%",
                                 tone: auditResult.isStrongHireSignal ? .verified : .warning
                             )
                             Text(auditResult.summary)
@@ -259,13 +268,13 @@ public struct InterviewDebriefDrillView: View {
                             }
                         }
                         .buttonStyle(TactilePressButtonStyle())
-                        .accessibilityLabel("\(item.dimensionTag)，\(item.prompt)，\(isChecked ? "已达标" : "未勾选")")
+                        .accessibilityLabel("\(item.dimensionTag)，\(item.prompt)，\(isChecked ? "已覆盖" : "未勾选")")
                     }
                 }
                 .padding(SharedDesignTokens.Space.sm16)
             }
             .background(SharedDesignTokens.canvasPrimary.ignoresSafeArea())
-            .navigationTitle("SCORE / STAR 自评清单")
+            .navigationTitle("高分要点自查清单")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {

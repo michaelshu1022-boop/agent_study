@@ -1,9 +1,9 @@
 import Foundation
 import Observation
 
-/// Main-actor observable state store driving the Career Arena (`就业实战演武场`).
+/// Main-actor observable state store driving Interview Prep (`面试备考`).
 /// Reads only Stage 1 `AppStateStore` APIs (`completedCount(for:)`, `masteredCardNumbers`,
-/// `manifest`, `vaultCards`) so Wave 1 tracks remain cleanly decoupled.
+/// `manifest`, `vaultCards`) so feature modules remain cleanly decoupled.
 @MainActor
 @Observable
 public final class CareerArenaStore {
@@ -16,9 +16,9 @@ public final class CareerArenaStore {
 
         public var title: String {
             switch self {
-            case .radar: "能力雷达"
-            case .decisionTree: "选型决策树"
-            case .interviewDebrief: "面试复盘"
+            case .radar: "能力评估"
+            case .decisionTree: "架构选型"
+            case .interviewDebrief: "面试练习"
             }
         }
 
@@ -78,7 +78,7 @@ public final class CareerArenaStore {
         guard !list.isEmpty else {
             return ScoreStarScenario(
                 id: "fallback",
-                title: "系统设计复盘",
+                title: "系统设计表达练习",
                 interviewQuestion: "如何按 SCORE 框架界定 Agent 控制流边界？",
                 paradigmFocus: "SCORE · 架构边界",
                 weakAnswer: "直接上多智能体框架自动执行。",

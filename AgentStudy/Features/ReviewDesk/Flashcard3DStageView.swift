@@ -69,14 +69,14 @@ public struct Flashcard3DStageView: View {
         .buttonStyle(TactilePressButtonStyle(pressedScale: 0.985))
         .keyboardShortcut(.space, modifiers: [])
         .accessibilityLabel(accessibilitySummary)
-        .accessibilityHint(isFlipped ? "轻点或按空格键切回问题卡面" : "轻点或按空格键翻转核对工程要点")
+        .accessibilityHint(isFlipped ? "轻点或按空格键切回问题面" : "轻点或按空格键查看答案")
     }
 
     private var accessibilitySummary: String {
         if isFlipped {
-            "工程要点：\(card.takeaway)。协议锚点：\(card.protocolHint)"
+            "核心要点：\(card.takeaway)。协议示例：\(card.protocolHint)"
         } else {
-            "问题卡面，\(card.pillar.shortTitle) 第 \(card.chapterCode) 节：\(card.prompt)"
+            "闪卡问题，\(card.pillar.shortTitle) 第 \(card.chapterCode) 课：\(card.prompt)"
         }
     }
 
@@ -91,10 +91,11 @@ public struct Flashcard3DStageView: View {
                     .lineSpacing(5)
                     .multilineTextAlignment(.leading)
                     .fixedSize(horizontal: false, vertical: true)
-                    .frame(minHeight: 112, alignment: .topLeading)
+                    .frame(minHeight: 120, alignment: .topLeading)
 
                 VStack(alignment: .leading, spacing: SharedDesignTokens.Space.xs8) {
                     monoStripRow(
+                        label: "协议示例",
                         symbolName: "terminal.fill",
                         text: card.protocolHint,
                         fillColor: SharedDesignTokens.surfaceInset
@@ -104,7 +105,7 @@ public struct Flashcard3DStageView: View {
                             .font(SharedTypography.footnote)
                             .foregroundStyle(palette.accent)
                             .accessibilityHidden(true)
-                        Text("轻点卡片或按空格键翻转核对要点")
+                        Text("点击查看答案")
                             .font(SharedTypography.footnote)
                             .foregroundStyle(SharedDesignTokens.inkSecondary)
                             .fixedSize(horizontal: false, vertical: true)
@@ -126,15 +127,21 @@ public struct Flashcard3DStageView: View {
                     .fixedSize(horizontal: false, vertical: true)
 
                 CraftSurfaceCardView(isInset: true) {
-                    Text(card.takeaway)
-                        .font(SharedTypography.body)
-                        .foregroundStyle(SharedDesignTokens.inkPrimary)
-                        .lineSpacing(5)
-                        .multilineTextAlignment(.leading)
-                        .fixedSize(horizontal: false, vertical: true)
+                    VStack(alignment: .leading, spacing: SharedDesignTokens.Space.xxs4) {
+                        Text("核心要点")
+                            .font(SharedTypography.protocolBadge)
+                            .foregroundStyle(SharedDesignTokens.inkSecondary)
+                        Text(card.takeaway)
+                            .font(SharedTypography.body)
+                            .foregroundStyle(SharedDesignTokens.inkPrimary)
+                            .lineSpacing(5)
+                            .multilineTextAlignment(.leading)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
                 }
 
                 monoStripRow(
+                    label: "协议示例",
                     symbolName: "terminal.fill",
                     text: card.protocolHint,
                     fillColor: SharedDesignTokens.surfaceCard
@@ -151,19 +158,19 @@ public struct Flashcard3DStageView: View {
         let badge: SemanticStatusBadgeView
         if showingBack {
             badge = SemanticStatusBadgeView(
-                label: "工程要点",
+                label: "核心要点",
                 tone: .verified,
                 systemImage: "checkmark.seal.fill"
             )
         } else if cardState?.needsLessonReview == true {
             badge = SemanticStatusBadgeView(
-                label: "重点回看",
+                label: "重点复习",
                 tone: .warning,
                 systemImage: "arrow.counterclockwise"
             )
         } else {
             badge = SemanticStatusBadgeView(
-                label: "主动回忆",
+                label: "快速自测",
                 tone: .neutral,
                 systemImage: "questionmark.circle.fill"
             )
@@ -173,14 +180,14 @@ public struct Flashcard3DStageView: View {
             RaycastSquircleIconView(
                 symbolName: card.pillar.symbolName,
                 palette: palette,
-                size: min(max(squircleSize, 34), 46)
+                size: min(max(squircleSize, 34), 44)
             )
             VStack(alignment: .leading, spacing: SharedDesignTokens.Space.xxs4) {
                 Text("\(card.pillar.worldCode) · \(card.pillar.shortTitle)")
                     .font(SharedTypography.cardTitle)
                     .foregroundStyle(SharedDesignTokens.inkPrimary)
                     .fixedSize(horizontal: false, vertical: true)
-                Text("第 \(card.chapterCode) 节 · \(card.pillar.actLabel)")
+                Text("第 \(card.chapterCode) 课")
                     .font(SharedTypography.footnote)
                     .foregroundStyle(SharedDesignTokens.inkSecondary)
                     .fixedSize(horizontal: false, vertical: true)
@@ -200,14 +207,19 @@ public struct Flashcard3DStageView: View {
         }
     }
 
-    private func monoStripRow(symbolName: String, text: String, fillColor: Color) -> some View {
+    private func monoStripRow(label: String, symbolName: String, text: String, fillColor: Color) -> some View {
         let shape = RoundedRectangle(cornerRadius: SharedDesignTokens.Radius.inset, style: .continuous)
 
-        return HStack(alignment: .top, spacing: SharedDesignTokens.Space.xs8) {
-            Image(systemName: symbolName)
-                .font(SharedTypography.footnote)
-                .foregroundStyle(palette.accent)
-                .accessibilityHidden(true)
+        return VStack(alignment: .leading, spacing: SharedDesignTokens.Space.xxs4) {
+            HStack(spacing: SharedDesignTokens.Space.xxs4) {
+                Image(systemName: symbolName)
+                    .font(SharedTypography.footnote)
+                    .foregroundStyle(palette.accent)
+                    .accessibilityHidden(true)
+                Text(label)
+                    .font(SharedTypography.footnote.weight(.medium))
+                    .foregroundStyle(SharedDesignTokens.inkSecondary)
+            }
             Text(text)
                 .font(SharedTypography.protocolCode)
                 .foregroundStyle(SharedDesignTokens.inkPrimary)
@@ -223,11 +235,11 @@ public struct Flashcard3DStageView: View {
 
     private func memoryRhythmRow(state: FSRSCardState) -> some View {
         HStack(spacing: SharedDesignTokens.Space.xs8) {
-            Image(systemName: "waveform.path.ecg")
+            Image(systemName: "clock.arrow.circlepath")
                 .font(SharedTypography.footnote)
                 .foregroundStyle(SharedDesignTokens.inkSecondary)
                 .accessibilityHidden(true)
-            Text("当前间隔 \(state.intervalDays) 天 · 已巩固 \(state.repetitions) 次")
+            Text("当前间隔 \(state.intervalDays) 天 · 已复习 \(state.repetitions) 次")
                 .font(SharedTypography.footnote)
                 .monospacedDigit()
                 .foregroundStyle(SharedDesignTokens.inkSecondary)

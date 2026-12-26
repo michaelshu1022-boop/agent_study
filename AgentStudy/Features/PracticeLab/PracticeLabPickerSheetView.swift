@@ -44,12 +44,12 @@ public struct PracticeLabPickerSheetView: View {
             VStack(alignment: .leading, spacing: SharedDesignTokens.Space.sm16) {
                 sheetHeader
                 labGroupSection(
-                    title: "核心协议与外骨骼 (4)",
+                    title: "核心协议与运行控制 (4)",
                     labs: Self.coreProtocolLabs,
                     accent: palette.accent
                 )
                 labGroupSection(
-                    title: "范式与生产排障 (2)",
+                    title: "架构与故障排查 (2)",
                     labs: Self.paradigmAndReplayLabs,
                     accent: palette.accent
                 )
@@ -67,16 +67,16 @@ public struct PracticeLabPickerSheetView: View {
     private var sheetHeader: some View {
         HStack(alignment: .center, spacing: SharedDesignTokens.Space.xs8) {
             VStack(alignment: .leading, spacing: SharedDesignTokens.Space.xxs4) {
-                Text("切换沙盒实验室")
+                Text("切换练习专题")
                     .font(SharedTypography.sectionTitle)
                     .foregroundStyle(SharedDesignTokens.inkPrimary)
-                Text("当前世界：\(activePillar.worldCode) · \(activePillar.shortTitle)")
+                Text("当前单元：\(activePillar.worldCode) · \(activePillar.shortTitle)")
                     .font(SharedTypography.footnote)
                     .foregroundStyle(SharedDesignTokens.inkSecondary)
             }
             Spacer(minLength: SharedDesignTokens.Space.xs8)
             Button(action: handleDismiss) {
-                Label("关闭实验室列表", systemImage: "xmark.circle.fill")
+                Label("关闭专题列表", systemImage: "xmark.circle.fill")
                     .labelStyle(.iconOnly)
                     .font(SharedTypography.sectionTitle)
                     .foregroundStyle(SharedDesignTokens.inkSecondary)
@@ -173,13 +173,13 @@ public struct PracticeLabPickerSheetView: View {
             .contentShape(.rect)
         }
         .buttonStyle(TactilePressButtonStyle())
-        .accessibilityLabel("\(lab.fullTitle)，\(lab.subtitle)\(isRecommended ? "，本世界推荐" : "")")
+        .accessibilityLabel("\(lab.fullTitle)，\(lab.subtitle)\(isRecommended ? "，本单元推荐" : "")")
         .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 
     private func recommendedBadge(accent: Color) -> some View {
         SemanticStatusBadgeView(
-            label: "本世界推荐",
+            label: "本单元推荐",
             tone: .accent(accent),
             systemImage: "sparkles"
         )

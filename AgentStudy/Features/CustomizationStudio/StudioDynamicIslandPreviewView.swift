@@ -180,7 +180,7 @@ public struct StudioDynamicIslandPreviewView: View {
                     .font(SharedTypography.subheadline)
                     .foregroundStyle(palette.accent)
                     .accessibilityHidden(true)
-                Text("\(session.workflow.compactTag) · 第 \(session.chapterCode) 节")
+                Text("\(session.workflow.compactTag) · 第 \(session.chapterCode) 课")
                     .font(SharedTypography.protocolBadge)
                     .foregroundStyle(SharedDesignTokens.inkSecondary)
                 Spacer(minLength: SharedDesignTokens.Space.xs8)
@@ -198,9 +198,10 @@ public struct StudioDynamicIslandPreviewView: View {
                 .tint(palette.accent)
 
             HStack {
-                Text("锁屏实况卡片高度守卫 <= 160pt")
+                Text(session.statusCaption)
                     .font(SharedTypography.footnote)
                     .foregroundStyle(SharedDesignTokens.inkSecondary)
+                    .lineLimit(1)
                 Spacer(minLength: SharedDesignTokens.Space.xs8)
                 Text("\(session.currentStep)/\(session.totalSteps)")
                     .font(SharedTypography.protocolBadge)

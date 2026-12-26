@@ -1,7 +1,7 @@
 import SwiftUI
 
-/// iPadOS 17.7 graceful-fallback in-app Floating Study Capsule (`应用内悬浮学习胶囊`).
-/// Mirrors Dynamic Island's 2-second glanceable progress, live countdown, and 1-tap controls
+/// iPad in-app Floating Study Window (`学习悬浮窗`).
+/// Mirrors Dynamic Island's glanceable progress, live countdown, and 1-tap controls
 /// without device-model sniffing or hardcoded home-indicator insets.
 public struct FloatingStudyCapsuleView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -70,7 +70,7 @@ public struct FloatingStudyCapsuleView: View {
                             Text(session.workflow.compactTag)
                                 .font(SharedTypography.protocolBadge)
                                 .foregroundStyle(palette.accent)
-                            Text("第 \(session.chapterCode) 节")
+                            Text("第 \(session.chapterCode) 课")
                                 .font(SharedTypography.protocolBadge)
                                 .foregroundStyle(SharedDesignTokens.inkSecondary)
                         }
@@ -86,7 +86,7 @@ public struct FloatingStudyCapsuleView: View {
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            .accessibilityLabel(isExpanded ? "收起悬浮学习胶囊详情" : "展开悬浮学习胶囊详情")
+            .accessibilityLabel(isExpanded ? "收起学习悬浮窗详情" : "展开学习悬浮窗详情")
 
             Button(action: onTogglePause) {
                 Image(systemName: session.isPaused ? "play.fill" : "pause.fill")
@@ -141,7 +141,7 @@ public struct FloatingStudyCapsuleView: View {
 
             HStack(spacing: SharedDesignTokens.Space.xs8) {
                 Button(action: onOpenDestination) {
-                    Label("直达当前微课", systemImage: "arrow.up.forward.app.fill")
+                    Label("继续学习", systemImage: "arrow.up.forward.app.fill")
                         .font(SharedTypography.cardTitle)
                         .foregroundStyle(onTerracottaInk)
                         .frame(maxWidth: .infinity, minHeight: SharedDesignTokens.minimumTapTarget)
@@ -164,7 +164,7 @@ public struct FloatingStudyCapsuleView: View {
                         )
                 }
                 .buttonStyle(TactilePressButtonStyle())
-                .accessibilityLabel("推进悬浮胶囊到下一步")
+                .accessibilityLabel("推进学习悬浮窗到下一步")
 
                 Button(action: onDismiss) {
                     Image(systemName: "xmark")
@@ -180,7 +180,7 @@ public struct FloatingStudyCapsuleView: View {
                         )
                 }
                 .buttonStyle(TactilePressButtonStyle())
-                .accessibilityLabel("关闭悬浮学习胶囊")
+                .accessibilityLabel("关闭学习悬浮窗")
             }
         }
     }

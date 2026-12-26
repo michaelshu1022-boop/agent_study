@@ -1,16 +1,16 @@
 import Foundation
 import Observation
 
-/// Main-actor observable state and lazily indexed bilingual search engine for the Craft Vault (`#01`–`#63`).
+/// Main-actor observable state and lazily indexed bilingual search engine for Knowledge Notes (`#01`–`#63`).
 /// Builds and caches per-card search haystacks on demand when a search query is active so SwiftUI views
 /// read `filteredCards` and `metrics` directly at 120Hz with zero `.filter` work inside `var body`.
 @MainActor
 @Observable
 public final class CraftVaultStore {
-    /// Canonical 9 semantic tags matching all 9 curriculum world JSONs 1:1.
+    /// Canonical 9 semantic tags matching all 9 curriculum unit JSONs 1:1.
     public static let canonicalTags: [String] = [
-        "#协议抓包", "#安全防毒", "#状态机铁律", "#架构选型",
-        "#循环工程", "#状态图排雷", "#极简外骨骼", "#推理缓存", "#求职面试"
+        "#协议规范", "#安全防护", "#状态机", "#架构选型",
+        "#循环控制", "#状态图", "#轻量内核", "#缓存优化", "#求职面试"
     ]
 
     public enum StatusFilter: String, CaseIterable, Hashable, Identifiable, Sendable {
@@ -22,9 +22,9 @@ public final class CraftVaultStore {
             switch self {
             case .all: "全部"
             case .unlocked: "已解锁"
-            case .favorited: "已收藏"
+            case .favorited: "收藏"
             case .mastered: "已掌握"
-            case .withEvolutionTip: "含版本演进"
+            case .withEvolutionTip: "版本更新"
             }
         }
 
@@ -261,32 +261,32 @@ public final class CraftVaultStore {
     ) -> String {
         var lines: [String] = [
             "# \(entry.card.formattedNumber) \(entry.card.title)", "",
-            "- **所属世界**：\(entry.pillar.worldCode) · \(entry.pillar.shortTitle)",
-            "- **来源微课**：第 \(entry.chapterCode) 节 \(entry.chapterTitle)（约 \(entry.estimatedMinutes) 分钟）",
+            "- **所属单元**：\(entry.pillar.worldCode) · \(entry.pillar.shortTitle)",
+            "- **来源课程**：第 \(entry.chapterCode) 课 \(entry.chapterTitle)（约 \(entry.estimatedMinutes) 分钟）",
             "- **掌握状态**：\(masteryLevel.displayTitle)\(isFavorited ? " · 已收藏" : "")"
         ]
         if !entry.card.tags.isEmpty {
             lines.append("- **知识标签**：\(entry.card.tags.joined(separator: " "))")
         }
         lines.append(contentsOf: [
-            "", "> **一句话保命口诀**：\(entry.card.oneLineMantra)", "",
-            "## 极简人话版", "", entry.card.plainSummary, "",
-            "## 标准协议报文版", "", "```", entry.card.protocolTemplate, "```", "",
-            "## 上线前核对清单", ""
+            "", "> **核心要点**：\(entry.card.oneLineMantra)", "",
+            "## 通俗理解", "", entry.card.plainSummary, "",
+            "## 协议模板", "", "```", entry.card.protocolTemplate, "```", "",
+            "## 上线核对清单", ""
         ])
         for (index, item) in entry.card.productionChecklist.enumerated() {
             lines.append("\(index + 1). [ ] \(item)")
         }
         if let tip = entry.evolutionTip {
             lines.append(contentsOf: [
-                "", "## 跨版本演进贴士（\(tip.badgeMono)）", "",
+                "", "## 版本变更说明（\(tip.badgeMono)）", "",
                 "### \(tip.title)",
-                "- **旧版行为**：\(tip.legacyBehavior)",
-                "- **现代标准**：\(tip.modernStandard)",
-                "- **工程迁移动作**：\(tip.migrationAction)"
+                "- **旧版方式**：\(tip.legacyBehavior)",
+                "- **当前标准**：\(tip.modernStandard)",
+                "- **迁移建议**：\(tip.migrationAction)"
             ])
         }
-        lines.append(contentsOf: ["", "---", "*导出自 AgentStudy · 智能体研习社随身手账库*"])
+        lines.append(contentsOf: ["", "---", "*导出自 AgentStudy 知识笔记*"])
         return lines.joined(separator: "\n")
     }
 

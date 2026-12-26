@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Zero-heart-penalty veteran coaching half-sheet shared across interactive labs
+/// Clean Duolingo-style feedback half-sheet shared across interactive labs
 /// and micro-lesson challenges while preserving the strict one-way module DAG.
 public struct CoachingFeedbackSheetView: View {
     public let result: AttemptEvaluationResult
@@ -23,7 +23,7 @@ public struct CoachingFeedbackSheetView: View {
         result: AttemptEvaluationResult,
         pillar: PillarID,
         protocolReferenceTitle: String? = nil,
-        primaryActionTitle: String = "铸造并收下本节手账卡",
+        primaryActionTitle: String = "保存本课知识卡",
         onRetry: @escaping @MainActor () -> Void,
         onPrimaryAction: @escaping @MainActor () -> Void,
         onInspectProtocol: (@MainActor () -> Void)? = nil
@@ -41,19 +41,11 @@ public struct CoachingFeedbackSheetView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: SharedDesignTokens.Space.sm16) {
                 headerSection
-                Text(result.headline)
-                    .font(SharedTypography.sectionTitle)
-                    .foregroundStyle(SharedDesignTokens.inkPrimary)
-                    .fixedSize(horizontal: false, vertical: true)
-                Text(result.summary)
-                    .font(SharedTypography.body)
-                    .foregroundStyle(SharedDesignTokens.inkSecondary)
-                    .fixedSize(horizontal: false, vertical: true)
-
+                feedbackLeadBanner
                 if result.isPassed {
                     passSummarySection
                 } else {
-                    veteranBreakdownSection
+                    explanationBreakdownSection
                 }
             }
             .padding(SharedDesignTokens.Space.sm16)
@@ -71,14 +63,14 @@ public struct CoachingFeedbackSheetView: View {
     }
 
     private var headerSection: some View {
-        HStack(alignment: .top, spacing: SharedDesignTokens.Space.xs8) {
+        HStack(alignment: .center, spacing: SharedDesignTokens.Space.xs8) {
             ViewThatFits(in: .horizontal) {
                 HStack(spacing: SharedDesignTokens.Space.xs8) { statusBadge; contextBadge }
                 VStack(alignment: .leading, spacing: SharedDesignTokens.Space.xs8) { statusBadge; contextBadge }
             }
             Spacer(minLength: SharedDesignTokens.Space.xs8)
             Button(action: handleDismiss) {
-                Label("关闭复盘抽屉", systemImage: "xmark.circle.fill")
+                Label("关闭解析", systemImage: "xmark.circle.fill")
                     .labelStyle(.iconOnly)
                     .font(SharedTypography.sectionTitle)
                     .foregroundStyle(SharedDesignTokens.inkSecondary)
@@ -92,12 +84,48 @@ public struct CoachingFeedbackSheetView: View {
         }
     }
 
+    private var feedbackLeadBanner: some View {
+        let shape = RoundedRectangle(cornerRadius: SharedDesignTokens.Radius.inset, style: .continuous)
+        let accent: Color = result.isPassed ? SharedDesignTokens.statusVerified : SharedDesignTokens.statusFault
+        let leadTitle: String = result.isPassed ? "回答正确！" : "再试一次"
+        let leadSymbol: String = result.isPassed ? "checkmark.circle.fill" : "xmark.circle.fill"
+
+        return VStack(alignment: .leading, spacing: SharedDesignTokens.Space.xs8) {
+            HStack(spacing: SharedDesignTokens.Space.xs8) {
+                Image(systemName: leadSymbol)
+                    .font(SharedTypography.sectionTitle)
+                    .foregroundStyle(accent)
+                    .accessibilityHidden(true)
+                Text(leadTitle)
+                    .font(SharedTypography.sectionTitle)
+                    .foregroundStyle(SharedDesignTokens.inkPrimary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+
+            Text(result.summary)
+                .font(SharedTypography.body)
+                .foregroundStyle(SharedDesignTokens.inkSecondary)
+                .lineSpacing(4)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .padding(SharedDesignTokens.Space.sm16)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background {
+            ZStack {
+                shape.fill(SharedDesignTokens.surfaceCard)
+                shape.fill(accent.opacity(0.08))
+            }
+        }
+        .overlay { shape.strokeBorder(accent.opacity(0.45), lineWidth: 1.5) }
+    }
+
     private var statusBadge: some View {
-        SemanticStatusBadgeView(
-            label: result.isPassed ? "验证通关 · \(result.matchedCount)/\(result.expectedCount)" : "老兵拆招 · 零扣血复盘",
-            tone: result.isPassed ? .verified : .warning,
-            systemImage: result.isPassed ? "checkmark.seal.fill" : "wrench.and.screwdriver.fill"
-        )
+        let badgeLabel: String = result.isPassed
+            ? "回答正确 · \(result.matchedCount)/\(result.expectedCount)"
+            : "答案解析"
+        let badgeTone: SemanticStatusTone = result.isPassed ? .verified : .warning
+        let badgeSymbol: String = result.isPassed ? "checkmark.circle.fill" : "lightbulb.fill"
+        return SemanticStatusBadgeView(label: badgeLabel, tone: badgeTone, systemImage: badgeSymbol)
     }
 
     private var contextBadge: some View {
@@ -111,12 +139,12 @@ public struct CoachingFeedbackSheetView: View {
     private var passSummarySection: some View {
         CraftSurfaceCardView(isInset: true) {
             VStack(alignment: .leading, spacing: SharedDesignTokens.Space.compact12) {
-                SemanticStatusBadgeView(label: "③ 一句话保命口诀", tone: .verified, systemImage: "shield.checkered")
+                SemanticStatusBadgeView(label: "核心要点", tone: .verified, systemImage: "checkmark.seal.fill")
                 Text(result.coaching.mantra)
                     .font(SharedTypography.cardTitle)
                     .foregroundStyle(SharedDesignTokens.inkPrimary)
                     .fixedSize(horizontal: false, vertical: true)
-                Text("零红心扣血机制：本次关键协议锚点全部命中，可直接收下知识成果。")
+                Text("本题关键要点已全部答对。")
                     .font(SharedTypography.footnote)
                     .foregroundStyle(SharedDesignTokens.inkSecondary)
                     .fixedSize(horizontal: false, vertical: true)
@@ -124,11 +152,15 @@ public struct CoachingFeedbackSheetView: View {
         }
     }
 
-    private var veteranBreakdownSection: some View {
+    private var explanationBreakdownSection: some View {
         VStack(alignment: .leading, spacing: SharedDesignTokens.Space.compact12) {
-            coachingStepCard(stepCode: "01", title: "① 刚才哪步踩雷了", bodyText: result.coaching.whatHit, tone: .warning, symbol: "scope")
-            coachingStepCard(stepCode: "02", title: "② 放进生产环境会怎么炸", bodyText: result.coaching.prodBlast, tone: .fault, symbol: "flame.fill")
-            coachingStepCard(stepCode: "03", title: "③ 一句话保命口诀", bodyText: result.coaching.mantra, tone: .verified, symbol: "shield.checkered")
+            coachingStepCard(stepCode: "01", title: "① 原因分析", bodyText: result.coaching.whatHit, tone: .warning, symbol: "scope")
+            coachingStepCard(stepCode: "02", title: "② 实际影响", bodyText: result.coaching.prodBlast, tone: .fault, symbol: "exclamationmark.triangle.fill")
+            coachingStepCard(stepCode: "03", title: "③ 核心要点", bodyText: result.coaching.mantra, tone: .verified, symbol: "checkmark.seal.fill")
+            Text("答错不扣分，可以随时重新尝试。")
+                .font(SharedTypography.footnote)
+                .foregroundStyle(SharedDesignTokens.inkSecondary)
+                .fixedSize(horizontal: false, vertical: true)
         }
     }
 
@@ -177,6 +209,7 @@ public struct CoachingFeedbackSheetView: View {
                 Text(bodyText)
                     .font(SharedTypography.subheadline)
                     .foregroundStyle(SharedDesignTokens.inkSecondary)
+                    .lineSpacing(4)
                     .fixedSize(horizontal: false, vertical: true)
             }
         }
@@ -227,26 +260,25 @@ public struct CoachingFeedbackSheetView: View {
 
     private var inspectProtocolTitle: String {
         if let protocolReferenceTitle {
-            return "掀开原报文对照 · \(protocolReferenceTitle)"
+            return "查看协议示例 · \(protocolReferenceTitle)"
         }
-        return "掀开原报文对照"
+        return "查看协议示例"
     }
 
     private var primaryButtonTitle: String {
-        result.isPassed ? primaryActionTitle : "换个姿势重试"
+        result.isPassed ? primaryActionTitle : "再试一次"
     }
 
     private var primaryButtonSymbol: String {
-        result.isPassed ? "checkmark.seal.fill" : "arrow.counterclockwise"
+        result.isPassed ? "checkmark.circle.fill" : "arrow.counterclockwise"
     }
 
     private var primaryButtonFill: Color {
-        result.isPassed ? SharedDesignTokens.statusVerified : SharedDesignTokens.accentTerracotta
+        result.isPassed ? SharedDesignTokens.statusVerified : SharedDesignTokens.statusFault
     }
 
     private var primaryButtonForeground: Color {
-        if colorScheme == .dark { return SharedDesignTokens.canvasPrimary }
-        return result.isPassed ? Color.white : SharedDesignTokens.inkPrimary
+        colorScheme == .dark ? SharedDesignTokens.canvasPrimary : Color.white
     }
 
     private func triggerFeedbackHaptic() {

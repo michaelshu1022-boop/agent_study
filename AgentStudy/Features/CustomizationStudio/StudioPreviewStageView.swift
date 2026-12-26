@@ -82,7 +82,7 @@ public struct StudioPreviewStageView: View {
             }
         case .floatingCapsule:
             HStack(spacing: SharedDesignTokens.Space.xs8) {
-                Text("iPadOS 17.7 优雅降级 · 随时置顶续学")
+                Text("在 iPad 上随时悬浮显示当前学习进度")
                     .font(SharedTypography.footnote)
                     .foregroundStyle(SharedDesignTokens.inkSecondary)
                 Spacer(minLength: SharedDesignTokens.Space.xs8)
@@ -93,14 +93,18 @@ public struct StudioPreviewStageView: View {
                         store.dismissCapsuleSession()
                     }
                 } label: {
-                    Text(store.activeCapsuleSession == nil ? "开启试运行" : "结束试运行")
+                    Text(store.activeCapsuleSession == nil ? "实时预览" : "关闭预览")
                         .font(SharedTypography.protocolBadge)
-                        .foregroundStyle(palette.accent)
+                        .foregroundStyle(SharedDesignTokens.inkPrimary)
                         .padding(.horizontal, SharedDesignTokens.Space.compact12)
                         .frame(minHeight: SharedDesignTokens.minimumTapTarget)
                         .background(
                             RoundedRectangle(cornerRadius: SharedDesignTokens.Radius.inset, style: .continuous)
                                 .fill(SharedDesignTokens.surfaceInset)
+                        )
+                        .overlay(
+                            RoundedRectangle(cornerRadius: SharedDesignTokens.Radius.inset, style: .continuous)
+                                .strokeBorder(palette.accent.opacity(0.45), lineWidth: 1)
                         )
                 }
                 .buttonStyle(TactilePressButtonStyle())
@@ -109,43 +113,43 @@ public struct StudioPreviewStageView: View {
     }
 
     private var liveStageCanvas: some View {
-        ZStack {
-            RoundedRectangle(cornerRadius: SharedDesignTokens.Radius.card, style: .continuous)
-                .fill(SharedDesignTokens.surfaceInset)
-            RoundedRectangle(cornerRadius: SharedDesignTokens.Radius.card, style: .continuous)
-                .fill(palette.bezelGradient.opacity(0.14))
-
-            Group {
-                switch store.topLevelMode {
-                case .widget:
-                    StudioWidgetPreviewCards(
-                        stageMode: store.selectedStageMode,
-                        snapshot: store.previewSnapshot,
-                        flashcard: store.activePreviewFlashcard,
-                        isFlipped: store.previewCardFlipped,
-                        onToggleFlip: { store.togglePreviewFlashcardFlip() }
-                    )
-                case .dynamicIsland:
-                    StudioDynamicIslandPreviewView(
-                        islandState: store.selectedIslandState,
-                        session: store.previewCapsuleSession,
-                        showTimer: store.draftPreference.showTimerInIsland,
-                        themeKey: store.effectiveThemeKey,
-                        onSelectWorkflow: { store.selectWorkflow($0) }
-                    )
-                case .floatingCapsule:
-                    FloatingStudyCapsuleView(
-                        session: store.previewCapsuleSession,
-                        onAdvanceStep: { store.advanceCapsuleStep() },
-                        onTogglePause: { store.toggleCapsulePause() },
-                        onOpenDestination: onOpenCapsuleDestination,
-                        onDismiss: { store.dismissCapsuleSession() }
-                    )
-                }
+        Group {
+            switch store.topLevelMode {
+            case .widget:
+                StudioWidgetPreviewCards(
+                    stageMode: store.selectedStageMode,
+                    snapshot: store.previewSnapshot,
+                    flashcard: store.activePreviewFlashcard,
+                    isFlipped: store.previewCardFlipped,
+                    onToggleFlip: { store.togglePreviewFlashcardFlip() }
+                )
+            case .dynamicIsland:
+                StudioDynamicIslandPreviewView(
+                    islandState: store.selectedIslandState,
+                    session: store.previewCapsuleSession,
+                    showTimer: store.draftPreference.showTimerInIsland,
+                    themeKey: store.effectiveThemeKey,
+                    onSelectWorkflow: { store.selectWorkflow($0) }
+                )
+            case .floatingCapsule:
+                FloatingStudyCapsuleView(
+                    session: store.previewCapsuleSession,
+                    onAdvanceStep: { store.advanceCapsuleStep() },
+                    onTogglePause: { store.toggleCapsulePause() },
+                    onOpenDestination: onOpenCapsuleDestination,
+                    onDismiss: { store.dismissCapsuleSession() }
+                )
             }
-            .padding(SharedDesignTokens.Space.sm16)
         }
+        .padding(SharedDesignTokens.Space.sm16)
         .frame(maxWidth: .infinity, minHeight: 224)
+        .background {
+            let shape = RoundedRectangle(cornerRadius: SharedDesignTokens.Radius.card, style: .continuous)
+            ZStack {
+                shape.fill(SharedDesignTokens.surfaceInset)
+                shape.fill(palette.bezelGradient.opacity(0.14))
+            }
+        }
     }
 
     private var motionPreviewStrip: some View {
@@ -155,11 +159,11 @@ public struct StudioPreviewStageView: View {
                 themeKey: store.effectiveThemeKey,
                 playbackTrigger: store.motionReplayTick,
                 size: 44,
-                accessibilityLabel: "矢量微动效预览：\(store.selectedMotionAsset.displayTitle)"
+                accessibilityLabel: "动效预览：\(store.selectedMotionAsset.displayTitle)"
             )
 
             VStack(alignment: .leading, spacing: 2) {
-                Text("主应用专属 Lottie 微动效")
+                Text("交互动效预览")
                     .font(SharedTypography.footnote)
                     .foregroundStyle(SharedDesignTokens.inkSecondary)
                 Text(store.selectedMotionAsset.displayTitle)
@@ -183,7 +187,7 @@ public struct StudioPreviewStageView: View {
                     )
             }
             .buttonStyle(TactilePressButtonStyle())
-            .accessibilityLabel("切换下一个 Lottie 动效资产")
+            .accessibilityLabel("切换下一个动效")
 
             Button {
                 store.triggerMotionPreview()
@@ -201,7 +205,7 @@ public struct StudioPreviewStageView: View {
                     )
             }
             .buttonStyle(TactilePressButtonStyle())
-            .accessibilityLabel("重播当前 Lottie 微动效")
+            .accessibilityLabel("重播当前动效")
         }
     }
 
@@ -214,17 +218,22 @@ public struct StudioPreviewStageView: View {
         Button(action: action) {
             Text(title)
                 .font(SharedTypography.protocolBadge)
-                .foregroundStyle(isSelected ? palette.accent : SharedDesignTokens.inkSecondary)
+                .foregroundStyle(isSelected ? SharedDesignTokens.inkPrimary : SharedDesignTokens.inkSecondary)
                 .frame(maxWidth: .infinity, minHeight: SharedDesignTokens.minimumTapTarget)
                 .background {
                     if isSelected {
-                        RoundedRectangle(cornerRadius: SharedDesignTokens.Radius.inset, style: .continuous)
+                        let selectedShape = RoundedRectangle(
+                            cornerRadius: SharedDesignTokens.Radius.inset,
+                            style: .continuous
+                        )
+                        let pill = selectedShape
                             .fill(SharedDesignTokens.surfaceCard)
-                            .overlay(
-                                RoundedRectangle(cornerRadius: SharedDesignTokens.Radius.inset, style: .continuous)
-                                    .strokeBorder(palette.accent.opacity(0.5), lineWidth: 1)
-                            )
-                            .matchedGeometryEffect(id: "studioStageSubPill", in: pillNamespace)
+                            .overlay(selectedShape.strokeBorder(palette.accent.opacity(0.5), lineWidth: 1))
+                        if reduceMotion {
+                            pill
+                        } else {
+                            pill.matchedGeometryEffect(id: "studioStageSubPill", in: pillNamespace)
+                        }
                     } else {
                         RoundedRectangle(cornerRadius: SharedDesignTokens.Radius.inset, style: .continuous)
                             .fill(SharedDesignTokens.surfaceInset)
@@ -242,7 +251,7 @@ public struct StudioPreviewStageView: View {
         case .widgetLarge: "大号"
         case .lockScreen: "锁屏"
         case .dynamicIsland: "灵动岛"
-        case .padFloatingCapsule: "胶囊"
+        case .padFloatingCapsule: "悬浮窗"
         }
     }
 

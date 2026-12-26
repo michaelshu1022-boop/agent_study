@@ -1,10 +1,11 @@
 import Foundation
 import Observation
 
-/// Main-actor session state engine for the Craft tactile brick micro-lesson runner.
-/// Coordinates async lesson loading, monotonic 6-segment progress, 20-second quick check,
-/// collapsible protocol drawer focus handoff, 3-mode challenge selection, deterministic
-/// evaluation via `PracticeAttemptEvaluator`, and collision-free modal sheet transitions.
+/// Main-actor session state engine for the Duolingo-style 4-step micro-lesson flow.
+/// Coordinates async lesson loading, 4-step focused progression (`核心原理` → `快速自测` →
+/// `动手练习` → `要点总结`), quick check, collapsible protocol example disclosure, 3-mode
+/// challenge selection, deterministic evaluation via `PracticeAttemptEvaluator`, and
+/// collision-free coaching feedback transitions.
 @MainActor
 @Observable
 public final class MicroLessonSessionStore {
@@ -19,33 +20,40 @@ public final class MicroLessonSessionStore {
         }
     }
 
+    public enum LessonStep: Int, CaseIterable, Comparable, Hashable, Identifiable, Sendable {
+        case concept = 1, quickCheck = 2, challenge = 3, summary = 4
+
+        public var id: Int { rawValue }
+        public static func < (lhs: LessonStep, rhs: LessonStep) -> Bool { lhs.rawValue < rhs.rawValue }
+        public var title: String {
+            switch self {
+            case .concept: "核心原理"
+            case .quickCheck: "快速自测"
+            case .challenge: "动手练习"
+            case .summary: "要点总结"
+            }
+        }
+    }
+
     public enum LessonSegment: Int, CaseIterable, Comparable, Hashable, Identifiable, Sendable {
-        case readHook = 1
-        case inspectConcept = 2
-        case quickCheck = 3
-        case protocolDrawer = 4
-        case challenge = 5
-        case vaultCard = 6
+        case readHook = 1, inspectConcept = 2, quickCheck = 3, protocolDrawer = 4, challenge = 5, vaultCard = 6
 
         public var id: Int { rawValue }
         public static func < (lhs: LessonSegment, rhs: LessonSegment) -> Bool { lhs.rawValue < rhs.rawValue }
-
         public var shortTitle: String {
             switch self {
-            case .readHook: "暴论引子"
-            case .inspectConcept: "双视角拆解"
-            case .quickCheck: "直觉快检"
-            case .protocolDrawer: "原报文抽屉"
-            case .challenge: "实战闯关"
-            case .vaultCard: "手账铸造"
+            case .readHook: "问题导入"
+            case .inspectConcept: "核心原理"
+            case .quickCheck: "快速自测"
+            case .protocolDrawer: "协议示例"
+            case .challenge: "动手练习"
+            case .vaultCard: "要点总结"
             }
         }
     }
 
     public enum ChallengeSelectionMode: Hashable, Sendable {
-        case singleSelect
-        case multiSelect(expectedCount: Int)
-        case orderedSequence(expectedCount: Int)
+        case singleSelect, multiSelect(expectedCount: Int), orderedSequence(expectedCount: Int)
 
         public var ruleHeadline: String {
             switch self {
@@ -66,16 +74,15 @@ public final class MicroLessonSessionStore {
         public var expectedCount: Int {
             switch self {
             case .singleSelect: 1
-            case .multiSelect(let n): n
-            case .orderedSequence(let n): n
+            case .multiSelect(let n), .orderedSequence(let n): n
             }
         }
 
         public var emptySubmitPrompt: String {
             switch self {
-            case .singleSelect: "请先点选 1 个答案"
-            case .multiSelect(let n): "请点选 \(n) 个答案后提交"
-            case .orderedSequence(let n): "请按序点选 \(n) 步后校验"
+            case .singleSelect: "请选择 1 项"
+            case .multiSelect(let n): "请选择 \(n) 项"
+            case .orderedSequence(let n): "请依次选择 \(n) 步"
             }
         }
 
@@ -87,15 +94,7 @@ public final class MicroLessonSessionStore {
             }
         }
 
-        public func submitButtonTitle(for archetype: ChallengeArchetype) -> String {
-            switch archetype {
-            case .packetAssembly: "提交拼装校验"
-            case .toxicLineHunt: "拦截所选隐患"
-            case .protocolRoutingStepper: "验证路由决策"
-            case .guardSwitchReplay: "重放护栏轨迹"
-            case .clinicTriage: "提交排障方案"
-            }
-        }
+        public func submitButtonTitle(for archetype: ChallengeArchetype) -> String { "检查答案" }
     }
 
     public private(set) var chapter: ChapterIndexEntry
@@ -103,6 +102,7 @@ public final class MicroLessonSessionStore {
 
     public private(set) var loadState: LoadState = .loading
     @ObservationIgnored private var loadGeneration: Int = 0
+    public private(set) var activeStep: LessonStep = .concept
     public private(set) var highestReachedSegment: LessonSegment = .readHook
 
     public private(set) var selectedQuickCheckIndex: Int?
@@ -128,6 +128,10 @@ public final class MicroLessonSessionStore {
     }
 
     public var currentLesson: MicroLesson? { loadState.lesson }
+    public var currentStepNumber: Int { activeStep.rawValue }
+    public var totalStepCount: Int { LessonStep.allCases.count }
+    public var stepProgressFraction: Double { Double(activeStep.rawValue) / Double(totalStepCount) }
+    public var canGoToPreviousStep: Bool { activeStep.rawValue > 1 }
     public var completedSegmentCount: Int { highestReachedSegment.rawValue }
     public var totalSegmentCount: Int { LessonSegment.allCases.count }
     public var progressFraction: Double { Double(completedSegmentCount) / Double(totalSegmentCount) }
@@ -183,13 +187,33 @@ public final class MicroLessonSessionStore {
             return
         } catch {
             guard !Task.isCancelled, generation == loadGeneration else { return }
-            let message = (error as? LocalizedError)?.errorDescription ?? "加载本节微课失败，请点击重试。"
+            let message = (error as? LocalizedError)?.errorDescription ?? "加载本课内容失败，请点击重试。"
             loadState = .failed(message)
         }
     }
 
-    public func retryLoad() async {
-        await load(for: chapter, forceReload: true)
+    public func retryLoad() async { await load(for: chapter, forceReload: true) }
+
+    public func goToStep(_ step: LessonStep) {
+        activeStep = step
+        switch step {
+        case .concept: markSegmentReached(.readHook)
+        case .quickCheck: markSegmentReached(.inspectConcept)
+        case .challenge: markSegmentReached(.challenge)
+        case .summary: markSegmentReached(.vaultCard)
+        }
+    }
+
+    public func advanceStep() {
+        if let next = LessonStep(rawValue: activeStep.rawValue + 1) {
+            goToStep(next)
+        }
+    }
+
+    public func goToPreviousStep() {
+        if let previous = LessonStep(rawValue: activeStep.rawValue - 1) {
+            activeStep = previous
+        }
     }
 
     public func markSegmentReached(_ segment: LessonSegment) {
@@ -197,9 +221,7 @@ public final class MicroLessonSessionStore {
         highestReachedSegment = segment
     }
 
-    public func markConceptInspected() {
-        markSegmentReached(.inspectConcept)
-    }
+    public func markConceptInspected() { markSegmentReached(.inspectConcept) }
 
     public func selectQuickCheckOption(_ index: Int) {
         guard let lesson = currentLesson, lesson.quickCheck.options.indices.contains(index) else { return }
@@ -209,33 +231,25 @@ public final class MicroLessonSessionStore {
         if index == lesson.quickCheck.correctIndex { markSegmentReached(.quickCheck) }
     }
 
-    public func resetQuickCheck() {
-        selectedQuickCheckIndex = nil
-    }
+    public func resetQuickCheck() { selectedQuickCheckIndex = nil }
 
     public func setProtocolDrawerExpanded(_ expanded: Bool) {
         if isProtocolDrawerExpanded != expanded { isProtocolDrawerExpanded = expanded }
         if expanded { markSegmentReached(.protocolDrawer) }
     }
 
-    public func toggleProtocolDrawer() {
-        setProtocolDrawerExpanded(!isProtocolDrawerExpanded)
-    }
+    public func toggleProtocolDrawer() { setProtocolDrawerExpanded(!isProtocolDrawerExpanded) }
 
     public func openProtocolDrawerFromCoaching() {
         pendingTakeawayAfterCoachingDismiss = false
         coachingResult = nil
+        activeStep = .challenge
         setProtocolDrawerExpanded(true)
         protocolDrawerFocusTrigger += 1
     }
 
-    public func isChallengeItemSelected(_ itemID: String) -> Bool {
-        selectedChallengeItemIDs.contains(itemID)
-    }
-
-    public func selectionOrderIndex(for itemID: String) -> Int? {
-        selectedChallengeItemIDs.firstIndex(of: itemID)
-    }
+    public func isChallengeItemSelected(_ itemID: String) -> Bool { selectedChallengeItemIDs.contains(itemID) }
+    public func selectionOrderIndex(for itemID: String) -> Int? { selectedChallengeItemIDs.firstIndex(of: itemID) }
 
     public func selectChallengeItem(_ itemID: String) {
         guard let challenge = currentLesson?.challenge,
@@ -259,17 +273,13 @@ public final class MicroLessonSessionStore {
                 selectedChallengeItemIDs.append(itemID)
             }
         }
-        if selectedChallengeItemIDs != previousSelection {
-            hasPassedChallenge = false
-        }
+        if selectedChallengeItemIDs != previousSelection { hasPassedChallenge = false }
     }
 
     public func removeChallengeItem(_ itemID: String) {
         let previousSelection = selectedChallengeItemIDs
         selectedChallengeItemIDs.removeAll { $0 == itemID }
-        if selectedChallengeItemIDs != previousSelection {
-            hasPassedChallenge = false
-        }
+        if selectedChallengeItemIDs != previousSelection { hasPassedChallenge = false }
     }
 
     public func resetChallengeSelection() {
@@ -304,7 +314,7 @@ public final class MicroLessonSessionStore {
         resetChallengeSelection()
     }
 
-    /// Synchronously arms the post-dismiss takeaway handoff before `CoachingFeedbackSheetView`
+    /// Synchronously arms the post-dismiss Step 4 summary handoff before `CoachingFeedbackSheetView`
     /// completes its dismiss transition, preventing modal sheet collision races on iOS 17–26.
     public func prepareTakeawayFromCoaching() {
         guard let lesson = currentLesson else { return }
@@ -334,14 +344,14 @@ public final class MicroLessonSessionStore {
             pendingTakeawayAfterCoachingDismiss = true
             coachingResult = nil
         } else {
-            isTakeawaySheetPresented = true
+            activeStep = .summary
         }
     }
 
     public func handleCoachingSheetDismissed() {
         guard pendingTakeawayAfterCoachingDismiss else { return }
         pendingTakeawayAfterCoachingDismiss = false
-        isTakeawaySheetPresented = true
+        activeStep = .summary
     }
 
     public func toggleCurrentCardFavorite() async {
@@ -372,6 +382,7 @@ public final class MicroLessonSessionStore {
 
     private func resetForNewChapter(_ newChapter: ChapterIndexEntry) {
         chapter = newChapter
+        activeStep = .concept
         highestReachedSegment = .readHook
         selectedQuickCheckIndex = nil
         quickCheckAttemptCount = 0

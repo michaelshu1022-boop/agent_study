@@ -1,8 +1,8 @@
 import SwiftUI
 
-/// Progressive-disclosure settings sheet for the Review Desk (`闪卡复盘台`).
-/// Keeps weekend freeze-shield snooze, daily anti-backlog quota progress, and
-/// untimed accessibility options off the main single-focus review canvas.
+/// Progressive-disclosure settings sheet for Flashcard Review (`复习设置`).
+/// Keeps weekend reminder pause, daily review targets, and untimed mode
+/// off the main single-focus review canvas.
 public struct ReviewDeskSettingsSheetView: View {
     private let appState: AppStateStore
     private let todayFlashcardsCompleted: Int
@@ -41,7 +41,7 @@ public struct ReviewDeskSettingsSheetView: View {
                 .padding(SharedDesignTokens.Space.sm16)
             }
             .background(SharedDesignTokens.canvasPrimary.ignoresSafeArea())
-            .navigationTitle("复盘台设置")
+            .navigationTitle("复习设置")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
@@ -76,18 +76,18 @@ public struct ReviewDeskSettingsSheetView: View {
                         .font(SharedTypography.cardTitle)
                         .foregroundStyle(SharedDesignTokens.accentTerracotta)
                         .accessibilityHidden(true)
-                    Text("今日防积压配额")
+                    Text("每日复习目标")
                         .font(SharedTypography.cardTitle)
                         .foregroundStyle(SharedDesignTokens.inkPrimary)
                 }
 
                 quotaProgressRow(
-                    title: "核心避坑闪卡",
+                    title: "核心闪卡",
                     completed: cardCount,
                     total: DailyReviewLedger.maxDailyFlashcards
                 )
                 quotaProgressRow(
-                    title: "30 秒故障复盘",
+                    title: "故障排查练习",
                     completed: drillCount,
                     total: DailyReviewLedger.maxDailyDrills
                 )
@@ -99,7 +99,7 @@ public struct ReviewDeskSettingsSheetView: View {
                         systemImage: "flame.fill"
                     )
                     SemanticStatusBadgeView(
-                        label: "护盾 \(appState.freezeShields)/\(StudyProgressSnapshot.maxFreezeShields)",
+                        label: "连胜保护 \(appState.freezeShields)/\(StudyProgressSnapshot.maxFreezeShields)",
                         tone: appState.freezeShields > 0 ? .accent(SharedDesignTokens.accentTerracotta) : .neutral,
                         systemImage: "shield.fill"
                     )
@@ -129,13 +129,13 @@ public struct ReviewDeskSettingsSheetView: View {
         CraftSurfaceCardView {
             VStack(alignment: .leading, spacing: SharedDesignTokens.Space.xs8) {
                 Toggle(isOn: $snoozeEnabled) {
-                    Label("周末免打扰护盾", systemImage: "moon.stars.fill")
+                    Label("周末暂停提醒", systemImage: "moon.stars.fill")
                         .font(SharedTypography.cardTitle)
                         .foregroundStyle(SharedDesignTokens.inkPrimary)
                 }
                 .tint(SharedDesignTokens.accentTerracotta)
 
-                Text("开启后，周六与周日暂停复盘不会中断连胜，也无需额外消耗护盾。")
+                Text("开启后，周六与周日暂停复习不会中断连胜记录，也不会消耗连胜保护次数。")
                     .font(SharedTypography.footnote)
                     .foregroundStyle(SharedDesignTokens.inkSecondary)
                     .fixedSize(horizontal: false, vertical: true)
@@ -147,13 +147,13 @@ public struct ReviewDeskSettingsSheetView: View {
         CraftSurfaceCardView {
             VStack(alignment: .leading, spacing: SharedDesignTokens.Space.xs8) {
                 Toggle(isOn: $untimedEnabled) {
-                    Label("无倒计时无障碍模式", systemImage: "figure.roll")
+                    Label("关闭倒计时", systemImage: "clock.badge.xmark")
                         .font(SharedTypography.cardTitle)
                         .foregroundStyle(SharedDesignTokens.inkPrimary)
                 }
                 .tint(SharedDesignTokens.accentTerracotta)
 
-                Text("开启后，进入故障复盘演练时取消倒计时压力，按个人节奏仔细拆解报错日志。")
+                Text("开启后，进行故障排查练习时不显示倒计时，可按个人节奏仔细分析日志。")
                     .font(SharedTypography.footnote)
                     .foregroundStyle(SharedDesignTokens.inkSecondary)
                     .fixedSize(horizontal: false, vertical: true)

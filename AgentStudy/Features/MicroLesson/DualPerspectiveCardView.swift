@@ -1,7 +1,7 @@
 import SwiftUI
 
-/// Signature Craft X-Ray mental-model brick switching smoothly between the dynamic
-/// `humanViewLabel` surface explanation and `modelViewLabel` raw monospace wire trace.
+/// Single-surface concept card switching smoothly between plain-language understanding
+/// (`通俗理解`) and raw protocol payload view (`协议视角`), followed by key takeaways.
 /// Leaf-localized `@State` ensures 120Hz switches re-evaluate only this card.
 public struct DualPerspectiveCardView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -28,8 +28,11 @@ public struct DualPerspectiveCardView: View {
             VStack(alignment: .leading, spacing: SharedDesignTokens.Space.sm16) {
                 conceptHeader
                 perspectiveSwitcher
-                perspectiveViewport
+                perspectiveContent
                 if !conceptBlock.keyPoints.isEmpty {
+                    Rectangle()
+                        .fill(SharedDesignTokens.borderHairline)
+                        .frame(height: 1)
                     keyPointsSection
                 }
             }
@@ -38,22 +41,16 @@ public struct DualPerspectiveCardView: View {
     }
 
     private var conceptHeader: some View {
-        VStack(alignment: .leading, spacing: SharedDesignTokens.Space.compact12) {
-            SemanticStatusBadgeView(
-                label: "核心心智模型",
-                tone: .accent(palette.accent),
-                systemImage: "cube.transparent.fill"
-            )
-
+        VStack(alignment: .leading, spacing: SharedDesignTokens.Space.xs8) {
             Text(conceptBlock.sectionTitle)
-                .font(SharedTypography.sectionTitle)
+                .font(SharedTypography.cardTitle)
                 .foregroundStyle(SharedDesignTokens.inkPrimary)
                 .fixedSize(horizontal: false, vertical: true)
 
             Text(conceptBlock.plainExplanation)
                 .font(SharedTypography.body)
-                .foregroundStyle(SharedDesignTokens.inkPrimary)
-                .lineSpacing(6)
+                .foregroundStyle(SharedDesignTokens.inkSecondary)
+                .lineSpacing(5)
                 .fixedSize(horizontal: false, vertical: true)
         }
     }
@@ -82,8 +79,8 @@ public struct DualPerspectiveCardView: View {
 
     private var humanTabButton: some View {
         switcherButton(
-            title: conceptBlock.humanViewLabel,
-            symbolName: "eye.fill",
+            title: "通俗理解",
+            symbolName: "text.alignleft",
             isSelected: !showsModelView,
             targetShowsModel: false
         )
@@ -91,7 +88,7 @@ public struct DualPerspectiveCardView: View {
 
     private var modelTabButton: some View {
         switcherButton(
-            title: conceptBlock.modelViewLabel,
+            title: "协议视角",
             symbolName: "chevron.left.forwardslash.chevron.right",
             isSelected: showsModelView,
             targetShowsModel: true
@@ -158,47 +155,27 @@ public struct DualPerspectiveCardView: View {
         .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 
-    private var perspectiveViewport: some View {
-        CraftSurfaceCardView(isInset: true) {
-            if showsModelView {
-                modelPerspectiveContent
-                    .transition(.opacity)
-            } else {
-                humanPerspectiveContent
-                    .transition(.opacity)
-            }
-        }
-    }
-
-    private var humanPerspectiveContent: some View {
-        VStack(alignment: .leading, spacing: SharedDesignTokens.Space.compact12) {
-            SemanticStatusBadgeView(
-                label: conceptBlock.humanViewLabel,
-                tone: .accent(palette.accent),
-                systemImage: "eye.fill"
-            )
-
+    @ViewBuilder
+    private var perspectiveContent: some View {
+        if showsModelView {
+            modelPerspectiveContent
+                .transition(.opacity)
+        } else {
             Text(conceptBlock.humanViewSummary)
                 .font(SharedTypography.body)
                 .foregroundStyle(SharedDesignTokens.inkPrimary)
                 .lineSpacing(5)
                 .fixedSize(horizontal: false, vertical: true)
+                .transition(.opacity)
         }
     }
 
     private var modelPerspectiveContent: some View {
-        VStack(alignment: .leading, spacing: SharedDesignTokens.Space.compact12) {
-            ViewThatFits(in: .horizontal) {
-                HStack(spacing: SharedDesignTokens.Space.xs8) {
-                    modelPerspectiveBadge
-                    Spacer(minLength: SharedDesignTokens.Space.xs8)
-                    horizontalScrollHint
-                }
-                VStack(alignment: .leading, spacing: SharedDesignTokens.Space.xxs4) {
-                    modelPerspectiveBadge
-                    horizontalScrollHint
-                }
-            }
+        let codeShape = RoundedRectangle(cornerRadius: SharedDesignTokens.Radius.inset, style: .continuous)
+        return VStack(alignment: .leading, spacing: SharedDesignTokens.Space.xs8) {
+            Text("左右滑动查看完整报文")
+                .font(SharedTypography.footnote)
+                .foregroundStyle(SharedDesignTokens.inkSecondary)
 
             ScrollView(.horizontal) {
                 Text(conceptBlock.modelViewMono)
@@ -211,25 +188,15 @@ public struct DualPerspectiveCardView: View {
             }
             .scrollIndicators(.visible)
         }
-    }
-
-    private var modelPerspectiveBadge: some View {
-        SemanticStatusBadgeView(
-            label: conceptBlock.modelViewLabel,
-            tone: .neutral,
-            systemImage: "chevron.left.forwardslash.chevron.right"
-        )
-    }
-
-    private var horizontalScrollHint: some View {
-        Text("左右滑动查看完整报文")
-            .font(SharedTypography.footnote)
-            .foregroundStyle(SharedDesignTokens.inkSecondary)
+        .padding(SharedDesignTokens.Space.compact12)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background { codeShape.fill(SharedDesignTokens.surfaceInset) }
+        .overlay { codeShape.strokeBorder(SharedDesignTokens.borderHairline, lineWidth: 1) }
     }
 
     private var keyPointsSection: some View {
         VStack(alignment: .leading, spacing: SharedDesignTokens.Space.compact12) {
-            Text("关键锚点")
+            Text("关键要点")
                 .font(SharedTypography.cardTitle)
                 .foregroundStyle(SharedDesignTokens.inkPrimary)
 

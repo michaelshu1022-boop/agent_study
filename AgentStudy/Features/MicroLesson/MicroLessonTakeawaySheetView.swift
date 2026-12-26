@@ -1,17 +1,18 @@
 import SwiftUI
 
-/// Collectible `#01–#63` Vault Card unlock celebration sheet with embossed bookplate styling,
-/// horizontally scrollable protocol template, production checklist, optional Cross-Version
-/// Evolution Tip card (stacked vertical inset wells), favorite persistence, and next-lesson CTA.
+/// Crisp Duolingo-style Lesson Complete view (`本课完成！`) supporting both embedded Step 4
+/// rendering inside `MicroLessonRunnerView` and standalone sheet presentation.
 public struct MicroLessonTakeawaySheetView: View {
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.dismiss) private var dismiss
     @State private var celebrationPulse = 0
+    @State private var isReferenceExpanded = false
 
     private let lesson: MicroLesson
     private let nextChapter: ChapterIndexEntry?
     private let isFavorited: Bool
+    private let isEmbedded: Bool
     private let onToggleFavorite: @MainActor () -> Void
     private let onContinueNext: (@MainActor (ChapterIndexEntry) -> Void)?
     private let onReturnToMap: @MainActor () -> Void
@@ -20,6 +21,7 @@ public struct MicroLessonTakeawaySheetView: View {
         lesson: MicroLesson,
         nextChapter: ChapterIndexEntry?,
         isFavorited: Bool,
+        isEmbedded: Bool = false,
         onToggleFavorite: @escaping @MainActor () -> Void,
         onContinueNext: (@MainActor (ChapterIndexEntry) -> Void)? = nil,
         onReturnToMap: @escaping @MainActor () -> Void
@@ -27,6 +29,7 @@ public struct MicroLessonTakeawaySheetView: View {
         self.lesson = lesson
         self.nextChapter = nextChapter
         self.isFavorited = isFavorited
+        self.isEmbedded = isEmbedded
         self.onToggleFavorite = onToggleFavorite
         self.onContinueNext = onContinueNext
         self.onReturnToMap = onReturnToMap
@@ -35,29 +38,31 @@ public struct MicroLessonTakeawaySheetView: View {
     public var body: some View {
         let palette = SharedDesignTokens.spacePalette(for: lesson.pillar.rawValue)
 
+        if isEmbedded {
+            summaryContent(palette: palette)
+                .task { triggerCelebrationIfAllowed() }
+        } else {
+            sheetContainer(palette: palette)
+                .task { triggerCelebrationIfAllowed() }
+        }
+    }
+
+    private func sheetContainer(palette: SharedDesignTokens.WorldSpacePalette) -> some View {
         NavigationStack {
             ScrollView {
-                VStack(alignment: .leading, spacing: SharedDesignTokens.Space.md24) {
-                    collectibleVaultCard(palette: palette)
-                    productionChecklistCard(palette: palette)
-                    if let tip = lesson.evolutionTip {
-                        evolutionTipCard(tip: tip)
-                    }
-                }
-                .padding(SharedDesignTokens.Space.sm16)
-                .frame(maxWidth: 720, alignment: .leading)
-                .frame(maxWidth: .infinity)
+                summaryContent(palette: palette)
+                    .padding(SharedDesignTokens.Space.sm16)
+                    .frame(maxWidth: 720, alignment: .leading)
+                    .frame(maxWidth: .infinity)
             }
             .scrollIndicators(.hidden)
             .background { SharedDesignTokens.canvasPrimary.ignoresSafeArea() }
-            .adaptiveBottomActionBar {
-                bottomActionControls(palette: palette)
-            }
-            .navigationTitle("\(lesson.vaultCard.formattedNumber) 手账卡已入库")
+            .adaptiveBottomActionBar { bottomActionControls }
+            .navigationTitle("知识卡 \(lesson.vaultCard.formattedNumber)")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
-                    Button("关闭手账卡", systemImage: "xmark") { dismiss() }
+                    Button("关闭", systemImage: "xmark") { dismiss() }
                         .labelStyle(.iconOnly)
                         .frame(minWidth: SharedDesignTokens.minimumTapTarget, minHeight: SharedDesignTokens.minimumTapTarget)
                 }
@@ -65,114 +70,196 @@ public struct MicroLessonTakeawaySheetView: View {
         }
         .presentationDetents([.large])
         .presentationDragIndicator(.visible)
-        .task {
-            if !reduceMotion { celebrationPulse += 1 }
+    }
+
+    private func summaryContent(palette: SharedDesignTokens.WorldSpacePalette) -> some View {
+        VStack(alignment: .leading, spacing: SharedDesignTokens.Space.md24) {
+            celebrationHeader
+            knowledgeCardPreview(palette: palette)
+            collapsibleReferenceSection(palette: palette)
         }
     }
 
-    private func collectibleVaultCard(palette: SharedDesignTokens.WorldSpacePalette) -> some View {
+    private var celebrationHeader: some View {
+        VStack(spacing: SharedDesignTokens.Space.compact12) {
+            LottieMotionView(
+                asset: .masteryStamp,
+                themeKey: lesson.pillar.rawValue,
+                playbackTrigger: celebrationPulse,
+                size: 72,
+                accessibilityLabel: "本课完成徽章"
+            )
+
+            Text("本课完成！")
+                .font(SharedTypography.displayTitle)
+                .foregroundStyle(SharedDesignTokens.inkPrimary)
+                .multilineTextAlignment(.center)
+
+            Text("\(lesson.pillar.worldCode) · 第 \(lesson.code) 课 · 已保存知识卡 \(lesson.vaultCard.formattedNumber)")
+                .font(SharedTypography.subheadline)
+                .foregroundStyle(SharedDesignTokens.inkSecondary)
+                .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.top, SharedDesignTokens.Space.xs8)
+    }
+
+    private func knowledgeCardPreview(palette: SharedDesignTokens.WorldSpacePalette) -> some View {
         let cardShape = RoundedRectangle(cornerRadius: SharedDesignTokens.Radius.card, style: .continuous)
 
         return CraftSurfaceCardView(isInset: false) {
-            VStack(alignment: .leading, spacing: SharedDesignTokens.Space.sm16) {
-                cardTopBar(palette: palette)
+            VStack(alignment: .leading, spacing: SharedDesignTokens.Space.compact12) {
+                HStack(alignment: .center, spacing: SharedDesignTokens.Space.xs8) {
+                    SemanticStatusBadgeView(
+                        label: "知识卡 \(lesson.vaultCard.formattedNumber)",
+                        tone: .verified,
+                        systemImage: "checkmark.circle.fill"
+                    )
+                    Spacer(minLength: SharedDesignTokens.Space.xs8)
+                    favoriteToggleButton
+                }
 
                 Text(lesson.vaultCard.title)
                     .font(SharedTypography.sectionTitle)
                     .foregroundStyle(SharedDesignTokens.inkPrimary)
                     .fixedSize(horizontal: false, vertical: true)
 
-                CraftSurfaceCardView(isInset: true) {
-                    VStack(alignment: .leading, spacing: SharedDesignTokens.Space.xxs4) {
-                        Text("一句话保命口诀")
+                VStack(alignment: .leading, spacing: SharedDesignTokens.Space.xxs4) {
+                    HStack(spacing: SharedDesignTokens.Space.xxs4) {
+                        Image(systemName: "sparkle")
+                            .font(SharedTypography.footnote)
+                            .foregroundStyle(palette.accent)
+                            .accessibilityHidden(true)
+                        Text("核心要点")
                             .font(SharedTypography.protocolBadge)
-                            .foregroundStyle(SharedDesignTokens.inkSecondary)
-                        Text(lesson.vaultCard.oneLineMantra)
-                            .font(SharedTypography.cardTitle)
                             .foregroundStyle(SharedDesignTokens.inkPrimary)
-                            .lineSpacing(4)
-                            .fixedSize(horizontal: false, vertical: true)
                     }
+                    Text(lesson.vaultCard.oneLineMantra)
+                        .font(SharedTypography.cardTitle)
+                        .foregroundStyle(SharedDesignTokens.inkPrimary)
+                        .lineSpacing(4)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
+
+                Rectangle()
+                    .fill(SharedDesignTokens.borderHairline)
+                    .frame(height: 1)
 
                 Text(lesson.vaultCard.plainSummary)
                     .font(SharedTypography.subheadline)
                     .foregroundStyle(SharedDesignTokens.inkSecondary)
                     .lineSpacing(5)
                     .fixedSize(horizontal: false, vertical: true)
-
-                protocolTemplateWell
-
-                if !lesson.vaultCard.tags.isEmpty { cardTagStrip }
             }
         }
-        .overlay { cardShape.strokeBorder(palette.accent.opacity(0.45), lineWidth: 1) }
+        .overlay { cardShape.strokeBorder(palette.accent.opacity(0.45), lineWidth: 1.5) }
     }
 
-    private func cardTopBar(palette: SharedDesignTokens.WorldSpacePalette) -> some View {
-        ViewThatFits(in: .horizontal) {
-            HStack(alignment: .center, spacing: SharedDesignTokens.Space.compact12) {
-                cardIdentityHeader(palette: palette)
-                Spacer(minLength: SharedDesignTokens.Space.xs8)
-                cardTrailingActions
-            }
-            VStack(alignment: .leading, spacing: SharedDesignTokens.Space.xs8) {
-                cardIdentityHeader(palette: palette)
-                cardTrailingActions
-            }
+    private var favoriteToggleButton: some View {
+        Button(action: onToggleFavorite) {
+            Label(
+                isFavorited ? "取消收藏知识卡" : "收藏知识卡",
+                systemImage: isFavorited ? "bookmark.fill" : "bookmark"
+            )
+            .labelStyle(.iconOnly)
+            .font(SharedTypography.cardTitle)
+            .foregroundStyle(isFavorited ? SharedDesignTokens.accentTerracotta : SharedDesignTokens.inkSecondary)
+            .frame(minWidth: SharedDesignTokens.minimumTapTarget, minHeight: SharedDesignTokens.minimumTapTarget)
+            .contentShape(.rect)
         }
+        .buttonStyle(TactilePressButtonStyle())
+        .sensoryFeedback(.selection, trigger: isFavorited)
     }
 
-    private func cardIdentityHeader(palette: SharedDesignTokens.WorldSpacePalette) -> some View {
-        HStack(spacing: SharedDesignTokens.Space.compact12) {
-            RaycastSquircleIconView(symbolName: lesson.pillar.symbolName, palette: palette, size: 46)
-            VStack(alignment: .leading, spacing: SharedDesignTokens.Space.xxs4) {
-                Text("\(lesson.vaultCard.formattedNumber) · \(lesson.pillar.worldCode)")
-                    .font(SharedTypography.protocolBadge)
-                    .foregroundStyle(SharedDesignTokens.inkSecondary)
-                SemanticStatusBadgeView(label: "典藏手账卡已解锁", tone: .verified, systemImage: "checkmark.seal.fill")
-            }
-        }
-    }
+    private func collapsibleReferenceSection(palette: SharedDesignTokens.WorldSpacePalette) -> some View {
+        let shape = RoundedRectangle(cornerRadius: SharedDesignTokens.Radius.inset, style: .continuous)
 
-    private var cardTrailingActions: some View {
-        HStack(spacing: SharedDesignTokens.Space.xs8) {
-            Image(systemName: "checkmark.seal.fill")
-                .font(SharedTypography.sectionTitle)
-                .foregroundStyle(SharedDesignTokens.statusVerified)
-                .symbolEffect(.bounce, options: .nonRepeating, value: celebrationPulse)
-                .accessibilityHidden(true)
+        return VStack(alignment: .leading, spacing: SharedDesignTokens.Space.compact12) {
+            Button {
+                withAnimation(SharedDesignTokens.standardSpring(reduceMotion: reduceMotion)) {
+                    isReferenceExpanded.toggle()
+                }
+            } label: {
+                HStack(spacing: SharedDesignTokens.Space.compact12) {
+                    Image(systemName: "checklist")
+                        .font(SharedTypography.cardTitle)
+                        .foregroundStyle(palette.accent)
+                        .accessibilityHidden(true)
 
-            Button(action: onToggleFavorite) {
-                Label(
-                    isFavorited ? "取消收藏手账卡" : "收藏手账卡",
-                    systemImage: isFavorited ? "bookmark.fill" : "bookmark"
-                )
-                .labelStyle(.iconOnly)
-                .font(SharedTypography.cardTitle)
-                .foregroundStyle(isFavorited ? SharedDesignTokens.accentTerracotta : SharedDesignTokens.inkSecondary)
-                .frame(minWidth: SharedDesignTokens.minimumTapTarget, minHeight: SharedDesignTokens.minimumTapTarget)
+                    VStack(alignment: .leading, spacing: SharedDesignTokens.Space.xxs4) {
+                        Text("上线核对清单与协议模板")
+                            .font(SharedTypography.cardTitle)
+                            .foregroundStyle(SharedDesignTokens.inkPrimary)
+                        Text("共 \(lesson.vaultCard.productionChecklist.count) 项核对要点")
+                            .font(SharedTypography.footnote)
+                            .foregroundStyle(SharedDesignTokens.inkSecondary)
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+
+                    HStack(spacing: SharedDesignTokens.Space.xxs4) {
+                        Text(isReferenceExpanded ? "收起" : "展开")
+                            .font(SharedTypography.footnote.weight(.semibold))
+                            .foregroundStyle(isReferenceExpanded ? SharedDesignTokens.inkPrimary : SharedDesignTokens.inkSecondary)
+                        Image(systemName: "chevron.down")
+                            .font(SharedTypography.footnote.weight(.semibold))
+                            .foregroundStyle(isReferenceExpanded ? palette.accent : SharedDesignTokens.inkSecondary)
+                            .rotationEffect(.degrees(isReferenceExpanded ? 180 : 0))
+                    }
+                    .accessibilityHidden(true)
+                }
+                .frame(maxWidth: .infinity, minHeight: SharedDesignTokens.minimumTapTarget, alignment: .leading)
                 .contentShape(.rect)
             }
             .buttonStyle(TactilePressButtonStyle())
-            .sensoryFeedback(.selection, trigger: isFavorited)
+            .accessibilityValue(isReferenceExpanded ? "已展开" : "已收起")
+
+            if isReferenceExpanded {
+                expandedReferenceContent
+                    .transition(.opacity)
+            }
+        }
+        .padding(SharedDesignTokens.Space.compact12)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background { shape.fill(SharedDesignTokens.surfaceCard) }
+        .overlay { shape.strokeBorder(SharedDesignTokens.borderHairline, lineWidth: 1) }
+    }
+
+    private var expandedReferenceContent: some View {
+        VStack(alignment: .leading, spacing: SharedDesignTokens.Space.sm16) {
+            checklistRows
+            protocolTemplateWell
+            if let tip = lesson.evolutionTip {
+                evolutionTipBlock(tip: tip)
+            }
+        }
+    }
+
+    private var checklistRows: some View {
+        VStack(alignment: .leading, spacing: SharedDesignTokens.Space.compact12) {
+            ForEach(Array(lesson.vaultCard.productionChecklist.enumerated()), id: \.offset) { _, checkItem in
+                HStack(alignment: .top, spacing: SharedDesignTokens.Space.compact12) {
+                    Image(systemName: "checkmark.circle.fill")
+                        .font(SharedTypography.subheadline)
+                        .foregroundStyle(SharedDesignTokens.statusVerified)
+                        .accessibilityHidden(true)
+                    Text(checkItem)
+                        .font(SharedTypography.subheadline)
+                        .foregroundStyle(SharedDesignTokens.inkPrimary)
+                        .lineSpacing(4)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                }
+            }
         }
     }
 
     private var protocolTemplateWell: some View {
         let shape = RoundedRectangle(cornerRadius: SharedDesignTokens.Radius.inset, style: .continuous)
         return VStack(alignment: .leading, spacing: SharedDesignTokens.Space.xs8) {
-            ViewThatFits(in: .horizontal) {
-                HStack(spacing: SharedDesignTokens.Space.xs8) {
-                    Text("标准协议模板").font(SharedTypography.protocolBadge).foregroundStyle(SharedDesignTokens.inkPrimary)
-                    Spacer(minLength: SharedDesignTokens.Space.xs8)
-                    Text("左右滑动查看完整报文").font(SharedTypography.footnote).foregroundStyle(SharedDesignTokens.inkSecondary)
-                }
-                VStack(alignment: .leading, spacing: SharedDesignTokens.Space.xxs4) {
-                    Text("标准协议模板").font(SharedTypography.protocolBadge).foregroundStyle(SharedDesignTokens.inkPrimary)
-                    Text("左右滑动查看完整报文").font(SharedTypography.footnote).foregroundStyle(SharedDesignTokens.inkSecondary)
-                }
-            }
+            Text("标准协议模板 · 左右滑动查看")
+                .font(SharedTypography.footnote)
+                .foregroundStyle(SharedDesignTokens.inkSecondary)
 
             ScrollView(.horizontal) {
                 Text(lesson.vaultCard.protocolTemplate)
@@ -191,111 +278,49 @@ public struct MicroLessonTakeawaySheetView: View {
         .overlay { shape.strokeBorder(SharedDesignTokens.borderHairline, lineWidth: 1) }
     }
 
-    private var cardTagStrip: some View {
-        let shape = RoundedRectangle(cornerRadius: SharedDesignTokens.Radius.pill, style: .continuous)
-        return ScrollView(.horizontal) {
-            HStack(spacing: SharedDesignTokens.Space.xs8) {
-                ForEach(Array(lesson.vaultCard.tags.enumerated()), id: \.offset) { _, tag in
-                    Text(tag)
-                        .font(SharedTypography.protocolBadge)
-                        .foregroundStyle(SharedDesignTokens.inkSecondary)
-                        .padding(.horizontal, SharedDesignTokens.Space.xs8)
-                        .padding(.vertical, SharedDesignTokens.Space.xxs4)
-                        .background { shape.fill(SharedDesignTokens.surfaceInset) }
-                        .overlay { shape.strokeBorder(SharedDesignTokens.borderHairline, lineWidth: 1) }
-                }
-            }
+    private func evolutionTipBlock(tip: EvolutionTip) -> some View {
+        let shape = RoundedRectangle(cornerRadius: SharedDesignTokens.Radius.inset, style: .continuous)
+        return VStack(alignment: .leading, spacing: SharedDesignTokens.Space.xs8) {
+            SemanticStatusBadgeView(label: "版本变化说明 · \(tip.badgeMono)", tone: .warning, systemImage: "arrow.triangle.2.circlepath")
+            Text(tip.title)
+                .font(SharedTypography.cardTitle)
+                .foregroundStyle(SharedDesignTokens.inkPrimary)
+                .fixedSize(horizontal: false, vertical: true)
+            evolutionLine(label: "旧版行为", text: tip.legacyBehavior)
+            evolutionLine(label: "当前标准", text: tip.modernStandard)
+            evolutionLine(label: "建议做法", text: tip.migrationAction)
         }
-        .scrollIndicators(.hidden)
+        .padding(SharedDesignTokens.Space.compact12)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background { shape.fill(SharedDesignTokens.surfaceInset) }
+        .overlay { shape.strokeBorder(SharedDesignTokens.statusWarning.opacity(0.45), lineWidth: 1) }
     }
 
-    private func productionChecklistCard(palette: SharedDesignTokens.WorldSpacePalette) -> some View {
-        let badge = SemanticStatusBadgeView(
-            label: "\(lesson.vaultCard.productionChecklist.count) 项必检",
-            tone: .accent(palette.accent),
-            systemImage: "checklist"
-        )
-        return CraftSurfaceCardView(isInset: false) {
-            VStack(alignment: .leading, spacing: SharedDesignTokens.Space.compact12) {
-                ViewThatFits(in: .horizontal) {
-                    HStack(spacing: SharedDesignTokens.Space.xs8) {
-                        Text("上线前核对清单").font(SharedTypography.cardTitle).foregroundStyle(SharedDesignTokens.inkPrimary)
-                        Spacer(minLength: SharedDesignTokens.Space.xs8)
-                        badge
-                    }
-                    VStack(alignment: .leading, spacing: SharedDesignTokens.Space.xs8) {
-                        Text("上线前核对清单").font(SharedTypography.cardTitle).foregroundStyle(SharedDesignTokens.inkPrimary)
-                        badge
-                    }
-                }
-
-                VStack(alignment: .leading, spacing: SharedDesignTokens.Space.compact12) {
-                    ForEach(Array(lesson.vaultCard.productionChecklist.enumerated()), id: \.offset) { _, checkItem in
-                        HStack(alignment: .top, spacing: SharedDesignTokens.Space.compact12) {
-                            Image(systemName: "checkmark.circle.fill")
-                                .font(SharedTypography.subheadline)
-                                .foregroundStyle(SharedDesignTokens.statusVerified)
-                                .accessibilityHidden(true)
-                            Text(checkItem)
-                                .font(SharedTypography.subheadline)
-                                .foregroundStyle(SharedDesignTokens.inkPrimary)
-                                .lineSpacing(4)
-                                .fixedSize(horizontal: false, vertical: true)
-                                .frame(maxWidth: .infinity, alignment: .leading)
-                        }
-                    }
-                }
-            }
+    private func evolutionLine(label: String, text: String) -> some View {
+        VStack(alignment: .leading, spacing: SharedDesignTokens.Space.xxs4) {
+            Text(label)
+                .font(SharedTypography.protocolBadge)
+                .foregroundStyle(SharedDesignTokens.inkSecondary)
+            Text(text)
+                .font(SharedTypography.subheadline)
+                .foregroundStyle(SharedDesignTokens.inkPrimary)
+                .lineSpacing(4)
+                .fixedSize(horizontal: false, vertical: true)
         }
     }
 
-    private func evolutionTipCard(tip: EvolutionTip) -> some View {
-        let cardShape = RoundedRectangle(cornerRadius: SharedDesignTokens.Radius.inset, style: .continuous)
-        return CraftSurfaceCardView(isInset: true) {
-            VStack(alignment: .leading, spacing: SharedDesignTokens.Space.compact12) {
-                SemanticStatusBadgeView(label: tip.badgeMono, tone: .warning, systemImage: "arrow.triangle.2.circlepath")
-
-                Text(tip.title)
-                    .font(SharedTypography.cardTitle)
-                    .foregroundStyle(SharedDesignTokens.inkPrimary)
-                    .lineSpacing(4)
-                    .fixedSize(horizontal: false, vertical: true)
-
-                VStack(alignment: .leading, spacing: SharedDesignTokens.Space.compact12) {
-                    evolutionWell(label: "旧版行为", tone: .warning, symbolName: "clock.arrow.circlepath", bodyText: tip.legacyBehavior)
-                    evolutionWell(label: "现代标准", tone: .verified, symbolName: "checkmark.seal.fill", bodyText: tip.modernStandard)
-                    evolutionWell(label: "工程迁移动作", tone: .accent(SharedDesignTokens.accentTerracotta), symbolName: "arrow.right.circle.fill", bodyText: tip.migrationAction)
-                }
-            }
-        }
-        .overlay { cardShape.strokeBorder(SharedDesignTokens.statusWarning.opacity(0.45), lineWidth: 1) }
-    }
-
-    private func evolutionWell(label: String, tone: SemanticStatusTone, symbolName: String, bodyText: String) -> some View {
-        CraftSurfaceCardView(isInset: false) {
-            VStack(alignment: .leading, spacing: SharedDesignTokens.Space.xs8) {
-                SemanticStatusBadgeView(label: label, tone: tone, systemImage: symbolName)
-                Text(bodyText)
-                    .font(SharedTypography.subheadline)
-                    .foregroundStyle(SharedDesignTokens.inkPrimary)
-                    .lineSpacing(4)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-        }
-    }
-
-    private func bottomActionControls(palette: SharedDesignTokens.WorldSpacePalette) -> some View {
+    private var bottomActionControls: some View {
         let buttonShape = RoundedRectangle(cornerRadius: SharedDesignTokens.Radius.inset, style: .continuous)
         return Group {
             if let next = nextChapter, let onContinueNext {
                 ViewThatFits(in: .horizontal) {
                     HStack(spacing: SharedDesignTokens.Space.compact12) {
-                        returnMapButton(shape: buttonShape)
-                        continueNextButton(next: next, palette: palette, shape: buttonShape, action: onContinueNext)
+                        returnCourseButton(shape: buttonShape)
+                        continueNextButton(next: next, shape: buttonShape, action: onContinueNext)
                     }
                     VStack(spacing: SharedDesignTokens.Space.xs8) {
-                        continueNextButton(next: next, palette: palette, shape: buttonShape, action: onContinueNext)
-                        returnMapButton(shape: buttonShape)
+                        continueNextButton(next: next, shape: buttonShape, action: onContinueNext)
+                        returnCourseButton(shape: buttonShape)
                     }
                 }
             } else {
@@ -303,16 +328,12 @@ public struct MicroLessonTakeawaySheetView: View {
                     dismiss()
                     onReturnToMap()
                 } label: {
-                    Text("本节已收官 · 返回星图")
+                    Text("返回课程")
                         .font(SharedTypography.cardTitle)
-                        .foregroundStyle(onTerracottaForeground)
-                        .multilineTextAlignment(.center)
-                        .fixedSize(horizontal: false, vertical: true)
-                        .padding(.horizontal, SharedDesignTokens.Space.compact12)
-                        .padding(.vertical, SharedDesignTokens.Space.xs8)
+                        .foregroundStyle(primaryButtonForeground)
                         .frame(maxWidth: .infinity, minHeight: SharedDesignTokens.minimumTapTarget)
                         .contentShape(.rect)
-                        .background { buttonShape.fill(SharedDesignTokens.accentTerracotta) }
+                        .background { buttonShape.fill(SharedDesignTokens.statusVerified) }
                 }
                 .buttonStyle(TactilePressButtonStyle())
             }
@@ -321,18 +342,14 @@ public struct MicroLessonTakeawaySheetView: View {
         .frame(maxWidth: .infinity)
     }
 
-    private func returnMapButton(shape: RoundedRectangle) -> some View {
+    private func returnCourseButton(shape: RoundedRectangle) -> some View {
         Button {
             dismiss()
             onReturnToMap()
         } label: {
-            Text("返回星图")
+            Text("返回课程")
                 .font(SharedTypography.cardTitle)
                 .foregroundStyle(SharedDesignTokens.inkPrimary)
-                .multilineTextAlignment(.center)
-                .fixedSize(horizontal: false, vertical: true)
-                .padding(.horizontal, SharedDesignTokens.Space.compact12)
-                .padding(.vertical, SharedDesignTokens.Space.xs8)
                 .frame(maxWidth: .infinity, minHeight: SharedDesignTokens.minimumTapTarget)
                 .contentShape(.rect)
                 .background { shape.fill(SharedDesignTokens.surfaceCard) }
@@ -343,26 +360,25 @@ public struct MicroLessonTakeawaySheetView: View {
 
     private func continueNextButton(
         next: ChapterIndexEntry,
-        palette: SharedDesignTokens.WorldSpacePalette,
         shape: RoundedRectangle,
         action: @escaping @MainActor (ChapterIndexEntry) -> Void
     ) -> some View {
         Button { action(next) } label: {
-            Text("继续下一节 · \(next.code)")
+            Text("继续下一课 · \(next.code)")
                 .font(SharedTypography.cardTitle)
-                .foregroundStyle(onTerracottaForeground)
-                .multilineTextAlignment(.center)
-                .fixedSize(horizontal: false, vertical: true)
-                .padding(.horizontal, SharedDesignTokens.Space.compact12)
-                .padding(.vertical, SharedDesignTokens.Space.xs8)
+                .foregroundStyle(primaryButtonForeground)
                 .frame(maxWidth: .infinity, minHeight: SharedDesignTokens.minimumTapTarget)
                 .contentShape(.rect)
-                .background { shape.fill(SharedDesignTokens.accentTerracotta) }
+                .background { shape.fill(SharedDesignTokens.statusVerified) }
         }
         .buttonStyle(TactilePressButtonStyle())
     }
 
-    private var onTerracottaForeground: Color {
-        colorScheme == .dark ? SharedDesignTokens.canvasPrimary : SharedDesignTokens.inkPrimary
+    private var primaryButtonForeground: Color {
+        colorScheme == .dark ? SharedDesignTokens.canvasPrimary : Color.white
+    }
+
+    private func triggerCelebrationIfAllowed() {
+        if !reduceMotion { celebrationPulse += 1 }
     }
 }

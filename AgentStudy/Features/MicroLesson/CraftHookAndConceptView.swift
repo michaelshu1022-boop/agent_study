@@ -1,9 +1,14 @@
 import SwiftUI
 
-/// Renders Sections 1–3 of the Craft tactile brick micro-lesson:
-/// Wild Hook Callout (inset sandstone well with zero 4pt left bar),
-/// the injected Dual-Perspective Concept slot, and the 20-second Intuition Quick Check.
+/// Renders the focused intro + concept slot (Step 1) and the single-question quick check (Step 2)
+/// of the Duolingo-style micro-lesson flow while keeping full backward compatibility via `DisplayMode`.
 public struct CraftHookAndConceptView<ConceptSlot: View>: View {
+    public enum DisplayMode: Hashable, Sendable {
+        case all
+        case conceptOnly
+        case quickCheckOnly
+    }
+
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.accessibilityDifferentiateWithoutColor) private var differentiateWithoutColor
     @ScaledMetric(relativeTo: .footnote) private var optionBadgeSize: CGFloat = 28
@@ -14,6 +19,7 @@ public struct CraftHookAndConceptView<ConceptSlot: View>: View {
     private let quickCheck: QuickCheckItem
     private let palette: SharedDesignTokens.WorldSpacePalette
     private let selectedQuickCheckIndex: Int?
+    private let displayMode: DisplayMode
     private let onSelectQuickCheck: @MainActor (Int) -> Void
     private let onResetQuickCheck: @MainActor () -> Void
     private let conceptSlot: ConceptSlot
@@ -25,6 +31,7 @@ public struct CraftHookAndConceptView<ConceptSlot: View>: View {
         quickCheck: QuickCheckItem,
         palette: SharedDesignTokens.WorldSpacePalette,
         selectedQuickCheckIndex: Int?,
+        displayMode: DisplayMode = .all,
         onSelectQuickCheck: @escaping @MainActor (Int) -> Void,
         onResetQuickCheck: @escaping @MainActor () -> Void = {},
         @ViewBuilder conceptSlot: () -> ConceptSlot
@@ -35,6 +42,7 @@ public struct CraftHookAndConceptView<ConceptSlot: View>: View {
         self.quickCheck = quickCheck
         self.palette = palette
         self.selectedQuickCheckIndex = selectedQuickCheckIndex
+        self.displayMode = displayMode
         self.onSelectQuickCheck = onSelectQuickCheck
         self.onResetQuickCheck = onResetQuickCheck
         self.conceptSlot = conceptSlot()
@@ -42,103 +50,64 @@ public struct CraftHookAndConceptView<ConceptSlot: View>: View {
 
     public var body: some View {
         VStack(alignment: .leading, spacing: SharedDesignTokens.Space.md24) {
-            wildHookSection
-            conceptSlot
-            quickCheckSection
-        }
-    }
-
-    private var wildHookSection: some View {
-        CraftSurfaceCardView(isInset: true) {
-            VStack(alignment: .leading, spacing: SharedDesignTokens.Space.compact12) {
-                ViewThatFits(in: .horizontal) {
-                    HStack(alignment: .center, spacing: SharedDesignTokens.Space.compact12) {
-                        hookMetaIdentity
-                        Spacer(minLength: SharedDesignTokens.Space.xs8)
-                        hookBadge
-                    }
-                    VStack(alignment: .leading, spacing: SharedDesignTokens.Space.xs8) {
-                        hookMetaIdentity
-                        hookBadge
-                    }
-                }
-
-                Text(hookBlock.headline)
-                    .font(SharedTypography.sectionTitle)
-                    .foregroundStyle(SharedDesignTokens.inkPrimary)
-                    .fixedSize(horizontal: false, vertical: true)
-
-                Text(hookBlock.body)
-                    .font(SharedTypography.body)
-                    .foregroundStyle(SharedDesignTokens.inkPrimary)
-                    .lineSpacing(5)
-                    .fixedSize(horizontal: false, vertical: true)
-
-                if !tags.isEmpty {
-                    hookTagStrip
-                }
+            if displayMode == .all || displayMode == .conceptOnly {
+                introSection
+                conceptSlot
+            }
+            if displayMode == .all || displayMode == .quickCheckOnly {
+                quickCheckSection
             }
         }
     }
 
-    private var hookMetaIdentity: some View {
-        HStack(spacing: SharedDesignTokens.Space.compact12) {
-            RaycastSquircleIconView(symbolName: hookBlock.sfSymbol, palette: palette, size: 38)
-            VStack(alignment: .leading, spacing: SharedDesignTokens.Space.xxs4) {
-                Text(hookBlock.kickerMono)
+    private var introSection: some View {
+        VStack(alignment: .leading, spacing: SharedDesignTokens.Space.compact12) {
+            HStack(spacing: SharedDesignTokens.Space.xs8) {
+                Image(systemName: "sparkles")
+                    .font(SharedTypography.footnote)
+                    .foregroundStyle(palette.accent)
+                    .accessibilityHidden(true)
+                Text("问题导入")
                     .font(SharedTypography.protocolBadge)
-                    .foregroundStyle(SharedDesignTokens.inkSecondary)
-                    .fixedSize(horizontal: false, vertical: true)
-                Text("约 \(estimatedMinutes) 分钟 · 实战微课")
+                    .foregroundStyle(SharedDesignTokens.inkPrimary)
+                Text("· 约 \(estimatedMinutes) 分钟")
                     .font(SharedTypography.footnote)
                     .foregroundStyle(SharedDesignTokens.inkSecondary)
             }
-        }
-    }
 
-    private var hookBadge: some View {
-        SemanticStatusBadgeView(label: "暴论引子", tone: .accent(palette.accent), systemImage: "bolt.fill")
-    }
+            Text(hookBlock.headline)
+                .font(SharedTypography.sectionTitle)
+                .foregroundStyle(SharedDesignTokens.inkPrimary)
+                .lineSpacing(3)
+                .fixedSize(horizontal: false, vertical: true)
 
-    private var hookTagStrip: some View {
-        let pillShape = RoundedRectangle(cornerRadius: SharedDesignTokens.Radius.pill, style: .continuous)
-        return ScrollView(.horizontal) {
-            HStack(spacing: SharedDesignTokens.Space.xs8) {
-                ForEach(Array(tags.enumerated()), id: \.offset) { _, tag in
-                    Text(tag)
-                        .font(SharedTypography.protocolBadge)
-                        .foregroundStyle(SharedDesignTokens.inkSecondary)
-                        .padding(.horizontal, SharedDesignTokens.Space.xs8)
-                        .padding(.vertical, SharedDesignTokens.Space.xxs4)
-                        .background { pillShape.fill(SharedDesignTokens.surfaceCard) }
-                        .overlay { pillShape.strokeBorder(SharedDesignTokens.borderHairline, lineWidth: 1) }
-                }
-            }
+            Text(hookBlock.body)
+                .font(SharedTypography.body)
+                .foregroundStyle(SharedDesignTokens.inkPrimary)
+                .lineSpacing(5)
+                .fixedSize(horizontal: false, vertical: true)
         }
-        .scrollIndicators(.hidden)
     }
 
     private var quickCheckSection: some View {
-        CraftSurfaceCardView(isInset: false) {
-            VStack(alignment: .leading, spacing: SharedDesignTokens.Space.sm16) {
-                quickCheckHeader
+        VStack(alignment: .leading, spacing: SharedDesignTokens.Space.sm16) {
+            quickCheckHeader
 
-                Text(cleanedQuickCheckPrompt)
-                    .font(SharedTypography.cardTitle)
-                    .foregroundStyle(SharedDesignTokens.inkPrimary)
-                    .lineSpacing(4)
-                    .fixedSize(horizontal: false, vertical: true)
+            Text(cleanedQuickCheckPrompt)
+                .font(SharedTypography.sectionTitle)
+                .foregroundStyle(SharedDesignTokens.inkPrimary)
+                .lineSpacing(4)
+                .fixedSize(horizontal: false, vertical: true)
 
-                VStack(spacing: SharedDesignTokens.Space.compact12) {
-                    ForEach(Array(quickCheck.options.enumerated()), id: \.offset) { index, optionText in
-                        quickCheckOptionButton(index: index, text: optionText)
-                    }
+            VStack(spacing: SharedDesignTokens.Space.compact12) {
+                ForEach(Array(quickCheck.options.enumerated()), id: \.offset) { index, optionText in
+                    quickCheckOptionButton(index: index, text: optionText)
                 }
+            }
 
-                if selectedQuickCheckIndex != nil {
-                    quickCheckExplanationWell
-                        .transition(.opacity)
-                }
+            if selectedQuickCheckIndex != nil {
+                quickCheckExplanationWell
+                    .transition(.opacity)
             }
         }
         .sensoryFeedback(trigger: selectedQuickCheckIndex) { _, newValue in
@@ -164,14 +133,14 @@ public struct CraftHookAndConceptView<ConceptSlot: View>: View {
     private var quickCheckStatusBadge: some View {
         let isAnswered = selectedQuickCheckIndex != nil
         let isCorrect = selectedQuickCheckIndex == quickCheck.correctIndex
-        let label = !isAnswered ? "20 秒直觉快检" : (isCorrect ? "直觉命中" : "视角校正")
-        let tone: SemanticStatusTone = !isAnswered ? .neutral : (isCorrect ? .verified : .warning)
-        let symbol = !isAnswered ? "timer" : (isCorrect ? "checkmark.seal.fill" : "lightbulb.fill")
+        let label = !isAnswered ? "快速自测" : (isCorrect ? "回答正确" : "再看看解析")
+        let tone: SemanticStatusTone = !isAnswered ? .accent(palette.accent) : (isCorrect ? .verified : .warning)
+        let symbol = !isAnswered ? "questionmark.circle.fill" : (isCorrect ? "checkmark.circle.fill" : "lightbulb.fill")
         return SemanticStatusBadgeView(label: label, tone: tone, systemImage: symbol)
     }
 
     private var quickCheckHelperCaption: some View {
-        Text("轻点检验第一直觉，不扣分")
+        Text("答错不扣分，选出你认为最合理的一项")
             .font(SharedTypography.footnote)
             .foregroundStyle(SharedDesignTokens.inkSecondary)
     }
@@ -184,8 +153,8 @@ public struct CraftHookAndConceptView<ConceptSlot: View>: View {
         let strokeColor = optionBorderColor(isSelected: isSelected, isAnswered: isAnswered, isCorrectOption: isCorrectOption)
         let fillColor = optionFillColor(isSelected: isSelected, isAnswered: isAnswered, isCorrectOption: isCorrectOption)
         let strokeWidth: CGFloat = (isSelected || (isAnswered && isCorrectOption))
-            ? (differentiateWithoutColor ? 2 : 1.5)
-            : 1
+            ? (differentiateWithoutColor ? 2.5 : 2)
+            : 1.5
 
         return Button {
             withAnimation(SharedDesignTokens.snappySpring(reduceMotion: reduceMotion)) {
@@ -200,7 +169,7 @@ public struct CraftHookAndConceptView<ConceptSlot: View>: View {
                 )
 
                 Text(text)
-                    .font(SharedTypography.subheadline)
+                    .font(SharedTypography.body)
                     .foregroundStyle(SharedDesignTokens.inkPrimary)
                     .multilineTextAlignment(.leading)
                     .lineSpacing(4)
@@ -209,7 +178,7 @@ public struct CraftHookAndConceptView<ConceptSlot: View>: View {
 
                 optionTrailingIndicator(isSelected: isSelected, isAnswered: isAnswered, isCorrectOption: isCorrectOption)
             }
-            .padding(SharedDesignTokens.Space.compact12)
+            .padding(SharedDesignTokens.Space.sm16)
             .frame(maxWidth: .infinity, minHeight: SharedDesignTokens.minimumTapTarget, alignment: .leading)
             .contentShape(.rect)
             .background { shape.fill(fillColor) }
@@ -236,7 +205,7 @@ public struct CraftHookAndConceptView<ConceptSlot: View>: View {
                 ZStack {
                     badgeShape.fill(SharedDesignTokens.surfaceCard)
                     if isHighlighted {
-                        badgeShape.fill(tint.opacity(0.10))
+                        badgeShape.fill(tint.opacity(0.12))
                     }
                 }
             }
@@ -248,7 +217,7 @@ public struct CraftHookAndConceptView<ConceptSlot: View>: View {
         let showsCheck = isAnswered && isCorrectOption
         let showsWrong = isAnswered && isSelected && !isCorrectOption
         let symbolName = showsCheck ? "checkmark.circle.fill" : (showsWrong ? "xmark.circle.fill" : "circle")
-        let tint = showsCheck ? SharedDesignTokens.statusVerified : SharedDesignTokens.statusWarning
+        let tint = showsCheck ? SharedDesignTokens.statusVerified : SharedDesignTokens.statusFault
         return Image(systemName: symbolName)
             .font(SharedTypography.cardTitle)
             .foregroundStyle(tint)
@@ -259,16 +228,17 @@ public struct CraftHookAndConceptView<ConceptSlot: View>: View {
     private var quickCheckExplanationWell: some View {
         let shape = RoundedRectangle(cornerRadius: SharedDesignTokens.Radius.inset, style: .continuous)
         let isCorrect = selectedQuickCheckIndex == quickCheck.correctIndex
+        let accent = isCorrect ? SharedDesignTokens.statusVerified : SharedDesignTokens.statusWarning
 
         return VStack(alignment: .leading, spacing: SharedDesignTokens.Space.xs8) {
             HStack {
                 HStack(spacing: SharedDesignTokens.Space.xxs4) {
-                    Image(systemName: isCorrect ? "checkmark.seal.fill" : "lightbulb.fill")
+                    Image(systemName: isCorrect ? "checkmark.circle.fill" : "lightbulb.fill")
                         .font(SharedTypography.footnote)
-                        .foregroundStyle(isCorrect ? SharedDesignTokens.statusVerified : SharedDesignTokens.statusWarning)
+                        .foregroundStyle(accent)
                         .accessibilityHidden(true)
-                    Text(isCorrect ? "解析复盘" : "为什么是另一项")
-                        .font(SharedTypography.protocolBadge)
+                    Text(isCorrect ? "回答正确" : "答案解析")
+                        .font(SharedTypography.cardTitle)
                         .foregroundStyle(SharedDesignTokens.inkPrimary)
                 }
                 Spacer()
@@ -283,7 +253,7 @@ public struct CraftHookAndConceptView<ConceptSlot: View>: View {
                                 .font(SharedTypography.footnote.weight(.semibold))
                                 .foregroundStyle(palette.accent)
                                 .accessibilityHidden(true)
-                            Text("重选检验")
+                            Text("重选")
                                 .font(SharedTypography.footnote.weight(.semibold))
                                 .foregroundStyle(SharedDesignTokens.inkPrimary)
                         }
@@ -301,14 +271,19 @@ public struct CraftHookAndConceptView<ConceptSlot: View>: View {
                 .lineSpacing(4)
                 .fixedSize(horizontal: false, vertical: true)
         }
-        .padding(SharedDesignTokens.Space.compact12)
+        .padding(SharedDesignTokens.Space.sm16)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background { shape.fill(SharedDesignTokens.surfaceInset) }
-        .overlay { shape.strokeBorder(SharedDesignTokens.borderHairline, lineWidth: 1) }
+        .background {
+            ZStack {
+                shape.fill(SharedDesignTokens.surfaceCard)
+                shape.fill(accent.opacity(0.08))
+            }
+        }
+        .overlay { shape.strokeBorder(accent.opacity(0.45), lineWidth: 1.5) }
     }
 
     private var cleanedQuickCheckPrompt: String {
-        let prefixes = ["20 秒直觉快检：", "20秒直觉快检：", "20 秒直觉快检: "]
+        let prefixes = ["20 秒直觉快检：", "20秒直觉快检：", "20 秒直觉快检: ", "快速自测：", "快速自测: "]
         for prefix in prefixes where quickCheck.prompt.hasPrefix(prefix) {
             return String(quickCheck.prompt.dropFirst(prefix.count))
         }
@@ -322,19 +297,19 @@ public struct CraftHookAndConceptView<ConceptSlot: View>: View {
 
     private func optionBorderColor(isSelected: Bool, isAnswered: Bool, isCorrectOption: Bool) -> Color {
         if isAnswered && isCorrectOption { return SharedDesignTokens.statusVerified }
-        if isAnswered && isSelected && !isCorrectOption { return SharedDesignTokens.statusWarning }
+        if isAnswered && isSelected && !isCorrectOption { return SharedDesignTokens.statusFault }
         return isSelected ? palette.accent : SharedDesignTokens.borderHairline
     }
 
     private func optionFillColor(isSelected: Bool, isAnswered: Bool, isCorrectOption: Bool) -> Color {
         if isAnswered && isCorrectOption { return SharedDesignTokens.statusVerified.opacity(0.10) }
-        if isAnswered && isSelected && !isCorrectOption { return SharedDesignTokens.statusWarning.opacity(0.10) }
-        return SharedDesignTokens.surfaceInset
+        if isAnswered && isSelected && !isCorrectOption { return SharedDesignTokens.statusFault.opacity(0.10) }
+        return SharedDesignTokens.surfaceCard
     }
 
     private func optionAccessibilityValue(isSelected: Bool, isAnswered: Bool, isCorrectOption: Bool) -> String {
         if !isAnswered { return "未作答" }
-        if isSelected && isCorrectOption { return "已选，直觉命中" }
+        if isSelected && isCorrectOption { return "已选，回答正确" }
         if isSelected { return "已选，请查看下方解析" }
         return isCorrectOption ? "正确项" : "未选中"
     }

@@ -1,11 +1,11 @@
 import SwiftUI
 
-/// Single-Visual-Focus Widget & Dynamic Island Customization Studio (`组件与灵动岛工坊`).
-/// Strict 4-step hierarchy:
-/// 1. Compact 3-segment mode switcher (`小组件` / `灵动岛` / `悬浮胶囊`)
+/// Single-Focus Widget & Dynamic Island Settings (`小组件设置`).
+/// 4-step hierarchy:
+/// 1. Compact 3-segment mode switcher (`小组件` / `灵动岛` / `悬浮窗`)
 /// 2. Live WYSIWYG preview stage (`StudioPreviewStageView` + `LottieMotionView` preview chip)
-/// 3. First-principles 3-option focus picker (`闪卡` / `续学` / `复盘`) + 1 secondary `"展开细节定制"` sheet trigger
-/// 4. Sticky `.adaptiveBottomActionBar` with exactly one Primary CTA (`"同步到桌面与灵动岛"`).
+/// 3. Focus picker (`闪卡` / `继续` / `复习`) + 1 secondary `"高级设置"` sheet trigger
+/// 4. Sticky `.adaptiveBottomActionBar` with one Primary CTA (`"同步到小组件"`).
 public struct CustomizationStudioScreenView: View {
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @Environment(\.colorScheme) private var colorScheme
@@ -53,7 +53,7 @@ public struct CustomizationStudioScreenView: View {
             .scrollIndicators(.hidden)
             .adaptiveBottomActionBar { primarySyncActionBar }
         }
-        .navigationTitle("组件与灵动岛工坊")
+        .navigationTitle("小组件设置")
         .navigationBarTitleDisplayMode(.inline)
         .sensoryFeedback(.selection, trigger: store.selectionFeedbackTick)
         .sensoryFeedback(.success, trigger: store.syncFeedbackTick)
@@ -87,13 +87,18 @@ public struct CustomizationStudioScreenView: View {
                     .frame(maxWidth: .infinity, minHeight: SharedDesignTokens.minimumTapTarget)
                     .background {
                         if isSelected {
-                            RoundedRectangle(cornerRadius: SharedDesignTokens.Radius.inset, style: .continuous)
+                            let pillShape = RoundedRectangle(
+                                cornerRadius: SharedDesignTokens.Radius.inset,
+                                style: .continuous
+                            )
+                            let pill = pillShape
                                 .fill(SharedDesignTokens.surfaceCard)
-                                .overlay(
-                                    RoundedRectangle(cornerRadius: SharedDesignTokens.Radius.inset, style: .continuous)
-                                        .strokeBorder(palette.accent.opacity(0.45), lineWidth: 1)
-                                )
-                                .matchedGeometryEffect(id: "studioTopModeSegment", in: modeSegmentNamespace)
+                                .overlay(pillShape.strokeBorder(palette.accent.opacity(0.45), lineWidth: 1))
+                            if reduceMotion {
+                                pill
+                            } else {
+                                pill.matchedGeometryEffect(id: "studioTopModeSegment", in: modeSegmentNamespace)
+                            }
                         }
                     }
                 }
@@ -116,7 +121,7 @@ public struct CustomizationStudioScreenView: View {
         CraftSurfaceCardView {
             VStack(alignment: .leading, spacing: SharedDesignTokens.Space.compact12) {
                 HStack(alignment: .firstTextBaseline) {
-                    Text("抬眼 2 秒首要动作")
+                    Text("小组件默认显示")
                         .font(SharedTypography.cardTitle)
                         .foregroundStyle(SharedDesignTokens.inkPrimary)
                     Spacer(minLength: SharedDesignTokens.Space.xs8)
@@ -139,11 +144,11 @@ public struct CustomizationStudioScreenView: View {
                             .font(SharedTypography.subheadline)
                             .foregroundStyle(palette.accent)
                             .accessibilityHidden(true)
-                        Text("展开细节定制")
+                        Text("高级设置")
                             .font(SharedTypography.subheadline.weight(.semibold))
                             .foregroundStyle(SharedDesignTokens.inkPrimary)
                         Spacer()
-                        Text("配色 · 材质 · 设备开关")
+                        Text("外观 · 主题色 · 开关")
                             .font(SharedTypography.footnote)
                             .foregroundStyle(SharedDesignTokens.inkSecondary)
                         Image(systemName: "chevron.right")
@@ -193,7 +198,7 @@ public struct CustomizationStudioScreenView: View {
             )
         }
         .buttonStyle(TactilePressButtonStyle())
-        .accessibilityLabel("设置桌面首屏动作为\(mode.displayTitle)")
+        .accessibilityLabel("设置小组件默认显示为\(mode.displayTitle)")
     }
 
     private var primarySyncActionBar: some View {
@@ -212,7 +217,7 @@ public struct CustomizationStudioScreenView: View {
                     Image(systemName: store.isSyncing ? "arrow.triangle.2.circlepath" : "checkmark.circle.fill")
                         .font(SharedTypography.cardTitle)
                         .accessibilityHidden(true)
-                    Text(store.isSyncing ? "正在同步..." : "同步到桌面与灵动岛")
+                    Text(store.isSyncing ? "正在同步..." : "同步到小组件")
                         .font(SharedTypography.cardTitle)
                 }
                 .foregroundStyle(onTerracottaInk)
@@ -231,8 +236,8 @@ public struct CustomizationStudioScreenView: View {
     private func shortFocusLabel(for mode: WidgetStudySnapshot.FocusActionMode) -> String {
         switch mode {
         case .flashcardFlip: "闪卡"
-        case .nextLesson: "续学"
-        case .quickReview30s: "复盘"
+        case .nextLesson: "继续"
+        case .quickReview30s: "复习"
         }
     }
 }

@@ -1,7 +1,7 @@
 import SwiftUI
 
-/// Career Arena (`就业实战演武场`) single-visual-focus screen featuring a crisp 3-segment mode
-/// switcher (`能力雷达 | 选型决策树 | 面试复盘`) that renders only one active coaching module at a time.
+/// Interview Prep (`面试备考`) single-visual-focus screen featuring a crisp 3-segment mode
+/// switcher (`能力评估 | 架构选型 | 面试练习`) that renders only one active module at a time.
 public struct CareerArenaScreenView: View {
     private let appState: AppStateStore
     private let onJumpToPillar: (@MainActor (PillarID) -> Void)?
@@ -42,7 +42,7 @@ public struct CareerArenaScreenView: View {
             }
             .scrollIndicators(.hidden)
         }
-        .navigationTitle("就业实战演武场")
+        .navigationTitle("面试备考")
         .navigationBarTitleDisplayMode(.inline)
         .task {
             await appState.loadInitialDataIfNeeded()
@@ -63,16 +63,17 @@ public struct CareerArenaScreenView: View {
                     .font(SharedTypography.footnote)
                     .foregroundStyle(palette.accent)
                     .accessibilityHidden(true)
-                Text("WORLD 09 · 职业就绪度与面试模拟演练")
+                Text("第 9 单元 · 工程师求职准备")
                     .font(SharedTypography.protocolBadge)
                     .foregroundStyle(SharedDesignTokens.inkSecondary)
             }
 
-            Text("就业实战演武场")
+            Text("面试备考")
                 .font(SharedTypography.displayTitle)
                 .foregroundStyle(SharedDesignTokens.inkPrimary)
+                .accessibilityAddTraits(.isHeader)
 
-            Text("每次聚焦一项核心任务：体检九维短板、推演架构选型或演练面试复盘。")
+            Text("能力评估 · 架构选型 · 面试练习")
                 .font(SharedTypography.subheadline)
                 .foregroundStyle(SharedDesignTokens.inkSecondary)
                 .fixedSize(horizontal: false, vertical: true)
@@ -125,10 +126,14 @@ public struct CareerArenaScreenView: View {
             .frame(maxWidth: .infinity, minHeight: SharedDesignTokens.minimumTapTarget)
             .background {
                 if isSelected {
-                    shape
+                    let pill = shape
                         .fill(SharedDesignTokens.surfaceCard)
                         .overlay(shape.strokeBorder(SharedDesignTokens.borderHairline, lineWidth: 1))
-                        .matchedGeometryEffect(id: "career_arena_mode_pill", in: modeNamespace)
+                    if reduceMotion {
+                        pill
+                    } else {
+                        pill.matchedGeometryEffect(id: "career_arena_mode_pill", in: modeNamespace)
+                    }
                 }
             }
         }

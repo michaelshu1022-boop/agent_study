@@ -11,10 +11,10 @@ struct QuickReviewControlWidget: ControlWidget {
     var body: some ControlWidgetConfiguration {
         StaticControlConfiguration(kind: Self.kind) {
             ControlWidgetButton(action: LaunchQuickReviewIntent()) {
-                Label("30 秒复盘", systemImage: "bolt.circle.fill")
+                Label("快速复习", systemImage: "bolt.circle.fill")
             }
         }
-        .displayName("30 秒闪卡复盘")
-        .description("从控制中心或操作按钮一键直达今日闪卡复盘。")
+        .displayName("快速复习")
+        .description("从控制中心或操作按钮一键开始今日闪卡复习。")
     }
 }

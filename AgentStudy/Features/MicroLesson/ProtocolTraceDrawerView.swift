@@ -1,12 +1,11 @@
 import SwiftUI
 
-/// Collapsible Craft protocol inspection drawer ("掀开引擎盖").
-/// Renders `drawer.drawerTitle` verbatim (zero prefix duplication), provides horizontally
-/// scrollable `SF Mono` wire traces with `ShareLink`, and displays numbered annotations.
+/// Compact collapsible protocol example disclosure.
+/// Stays lightweight when collapsed (`查看协议示例`) and reveals the horizontally scrollable
+/// `SF Mono` wire trace, `ShareLink`, and numbered explanations (`逐行说明`) on demand.
 public struct ProtocolTraceDrawerView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
-    @ScaledMetric(relativeTo: .headline) private var iconBadgeSize: CGFloat = 36
     @Binding private var isExpanded: Bool
 
     private let drawer: ProtocolDrawerBlock
@@ -26,20 +25,24 @@ public struct ProtocolTraceDrawerView: View {
     }
 
     public var body: some View {
-        CraftSurfaceCardView(isInset: false) {
-            VStack(alignment: .leading, spacing: SharedDesignTokens.Space.sm16) {
-                drawerHeaderButton
+        let shape = RoundedRectangle(cornerRadius: SharedDesignTokens.Radius.inset, style: .continuous)
 
-                if isExpanded {
-                    expandedDrawerBody
-                        .transition(
-                            reduceMotion
-                                ? .opacity
-                                : .opacity.combined(with: .move(edge: .top))
-                        )
-                }
+        VStack(alignment: .leading, spacing: SharedDesignTokens.Space.compact12) {
+            drawerHeaderButton
+
+            if isExpanded {
+                expandedDrawerBody
+                    .transition(
+                        reduceMotion
+                            ? .opacity
+                            : .opacity.combined(with: .move(edge: .top))
+                    )
             }
         }
+        .padding(SharedDesignTokens.Space.compact12)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background { shape.fill(SharedDesignTokens.surfaceCard) }
+        .overlay { shape.strokeBorder(SharedDesignTokens.borderHairline, lineWidth: 1) }
         .sensoryFeedback(.selection, trigger: isExpanded)
     }
 
@@ -64,7 +67,7 @@ public struct ProtocolTraceDrawerView: View {
                         drawerTitleColumn
                     }
                 } else {
-                    HStack(alignment: .top, spacing: SharedDesignTokens.Space.compact12) {
+                    HStack(alignment: .center, spacing: SharedDesignTokens.Space.compact12) {
                         drawerLeadingIcon
                         drawerTitleColumn
                         drawerToggleIndicator
@@ -75,21 +78,21 @@ public struct ProtocolTraceDrawerView: View {
             .contentShape(.rect)
         }
         .buttonStyle(TactilePressButtonStyle())
-        .accessibilityLabel("\(drawer.drawerTitle)，\(drawer.protocolLabel)")
+        .accessibilityLabel("查看协议示例，\(drawer.protocolLabel)")
         .accessibilityValue(isExpanded ? "已展开" : "已收起")
-        .accessibilityHint("轻点展开或收起原始协议报文与逐行注释")
+        .accessibilityHint("轻点展开或收起协议报文与逐行说明")
     }
 
     private var drawerTitleColumn: some View {
         VStack(alignment: .leading, spacing: SharedDesignTokens.Space.xxs4) {
-            Text(drawer.drawerTitle)
+            Text("查看协议示例")
                 .font(SharedTypography.cardTitle)
                 .foregroundStyle(SharedDesignTokens.inkPrimary)
                 .multilineTextAlignment(.leading)
                 .fixedSize(horizontal: false, vertical: true)
 
             Text(drawer.protocolLabel)
-                .font(SharedTypography.protocolBadge)
+                .font(SharedTypography.footnote)
                 .foregroundStyle(SharedDesignTokens.inkSecondary)
                 .multilineTextAlignment(.leading)
                 .fixedSize(horizontal: false, vertical: true)
@@ -98,27 +101,17 @@ public struct ProtocolTraceDrawerView: View {
     }
 
     private var drawerLeadingIcon: some View {
-        let shape = RoundedRectangle(cornerRadius: SharedDesignTokens.Radius.pill, style: .continuous)
-        return Image(systemName: "doc.text.magnifyingglass")
+        Image(systemName: "doc.text.magnifyingglass")
             .font(SharedTypography.cardTitle)
             .foregroundStyle(palette.accent)
-            .padding(SharedDesignTokens.Space.xxs4)
-            .frame(minWidth: iconBadgeSize, minHeight: iconBadgeSize)
-            .background {
-                ZStack {
-                    shape.fill(SharedDesignTokens.surfaceCard)
-                    shape.fill(palette.accent.opacity(0.08))
-                }
-            }
-            .overlay { shape.strokeBorder(palette.accent.opacity(0.35), lineWidth: 1) }
+            .frame(width: 28, height: 28)
             .accessibilityHidden(true)
     }
 
     private var drawerToggleIndicator: some View {
-        let shape = RoundedRectangle(cornerRadius: SharedDesignTokens.Radius.pill, style: .continuous)
-        return HStack(spacing: SharedDesignTokens.Space.xxs4) {
-            Text(isExpanded ? "收起" : "掀开")
-                .font(SharedTypography.protocolBadge)
+        HStack(spacing: SharedDesignTokens.Space.xxs4) {
+            Text(isExpanded ? "收起" : "展开")
+                .font(SharedTypography.footnote.weight(.semibold))
                 .foregroundStyle(isExpanded ? SharedDesignTokens.inkPrimary : SharedDesignTokens.inkSecondary)
 
             Image(systemName: "chevron.down")
@@ -128,12 +121,6 @@ public struct ProtocolTraceDrawerView: View {
         }
         .padding(.horizontal, SharedDesignTokens.Space.xs8)
         .padding(.vertical, SharedDesignTokens.Space.xxs4)
-        .background {
-            shape.fill(SharedDesignTokens.surfaceInset)
-        }
-        .overlay {
-            shape.strokeBorder(SharedDesignTokens.borderHairline, lineWidth: 1)
-        }
         .accessibilityHidden(true)
     }
 
@@ -176,16 +163,12 @@ public struct ProtocolTraceDrawerView: View {
         }
         .padding(SharedDesignTokens.Space.compact12)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background {
-            shape.fill(SharedDesignTokens.surfaceInset)
-        }
-        .overlay {
-            shape.strokeBorder(SharedDesignTokens.borderHairline, lineWidth: 1)
-        }
+        .background { shape.fill(SharedDesignTokens.surfaceInset) }
+        .overlay { shape.strokeBorder(SharedDesignTokens.borderHairline, lineWidth: 1) }
     }
 
     private var traceCaption: some View {
-        Text("原始协议报文 · 左右滑动查看完整报文")
+        Text("协议示例 · 左右滑动查看完整内容")
             .font(SharedTypography.footnote)
             .foregroundStyle(SharedDesignTokens.inkSecondary)
             .fixedSize(horizontal: false, vertical: true)
@@ -198,7 +181,7 @@ public struct ProtocolTraceDrawerView: View {
                     .font(SharedTypography.footnote.weight(.semibold))
                     .foregroundStyle(palette.accent)
                     .accessibilityHidden(true)
-                Text("分享报文")
+                Text("分享")
                     .font(SharedTypography.footnote.weight(.semibold))
                     .foregroundStyle(SharedDesignTokens.inkPrimary)
             }
@@ -206,12 +189,12 @@ public struct ProtocolTraceDrawerView: View {
             .frame(minWidth: SharedDesignTokens.minimumTapTarget, minHeight: SharedDesignTokens.minimumTapTarget)
             .contentShape(.rect)
         }
-        .accessibilityLabel("分享原始协议报文")
+        .accessibilityLabel("分享协议示例")
     }
 
     private var annotationsSection: some View {
         VStack(alignment: .leading, spacing: SharedDesignTokens.Space.compact12) {
-            Text("逐行抓包注解")
+            Text("逐行说明")
                 .font(SharedTypography.cardTitle)
                 .foregroundStyle(SharedDesignTokens.inkPrimary)
 

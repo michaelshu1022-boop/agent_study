@@ -72,17 +72,17 @@ struct QuickFocusLockScreenView: View {
         .widgetURL(URL(string: "agentstudy://review/drill"))
         .accessibilityLabel(
             hasDue
-                ? "今日待复盘 \(entry.snapshot.dueReviewCount) 张闪卡"
-                : "已完成 \(entry.snapshot.completedChapters) 节，下一节 \(entry.snapshot.nextChapterCode)"
+                ? "今日待复习 \(entry.snapshot.dueReviewCount) 张闪卡"
+                : "已完成 \(entry.snapshot.completedChapters) 课，下一课 \(entry.snapshot.nextChapterCode)"
         )
     }
 
     private var rectangularAccessory: some View {
         let focus = entry.snapshot.studioPreference.focusMode
         let detailLine: String = if entry.snapshot.dueReviewCount > 0 && focus != .nextLesson {
-            "待复盘 \(entry.snapshot.dueReviewCount) 张 · 第 \(entry.snapshot.nextChapterCode) 节"
+            "待复习 \(entry.snapshot.dueReviewCount) 张 · 第 \(entry.snapshot.nextChapterCode) 课"
         } else {
-            "第 \(entry.snapshot.nextChapterCode) 节 · \(entry.snapshot.nextChapterTitle)"
+            "第 \(entry.snapshot.nextChapterCode) 课 · \(entry.snapshot.nextChapterTitle)"
         }
 
         return VStack(alignment: .leading, spacing: SharedDesignTokens.Space.xxs4) {
@@ -116,8 +116,8 @@ struct QuickFocusLockScreenWidget: Widget {
         StaticConfiguration(kind: kind, provider: QuickFocusProvider()) { entry in
             QuickFocusLockScreenView(entry: entry)
         }
-        .configurationDisplayName("锁屏专注速览")
-        .description("在锁屏一眼看清下一节微课或待复盘闪卡，抬手直达学习闭环。")
+        .configurationDisplayName("锁屏学习进度")
+        .description("在锁屏快速查看学习进度并一键继续复习。")
         .supportedFamilies([.accessoryCircular, .accessoryRectangular, .accessoryInline])
     }
 }

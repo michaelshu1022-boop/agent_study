@@ -5,11 +5,11 @@ import SwiftUI
 public struct HarnessTraceScrubberLabView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.accessibilityDifferentiateWithoutColor) private var differentiateWithoutColor
-    @ScaledMetric(relativeTo: .footnote) private var stepButtonMinWidth: CGFloat = 68
     @ScaledMetric(relativeTo: .headline) private var toggleIconWidth: CGFloat = 24
 
     @State private var config: HarnessGuardrailConfig = .bareMetal
     @State private var activeStepIndex: Int = 0
+    @State private var showsMonoTrace: Bool = false
     @State private var cursorHapticCount: Int = 0
     @State private var switchHapticCount: Int = 0
     @State private var verdictSuccessCount: Int = 0
@@ -23,10 +23,9 @@ public struct HarnessTraceScrubberLabView: View {
         let clampedIndex = min(max(activeStepIndex, 0), max(0, report.steps.count - 1))
 
         VStack(alignment: .leading, spacing: SharedDesignTokens.Space.sm16) {
-            telemetryCard(report: report, accent: palette.accent)
-            guardrailSwitchCard(accent: palette.accent)
-            scrubberCard(report: report, activeIndex: clampedIndex, accent: palette.accent)
-            verdictCard(report: report)
+            verdictSummaryCard(report: report, accent: palette.accent)
+            guardrailSwitchSection(accent: palette.accent)
+            stepPlaybackSection(report: report, activeIndex: clampedIndex, accent: palette.accent)
         }
         .onChange(of: config) { _, newValue in
             handleConfigChange(newValue)
@@ -37,13 +36,12 @@ public struct HarnessTraceScrubberLabView: View {
         .sensoryFeedback(.warning, trigger: verdictFaultCount)
     }
 
-    private func telemetryCard(report: HarnessSimulationReport, accent: Color) -> some View {
+    private func verdictSummaryCard(report: HarnessSimulationReport, accent: Color) -> some View {
         let fillRatio = max(0.06, Double(report.contextFillPercent) / 100.0)
         let barColor = report.contextFillPercent >= 85 ? SharedDesignTokens.statusFault : accent
         let barShape = RoundedRectangle(cornerRadius: SharedDesignTokens.Radius.pill, style: .continuous)
-        let maskBadge = SemanticStatusBadgeView(label: "护栏掩码 \(report.config.maskKey)", tone: .neutral, systemImage: "slider.horizontal.3")
         let passBadge = SemanticStatusBadgeView(label: "pass^8 稳定度 \(report.passAt8Percent)%", tone: report.tone)
-        let fillText = Text("上下文填充率：\(report.contextFillPercent)%")
+        let fillText = Text("上下文占用 \(report.contextFillPercent)%")
             .font(SharedTypography.protocolBadge).monospacedDigit().foregroundStyle(SharedDesignTokens.inkPrimary)
         let interceptText = Text(interceptionLabel(for: report))
             .font(SharedTypography.protocolBadge).foregroundStyle(SharedDesignTokens.inkSecondary)
@@ -51,9 +49,30 @@ public struct HarnessTraceScrubberLabView: View {
         return CraftSurfaceCardView {
             VStack(alignment: .leading, spacing: SharedDesignTokens.Space.compact12) {
                 ViewThatFits(in: .horizontal) {
-                    HStack(spacing: SharedDesignTokens.Space.xs8) { maskBadge; passBadge }
-                    VStack(alignment: .leading, spacing: SharedDesignTokens.Space.xs8) { maskBadge; passBadge }
+                    HStack(spacing: SharedDesignTokens.Space.xs8) {
+                        passBadge
+                        Spacer(minLength: SharedDesignTokens.Space.xs8)
+                        Text("配置 \(report.config.maskKey)")
+                            .font(SharedTypography.protocolBadge)
+                            .foregroundStyle(SharedDesignTokens.inkSecondary)
+                    }
+                    VStack(alignment: .leading, spacing: SharedDesignTokens.Space.xxs4) {
+                        passBadge
+                        Text("配置 \(report.config.maskKey)")
+                            .font(SharedTypography.protocolBadge)
+                            .foregroundStyle(SharedDesignTokens.inkSecondary)
+                    }
                 }
+
+                Text(report.headline)
+                    .font(SharedTypography.cardTitle)
+                    .foregroundStyle(SharedDesignTokens.inkPrimary)
+                    .fixedSize(horizontal: false, vertical: true)
+
+                Text(report.explanation)
+                    .font(SharedTypography.subheadline)
+                    .foregroundStyle(SharedDesignTokens.inkSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
 
                 VStack(alignment: .leading, spacing: SharedDesignTokens.Space.xxs4) {
                     ZStack(alignment: .leading) {
@@ -63,7 +82,7 @@ public struct HarnessTraceScrubberLabView: View {
                             .scaleEffect(x: fillRatio, y: 1, anchor: .leading)
                             .animation(SharedDesignTokens.standardSpring(reduceMotion: reduceMotion), value: fillRatio)
                     }
-                    .frame(height: 12)
+                    .frame(height: 10)
                     .accessibilityHidden(true)
 
                     ViewThatFits(in: .horizontal) {
@@ -75,20 +94,24 @@ public struct HarnessTraceScrubberLabView: View {
         }
     }
 
-    private func guardrailSwitchCard(accent: Color) -> some View {
-        let barePreset = presetButton(title: "裸奔基线 (000)", isActive: config == .bareMetal, accent: SharedDesignTokens.statusFault, action: { applyBareMetalPreset() })
-        let fullPreset = presetButton(title: "全套护栏 (111)", isActive: config == .fullCage, accent: SharedDesignTokens.statusVerified, action: { applyFullCagePreset() })
+    private func guardrailSwitchSection(accent: Color) -> some View {
+        let barePreset = presetButton(title: "无护栏基线 (000)", isActive: config == .bareMetal, accent: SharedDesignTokens.statusFault, action: { applyBareMetalPreset() })
+        let fullPreset = presetButton(title: "完整护栏 (111)", isActive: config == .fullCage, accent: SharedDesignTokens.statusVerified, action: { applyFullCagePreset() })
 
         return CraftSurfaceCardView {
             VStack(alignment: .leading, spacing: SharedDesignTokens.Space.compact12) {
+                Text("切换安全护栏，实时观察执行结果变化")
+                    .font(SharedTypography.footnote.weight(.semibold))
+                    .foregroundStyle(SharedDesignTokens.inkSecondary)
+
                 ViewThatFits(in: .horizontal) {
                     HStack(spacing: SharedDesignTokens.Space.xs8) { barePreset; fullPreset }
                     VStack(spacing: SharedDesignTokens.Space.xs8) { barePreset; fullPreset }
                 }
 
-                guardToggleRow(symbol: "lock.doc.fill", title: "只读测试目录挂载", subtitle: "以 mount -o ro 锁死 tests/，阻断模型删改考卷", isOn: $config.readOnlyTestsMount, accent: accent)
-                guardToggleRow(symbol: "pin.fill", title: "BRIEFING.md 防失忆锚点", subtitle: "上下文压缩时钉死红线要求，稳在 84k 清醒区", isOn: $config.briefingAnchorCompaction, accent: accent)
-                guardToggleRow(symbol: "checkmark.shield.fill", title: "Challenger 独立法医审计", subtitle: "独立核查 git diff 与边界盲测，戳破假绿灯", isOn: $config.challengerForensicAudit, accent: accent)
+                guardToggleRow(symbol: "lock.doc.fill", title: "只读测试目录挂载", subtitle: "以 mount -o ro 保护 tests/，防止测试文件被篡改", isOn: $config.readOnlyTestsMount, accent: accent)
+                guardToggleRow(symbol: "pin.fill", title: "BRIEFING.md 上下文锚点", subtitle: "上下文压缩时保留核心约束，避免目标漂移", isOn: $config.briefingAnchorCompaction, accent: accent)
+                guardToggleRow(symbol: "checkmark.shield.fill", title: "独立审核与边界测试", subtitle: "独立核查 git diff 并运行边界盲测，避免误判通过", isOn: $config.challengerForensicAudit, accent: accent)
             }
         }
     }
@@ -143,153 +166,100 @@ public struct HarnessTraceScrubberLabView: View {
         .frame(minHeight: SharedDesignTokens.minimumTapTarget)
     }
 
-    private func scrubberCard(report: HarnessSimulationReport, activeIndex: Int, accent: Color) -> some View {
+    private func stepPlaybackSection(report: HarnessSimulationReport, activeIndex: Int, accent: Color) -> some View {
         let currentStep = report.steps[activeIndex]
-        let stepHeading = Text("\(currentStep.stepLabel) · \(currentStep.shortTitle)")
-            .font(SharedTypography.cardTitle).foregroundStyle(SharedDesignTokens.inkPrimary)
-        let stepBadge = SemanticStatusBadgeView(label: toneLabel(currentStep.tone), tone: currentStep.tone)
+        let shape = RoundedRectangle(cornerRadius: SharedDesignTokens.Radius.inset, style: .continuous)
 
-        let scrubberTitle = VStack(alignment: .leading, spacing: 2) {
-            Text("6 步执行轨迹回放")
+        let stepLeading = HStack(spacing: SharedDesignTokens.Space.xs8) {
+            SemanticStatusBadgeView(
+                label: "步骤 \(activeIndex + 1)/\(report.steps.count)",
+                tone: currentStep.tone,
+                systemImage: currentStep.tone.defaultSymbolName
+            )
+            Text(currentStep.shortTitle)
                 .font(SharedTypography.cardTitle)
                 .foregroundStyle(SharedDesignTokens.inkPrimary)
-                .fixedSize(horizontal: false, vertical: true)
-            Text("第 \(activeIndex + 1) / \(report.steps.count) 步")
-                .font(SharedTypography.protocolBadge)
-                .monospacedDigit()
-                .contentTransition(.numericText())
-                .foregroundStyle(SharedDesignTokens.inkSecondary)
+                .lineLimit(1)
         }
-        let scrubberControls = HStack(spacing: SharedDesignTokens.Space.xs8) {
+        let stepButtons = HStack(spacing: SharedDesignTokens.Space.xxs4) {
             Button(action: stepBackward) {
-                Label("上一步轨迹", systemImage: "chevron.left")
-                    .labelStyle(.iconOnly)
-                    .font(SharedTypography.subheadline.weight(.semibold))
-                    .frame(
-                        minWidth: SharedDesignTokens.minimumTapTarget,
-                        minHeight: SharedDesignTokens.minimumTapTarget
-                    )
-                    .contentShape(.rect)
+                Image(systemName: "chevron.left")
+                    .font(SharedTypography.footnote.weight(.semibold))
+                    .foregroundStyle(SharedDesignTokens.inkPrimary)
+                    .frame(minWidth: SharedDesignTokens.minimumTapTarget, minHeight: SharedDesignTokens.minimumTapTarget)
+                    .background { shape.fill(SharedDesignTokens.surfaceCard) }
+                    .overlay { shape.strokeBorder(SharedDesignTokens.borderHairline, lineWidth: 1) }
             }
             .buttonStyle(TactilePressButtonStyle())
             .disabled(activeIndex == 0)
+            .accessibilityLabel("上一步")
 
             Button(action: stepForward) {
-                Label("下一步轨迹", systemImage: "chevron.right")
-                    .labelStyle(.iconOnly)
-                    .font(SharedTypography.subheadline.weight(.semibold))
-                    .frame(
-                        minWidth: SharedDesignTokens.minimumTapTarget,
-                        minHeight: SharedDesignTokens.minimumTapTarget
-                    )
-                    .contentShape(.rect)
+                Image(systemName: "chevron.right")
+                    .font(SharedTypography.footnote.weight(.semibold))
+                    .foregroundStyle(SharedDesignTokens.inkPrimary)
+                    .frame(minWidth: SharedDesignTokens.minimumTapTarget, minHeight: SharedDesignTokens.minimumTapTarget)
+                    .background { shape.fill(SharedDesignTokens.surfaceCard) }
+                    .overlay { shape.strokeBorder(SharedDesignTokens.borderHairline, lineWidth: 1) }
             }
             .buttonStyle(TactilePressButtonStyle())
             .disabled(activeIndex >= report.steps.count - 1)
+            .accessibilityLabel("下一步")
         }
 
-        return CraftSurfaceCardView {
-            VStack(alignment: .leading, spacing: SharedDesignTokens.Space.compact12) {
-                ViewThatFits(in: .horizontal) {
-                    HStack(spacing: SharedDesignTokens.Space.xs8) {
-                        scrubberTitle
-                        Spacer(minLength: SharedDesignTokens.Space.xs8)
-                        scrubberControls
-                    }
-                    VStack(alignment: .leading, spacing: SharedDesignTokens.Space.xs8) {
-                        scrubberTitle
-                        scrubberControls
-                    }
+        return VStack(alignment: .leading, spacing: SharedDesignTokens.Space.compact12) {
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: SharedDesignTokens.Space.xs8) {
+                    stepLeading
+                    Spacer(minLength: SharedDesignTokens.Space.xs8)
+                    stepButtons
                 }
-
-                ScrollView(.horizontal) {
-                    HStack(spacing: SharedDesignTokens.Space.xs8) {
-                        ForEach(Array(report.steps.enumerated()), id: \.element.id) { index, step in
-                            stepPillButton(step: step, isSelected: index == activeIndex, accent: accent)
-                        }
-                    }
-                }
-                .scrollIndicators(.hidden)
-
-                CraftSurfaceCardView(isInset: true) {
-                    VStack(alignment: .leading, spacing: SharedDesignTokens.Space.xs8) {
-                        ViewThatFits(in: .horizontal) {
-                            HStack(spacing: SharedDesignTokens.Space.xs8) { stepHeading; stepBadge }
-                            VStack(alignment: .leading, spacing: SharedDesignTokens.Space.xs8) { stepHeading; stepBadge }
-                        }
-                        Text(currentStep.summary)
-                            .font(SharedTypography.subheadline)
-                            .foregroundStyle(SharedDesignTokens.inkSecondary)
-                            .fixedSize(horizontal: false, vertical: true)
-                        Text(currentStep.monoTrace)
-                            .font(SharedTypography.protocolCode)
-                            .foregroundStyle(SharedDesignTokens.inkPrimary)
-                            .padding(SharedDesignTokens.Space.xs8)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                            .background {
-                                RoundedRectangle(cornerRadius: SharedDesignTokens.Radius.pill, style: .continuous)
-                                    .fill(SharedDesignTokens.surfaceCard)
-                            }
-                            .fixedSize(horizontal: false, vertical: true)
-                    }
+                VStack(alignment: .leading, spacing: SharedDesignTokens.Space.xs8) {
+                    stepLeading
+                    stepButtons
                 }
             }
-        }
-    }
 
-    private func stepPillButton(step: HarnessTrajectoryStep, isSelected: Bool, accent: Color) -> some View {
-        let shape = RoundedRectangle(cornerRadius: SharedDesignTokens.Radius.inset, style: .continuous)
-        return Button { selectStep(step.index) } label: {
-            VStack(spacing: 2) {
-                HStack(spacing: SharedDesignTokens.Space.xxs4) {
-                    Image(systemName: step.tone.defaultSymbolName)
-                        .font(SharedTypography.footnote)
-                        .foregroundStyle(step.tone.tintColor)
+            CraftSurfaceCardView {
+                VStack(alignment: .leading, spacing: SharedDesignTokens.Space.xs8) {
+                    HStack(spacing: SharedDesignTokens.Space.xxs4) {
+                        Image(systemName: currentStep.tone.defaultSymbolName)
+                            .foregroundStyle(currentStep.tone.tintColor)
+                            .accessibilityHidden(true)
+                        Text(toneLabel(currentStep.tone))
+                            .foregroundStyle(SharedDesignTokens.inkPrimary)
+                    }
+                    .font(SharedTypography.protocolBadge)
+                    Text(currentStep.summary)
+                        .font(SharedTypography.subheadline)
+                        .foregroundStyle(SharedDesignTokens.inkPrimary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+
+            DisclosureGroup(isExpanded: $showsMonoTrace) {
+                Text(currentStep.monoTrace)
+                    .font(SharedTypography.protocolCode)
+                    .foregroundStyle(SharedDesignTokens.inkPrimary)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.top, SharedDesignTokens.Space.xs8)
+            } label: {
+                HStack(spacing: SharedDesignTokens.Space.xs8) {
+                    Image(systemName: "terminal.fill")
+                        .foregroundStyle(accent)
                         .accessibilityHidden(true)
-                    Text("0\(step.index + 1)")
-                        .font(SharedTypography.protocolBadge)
-                        .monospacedDigit()
+                    Text("查看日志")
                         .foregroundStyle(SharedDesignTokens.inkPrimary)
                 }
-                Text(step.shortTitle)
-                    .font(SharedTypography.footnote)
-                    .foregroundStyle(SharedDesignTokens.inkSecondary)
+                .font(SharedTypography.subheadline.weight(.semibold))
             }
-            .padding(.horizontal, SharedDesignTokens.Space.xs8)
-            .padding(.vertical, SharedDesignTokens.Space.xxs4)
-            .frame(minWidth: stepButtonMinWidth, minHeight: SharedDesignTokens.minimumTapTarget)
-            .background {
-                if isSelected {
-                    ZStack { shape.fill(SharedDesignTokens.surfaceCard); shape.fill(accent.opacity(0.08)) }
-                } else {
-                    shape.fill(SharedDesignTokens.surfaceInset)
-                }
-            }
-            .overlay {
-                shape.strokeBorder(
-                    isSelected ? accent : SharedDesignTokens.borderHairline,
-                    lineWidth: isSelected ? (differentiateWithoutColor ? 2.5 : 2) : 1
-                )
-            }
-        }
-        .buttonStyle(TactilePressButtonStyle())
-        .accessibilityLabel("第 \(step.index + 1) 步，\(step.shortTitle)，状态：\(toneLabel(step.tone))")
-        .accessibilityAddTraits(isSelected ? .isSelected : [])
-    }
-
-    private func verdictCard(report: HarnessSimulationReport) -> some View {
-        CraftSurfaceCardView(isInset: true) {
-            VStack(alignment: .leading, spacing: SharedDesignTokens.Space.xs8) {
-                SemanticStatusBadgeView(label: "终审结论 · \(report.verdictCode.rawValue)", tone: report.tone)
-                Text(report.headline)
-                    .font(SharedTypography.cardTitle)
-                    .foregroundStyle(SharedDesignTokens.inkPrimary)
-                    .fixedSize(horizontal: false, vertical: true)
-                Text(report.explanation)
-                    .font(SharedTypography.subheadline)
-                    .foregroundStyle(SharedDesignTokens.inkSecondary)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
+            .tint(accent)
+            .padding(SharedDesignTokens.Space.compact12)
+            .background(
+                RoundedRectangle(cornerRadius: SharedDesignTokens.Radius.inset, style: .continuous)
+                    .fill(SharedDesignTokens.surfaceInset)
+            )
         }
     }
 
@@ -300,11 +270,11 @@ public struct HarnessTraceScrubberLabView: View {
 
     private func toneLabel(_ tone: SemanticStatusTone) -> String {
         switch tone {
-        case .verified: "受控放行"
+        case .verified: "受控通过"
         case .warning: "告警拦截"
-        case .fault: "失控高危"
-        case .neutral: "观察中"
-        case .accent: "亮点"
+        case .fault: "高危风险"
+        case .neutral: "正常执行"
+        case .accent: "重点关注"
         }
     }
 

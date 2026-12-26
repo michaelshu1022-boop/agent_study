@@ -1,8 +1,8 @@
 import SwiftUI
 
-/// Constant-shape Craft Vault card tile designed for 120Hz `LazyVGrid` rendering.
+/// Scannable Knowledge Note list row designed for 120Hz `LazyVGrid` rendering.
 /// Separates the primary card-open button and the `44×44pt` bookmark quick-toggle button as
-/// non-nested siblings so touch hit-testing and VoiceOver rotor navigation stay unambiguous.
+/// non-nested siblings so touch hit-testing and VoiceOver navigation stay unambiguous.
 public struct VaultCardRowView: View {
     private let entry: VaultCardCatalogEntry
     private let masteryLevel: CardMasteryLevel
@@ -11,8 +11,7 @@ public struct VaultCardRowView: View {
     private let onToggleFavorite: @MainActor () -> Void
 
     @Environment(\.accessibilityDifferentiateWithoutColor) private var differentiateWithoutColor
-    @ScaledMetric(relativeTo: .headline) private var squircleSize: CGFloat = 36
-    @ScaledMetric(relativeTo: .headline) private var bookmarkReserve: CGFloat = 48
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     public init(
         entry: VaultCardCatalogEntry,
@@ -33,11 +32,13 @@ public struct VaultCardRowView: View {
         let cardShape = RoundedRectangle(cornerRadius: SharedDesignTokens.Radius.card, style: .continuous)
         let isEmphasizedMastered = masteryLevel == .mastered && differentiateWithoutColor
 
-        ZStack(alignment: .topTrailing) {
+        HStack(alignment: .center, spacing: SharedDesignTokens.Space.xs8) {
             openDetailButton(palette: palette)
             favoriteToggleButton
         }
-        .padding(SharedDesignTokens.Space.sm16)
+        .padding(.leading, SharedDesignTokens.Space.sm16)
+        .padding(.trailing, SharedDesignTokens.Space.xs8)
+        .padding(.vertical, SharedDesignTokens.Space.compact12)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background { cardShape.fill(SharedDesignTokens.surfaceCard) }
         .overlay {
@@ -50,10 +51,14 @@ public struct VaultCardRowView: View {
 
     private func openDetailButton(palette: SharedDesignTokens.WorldSpacePalette) -> some View {
         Button(action: onOpenDetail) {
-            VStack(alignment: .leading, spacing: SharedDesignTokens.Space.compact12) {
-                identityHeader(palette: palette)
-                titleAndMantraBlock
-                statusAndMetadataFooter(palette: palette)
+            HStack(alignment: .top, spacing: SharedDesignTokens.Space.compact12) {
+                unitAccentIndicator(palette: palette)
+
+                VStack(alignment: .leading, spacing: SharedDesignTokens.Space.xxs4) {
+                    metaRow(palette: palette)
+                    titleAndSummaryBlock
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
             }
             .frame(maxWidth: .infinity, minHeight: SharedDesignTokens.minimumTapTarget, alignment: .leading)
             .contentShape(.rect)
@@ -61,7 +66,71 @@ public struct VaultCardRowView: View {
         .buttonStyle(TactilePressButtonStyle())
         .accessibilityElement(children: .combine)
         .accessibilityLabel(openCardAccessibilityLabel)
-        .accessibilityHint("轻点查看手账卡人话版、协议报文版与核对清单")
+        .accessibilityHint("轻点查看知识卡详情、协议模板与核对清单")
+    }
+
+    private func unitAccentIndicator(palette: SharedDesignTokens.WorldSpacePalette) -> some View {
+        RoundedRectangle(cornerRadius: 3, style: .continuous)
+            .fill(palette.accent)
+            .frame(width: 4, height: 38)
+            .padding(.top, 2)
+            .accessibilityHidden(true)
+    }
+
+    private func metaRow(palette: SharedDesignTokens.WorldSpacePalette) -> some View {
+        HStack(spacing: SharedDesignTokens.Space.xs8) {
+            Text(entry.card.formattedNumber)
+                .font(SharedTypography.protocolBadge)
+                .monospacedDigit()
+                .foregroundStyle(SharedDesignTokens.inkPrimary)
+
+            Text(entry.pillar.shortTitle)
+                .font(SharedTypography.footnote)
+                .foregroundStyle(SharedDesignTokens.inkSecondary)
+                .lineLimit(1)
+
+            Spacer(minLength: SharedDesignTokens.Space.xxs4)
+
+            masteryIndicator(palette: palette)
+        }
+    }
+
+    private var titleAndSummaryBlock: some View {
+        VStack(alignment: .leading, spacing: SharedDesignTokens.Space.xxs4) {
+            Text(entry.card.title)
+                .font(SharedTypography.cardTitle)
+                .foregroundStyle(SharedDesignTokens.inkPrimary)
+                .multilineTextAlignment(.leading)
+                .fixedSize(horizontal: false, vertical: true)
+
+            Text(entry.card.oneLineMantra)
+                .font(SharedTypography.footnote)
+                .foregroundStyle(SharedDesignTokens.inkSecondary)
+                .multilineTextAlignment(.leading)
+                .lineLimit(dynamicTypeSize.isAccessibilitySize ? 2 : 1)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+    }
+
+    @ViewBuilder
+    private func masteryIndicator(palette: SharedDesignTokens.WorldSpacePalette) -> some View {
+        switch masteryLevel {
+        case .mastered:
+            Image(systemName: "checkmark.circle.fill")
+                .font(SharedTypography.subheadline)
+                .foregroundStyle(SharedDesignTokens.statusVerified)
+                .accessibilityHidden(true)
+        case .learning:
+            Image(systemName: "circle.inset.filled")
+                .font(SharedTypography.subheadline)
+                .foregroundStyle(palette.accent)
+                .accessibilityHidden(true)
+        case .unseen:
+            Image(systemName: "circle")
+                .font(SharedTypography.subheadline)
+                .foregroundStyle(SharedDesignTokens.borderHairline)
+                .accessibilityHidden(true)
+        }
     }
 
     private var favoriteToggleButton: some View {
@@ -82,201 +151,14 @@ public struct VaultCardRowView: View {
         .sensoryFeedback(.selection, trigger: isFavorited)
     }
 
-    private func identityHeader(palette: SharedDesignTokens.WorldSpacePalette) -> some View {
-        HStack(alignment: .center, spacing: SharedDesignTokens.Space.compact12) {
-            RaycastSquircleIconView(
-                symbolName: entry.pillar.symbolName,
-                palette: palette,
-                size: min(max(squircleSize, 32), 48)
-            )
-
-            VStack(alignment: .leading, spacing: SharedDesignTokens.Space.xxs4) {
-                ViewThatFits(in: .horizontal) {
-                    HStack(spacing: SharedDesignTokens.Space.xs8) {
-                        cardNumberBadge
-                        worldAndChapterLabel
-                    }
-                    VStack(alignment: .leading, spacing: SharedDesignTokens.Space.xxs4) {
-                        cardNumberBadge
-                        worldAndChapterLabel
-                    }
-                }
-
-                Text(entry.pillar.shortTitle)
-                    .font(SharedTypography.footnote)
-                    .foregroundStyle(SharedDesignTokens.inkSecondary)
-                    .multilineTextAlignment(.leading)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-        }
-        .frame(minHeight: SharedDesignTokens.minimumTapTarget, alignment: .center)
-        .padding(.trailing, max(SharedDesignTokens.minimumTapTarget + SharedDesignTokens.Space.xxs4, bookmarkReserve))
-    }
-
-    private var cardNumberBadge: some View {
-        let badgeShape = RoundedRectangle(cornerRadius: SharedDesignTokens.Radius.pill, style: .continuous)
-        return Text(entry.card.formattedNumber)
-            .font(SharedTypography.protocolBadge)
-            .monospacedDigit()
-            .foregroundStyle(SharedDesignTokens.inkPrimary)
-            .padding(.horizontal, SharedDesignTokens.Space.xs8)
-            .padding(.vertical, SharedDesignTokens.Space.xxs4)
-            .background { badgeShape.fill(SharedDesignTokens.surfaceInset) }
-            .overlay { badgeShape.strokeBorder(SharedDesignTokens.borderHairline, lineWidth: 1) }
-    }
-
-    private var worldAndChapterLabel: some View {
-        Text("\(entry.pillar.worldCode) · \(entry.chapterCode)")
-            .font(SharedTypography.protocolBadge)
-            .monospacedDigit()
-            .foregroundStyle(SharedDesignTokens.inkSecondary)
-            .fixedSize(horizontal: false, vertical: true)
-    }
-
-    private var titleAndMantraBlock: some View {
-        VStack(alignment: .leading, spacing: SharedDesignTokens.Space.xxs4) {
-            Text(entry.card.title)
-                .font(SharedTypography.cardTitle)
-                .foregroundStyle(SharedDesignTokens.inkPrimary)
-                .multilineTextAlignment(.leading)
-                .fixedSize(horizontal: false, vertical: true)
-
-            Text(entry.card.oneLineMantra)
-                .font(SharedTypography.footnote)
-                .foregroundStyle(SharedDesignTokens.inkSecondary)
-                .multilineTextAlignment(.leading)
-                .lineLimit(2)
-                .lineSpacing(3)
-                .fixedSize(horizontal: false, vertical: true)
-        }
-    }
-
-    private func statusAndMetadataFooter(palette: SharedDesignTokens.WorldSpacePalette) -> some View {
-        VStack(alignment: .leading, spacing: SharedDesignTokens.Space.xs8) {
-            ViewThatFits(in: .horizontal) {
-                HStack(spacing: SharedDesignTokens.Space.xs8) {
-                    masteryBadge(palette: palette)
-                    if entry.hasEvolutionTip { evolutionIndicatorPill }
-                }
-                VStack(alignment: .leading, spacing: SharedDesignTokens.Space.xs8) {
-                    masteryBadge(palette: palette)
-                    if entry.hasEvolutionTip { evolutionIndicatorPill }
-                }
-            }
-
-            if !entry.card.tags.isEmpty { tagPreviewRow }
-        }
-    }
-
-    @ViewBuilder
-    private func masteryBadge(palette: SharedDesignTokens.WorldSpacePalette) -> some View {
-        switch masteryLevel {
-        case .mastered:
-            SemanticStatusBadgeView(
-                label: masteryLevel.displayTitle,
-                tone: .verified,
-                systemImage: masteryLevel.symbolName
-            )
-        case .unseen:
-            SemanticStatusBadgeView(
-                label: masteryLevel.displayTitle,
-                tone: .neutral,
-                systemImage: masteryLevel.symbolName
-            )
-        case .learning:
-            learningMasteryPill(palette: palette)
-        }
-    }
-
-    private func learningMasteryPill(palette: SharedDesignTokens.WorldSpacePalette) -> some View {
-        let pillShape = RoundedRectangle(cornerRadius: SharedDesignTokens.Radius.pill, style: .continuous)
-        return HStack(spacing: SharedDesignTokens.Space.xxs4) {
-            Image(systemName: masteryLevel.symbolName)
-                .font(SharedTypography.footnote)
-                .foregroundStyle(palette.accent)
-                .accessibilityHidden(true)
-
-            Text(masteryLevel.displayTitle)
-                .font(SharedTypography.protocolBadge)
-                .foregroundStyle(SharedDesignTokens.inkPrimary)
-                .multilineTextAlignment(.leading)
-                .fixedSize(horizontal: false, vertical: true)
-        }
-        .padding(.horizontal, SharedDesignTokens.Space.xs8)
-        .padding(.vertical, SharedDesignTokens.Space.xxs4)
-        .background { pillShape.fill(SharedDesignTokens.surfaceCard) }
-        .overlay {
-            pillShape.strokeBorder(
-                palette.accent.opacity(differentiateWithoutColor ? 0.9 : 0.55),
-                lineWidth: differentiateWithoutColor ? 1.5 : 1
-            )
-        }
-        .accessibilityElement(children: .combine)
-        .accessibilityLabel(masteryLevel.displayTitle)
-    }
-
-    private var evolutionIndicatorPill: some View {
-        let pillShape = RoundedRectangle(cornerRadius: SharedDesignTokens.Radius.pill, style: .continuous)
-        return HStack(spacing: SharedDesignTokens.Space.xxs4) {
-            Image(systemName: "arrow.triangle.2.circlepath")
-                .font(SharedTypography.protocolBadge)
-                .foregroundStyle(SharedDesignTokens.statusWarning)
-                .accessibilityHidden(true)
-
-            Text("EVO")
-                .font(SharedTypography.protocolBadge)
-                .foregroundStyle(SharedDesignTokens.inkPrimary)
-        }
-        .padding(.horizontal, SharedDesignTokens.Space.xs8)
-        .padding(.vertical, SharedDesignTokens.Space.xxs4)
-        .background { pillShape.fill(SharedDesignTokens.surfaceInset) }
-        .overlay {
-            pillShape.strokeBorder(
-                SharedDesignTokens.statusWarning.opacity(differentiateWithoutColor ? 0.85 : 0.55),
-                lineWidth: differentiateWithoutColor ? 1.5 : 1
-            )
-        }
-        .accessibilityElement(children: .combine)
-        .accessibilityLabel("包含跨版本演进贴士")
-    }
-
-    private var tagPreviewRow: some View {
-        let previewTags = Array(entry.card.tags.prefix(2))
-
-        return ViewThatFits(in: .horizontal) {
-            HStack(spacing: SharedDesignTokens.Space.xs8) {
-                ForEach(Array(previewTags.enumerated()), id: \.offset) { _, tag in
-                    tagChip(tag)
-                }
-            }
-            VStack(alignment: .leading, spacing: SharedDesignTokens.Space.xs8) {
-                ForEach(Array(previewTags.enumerated()), id: \.offset) { _, tag in
-                    tagChip(tag)
-                }
-            }
-        }
-    }
-
-    private func tagChip(_ tag: String) -> some View {
-        let tagShape = RoundedRectangle(cornerRadius: SharedDesignTokens.Radius.pill, style: .continuous)
-        return Text(tag)
-            .font(SharedTypography.footnote)
-            .foregroundStyle(SharedDesignTokens.inkSecondary)
-            .multilineTextAlignment(.leading)
-            .fixedSize(horizontal: false, vertical: true)
-            .padding(.horizontal, SharedDesignTokens.Space.xs8)
-            .padding(.vertical, SharedDesignTokens.Space.xxs4)
-            .background { tagShape.fill(SharedDesignTokens.surfaceInset) }
-            .overlay { tagShape.strokeBorder(SharedDesignTokens.borderHairline, lineWidth: 1) }
-    }
-
     private var openCardAccessibilityLabel: String {
         var components: [String] = [
-            entry.card.formattedNumber, entry.card.title, entry.pillar.shortTitle,
-            "第 \(entry.chapterCode) 节", masteryLevel.displayTitle
+            entry.card.formattedNumber,
+            entry.card.title,
+            entry.pillar.shortTitle,
+            "第 \(entry.chapterCode) 课",
+            masteryLevel.displayTitle
         ]
-        if entry.hasEvolutionTip { components.append("含版本演进贴士") }
         if isFavorited { components.append("已收藏") }
         components.append(entry.card.oneLineMantra)
         return components.joined(separator: "，")

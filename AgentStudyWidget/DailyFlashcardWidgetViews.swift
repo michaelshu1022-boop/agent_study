@@ -25,7 +25,7 @@ struct DailyFlashcardSmallView: View {
                     systemName: entry.card.pillar.symbolName,
                     tint: palette.accent
                 )
-                Text(isFlipped ? "破局口诀 · \(entry.card.chapterCode)" : "第 \(entry.card.chapterCode) 节")
+                Text(isFlipped ? "要点解析 · \(entry.card.chapterCode)" : "第 \(entry.card.chapterCode) 课")
                     .font(SharedTypography.protocolBadge)
                     .foregroundStyle(SharedDesignTokens.inkSecondary)
                     .lineLimit(1)
@@ -40,7 +40,7 @@ struct DailyFlashcardSmallView: View {
             Spacer(minLength: 0)
 
             WidgetPrimaryActionButton(
-                title: isFlipped ? "看题面" : "翻面解惑",
+                title: isFlipped ? "看题目" : "查看答案",
                 systemImage: "arrow.triangle.2.circlepath",
                 intent: FlipDailyCardIntent(),
                 accent: palette.accent,
@@ -52,8 +52,8 @@ struct DailyFlashcardSmallView: View {
     }
 }
 
-/// Medium (`systemMedium`) editorial card: world tag + active pitfall prompt/takeaway
-/// + focused 2-action row (`FlipDailyCardIntent` + `NextFlashcardIntent`). Zero streak/shield clutter.
+/// Medium (`systemMedium`) editorial card: unit tag + active flashcard prompt/takeaway
+/// + focused 2-action row (`FlipDailyCardIntent` + `NextFlashcardIntent`).
 struct DailyFlashcardMediumView: View {
     private let entry: DailyFlashcardEntry
     private let palette: SharedDesignTokens.WorldSpacePalette
@@ -75,7 +75,7 @@ struct DailyFlashcardMediumView: View {
                     systemName: entry.card.pillar.symbolName,
                     tint: palette.accent
                 )
-                Text(isFlipped ? "破局口诀 · \(entry.card.chapterCode)" : "\(entry.card.pillar.shortTitle) · \(entry.card.chapterCode)")
+                Text(isFlipped ? "要点解析 · \(entry.card.chapterCode)" : "\(entry.card.pillar.shortTitle) · \(entry.card.chapterCode)")
                     .font(SharedTypography.protocolBadge)
                     .foregroundStyle(SharedDesignTokens.inkPrimary)
                     .lineLimit(1)
@@ -98,7 +98,7 @@ struct DailyFlashcardMediumView: View {
 
             HStack(spacing: SharedDesignTokens.Space.xs8) {
                 WidgetPrimaryActionButton(
-                    title: isFlipped ? "看题面" : "翻面解惑",
+                    title: isFlipped ? "看题目" : "查看答案",
                     systemImage: "arrow.triangle.2.circlepath",
                     intent: FlipDailyCardIntent(),
                     accent: palette.accent,
@@ -119,8 +119,8 @@ struct DailyFlashcardMediumView: View {
 }
 
 /// Large (`systemLarge`) calm 2-block vertical rhythm:
-/// Block 1 = today's single due pitfall card with generous editorial typography;
-/// Block 2 = 1-tap jump into the next micro-lesson chapter via safe `Link`.
+/// Block 1 = today's featured flashcard;
+/// Block 2 = 1-tap jump into the next lesson chapter via safe `Link`.
 struct DailyFlashcardLargeView: View {
     private let entry: DailyFlashcardEntry
     private let palette: SharedDesignTokens.WorldSpacePalette
@@ -156,7 +156,7 @@ struct DailyFlashcardLargeView: View {
                         systemName: entry.card.pillar.symbolName,
                         tint: palette.accent
                     )
-                    Text("\(entry.card.pillar.shortTitle) · 第 \(entry.card.chapterCode) 节")
+                    Text("\(entry.card.pillar.shortTitle) · 第 \(entry.card.chapterCode) 课")
                         .font(SharedTypography.protocolBadge)
                         .foregroundStyle(SharedDesignTokens.inkPrimary)
                         .lineLimit(1)
@@ -167,7 +167,7 @@ struct DailyFlashcardLargeView: View {
                         .lineLimit(1)
                 }
 
-                Text(isFlipped ? "破局口诀" : "今日避坑一问")
+                Text(isFlipped ? "要点解析" : "每日闪卡")
                     .font(SharedTypography.footnote)
                     .foregroundStyle(SharedDesignTokens.inkSecondary)
 
@@ -181,7 +181,7 @@ struct DailyFlashcardLargeView: View {
 
                 HStack(spacing: SharedDesignTokens.Space.xs8) {
                     WidgetPrimaryActionButton(
-                        title: isFlipped ? "看题面" : "翻面解惑",
+                        title: isFlipped ? "看题目" : "查看答案",
                         systemImage: "arrow.triangle.2.circlepath",
                         intent: FlipDailyCardIntent(),
                         accent: palette.accent,
@@ -220,7 +220,7 @@ struct DailyFlashcardLargeView: View {
         ) {
             HStack(spacing: SharedDesignTokens.Space.compact12) {
                 VStack(alignment: .leading, spacing: SharedDesignTokens.Space.xxs4) {
-                    Text("断点续学 · 第 \(entry.snapshot.nextChapterCode) 节")
+                    Text("继续学习 · 第 \(entry.snapshot.nextChapterCode) 课")
                         .font(SharedTypography.protocolBadge)
                         .foregroundStyle(SharedDesignTokens.inkSecondary)
                         .lineLimit(1)
@@ -243,6 +243,6 @@ struct DailyFlashcardLargeView: View {
             .frame(maxWidth: .infinity, alignment: .leading)
         }
         .accessibilityElement(children: .combine)
-        .accessibilityLabel("继续学习第 \(entry.snapshot.nextChapterCode) 节 \(entry.snapshot.nextChapterTitle)")
+        .accessibilityLabel("继续学习第 \(entry.snapshot.nextChapterCode) 课 \(entry.snapshot.nextChapterTitle)")
     }
 }

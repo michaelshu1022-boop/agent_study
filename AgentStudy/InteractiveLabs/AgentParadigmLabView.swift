@@ -1,8 +1,8 @@
 import SwiftUI
 
-/// Single-visual-focus Agent Paradigm Lab letting learners compare Swarm, Copilot,
+/// Single-focus Agent Paradigm Lab letting learners compare Swarm, Copilot,
 /// Autopilot, Orchestrator-Worker, and Router-Workflow across control ownership,
-/// context handoff, and failure guardrails with zero heart penalty.
+/// context handoff, and failure guardrails.
 public struct AgentParadigmLabView: View {
     private let scenarios: [AgentParadigmScenario]
 
@@ -14,6 +14,7 @@ public struct AgentParadigmLabView: View {
     @State private var selectedScenarioID: String
     @State private var selectedParadigm: AgentParadigmKind = .copilot
     @State private var showsRationaleHint: Bool = false
+    @State private var showsBehaviorProbe: Bool = false
     @State private var swarmInjectBounce: Bool = true
     @State private var swarmPreserveSummary: Bool = true
     @State private var copilotHumanEdited: Bool = true
@@ -29,22 +30,12 @@ public struct AgentParadigmLabView: View {
         let palette = SharedDesignTokens.spacePalette(for: PillarID.multiAgent.rawValue)
 
         VStack(alignment: .leading, spacing: SharedDesignTokens.Space.sm16) {
-            scenarioStrip(activeScenario: scenario, accent: palette.accent)
-
-            CraftSurfaceCardView {
-                VStack(alignment: .leading, spacing: SharedDesignTokens.Space.compact12) {
-                    scenarioBriefSection(scenario: scenario, accent: palette.accent)
-                    paradigmChipGrid(accent: palette.accent)
-                    threeAxisComparisonCard(for: selectedParadigm, accent: palette.accent)
-                    contextualProbeSection(for: selectedParadigm, accent: palette.accent)
-
-                    if showsRationaleHint {
-                        rationaleHintCard(scenario: scenario, accent: palette.accent)
-                    }
-
-                    primarySubmitButton
-                }
-            }
+            exerciseStepperHeader(scenario: scenario, accent: palette.accent)
+            paradigmChipGrid(accent: palette.accent)
+            threeAxisComparisonCard(for: selectedParadigm, accent: palette.accent)
+            behaviorProbeDisclosure(for: selectedParadigm, accent: palette.accent)
+            rationaleHintDisclosure(scenario: scenario, accent: palette.accent)
+            primarySubmitButton
         }
         .sensoryFeedback(.selection, trigger: selectedScenarioID)
         .sensoryFeedback(.selection, trigger: selectedParadigm)
@@ -53,12 +44,16 @@ public struct AgentParadigmLabView: View {
                 result: result,
                 pillar: .multiAgent,
                 protocolReferenceTitle: "\(scenario.recommendedParadigm.chineseTitle) · \(scenario.recommendedParadigm.shortTag)",
-                primaryActionTitle: "演练下一场范式选型",
+                primaryActionTitle: "下一题",
                 onRetry: { handleRetry() },
                 onPrimaryAction: { advanceScenario() },
                 onInspectProtocol: { revealRationaleHint() }
             )
         }
+    }
+
+    private var activeScenarioIndex: Int {
+        scenarios.firstIndex(where: { $0.id == selectedScenarioID }) ?? 0
     }
 
     private var activeScenario: AgentParadigmScenario {
@@ -71,47 +66,9 @@ public struct AgentParadigmLabView: View {
         colorScheme == .dark ? SharedDesignTokens.canvasPrimary : SharedDesignTokens.inkPrimary
     }
 
-    private func scenarioStrip(activeScenario: AgentParadigmScenario, accent: Color) -> some View {
-        ScrollView(.horizontal) {
-            HStack(spacing: SharedDesignTokens.Space.xs8) {
-                ForEach(scenarios) { scenario in
-                    let isSelected = scenario.id == activeScenario.id
-                    let shape = RoundedRectangle(cornerRadius: SharedDesignTokens.Radius.inset, style: .continuous)
-                    Button { selectScenario(scenario.id) } label: {
-                        HStack(spacing: SharedDesignTokens.Space.xs8) {
-                            Image(systemName: isSelected ? "arrow.triangle.swap" : "doc.text")
-                                .font(SharedTypography.footnote.weight(.semibold))
-                                .foregroundStyle(isSelected ? accent : SharedDesignTokens.inkSecondary)
-                                .accessibilityHidden(true)
-                            Text(scenario.title)
-                                .font(SharedTypography.subheadline.weight(.semibold))
-                                .foregroundStyle(SharedDesignTokens.inkPrimary)
-                        }
-                        .padding(.horizontal, SharedDesignTokens.Space.compact12)
-                        .frame(minHeight: SharedDesignTokens.minimumTapTarget)
-                        .background {
-                            ZStack {
-                                shape.fill(SharedDesignTokens.surfaceCard)
-                                if isSelected { shape.fill(accent.opacity(0.08)) }
-                            }
-                        }
-                        .overlay {
-                            shape.strokeBorder(
-                                isSelected ? accent : SharedDesignTokens.borderHairline,
-                                lineWidth: isSelected ? (differentiateWithoutColor ? 2 : 1.5) : 1
-                            )
-                        }
-                    }
-                    .buttonStyle(TactilePressButtonStyle())
-                    .accessibilityLabel("切换范式演练场景：\(scenario.title)")
-                    .accessibilityAddTraits(isSelected ? .isSelected : [])
-                }
-            }
-        }
-        .scrollIndicators(.hidden)
-    }
-
-    private func scenarioBriefSection(scenario: AgentParadigmScenario, accent: Color) -> some View {
+    private func exerciseStepperHeader(scenario: AgentParadigmScenario, accent: Color) -> some View {
+        let count = max(1, scenarios.count)
+        let currentNumber = min(activeScenarioIndex + 1, count)
         let latencyBadge = SemanticStatusBadgeView(
             label: scenario.latencyConstraint,
             tone: .accent(accent),
@@ -120,29 +77,70 @@ public struct AgentParadigmLabView: View {
         let steerBadge = SemanticStatusBadgeView(
             label: scenario.humanSteerRequirement,
             tone: .neutral,
-            systemImage: "steeringwheel"
+            systemImage: "person.badge.shield.checkmark"
         )
 
         return VStack(alignment: .leading, spacing: SharedDesignTokens.Space.xs8) {
-            ViewThatFits(in: .horizontal) {
-                HStack(spacing: SharedDesignTokens.Space.xs8) { latencyBadge; steerBadge }
-                VStack(alignment: .leading, spacing: SharedDesignTokens.Space.xs8) { latencyBadge; steerBadge }
+            HStack(spacing: SharedDesignTokens.Space.xs8) {
+                SemanticStatusBadgeView(
+                    label: "题目 \(currentNumber)/\(count)",
+                    tone: .accent(accent),
+                    systemImage: "arrow.triangle.swap"
+                )
+                Spacer(minLength: SharedDesignTokens.Space.xs8)
+                stepperControls(count: count)
             }
+
             Text(scenario.title)
                 .font(SharedTypography.cardTitle)
                 .foregroundStyle(SharedDesignTokens.inkPrimary)
                 .fixedSize(horizontal: false, vertical: true)
+
             Text(scenario.missionBrief)
-                .font(SharedTypography.body)
+                .font(SharedTypography.subheadline)
                 .foregroundStyle(SharedDesignTokens.inkSecondary)
                 .fixedSize(horizontal: false, vertical: true)
+
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: SharedDesignTokens.Space.xs8) { latencyBadge; steerBadge }
+                VStack(alignment: .leading, spacing: SharedDesignTokens.Space.xs8) { latencyBadge; steerBadge }
+            }
+        }
+    }
+
+    private func stepperControls(count: Int) -> some View {
+        let shape = RoundedRectangle(cornerRadius: SharedDesignTokens.Radius.inset, style: .continuous)
+        return HStack(spacing: SharedDesignTokens.Space.xxs4) {
+            Button(action: previousScenario) {
+                Image(systemName: "chevron.left")
+                    .font(SharedTypography.footnote.weight(.semibold))
+                    .foregroundStyle(SharedDesignTokens.inkPrimary)
+                    .frame(minWidth: SharedDesignTokens.minimumTapTarget, minHeight: SharedDesignTokens.minimumTapTarget)
+                    .background { shape.fill(SharedDesignTokens.surfaceCard) }
+                    .overlay { shape.strokeBorder(SharedDesignTokens.borderHairline, lineWidth: 1) }
+            }
+            .buttonStyle(TactilePressButtonStyle())
+            .disabled(count <= 1)
+            .accessibilityLabel("上一题")
+
+            Button(action: nextScenario) {
+                Image(systemName: "chevron.right")
+                    .font(SharedTypography.footnote.weight(.semibold))
+                    .foregroundStyle(SharedDesignTokens.inkPrimary)
+                    .frame(minWidth: SharedDesignTokens.minimumTapTarget, minHeight: SharedDesignTokens.minimumTapTarget)
+                    .background { shape.fill(SharedDesignTokens.surfaceCard) }
+                    .overlay { shape.strokeBorder(SharedDesignTokens.borderHairline, lineWidth: 1) }
+            }
+            .buttonStyle(TactilePressButtonStyle())
+            .disabled(count <= 1)
+            .accessibilityLabel("下一题")
         }
     }
 
     private func paradigmChipGrid(accent: Color) -> some View {
         let columns = [GridItem(.adaptive(minimum: 148), spacing: SharedDesignTokens.Space.xs8)]
         return VStack(alignment: .leading, spacing: SharedDesignTokens.Space.xs8) {
-            Text("选择最匹配的 Agent 范式（点击实时对照三轴边界）")
+            Text("选择最匹配的架构范式")
                 .font(SharedTypography.footnote.weight(.semibold))
                 .foregroundStyle(SharedDesignTokens.inkSecondary)
 
@@ -207,16 +205,16 @@ public struct AgentParadigmLabView: View {
     }
 
     private func threeAxisComparisonCard(for kind: AgentParadigmKind, accent: Color) -> some View {
-        CraftSurfaceCardView(isInset: true) {
+        CraftSurfaceCardView {
             VStack(alignment: .leading, spacing: SharedDesignTokens.Space.xs8) {
                 SemanticStatusBadgeView(
-                    label: "三轴边界速览 · \(kind.shortTag)",
+                    label: "核心边界对比 · \(kind.shortTag)",
                     tone: .accent(accent),
                     systemImage: kind.sfSymbol
                 )
-                axisRow(label: "谁握方向盘", value: kind.controlOwnerLabel, symbol: "steeringwheel")
-                axisRow(label: "上下文交接", value: kind.contextTransferMode, symbol: "arrow.left.arrow.right")
-                axisRow(label: "失控防线", value: kind.guardrails.first ?? kind.primaryFailureMode, symbol: "shield.lefthalf.filled")
+                axisRow(label: "控制权归属", value: kind.controlOwnerLabel, symbol: "person.badge.shield.checkmark")
+                axisRow(label: "上下文传递", value: kind.contextTransferMode, symbol: "arrow.left.arrow.right")
+                axisRow(label: "安全防线", value: kind.guardrails.first ?? kind.primaryFailureMode, symbol: "shield.lefthalf.filled")
             }
         }
     }
@@ -242,28 +240,38 @@ public struct AgentParadigmLabView: View {
         .accessibilityElement(children: .combine)
     }
 
-    @ViewBuilder
-    private func contextualProbeSection(for kind: AgentParadigmKind, accent: Color) -> some View {
-        if kind == .swarm {
-            swarmHandoffProbeCard(accent: accent)
-        } else if kind == .copilot || kind == .autopilot {
-            copilotStateProbeCard(isAutopilot: kind == .autopilot)
-        } else {
-            CraftSurfaceCardView(isInset: true) {
-                VStack(alignment: .leading, spacing: SharedDesignTokens.Space.xxs4) {
-                    Text("典型失控雷区")
-                        .font(SharedTypography.footnote.weight(.semibold))
-                        .foregroundStyle(SharedDesignTokens.inkSecondary)
-                    Text(kind.primaryFailureMode)
+    private func behaviorProbeDisclosure(for kind: AgentParadigmKind, accent: Color) -> some View {
+        DisclosureGroup(isExpanded: $showsBehaviorProbe) {
+            VStack(alignment: .leading, spacing: SharedDesignTokens.Space.xs8) {
+                if kind == .swarm {
+                    swarmHandoffProbeContent(accent: accent)
+                } else if kind == .copilot || kind == .autopilot {
+                    copilotStateProbeContent(isAutopilot: kind == .autopilot)
+                } else {
+                    Text("常见风险：\(kind.primaryFailureMode)")
                         .font(SharedTypography.footnote)
                         .foregroundStyle(SharedDesignTokens.inkPrimary)
                         .fixedSize(horizontal: false, vertical: true)
                 }
             }
+            .padding(.top, SharedDesignTokens.Space.xs8)
+        } label: {
+            HStack(spacing: SharedDesignTokens.Space.xs8) {
+                Image(systemName: "waveform.path.ecg").foregroundStyle(accent).accessibilityHidden(true)
+                Text("查看日志与交互验证").foregroundStyle(SharedDesignTokens.inkPrimary)
+            }
+            .font(SharedTypography.subheadline.weight(.semibold))
         }
+        .tint(accent)
+        .padding(SharedDesignTokens.Space.compact12)
+        .background(
+            RoundedRectangle(cornerRadius: SharedDesignTokens.Radius.inset, style: .continuous)
+                .fill(SharedDesignTokens.surfaceInset)
+        )
     }
 
-    private func swarmHandoffProbeCard(accent: Color) -> some View {
+    @ViewBuilder
+    private func swarmHandoffProbeContent(accent: Color) -> some View {
         let route = swarmInjectBounce ? ["triage", "billing", "triage", "billing"] : ["triage", "billing", "refund"]
         let audit = AgentParadigmEngine.simulateSwarmHandoff(
             route: route,
@@ -272,28 +280,25 @@ public struct AgentParadigmLabView: View {
         )
         let badgeTone: SemanticStatusTone = audit.loopDetected ? .fault : (audit.contextPreserved ? .verified : .warning)
 
-        return CraftSurfaceCardView(isInset: true) {
-            VStack(alignment: .leading, spacing: SharedDesignTokens.Space.xs8) {
-                SemanticStatusBadgeView(
-                    label: "Swarm 交接探针 · \(audit.executedHops) 跳",
-                    tone: badgeTone,
-                    systemImage: audit.loopDetected ? "exclamationmark.octagon.fill" : "arrow.triangle.2.circlepath.circle.fill"
-                )
-                Toggle("注入专员乒乓回环（billing -> triage）", isOn: $swarmInjectBounce)
-                    .font(SharedTypography.footnote)
-                    .tint(accent)
-                Toggle("交接携带结构化摘要载荷", isOn: $swarmPreserveSummary)
-                    .font(SharedTypography.footnote)
-                    .tint(accent)
-                Text(audit.terminatedReason)
-                    .font(SharedTypography.footnote)
-                    .foregroundStyle(SharedDesignTokens.inkSecondary)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-        }
+        SemanticStatusBadgeView(
+            label: "Swarm 交接记录 · \(audit.executedHops) 跳",
+            tone: badgeTone,
+            systemImage: audit.loopDetected ? "exclamationmark.octagon.fill" : "arrow.triangle.2.circlepath.circle.fill"
+        )
+        Toggle("模拟循环转交（billing -> triage）", isOn: $swarmInjectBounce)
+            .font(SharedTypography.footnote)
+            .tint(accent)
+        Toggle("交接时附带结构化摘要", isOn: $swarmPreserveSummary)
+            .font(SharedTypography.footnote)
+            .tint(accent)
+        Text(audit.terminatedReason)
+            .font(SharedTypography.footnote)
+            .foregroundStyle(SharedDesignTokens.inkSecondary)
+            .fixedSize(horizontal: false, vertical: true)
     }
 
-    private func copilotStateProbeCard(isAutopilot: Bool) -> some View {
+    @ViewBuilder
+    private func copilotStateProbeContent(isAutopilot: Bool) -> some View {
         let audit = AgentParadigmEngine.simulateCopilotTurn(
             humanEditedSharedState: copilotHumanEdited,
             initialStateVersion: 3,
@@ -303,47 +308,49 @@ public struct AgentParadigmLabView: View {
             ? "Autopilot 队列 · v\(audit.sharedStateVersion)"
             : "Copilot 共享态 · v\(audit.sharedStateVersion)"
 
-        return CraftSurfaceCardView(isInset: true) {
-            VStack(alignment: .leading, spacing: SharedDesignTokens.Space.xs8) {
-                SemanticStatusBadgeView(
-                    label: badgeLabel,
-                    tone: audit.humanRetainedControl ? .verified : .warning,
-                    systemImage: audit.humanRetainedControl ? "steeringwheel" : "bolt.horizontal.circle.fill"
-                )
-                Toggle("模拟人类刚改过共享文件", isOn: $copilotHumanEdited)
-                    .font(SharedTypography.footnote)
-                    .tint(SharedDesignTokens.accentTerracotta)
-                Text(audit.summary)
-                    .font(SharedTypography.footnote)
-                    .foregroundStyle(SharedDesignTokens.inkSecondary)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-        }
+        SemanticStatusBadgeView(
+            label: badgeLabel,
+            tone: audit.humanRetainedControl ? .verified : .warning,
+            systemImage: audit.humanRetainedControl ? "person.2.fill" : "bolt.horizontal.circle.fill"
+        )
+        Toggle("模拟人类刚刚编辑过共享文件", isOn: $copilotHumanEdited)
+            .font(SharedTypography.footnote)
+            .tint(SharedDesignTokens.accentTerracotta)
+        Text(audit.summary)
+            .font(SharedTypography.footnote)
+            .foregroundStyle(SharedDesignTokens.inkSecondary)
+            .fixedSize(horizontal: false, vertical: true)
     }
 
-    private func rationaleHintCard(scenario: AgentParadigmScenario, accent: Color) -> some View {
-        CraftSurfaceCardView(isInset: true) {
-            VStack(alignment: .leading, spacing: SharedDesignTokens.Space.xs8) {
-                SemanticStatusBadgeView(
-                    label: "推荐范式拆解 · \(scenario.recommendedParadigm.chineseTitle)",
-                    tone: .accent(accent),
-                    systemImage: "lightbulb.fill"
-                )
-                Text(scenario.rationale)
-                    .font(SharedTypography.footnote)
-                    .foregroundStyle(SharedDesignTokens.inkPrimary)
-                    .fixedSize(horizontal: false, vertical: true)
+    private func rationaleHintDisclosure(scenario: AgentParadigmScenario, accent: Color) -> some View {
+        DisclosureGroup(isExpanded: $showsRationaleHint) {
+            Text(scenario.rationale)
+                .font(SharedTypography.footnote)
+                .foregroundStyle(SharedDesignTokens.inkPrimary)
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.top, SharedDesignTokens.Space.xs8)
+        } label: {
+            HStack(spacing: SharedDesignTokens.Space.xs8) {
+                Image(systemName: "lightbulb.fill").foregroundStyle(accent).accessibilityHidden(true)
+                Text("查看提示").foregroundStyle(SharedDesignTokens.inkPrimary)
             }
+            .font(SharedTypography.subheadline.weight(.semibold))
         }
+        .tint(accent)
+        .padding(SharedDesignTokens.Space.compact12)
+        .background(
+            RoundedRectangle(cornerRadius: SharedDesignTokens.Radius.inset, style: .continuous)
+                .fill(SharedDesignTokens.surfaceInset)
+        )
     }
 
     private var primarySubmitButton: some View {
         let shape = RoundedRectangle(cornerRadius: SharedDesignTokens.Radius.inset, style: .continuous)
         return Button(action: submitSelection) {
-            Label("拍板验证范式", systemImage: "checkmark.seal.fill")
+            Text("检查答案")
                 .font(SharedTypography.cardTitle)
                 .foregroundStyle(onTerracottaForeground)
-                .frame(maxWidth: .infinity, minHeight: SharedDesignTokens.minimumTapTarget)
+                .frame(maxWidth: .infinity, minHeight: SharedDesignTokens.minimumTapTarget + 4)
                 .background { shape.fill(SharedDesignTokens.accentTerracotta) }
         }
         .buttonStyle(TactilePressButtonStyle())
@@ -353,6 +360,18 @@ public struct AgentParadigmLabView: View {
         withAnimation(SharedDesignTokens.snappySpring(reduceMotion: reduceMotion)) {
             selectedScenarioID = id; showsRationaleHint = false
         }
+    }
+
+    private func previousScenario() {
+        guard scenarios.count > 1 else { return }
+        let prev = (activeScenarioIndex - 1 + scenarios.count) % scenarios.count
+        selectScenario(scenarios[prev].id)
+    }
+
+    private func nextScenario() {
+        guard scenarios.count > 1 else { return }
+        let next = (activeScenarioIndex + 1) % scenarios.count
+        selectScenario(scenarios[next].id)
     }
 
     private func selectParadigm(_ kind: AgentParadigmKind) {
@@ -372,7 +391,7 @@ public struct AgentParadigmLabView: View {
 
     private func advanceScenario() {
         evaluationResult = nil
-        guard scenarios.count > 1, let index = scenarios.firstIndex(where: { $0.id == selectedScenarioID }) else { return }
-        selectScenario(scenarios[(index + 1) % scenarios.count].id)
+        guard scenarios.count > 1 else { return }
+        nextScenario()
     }
 }

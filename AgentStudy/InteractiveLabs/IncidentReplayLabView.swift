@@ -1,8 +1,7 @@
 import SwiftUI
 
-/// Single-visual-focus 30-second production incident replay desk implementing the
-/// 5th challenge archetype with structured `.task(id:)` countdown and an accessible
-/// untimed focus toggle (`关闭倒计时压力`).
+/// Single-focus production incident drill implementing the 5th challenge archetype
+/// with structured `.task(id:)` countdown and an accessible untimed focus toggle.
 public struct IncidentReplayLabView: View {
     private let tickets: [IncidentTicket]
     private let initialUntimedMode: Bool
@@ -17,6 +16,7 @@ public struct IncidentReplayLabView: View {
     @State private var selectedOptionID: String?
     @State private var isUntimedMode: Bool
     @State private var remainingSeconds: Int = 30
+    @State private var showsLogSnippet: Bool = false
     @State private var showsRootCauseHint: Bool = false
     @State private var evaluationResult: PracticeEvaluationResult?
 
@@ -39,21 +39,11 @@ public struct IncidentReplayLabView: View {
         let palette = SharedDesignTokens.spacePalette(for: ticket.pillar.rawValue)
 
         VStack(alignment: .leading, spacing: SharedDesignTokens.Space.sm16) {
-            ticketStrip(activeTicket: ticket, accent: palette.accent)
-
-            CraftSurfaceCardView {
-                VStack(alignment: .leading, spacing: SharedDesignTokens.Space.compact12) {
-                    timerControlRow(accent: palette.accent)
-                    ticketDetailSection(ticket: ticket)
-                    optionsListSection(ticket: ticket, accent: palette.accent)
-
-                    if showsRootCauseHint {
-                        rootCauseHintBanner(note: ticket.rootCauseNote, accent: palette.accent)
-                    }
-
-                    primarySubmitButton
-                }
-            }
+            exerciseStepperHeader(ticket: ticket, accent: palette.accent)
+            logDisclosure(snippet: ticket.monoLogSnippet, accent: palette.accent)
+            optionsListSection(ticket: ticket, accent: palette.accent)
+            rootCauseHintDisclosure(note: ticket.rootCauseNote, accent: palette.accent)
+            primarySubmitButton
         }
         .sensoryFeedback(.selection, trigger: selectedTicketID)
         .sensoryFeedback(.selection, trigger: selectedOptionID)
@@ -68,12 +58,16 @@ public struct IncidentReplayLabView: View {
                 result: result,
                 pillar: ticket.pillar,
                 protocolReferenceTitle: "\(ticket.ticketNumber) · \(ticket.title)",
-                primaryActionTitle: "切入下一张故障工单",
+                primaryActionTitle: "下一题",
                 onRetry: { handleRetry() },
                 onPrimaryAction: { advanceTicket() },
                 onInspectProtocol: { revealRootCauseHint() }
             )
         }
+    }
+
+    private var activeTicketIndex: Int {
+        tickets.firstIndex(where: { $0.id == selectedTicketID }) ?? 0
     }
 
     private var activeTicket: IncidentTicket {
@@ -90,153 +84,136 @@ public struct IncidentReplayLabView: View {
         colorScheme == .dark ? SharedDesignTokens.canvasPrimary : SharedDesignTokens.inkPrimary
     }
 
-    private func ticketStrip(activeTicket: IncidentTicket, accent: Color) -> some View {
-        ScrollView(.horizontal) {
-            HStack(spacing: SharedDesignTokens.Space.xs8) {
-                ForEach(tickets) { ticket in
-                    let isSelected = ticket.id == activeTicket.id
-                    let shape = RoundedRectangle(cornerRadius: SharedDesignTokens.Radius.inset, style: .continuous)
-                    Button { selectTicket(ticket.id) } label: {
-                        HStack(spacing: SharedDesignTokens.Space.xs8) {
-                            Text(ticket.ticketNumber)
-                                .font(SharedTypography.protocolBadge)
-                                .monospacedDigit()
-                                .foregroundStyle(isSelected ? accent : SharedDesignTokens.inkSecondary)
-                            Text(ticket.title)
-                                .font(SharedTypography.subheadline.weight(.semibold))
-                                .foregroundStyle(SharedDesignTokens.inkPrimary)
-                                .lineLimit(1)
-                        }
-                        .padding(.horizontal, SharedDesignTokens.Space.compact12)
-                        .frame(minHeight: SharedDesignTokens.minimumTapTarget)
-                        .background {
-                            ZStack {
-                                shape.fill(SharedDesignTokens.surfaceCard)
-                                if isSelected { shape.fill(accent.opacity(0.08)) }
-                            }
-                        }
-                        .overlay {
-                            shape.strokeBorder(
-                                isSelected ? accent : SharedDesignTokens.borderHairline,
-                                lineWidth: isSelected ? (differentiateWithoutColor ? 2 : 1.5) : 1
-                            )
-                        }
-                    }
-                    .buttonStyle(TactilePressButtonStyle())
-                    .accessibilityLabel("切换故障工单 \(ticket.ticketNumber)：\(ticket.title)")
-                    .accessibilityAddTraits(isSelected ? .isSelected : [])
-                }
-            }
-        }
-        .scrollIndicators(.hidden)
-    }
-
-    private func timerControlRow(accent: Color) -> some View {
-        let timerLabel: String = isUntimedMode
-            ? "免计时专注"
-            : (remainingSeconds > 0 ? "演练倒计时 \(remainingSeconds)s" : "已超时 · 可继续安心作答")
-        let timerTone: SemanticStatusTone = isUntimedMode
-            ? .verified
-            : (remainingSeconds <= 8 ? .warning : .accent(accent))
-
-        let timerBadge = HStack(spacing: SharedDesignTokens.Space.xxs4) {
-            Image(systemName: isUntimedMode ? "leaf.fill" : "stopwatch.fill")
-                .font(SharedTypography.footnote)
-                .foregroundStyle(timerTone.tintColor)
-                .accessibilityHidden(true)
-            Text(timerLabel)
-                .font(SharedTypography.protocolBadge)
-                .monospacedDigit()
-                .foregroundStyle(SharedDesignTokens.inkPrimary)
-        }
-        .padding(.horizontal, SharedDesignTokens.Space.xs8)
-        .padding(.vertical, SharedDesignTokens.Space.xxs4)
-        .background {
-            RoundedRectangle(cornerRadius: SharedDesignTokens.Radius.pill, style: .continuous)
-                .fill(SharedDesignTokens.surfaceInset)
-        }
-        .overlay {
-            RoundedRectangle(cornerRadius: SharedDesignTokens.Radius.pill, style: .continuous)
-                .strokeBorder(SharedDesignTokens.borderHairline, lineWidth: 1)
-        }
-        .accessibilityElement(children: .combine)
-
-        let toggleShape = RoundedRectangle(cornerRadius: SharedDesignTokens.Radius.inset, style: .continuous)
-        let untimedToggleButton = Button(action: toggleUntimedMode) {
-            HStack(spacing: SharedDesignTokens.Space.xs8) {
-                Image(systemName: isUntimedMode ? "checkmark.circle.fill" : "pause.circle")
-                    .font(SharedTypography.footnote.weight(.semibold))
-                    .foregroundStyle(isUntimedMode ? SharedDesignTokens.statusVerified : SharedDesignTokens.inkSecondary)
-                    .accessibilityHidden(true)
-                Text(isUntimedMode ? "已关闭倒计时压力" : "关闭倒计时压力")
-                    .font(SharedTypography.footnote.weight(.semibold))
-                    .foregroundStyle(SharedDesignTokens.inkPrimary)
-            }
-            .padding(.horizontal, SharedDesignTokens.Space.compact12)
-            .frame(minHeight: SharedDesignTokens.minimumTapTarget)
-            .background { toggleShape.fill(SharedDesignTokens.surfaceInset) }
-            .overlay {
-                toggleShape.strokeBorder(
-                    isUntimedMode ? SharedDesignTokens.statusVerified : SharedDesignTokens.borderHairline,
-                    lineWidth: isUntimedMode ? (differentiateWithoutColor ? 2 : 1.5) : 1
-                )
-            }
-        }
-        .buttonStyle(TactilePressButtonStyle())
-        .accessibilityLabel(isUntimedMode ? "免计时开关已开启，轻点恢复 30 秒倒计时" : "关闭倒计时压力，切换为免计时专注模式")
-
-        return ViewThatFits(in: .horizontal) {
-            HStack(spacing: SharedDesignTokens.Space.xs8) {
-                timerBadge
-                Spacer(minLength: SharedDesignTokens.Space.xs8)
-                untimedToggleButton
-            }
-            VStack(alignment: .leading, spacing: SharedDesignTokens.Space.xs8) {
-                timerBadge
-                untimedToggleButton
-            }
-        }
-    }
-
-    private func ticketDetailSection(ticket: IncidentTicket) -> some View {
-        let numberBadge = SemanticStatusBadgeView(
-            label: "工单 \(ticket.ticketNumber)",
-            tone: .neutral,
-            systemImage: "wrench.and.screwdriver.fill"
-        )
+    private func exerciseStepperHeader(ticket: IncidentTicket, accent: Color) -> some View {
+        let count = max(1, tickets.count)
+        let currentNumber = min(activeTicketIndex + 1, count)
         let severityBadge = SemanticStatusBadgeView(
             label: ticket.severityLabel,
             tone: ticket.severityLabel.contains("P0") ? .fault : .warning,
             systemImage: "exclamationmark.triangle.fill"
         )
 
+        let leadingCluster = HStack(spacing: SharedDesignTokens.Space.xs8) {
+            SemanticStatusBadgeView(label: "题目 \(currentNumber)/\(count)", tone: .accent(accent), systemImage: "wrench.and.screwdriver.fill")
+            timerTogglePill(accent: accent)
+        }
+
         return VStack(alignment: .leading, spacing: SharedDesignTokens.Space.xs8) {
             ViewThatFits(in: .horizontal) {
-                HStack(spacing: SharedDesignTokens.Space.xs8) { numberBadge; severityBadge }
-                VStack(alignment: .leading, spacing: SharedDesignTokens.Space.xs8) { numberBadge; severityBadge }
+                HStack(spacing: SharedDesignTokens.Space.xs8) {
+                    leadingCluster
+                    Spacer(minLength: SharedDesignTokens.Space.xs8)
+                    stepperControls(count: count)
+                }
+                VStack(alignment: .leading, spacing: SharedDesignTokens.Space.xs8) {
+                    leadingCluster
+                    stepperControls(count: count)
+                }
             }
+
+            severityBadge
+
             Text(ticket.title)
                 .font(SharedTypography.cardTitle)
                 .foregroundStyle(SharedDesignTokens.inkPrimary)
                 .fixedSize(horizontal: false, vertical: true)
+
             Text(ticket.symptomSummary)
-                .font(SharedTypography.body)
+                .font(SharedTypography.subheadline)
                 .foregroundStyle(SharedDesignTokens.inkSecondary)
                 .fixedSize(horizontal: false, vertical: true)
+        }
+    }
 
-            CraftSurfaceCardView(isInset: true) {
-                Text(ticket.monoLogSnippet)
-                    .font(SharedTypography.protocolCode)
+    private func timerTogglePill(accent: Color) -> some View {
+        let timerLabel: String = isUntimedMode
+            ? "免计时"
+            : (remainingSeconds > 0 ? "\(remainingSeconds)s" : "已超时")
+        let timerTone: SemanticStatusTone = isUntimedMode
+            ? .verified
+            : (remainingSeconds <= 8 ? .warning : .accent(accent))
+        let shape = RoundedRectangle(cornerRadius: SharedDesignTokens.Radius.pill, style: .continuous)
+
+        return Button(action: toggleUntimedMode) {
+            HStack(spacing: SharedDesignTokens.Space.xxs4) {
+                Image(systemName: isUntimedMode ? "leaf.fill" : "stopwatch.fill")
+                    .font(SharedTypography.footnote)
+                    .foregroundStyle(timerTone.tintColor)
+                    .accessibilityHidden(true)
+                Text(timerLabel)
+                    .font(SharedTypography.protocolBadge)
+                    .monospacedDigit()
                     .foregroundStyle(SharedDesignTokens.inkPrimary)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .fixedSize(horizontal: false, vertical: true)
+            }
+            .padding(.horizontal, SharedDesignTokens.Space.compact12)
+            .frame(minHeight: SharedDesignTokens.minimumTapTarget)
+            .background { shape.fill(SharedDesignTokens.surfaceInset) }
+            .overlay {
+                shape.strokeBorder(
+                    isUntimedMode ? SharedDesignTokens.statusVerified : SharedDesignTokens.borderHairline,
+                    lineWidth: isUntimedMode ? (differentiateWithoutColor ? 2 : 1.5) : 1
+                )
             }
         }
+        .buttonStyle(TactilePressButtonStyle())
+        .accessibilityLabel(isUntimedMode ? "免计时模式已开启，轻点恢复 30 秒倒计时" : "倒计时进行中，轻点切换免计时模式")
+    }
+
+    private func stepperControls(count: Int) -> some View {
+        let shape = RoundedRectangle(cornerRadius: SharedDesignTokens.Radius.inset, style: .continuous)
+        return HStack(spacing: SharedDesignTokens.Space.xxs4) {
+            Button(action: previousTicket) {
+                Image(systemName: "chevron.left")
+                    .font(SharedTypography.footnote.weight(.semibold))
+                    .foregroundStyle(SharedDesignTokens.inkPrimary)
+                    .frame(minWidth: SharedDesignTokens.minimumTapTarget, minHeight: SharedDesignTokens.minimumTapTarget)
+                    .background { shape.fill(SharedDesignTokens.surfaceCard) }
+                    .overlay { shape.strokeBorder(SharedDesignTokens.borderHairline, lineWidth: 1) }
+            }
+            .buttonStyle(TactilePressButtonStyle())
+            .disabled(count <= 1)
+            .accessibilityLabel("上一题")
+
+            Button(action: nextTicket) {
+                Image(systemName: "chevron.right")
+                    .font(SharedTypography.footnote.weight(.semibold))
+                    .foregroundStyle(SharedDesignTokens.inkPrimary)
+                    .frame(minWidth: SharedDesignTokens.minimumTapTarget, minHeight: SharedDesignTokens.minimumTapTarget)
+                    .background { shape.fill(SharedDesignTokens.surfaceCard) }
+                    .overlay { shape.strokeBorder(SharedDesignTokens.borderHairline, lineWidth: 1) }
+            }
+            .buttonStyle(TactilePressButtonStyle())
+            .disabled(count <= 1)
+            .accessibilityLabel("下一题")
+        }
+    }
+
+    private func logDisclosure(snippet: String, accent: Color) -> some View {
+        DisclosureGroup(isExpanded: $showsLogSnippet) {
+            Text(snippet)
+                .font(SharedTypography.protocolCode)
+                .foregroundStyle(SharedDesignTokens.inkPrimary)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.top, SharedDesignTokens.Space.xs8)
+        } label: {
+            HStack(spacing: SharedDesignTokens.Space.xs8) {
+                Image(systemName: "terminal.fill").foregroundStyle(accent).accessibilityHidden(true)
+                Text("查看日志").foregroundStyle(SharedDesignTokens.inkPrimary)
+            }
+            .font(SharedTypography.subheadline.weight(.semibold))
+        }
+        .tint(accent)
+        .padding(SharedDesignTokens.Space.compact12)
+        .background(
+            RoundedRectangle(cornerRadius: SharedDesignTokens.Radius.inset, style: .continuous)
+                .fill(SharedDesignTokens.surfaceInset)
+        )
     }
 
     private func optionsListSection(ticket: IncidentTicket, accent: Color) -> some View {
         VStack(alignment: .leading, spacing: SharedDesignTokens.Space.xs8) {
-            Text("选出最稳妥的根因止血方案")
+            Text("选择最稳妥的修复方案")
                 .font(SharedTypography.footnote.weight(.semibold))
                 .foregroundStyle(SharedDesignTokens.inkSecondary)
 
@@ -292,25 +269,35 @@ public struct IncidentReplayLabView: View {
         .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 
-    private func rootCauseHintBanner(note: String, accent: Color) -> some View {
-        CraftSurfaceCardView(isInset: true) {
-            VStack(alignment: .leading, spacing: SharedDesignTokens.Space.xs8) {
-                SemanticStatusBadgeView(label: "根因对照笔记", tone: .accent(accent), systemImage: "doc.text.magnifyingglass")
-                Text(note)
-                    .font(SharedTypography.footnote)
-                    .foregroundStyle(SharedDesignTokens.inkPrimary)
-                    .fixedSize(horizontal: false, vertical: true)
+    private func rootCauseHintDisclosure(note: String, accent: Color) -> some View {
+        DisclosureGroup(isExpanded: $showsRootCauseHint) {
+            Text(note)
+                .font(SharedTypography.footnote)
+                .foregroundStyle(SharedDesignTokens.inkPrimary)
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.top, SharedDesignTokens.Space.xs8)
+        } label: {
+            HStack(spacing: SharedDesignTokens.Space.xs8) {
+                Image(systemName: "lightbulb.fill").foregroundStyle(accent).accessibilityHidden(true)
+                Text("查看提示").foregroundStyle(SharedDesignTokens.inkPrimary)
             }
+            .font(SharedTypography.subheadline.weight(.semibold))
         }
+        .tint(accent)
+        .padding(SharedDesignTokens.Space.compact12)
+        .background(
+            RoundedRectangle(cornerRadius: SharedDesignTokens.Radius.inset, style: .continuous)
+                .fill(SharedDesignTokens.surfaceInset)
+        )
     }
 
     private var primarySubmitButton: some View {
         let shape = RoundedRectangle(cornerRadius: SharedDesignTokens.Radius.inset, style: .continuous)
         return Button(action: submitDiagnosis) {
-            Label("提交排障方案", systemImage: "checkmark.shield.fill")
+            Text("检查答案")
                 .font(SharedTypography.cardTitle)
                 .foregroundStyle(onTerracottaForeground)
-                .frame(maxWidth: .infinity, minHeight: SharedDesignTokens.minimumTapTarget)
+                .frame(maxWidth: .infinity, minHeight: SharedDesignTokens.minimumTapTarget + 4)
                 .background { shape.fill(SharedDesignTokens.accentTerracotta) }
         }
         .buttonStyle(TactilePressButtonStyle())
@@ -334,9 +321,22 @@ public struct IncidentReplayLabView: View {
         withAnimation(SharedDesignTokens.snappySpring(reduceMotion: reduceMotion)) {
             selectedTicketID = id
             selectedOptionID = nil
+            showsLogSnippet = false
             showsRootCauseHint = false
             remainingSeconds = 30
         }
+    }
+
+    private func previousTicket() {
+        guard tickets.count > 1 else { return }
+        let prev = (activeTicketIndex - 1 + tickets.count) % tickets.count
+        selectTicket(tickets[prev].id)
+    }
+
+    private func nextTicket() {
+        guard tickets.count > 1 else { return }
+        let next = (activeTicketIndex + 1) % tickets.count
+        selectTicket(tickets[next].id)
     }
 
     private func selectOption(_ id: String) {
@@ -382,12 +382,11 @@ public struct IncidentReplayLabView: View {
 
     private func advanceTicket() {
         evaluationResult = nil
-        guard tickets.count > 1,
-              let index = tickets.firstIndex(where: { $0.id == selectedTicketID }) else {
+        guard tickets.count > 1 else {
             selectedOptionID = nil
             remainingSeconds = 30
             return
         }
-        selectTicket(tickets[(index + 1) % tickets.count].id)
+        nextTicket()
     }
 }

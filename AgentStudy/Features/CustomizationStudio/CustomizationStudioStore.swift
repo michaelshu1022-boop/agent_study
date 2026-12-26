@@ -1,9 +1,9 @@
 import Foundation
 import Observation
 
-/// Main-actor observable state coordinator for the Widget & Dynamic Island Customization Studio
-/// (`组件与灵动岛工坊`). Keeps preference drafting, live WYSIWYG previews, Lottie motion previews,
-/// iPadOS 17.7 Floating Study Capsule trials, and atomic App Group sync under one single source of truth.
+/// Main-actor observable state coordinator for Widget & Dynamic Island Settings (`小组件设置`).
+/// Keeps preference drafting, live WYSIWYG previews, motion previews, iPad floating study window
+/// previews, and App Group sync under one single source of truth.
 @MainActor
 @Observable
 public final class CustomizationStudioStore {
@@ -19,7 +19,7 @@ public final class CustomizationStudioStore {
             switch self {
             case .widget: "小组件"
             case .dynamicIsland: "灵动岛"
-            case .floatingCapsule: "悬浮胶囊"
+            case .floatingCapsule: "悬浮窗"
             }
         }
 
@@ -47,7 +47,7 @@ public final class CustomizationStudioStore {
     public var isAdvancedSheetPresented: Bool = false
     public private(set) var activeCapsuleSession: FloatingStudyCapsuleSession?
     public private(set) var lastSavedAt: Date?
-    public private(set) var saveStatusCaption: String = "调整完成后轻点底部按钮，原子同步至桌面与灵动岛"
+    public private(set) var saveStatusCaption: String = "调整完成后点击底部按钮，同步到桌面小组件"
     public private(set) var isSyncing: Bool = false
     public private(set) var previewCardFlipped: Bool = false
     public private(set) var selectionFeedbackTick: Int = 0
@@ -168,29 +168,29 @@ public final class CustomizationStudioStore {
         draftPreference.focusMode = mode
         previewCardFlipped = false
         selectionFeedbackTick += 1
-        saveStatusCaption = "已切换首屏焦点为「\(mode.displayTitle)」，待同步"
+        saveStatusCaption = "已切换默认显示为「\(mode.displayTitle)」，待同步"
     }
 
     public func selectSurfaceFinish(_ finish: WidgetStudySnapshot.SurfaceFinish) {
         draftPreference.surfaceFinish = finish
         selectionFeedbackTick += 1
-        saveStatusCaption = "已切换表面材质为「\(finish.displayTitle)」，待同步"
+        saveStatusCaption = "已切换外观风格为「\(finish.displayTitle)」，待同步"
     }
 
     public func selectAccentWorld(_ worldKey: String?) {
         draftPreference.accentWorldKey = worldKey
         selectionFeedbackTick += 1
         if let key = worldKey, let pillar = PillarID(rawValue: key) {
-            saveStatusCaption = "已锁定世界配色为「\(pillar.shortTitle)」，待同步"
+            saveStatusCaption = "已固定主题色为「\(pillar.shortTitle)」，待同步"
         } else {
-            saveStatusCaption = "配色将自动跟随当前学习世界，待同步"
+            saveStatusCaption = "主题色将自动跟随当前学习单元，待同步"
         }
     }
 
     public func selectWorkflow(_ workflow: StudyActivityWorkflow) {
         draftPreference.preferredWorkflow = workflow
         selectionFeedbackTick += 1
-        saveStatusCaption = "已切换灵动岛模式为「\(FloatingStudyCapsuleSession.workflowDisplayTitle(for: workflow))」，待同步"
+        saveStatusCaption = "已切换灵动岛场景为「\(FloatingStudyCapsuleSession.workflowDisplayTitle(for: workflow))」，待同步"
         if let active = activeCapsuleSession {
             activeCapsuleSession = FloatingStudyCapsuleSession(
                 sessionID: active.sessionID,
@@ -220,7 +220,7 @@ public final class CustomizationStudioStore {
 
     public func markPreferenceEdited() {
         selectionFeedbackTick += 1
-        saveStatusCaption = "细节偏好已更新，轻点底部按钮同步生效"
+        saveStatusCaption = "设置已更新，点击底部按钮同步生效"
     }
 
     @discardableResult
@@ -239,9 +239,9 @@ public final class CustomizationStudioStore {
         if synced {
             lastSavedAt = now
             syncFeedbackTick += 1
-            saveStatusCaption = "已同步至桌面小组件与灵动岛 · 载荷 \(StudioPreferenceSyncService.encodedSnapshotByteCount(for: updated)) B"
+            saveStatusCaption = "已同步到小组件"
         } else {
-            saveStatusCaption = "App Group 容器当前不可用，配置已在应用内保留"
+            saveStatusCaption = "当前暂无法同步到小组件，设置已在应用内保存"
         }
         return synced
     }
@@ -250,7 +250,7 @@ public final class CustomizationStudioStore {
         let session = makeSampleCapsuleSession(now: now)
         activeCapsuleSession = session
         selectionFeedbackTick += 1
-        saveStatusCaption = "已开启应用内悬浮学习胶囊试运行"
+        saveStatusCaption = "已开启学习悬浮窗预览"
         let service = syncService
         Task {
             _ = await service.startOrUpdateLiveActivity(for: session)
@@ -305,7 +305,7 @@ public final class CustomizationStudioStore {
             totalSteps: 5,
             endDate: now.addingTimeInterval(240),
             isPaused: false,
-            statusCaption: "进行中 · 步进直达微课核心"
+            statusCaption: "学习进行中"
         )
     }
 }

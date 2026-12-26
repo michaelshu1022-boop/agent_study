@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// Interactive A2A 8-state lifecycle simulator demonstrating Agent Card discovery paths,
-/// all 4 terminal states, `terminal-is-final` bounce rejection, and `contextId` continuation.
+/// all 4 terminal states, `terminal-is-final` protection, and `contextId` continuation.
 public struct A2ATaskLifecycleSimView: View {
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -10,6 +10,7 @@ public struct A2ATaskLifecycleSimView: View {
 
     @State private var machine = A2ATaskMachine()
     @State private var showsAgentCardReference: Bool = false
+    @State private var showsWireHistory: Bool = false
     @State private var rejectionBannerText: String?
     @State private var bounceOffsetX: CGFloat = 0
     @State private var flashOpacity: Double = 1.0
@@ -24,79 +25,16 @@ public struct A2ATaskLifecycleSimView: View {
         let palette = SharedDesignTokens.spacePalette(for: PillarID.a2a.rawValue)
 
         VStack(alignment: .leading, spacing: SharedDesignTokens.Space.sm16) {
-            agentCardDisclosureCard(accent: palette.accent)
             activeTaskBanner(accent: palette.accent)
-            eightStateAtlasCard(accent: palette.accent)
-            transitionControlCard(accent: palette.accent)
-            wireHistoryCard
+            eightStateAtlasSection(accent: palette.accent)
+            transitionControlSection(accent: palette.accent)
+            wireHistoryDisclosure(accent: palette.accent)
+            agentCardDisclosure(accent: palette.accent)
         }
         .sensoryFeedback(.selection, trigger: selectionHapticCount)
         .sensoryFeedback(.success, trigger: successHapticCount)
         .sensoryFeedback(.warning, trigger: warningHapticCount)
         .onDisappear { cancelBounceAnimation() }
-    }
-
-    private func agentCardDisclosureCard(accent: Color) -> some View {
-        let card = machine.agentCard
-        let pathBadge = SemanticStatusBadgeView(
-            label: card.canonicalDiscoveryPath,
-            tone: .verified,
-            systemImage: "person.text.rectangle.fill"
-        )
-        let toggleHint = HStack(spacing: SharedDesignTokens.Space.xxs4) {
-            Text("v0.2 避坑对照")
-                .font(SharedTypography.footnote.weight(.semibold))
-                .foregroundStyle(SharedDesignTokens.inkPrimary)
-                .fixedSize(horizontal: false, vertical: true)
-            Image(systemName: "chevron.down")
-                .font(SharedTypography.footnote.weight(.semibold))
-                .foregroundStyle(accent)
-                .rotationEffect(.degrees(showsAgentCardReference ? 180 : 0))
-                .accessibilityHidden(true)
-        }
-
-        return CraftSurfaceCardView {
-            VStack(alignment: .leading, spacing: SharedDesignTokens.Space.compact12) {
-                Button(action: toggleAgentCardReference) {
-                    ViewThatFits(in: .horizontal) {
-                        HStack(spacing: SharedDesignTokens.Space.xs8) {
-                            pathBadge
-                            Spacer(minLength: SharedDesignTokens.Space.xs8)
-                            toggleHint
-                        }
-                        VStack(alignment: .leading, spacing: SharedDesignTokens.Space.xs8) {
-                            pathBadge
-                            toggleHint
-                        }
-                    }
-                    .frame(maxWidth: .infinity, minHeight: SharedDesignTokens.minimumTapTarget, alignment: .leading)
-                    .contentShape(.rect)
-                }
-                .buttonStyle(TactilePressButtonStyle())
-                .accessibilityLabel("切换 A2A Agent Card 发现路径新旧对照")
-
-                if showsAgentCardReference {
-                    CraftSurfaceCardView(isInset: true) {
-                        VStack(alignment: .leading, spacing: SharedDesignTokens.Space.xs8) {
-                            Text("现行标准（\(card.protocolVersion)）：GET \(card.canonicalDiscoveryPath)（\(card.signatureScheme)）")
-                                .font(SharedTypography.protocolCode)
-                                .foregroundStyle(SharedDesignTokens.inkPrimary)
-                                .fixedSize(horizontal: false, vertical: true)
-                            HStack(alignment: .top, spacing: SharedDesignTokens.Space.xxs4) {
-                                Image(systemName: "exclamationmark.triangle.fill")
-                                    .font(SharedTypography.footnote)
-                                    .foregroundStyle(SharedDesignTokens.statusWarning)
-                                    .accessibilityHidden(true)
-                                Text("旧版废弃（v0.1–v0.2）：\(card.legacyV02DiscoveryPath)（直接请求会踩 404 坑）")
-                                    .font(SharedTypography.footnote)
-                                    .foregroundStyle(SharedDesignTokens.inkPrimary)
-                                    .fixedSize(horizontal: false, vertical: true)
-                            }
-                        }
-                    }
-                }
-            }
-        }
     }
 
     private func activeTaskBanner(accent: Color) -> some View {
@@ -107,21 +45,25 @@ public struct A2ATaskLifecycleSimView: View {
                     VStack(alignment: .leading, spacing: SharedDesignTokens.Space.xs8) { taskIdentityBadges(accent: accent) }
                 }
 
-                Text("当前工单状态：\(machine.state.displayTitle)（\(machine.state.rawValue)）")
+                Text("当前任务状态：\(machine.state.displayTitle)（\(machine.state.rawValue)）")
                     .font(SharedTypography.cardTitle)
                     .foregroundStyle(SharedDesignTokens.inkPrimary)
                     .fixedSize(horizontal: false, vertical: true)
 
                 if let rejectionBannerText {
-                    CraftSurfaceCardView(isInset: true) {
-                        VStack(alignment: .leading, spacing: SharedDesignTokens.Space.xs8) {
-                            SemanticStatusBadgeView(label: "terminal-is-final 封棺拦截", tone: .fault, systemImage: "hand.raised.fill")
-                            Text(rejectionBannerText)
-                                .font(SharedTypography.footnote)
-                                .foregroundStyle(SharedDesignTokens.inkPrimary)
-                                .fixedSize(horizontal: false, vertical: true)
-                        }
+                    VStack(alignment: .leading, spacing: SharedDesignTokens.Space.xxs4) {
+                        SemanticStatusBadgeView(label: "终态保护（terminal-is-final）", tone: .fault, systemImage: "hand.raised.fill")
+                        Text(rejectionBannerText)
+                            .font(SharedTypography.footnote)
+                            .foregroundStyle(SharedDesignTokens.inkPrimary)
+                            .fixedSize(horizontal: false, vertical: true)
                     }
+                    .padding(SharedDesignTokens.Space.compact12)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .background(
+                        RoundedRectangle(cornerRadius: SharedDesignTokens.Radius.inset, style: .continuous)
+                            .fill(SharedDesignTokens.statusFault.opacity(0.08))
+                    )
                 }
             }
         }
@@ -137,23 +79,21 @@ public struct A2ATaskLifecycleSimView: View {
         SemanticStatusBadgeView(label: "contextId: \(machine.contextId)", tone: .neutral, systemImage: "link")
     }
 
-    private func eightStateAtlasCard(accent: Color) -> some View {
+    private func eightStateAtlasSection(accent: Color) -> some View {
         let columns = dynamicTypeSize.isAccessibilitySize
             ? [GridItem(.flexible())]
             : [GridItem(.adaptive(minimum: 136), spacing: SharedDesignTokens.Space.xs8)]
 
-        return CraftSurfaceCardView(isInset: true) {
-            VStack(alignment: .leading, spacing: SharedDesignTokens.Space.compact12) {
-                ForEach(A2ATaskStateGroup.allCases) { group in
-                    VStack(alignment: .leading, spacing: SharedDesignTokens.Space.xs8) {
-                        Text(group.title)
-                            .font(SharedTypography.footnote.weight(.semibold))
-                            .foregroundStyle(SharedDesignTokens.inkSecondary)
+        return VStack(alignment: .leading, spacing: SharedDesignTokens.Space.compact12) {
+            ForEach(A2ATaskStateGroup.allCases) { group in
+                VStack(alignment: .leading, spacing: SharedDesignTokens.Space.xs8) {
+                    Text(group.title)
+                        .font(SharedTypography.footnote.weight(.semibold))
+                        .foregroundStyle(SharedDesignTokens.inkSecondary)
 
-                        LazyVGrid(columns: columns, alignment: .leading, spacing: SharedDesignTokens.Space.xs8) {
-                            ForEach(group.states) { state in
-                                stateChip(state, accent: accent)
-                            }
+                    LazyVGrid(columns: columns, alignment: .leading, spacing: SharedDesignTokens.Space.xs8) {
+                        ForEach(group.states) { state in
+                            stateChip(state, accent: accent)
                         }
                     }
                 }
@@ -203,111 +143,98 @@ public struct A2ATaskLifecycleSimView: View {
         .accessibilityAddTraits(isCurrent ? .isSelected : [])
     }
 
-    private func transitionControlCard(accent: Color) -> some View {
+    private func transitionControlSection(accent: Color) -> some View {
         let legalEvents = machine.availableEvents()
         let shape = RoundedRectangle(cornerRadius: SharedDesignTokens.Radius.inset, style: .continuous)
 
-        return CraftSurfaceCardView {
-            VStack(alignment: .leading, spacing: SharedDesignTokens.Space.compact12) {
-                Text(machine.state.isTerminal ? "已进入终态：亲自试试终态铁律" : "合法流转操作（覆盖全部 4 种终态）")
+        return VStack(alignment: .leading, spacing: SharedDesignTokens.Space.compact12) {
+            HStack(spacing: SharedDesignTokens.Space.xs8) {
+                Text(machine.state.isTerminal ? "任务已进入终态，可验证终态保护" : "选择下一步状态事件")
                     .font(SharedTypography.cardTitle)
                     .foregroundStyle(SharedDesignTokens.inkPrimary)
+                Spacer(minLength: SharedDesignTokens.Space.xs8)
+                Button("重置状态", action: resetMachine)
+                    .font(SharedTypography.footnote.weight(.semibold))
+                    .foregroundStyle(SharedDesignTokens.inkSecondary)
+                    .frame(minHeight: SharedDesignTokens.minimumTapTarget)
+            }
 
-                if machine.state.isTerminal {
-                    Button(action: triggerTerminalBounce) {
-                        HStack(spacing: SharedDesignTokens.Space.xs8) {
-                            Image(systemName: "exclamationmark.triangle.fill")
-                                .font(SharedTypography.subheadline.weight(.semibold))
-                                .foregroundStyle(SharedDesignTokens.statusFault)
-                                .accessibilityHidden(true)
-                            Text("强行向原 \(machine.taskId) 追发消息")
-                                .font(SharedTypography.subheadline.weight(.semibold))
-                                .foregroundStyle(SharedDesignTokens.inkPrimary)
-                                .multilineTextAlignment(.center)
-                                .fixedSize(horizontal: false, vertical: true)
-                        }
-                        .padding(.horizontal, SharedDesignTokens.Space.compact12)
-                        .padding(.vertical, SharedDesignTokens.Space.xs8)
-                        .frame(maxWidth: .infinity, minHeight: SharedDesignTokens.minimumTapTarget)
-                        .background {
-                            ZStack {
-                                shape.fill(SharedDesignTokens.surfaceCard)
-                                shape.fill(SharedDesignTokens.statusFault.opacity(0.08))
-                            }
-                        }
-                        .overlay { shape.strokeBorder(SharedDesignTokens.statusFault, lineWidth: differentiateWithoutColor ? 2 : 1.5) }
-                    }
-                    .buttonStyle(TactilePressButtonStyle())
-
-                    Button(action: startContinuationTask) {
-                        Label("同 contextId 新建续杯 Task", systemImage: "arrow.triangle.branch")
-                            .font(SharedTypography.cardTitle)
-                            .foregroundStyle(colorScheme == .dark ? SharedDesignTokens.canvasPrimary : Color.white)
+            if machine.state.isTerminal {
+                Button(action: triggerTerminalBounce) {
+                    HStack(spacing: SharedDesignTokens.Space.xs8) {
+                        Image(systemName: "exclamationmark.triangle.fill")
+                            .font(SharedTypography.subheadline.weight(.semibold))
+                            .foregroundStyle(SharedDesignTokens.statusFault)
+                            .accessibilityHidden(true)
+                        Text("尝试向已结束的 \(machine.taskId) 追加消息")
+                            .font(SharedTypography.subheadline.weight(.semibold))
+                            .foregroundStyle(SharedDesignTokens.inkPrimary)
                             .multilineTextAlignment(.center)
                             .fixedSize(horizontal: false, vertical: true)
-                            .padding(.horizontal, SharedDesignTokens.Space.compact12)
-                            .padding(.vertical, SharedDesignTokens.Space.xs8)
-                            .frame(maxWidth: .infinity, minHeight: SharedDesignTokens.minimumTapTarget)
-                            .background { shape.fill(SharedDesignTokens.statusVerified) }
                     }
-                    .buttonStyle(TactilePressButtonStyle())
-                } else {
-                    VStack(spacing: SharedDesignTokens.Space.xs8) {
-                        ForEach(legalEvents) { event in
-                            Button {
-                                applyEvent(event)
-                            } label: {
-                                HStack(spacing: SharedDesignTokens.Space.xs8) {
-                                    Image(systemName: event.symbolName)
-                                        .font(SharedTypography.subheadline)
-                                        .foregroundStyle(accent)
-                                        .accessibilityHidden(true)
-                                    Text(event.displayTitle)
-                                        .font(SharedTypography.subheadline.weight(.semibold))
-                                        .foregroundStyle(SharedDesignTokens.inkPrimary)
-                                        .multilineTextAlignment(.leading)
-                                        .fixedSize(horizontal: false, vertical: true)
-                                    Spacer(minLength: SharedDesignTokens.Space.xs8)
-                                }
-                                .padding(.horizontal, SharedDesignTokens.Space.compact12)
-                                .padding(.vertical, SharedDesignTokens.Space.xs8)
-                                .frame(maxWidth: .infinity, minHeight: SharedDesignTokens.minimumTapTarget)
-                                .background { shape.fill(SharedDesignTokens.surfaceInset) }
-                                .overlay { shape.strokeBorder(SharedDesignTokens.borderHairline, lineWidth: 1) }
-                                .contentShape(.rect)
-                            }
-                            .buttonStyle(TactilePressButtonStyle())
+                    .padding(.horizontal, SharedDesignTokens.Space.compact12)
+                    .padding(.vertical, SharedDesignTokens.Space.xs8)
+                    .frame(maxWidth: .infinity, minHeight: SharedDesignTokens.minimumTapTarget)
+                    .background {
+                        ZStack {
+                            shape.fill(SharedDesignTokens.surfaceCard)
+                            shape.fill(SharedDesignTokens.statusFault.opacity(0.08))
                         }
                     }
+                    .overlay { shape.strokeBorder(SharedDesignTokens.statusFault, lineWidth: differentiateWithoutColor ? 2 : 1.5) }
                 }
+                .buttonStyle(TactilePressButtonStyle())
 
-                Button(action: resetMachine) {
-                    Label("重置八态沙盒", systemImage: "arrow.counterclockwise")
-                        .font(SharedTypography.footnote.weight(.semibold))
-                        .foregroundStyle(SharedDesignTokens.inkSecondary)
+                Button(action: startContinuationTask) {
+                    Label("同 contextId 新建后续任务", systemImage: "arrow.triangle.branch")
+                        .font(SharedTypography.cardTitle)
+                        .foregroundStyle(colorScheme == .dark ? SharedDesignTokens.canvasPrimary : Color.white)
                         .multilineTextAlignment(.center)
                         .fixedSize(horizontal: false, vertical: true)
                         .padding(.horizontal, SharedDesignTokens.Space.compact12)
                         .padding(.vertical, SharedDesignTokens.Space.xs8)
-                        .frame(maxWidth: .infinity, minHeight: SharedDesignTokens.minimumTapTarget)
-                        .background { shape.fill(SharedDesignTokens.surfaceInset) }
-                        .overlay { shape.strokeBorder(SharedDesignTokens.borderHairline, lineWidth: 1) }
+                        .frame(maxWidth: .infinity, minHeight: SharedDesignTokens.minimumTapTarget + 4)
+                        .background { shape.fill(SharedDesignTokens.statusVerified) }
                 }
                 .buttonStyle(TactilePressButtonStyle())
+            } else {
+                VStack(spacing: SharedDesignTokens.Space.xs8) {
+                    ForEach(legalEvents) { event in
+                        Button {
+                            applyEvent(event)
+                        } label: {
+                            HStack(spacing: SharedDesignTokens.Space.xs8) {
+                                Image(systemName: event.symbolName)
+                                    .font(SharedTypography.subheadline)
+                                    .foregroundStyle(accent)
+                                    .accessibilityHidden(true)
+                                Text(event.displayTitle)
+                                    .font(SharedTypography.subheadline.weight(.semibold))
+                                    .foregroundStyle(SharedDesignTokens.inkPrimary)
+                                    .multilineTextAlignment(.leading)
+                                    .fixedSize(horizontal: false, vertical: true)
+                                Spacer(minLength: SharedDesignTokens.Space.xs8)
+                            }
+                            .padding(.horizontal, SharedDesignTokens.Space.compact12)
+                            .padding(.vertical, SharedDesignTokens.Space.xs8)
+                            .frame(maxWidth: .infinity, minHeight: SharedDesignTokens.minimumTapTarget)
+                            .background { shape.fill(SharedDesignTokens.surfaceCard) }
+                            .overlay { shape.strokeBorder(SharedDesignTokens.borderHairline, lineWidth: 1) }
+                            .contentShape(.rect)
+                        }
+                        .buttonStyle(TactilePressButtonStyle())
+                    }
+                }
             }
         }
     }
 
-    private var wireHistoryCard: some View {
-        let recent = Array(machine.history.suffix(4).reversed())
-        return CraftSurfaceCardView(isInset: true) {
+    private func wireHistoryDisclosure(accent: Color) -> some View {
+        let recent = Array(machine.history.suffix(6).reversed())
+        return DisclosureGroup(isExpanded: $showsWireHistory) {
             VStack(alignment: .leading, spacing: SharedDesignTokens.Space.xs8) {
-                Text("最近流转抓包轨迹（contextId / taskId 溯源）")
-                    .font(SharedTypography.footnote.weight(.semibold))
-                    .foregroundStyle(SharedDesignTokens.inkSecondary)
-
                 if recent.isEmpty {
-                    Text("尚未触发流转，点选上方事件推进 task-01 生命周期。")
+                    Text("暂无流转记录，点选上方事件推进 task-01 状态。")
                         .font(SharedTypography.footnote)
                         .foregroundStyle(SharedDesignTokens.inkSecondary)
                 } else {
@@ -325,13 +252,55 @@ public struct A2ATaskLifecycleSimView: View {
                     }
                 }
             }
+            .padding(.top, SharedDesignTokens.Space.xs8)
+        } label: {
+            HStack(spacing: SharedDesignTokens.Space.xs8) {
+                Image(systemName: "doc.text.magnifyingglass")
+                    .foregroundStyle(accent)
+                    .accessibilityHidden(true)
+                Text("查看日志（\(machine.history.count)）")
+                    .foregroundStyle(SharedDesignTokens.inkPrimary)
+            }
+            .font(SharedTypography.subheadline.weight(.semibold))
         }
+        .tint(accent)
+        .padding(SharedDesignTokens.Space.compact12)
+        .background(
+            RoundedRectangle(cornerRadius: SharedDesignTokens.Radius.inset, style: .continuous)
+                .fill(SharedDesignTokens.surfaceInset)
+        )
     }
 
-    private func toggleAgentCardReference() {
-        withAnimation(SharedDesignTokens.snappySpring(reduceMotion: reduceMotion)) {
-            showsAgentCardReference.toggle()
+    private func agentCardDisclosure(accent: Color) -> some View {
+        let card = machine.agentCard
+        return DisclosureGroup(isExpanded: $showsAgentCardReference) {
+            VStack(alignment: .leading, spacing: SharedDesignTokens.Space.xs8) {
+                Text("现行标准（\(card.protocolVersion)）：GET \(card.canonicalDiscoveryPath)（\(card.signatureScheme)）")
+                    .font(SharedTypography.protocolCode)
+                    .foregroundStyle(SharedDesignTokens.inkPrimary)
+                    .fixedSize(horizontal: false, vertical: true)
+                Text("旧版路径（v0.1–v0.2）：\(card.legacyV02DiscoveryPath)（已废弃，直接请求会返回 404）")
+                    .font(SharedTypography.footnote)
+                    .foregroundStyle(SharedDesignTokens.inkSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            .padding(.top, SharedDesignTokens.Space.xs8)
+        } label: {
+            HStack(spacing: SharedDesignTokens.Space.xs8) {
+                Image(systemName: "lightbulb.fill")
+                    .foregroundStyle(accent)
+                    .accessibilityHidden(true)
+                Text("查看提示：Agent Card 发现路径")
+                    .foregroundStyle(SharedDesignTokens.inkPrimary)
+            }
+            .font(SharedTypography.subheadline.weight(.semibold))
         }
+        .tint(accent)
+        .padding(SharedDesignTokens.Space.compact12)
+        .background(
+            RoundedRectangle(cornerRadius: SharedDesignTokens.Radius.inset, style: .continuous)
+                .fill(SharedDesignTokens.surfaceInset)
+        )
     }
 
     private func applyEvent(_ event: A2ATaskEvent) {

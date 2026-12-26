@@ -1,8 +1,7 @@
 import SwiftUI
 
-/// Single-visual-focus Practice Arena ("沙盒") tab hosting all 6 interactive labs
-/// behind a compact top bar (title + 1 lab switcher pill + icon-only `⌘K` button)
-/// so learners engage immediately with one focused drill per screen.
+/// Single-focus Interactive Practice ("练习") tab hosting all 6 hands-on labs
+/// behind a clean top bar (title + active lab subtitle + 1 topic switcher pill).
 public struct PracticeArenaHostView: View {
     private let appState: AppStateStore
     private let initialLab: PracticeLabKind?
@@ -30,7 +29,7 @@ public struct PracticeArenaHostView: View {
                     compactTopBar(palette: palette)
                     activeLabStage
                 }
-                .frame(maxWidth: 860, alignment: .leading)
+                .frame(maxWidth: 820, alignment: .leading)
                 .frame(maxWidth: .infinity)
                 .padding(SharedDesignTokens.Space.sm16)
             }
@@ -56,29 +55,28 @@ public struct PracticeArenaHostView: View {
     }
 
     private func compactTopBar(palette: SharedDesignTokens.WorldSpacePalette) -> some View {
-        let titleView = Text("沙盒演练")
-            .font(SharedTypography.sectionTitle)
-            .foregroundStyle(SharedDesignTokens.inkPrimary)
-            .fixedSize(horizontal: false, vertical: true)
-
-        let controlsRow = HStack(spacing: SharedDesignTokens.Space.xs8) {
-            labSwitcherPill(accent: palette.accent)
-            commandPaletteButton
+        let titleColumn = VStack(alignment: .leading, spacing: 2) {
+            Text("互动练习")
+                .font(SharedTypography.sectionTitle)
+                .foregroundStyle(SharedDesignTokens.inkPrimary)
+                .fixedSize(horizontal: false, vertical: true)
+            Text(selectedLab.fullTitle)
+                .font(SharedTypography.footnote.weight(.medium))
+                .foregroundStyle(SharedDesignTokens.inkSecondary)
+                .lineLimit(1)
         }
+
+        let switcher = labSwitcherPill(accent: palette.accent)
 
         return ViewThatFits(in: .horizontal) {
             HStack(alignment: .center, spacing: SharedDesignTokens.Space.compact12) {
-                titleView
+                titleColumn
                 Spacer(minLength: SharedDesignTokens.Space.xs8)
-                controlsRow
+                switcher
             }
             VStack(alignment: .leading, spacing: SharedDesignTokens.Space.xs8) {
-                HStack(alignment: .center, spacing: SharedDesignTokens.Space.xs8) {
-                    titleView
-                    Spacer(minLength: SharedDesignTokens.Space.xs8)
-                    commandPaletteButton
-                }
-                labSwitcherPill(accent: palette.accent)
+                titleColumn
+                switcher
             }
         }
     }
@@ -92,7 +90,7 @@ public struct PracticeArenaHostView: View {
                     .font(SharedTypography.footnote.weight(.semibold))
                     .foregroundStyle(accent)
                     .accessibilityHidden(true)
-                Text("当前：\(selectedLab.shortTitle)")
+                Text("切换专题")
                     .font(SharedTypography.subheadline.weight(.semibold))
                     .foregroundStyle(SharedDesignTokens.inkPrimary)
                     .lineLimit(1)
@@ -112,38 +110,14 @@ public struct PracticeArenaHostView: View {
             .overlay {
                 shape.strokeBorder(
                     accent.opacity(differentiateWithoutColor ? 0.95 : 0.45),
-                    lineWidth: differentiateWithoutColor ? 2 : 1
+                    lineWidth: differentiateWithoutColor ? 2 : 1.5
                 )
             }
             .contentShape(.rect)
         }
         .buttonStyle(TactilePressButtonStyle())
-        .accessibilityLabel("当前实验室：\(selectedLab.fullTitle)，轻点切换全部 6 座实验室")
-        .accessibilityHint("打开实验室分组切换抽屉")
-    }
-
-    private var commandPaletteButton: some View {
-        let shape = RoundedRectangle(cornerRadius: SharedDesignTokens.Radius.inset, style: .continuous)
-        let store = appState
-
-        return Button {
-            store.openCommandPalette()
-        } label: {
-            Label("全局命令面板", systemImage: "magnifyingglass")
-                .labelStyle(.iconOnly)
-                .font(SharedTypography.cardTitle)
-                .foregroundStyle(SharedDesignTokens.inkPrimary)
-                .frame(
-                    minWidth: SharedDesignTokens.minimumTapTarget,
-                    minHeight: SharedDesignTokens.minimumTapTarget
-                )
-                .background { shape.fill(SharedDesignTokens.surfaceCard) }
-                .overlay { shape.strokeBorder(SharedDesignTokens.borderHairline, lineWidth: 1) }
-                .contentShape(.rect)
-        }
-        .buttonStyle(TactilePressButtonStyle())
-        .accessibilityLabel("打开全局命令面板")
-        .accessibilityHint("使用快捷键或搜索跳转课程、手账卡与实验室")
+        .accessibilityLabel("切换练习专题，当前：\(selectedLab.fullTitle)")
+        .accessibilityHint("轻点查看并切换全部 6 个互动练习专题")
     }
 
     @ViewBuilder

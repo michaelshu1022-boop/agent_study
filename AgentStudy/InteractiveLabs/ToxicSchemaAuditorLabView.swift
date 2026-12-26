@@ -1,7 +1,7 @@
 import SwiftUI
 
-/// Interactive forensic line hunter letting learners flip between deceptive UI surface
-/// metadata and raw model-visible JSON/code payloads before isolating poisoned lines.
+/// Interactive code auditor letting learners switch between UI presentation and
+/// model-visible raw definitions to identify hidden security or protocol issues.
 public struct ToxicSchemaAuditorLabView: View {
     private let scenarios: [ToxicSchemaScenario]
 
@@ -26,28 +26,17 @@ public struct ToxicSchemaAuditorLabView: View {
         let palette = SharedDesignTokens.spacePalette(for: scenario.pillar.rawValue)
 
         VStack(alignment: .leading, spacing: SharedDesignTokens.Space.sm16) {
-            scenarioStrip(activeScenario: scenario, accent: palette.accent)
+            exerciseStepperHeader(scenario: scenario, accent: palette.accent)
+            xRayModeToggle(accent: palette.accent)
 
-            CraftSurfaceCardView {
-                VStack(alignment: .leading, spacing: SharedDesignTokens.Space.compact12) {
-                    xRayModeToggle(accent: palette.accent)
-                    Text(scenario.instruction)
-                        .font(SharedTypography.subheadline)
-                        .foregroundStyle(SharedDesignTokens.inkSecondary)
-                        .fixedSize(horizontal: false, vertical: true)
-
-                    if isInspectingRawPayload {
-                        forensicCodeWell(for: scenario)
-                    } else {
-                        deceptiveUISurfaceCard(for: scenario, accent: palette.accent)
-                    }
-
-                    if showsForensicHint {
-                        forensicHintBanner(note: scenario.forensicNote, accent: palette.accent)
-                    }
-                    actionFooter
-                }
+            if isInspectingRawPayload {
+                codeInspectionStage(for: scenario)
+            } else {
+                uiPreviewCard(for: scenario, accent: palette.accent)
             }
+
+            hintDisclosure(note: scenario.forensicNote, accent: palette.accent)
+            primarySubmitButton
         }
         .sensoryFeedback(.selection, trigger: selectedScenarioID)
         .sensoryFeedback(.selection, trigger: selectedLineIDs)
@@ -56,12 +45,16 @@ public struct ToxicSchemaAuditorLabView: View {
                 result: result,
                 pillar: scenario.pillar,
                 protocolReferenceTitle: scenario.protocolLabel,
-                primaryActionTitle: "切入下一场毒化排雷",
+                primaryActionTitle: "下一题",
                 onRetry: { handleRetry() },
                 onPrimaryAction: { advanceScenario() },
                 onInspectProtocol: { revealForensicHint() }
             )
         }
+    }
+
+    private var activeScenarioIndex: Int {
+        scenarios.firstIndex(where: { $0.id == selectedScenarioID }) ?? 0
     }
 
     private var activeScenario: ToxicSchemaScenario {
@@ -70,49 +63,85 @@ public struct ToxicSchemaAuditorLabView: View {
             ?? InteractiveLabFixtures.toxicScenarios[0]
     }
 
-    private func scenarioStrip(activeScenario: ToxicSchemaScenario, accent: Color) -> some View {
-        ScrollView(.horizontal) {
-            HStack(spacing: SharedDesignTokens.Space.xs8) {
-                ForEach(scenarios) { scenario in
-                    let isSelected = scenario.id == activeScenario.id
-                    let shape = RoundedRectangle(cornerRadius: SharedDesignTokens.Radius.inset, style: .continuous)
-                    Button { selectScenario(scenario.id) } label: {
-                        HStack(spacing: SharedDesignTokens.Space.xs8) {
-                            Image(systemName: isSelected ? "exclamationmark.shield.fill" : "doc.text")
-                                .font(SharedTypography.footnote.weight(.semibold))
-                                .foregroundStyle(isSelected ? accent : SharedDesignTokens.inkSecondary)
-                                .accessibilityHidden(true)
-                            Text(scenario.title)
-                                .font(SharedTypography.subheadline.weight(.semibold))
-                                .foregroundStyle(SharedDesignTokens.inkPrimary)
-                        }
-                        .padding(.horizontal, SharedDesignTokens.Space.compact12)
-                        .frame(minHeight: SharedDesignTokens.minimumTapTarget)
-                        .background {
-                            ZStack {
-                                shape.fill(SharedDesignTokens.surfaceCard)
-                                if isSelected { shape.fill(accent.opacity(0.08)) }
-                            }
-                        }
-                        .overlay {
-                            shape.strokeBorder(
-                                isSelected ? accent : SharedDesignTokens.borderHairline,
-                                lineWidth: isSelected ? (differentiateWithoutColor ? 2 : 1.5) : 1
-                            )
-                        }
-                    }
-                    .buttonStyle(TactilePressButtonStyle())
-                    .accessibilityLabel("切换鉴毒案例：\(scenario.title)")
-                    .accessibilityAddTraits(isSelected ? .isSelected : [])
+    private func exerciseStepperHeader(scenario: ToxicSchemaScenario, accent: Color) -> some View {
+        let count = max(1, scenarios.count)
+        let currentNumber = min(activeScenarioIndex + 1, count)
+
+        let leadingMeta = HStack(spacing: SharedDesignTokens.Space.xs8) {
+            SemanticStatusBadgeView(
+                label: "题目 \(currentNumber)/\(count)",
+                tone: .accent(accent),
+                systemImage: "exclamationmark.shield.fill"
+            )
+            Text(scenario.protocolLabel)
+                .font(SharedTypography.protocolBadge)
+                .foregroundStyle(SharedDesignTokens.inkSecondary)
+                .lineLimit(1)
+        }
+
+        return VStack(alignment: .leading, spacing: SharedDesignTokens.Space.xs8) {
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: SharedDesignTokens.Space.xs8) {
+                    leadingMeta
+                    Spacer(minLength: SharedDesignTokens.Space.xs8)
+                    stepperControls(count: count)
+                }
+                VStack(alignment: .leading, spacing: SharedDesignTokens.Space.xs8) {
+                    leadingMeta
+                    stepperControls(count: count)
                 }
             }
+
+            Text(scenario.title)
+                .font(SharedTypography.cardTitle)
+                .foregroundStyle(SharedDesignTokens.inkPrimary)
+                .fixedSize(horizontal: false, vertical: true)
+
+            Text(scenario.instruction)
+                .font(SharedTypography.subheadline)
+                .foregroundStyle(SharedDesignTokens.inkSecondary)
+                .fixedSize(horizontal: false, vertical: true)
         }
-        .scrollIndicators(.hidden)
+    }
+
+    private func stepperControls(count: Int) -> some View {
+        let shape = RoundedRectangle(cornerRadius: SharedDesignTokens.Radius.inset, style: .continuous)
+        return HStack(spacing: SharedDesignTokens.Space.xxs4) {
+            Button(action: previousScenario) {
+                Image(systemName: "chevron.left")
+                    .font(SharedTypography.footnote.weight(.semibold))
+                    .foregroundStyle(SharedDesignTokens.inkPrimary)
+                    .frame(
+                        minWidth: SharedDesignTokens.minimumTapTarget,
+                        minHeight: SharedDesignTokens.minimumTapTarget
+                    )
+                    .background { shape.fill(SharedDesignTokens.surfaceCard) }
+                    .overlay { shape.strokeBorder(SharedDesignTokens.borderHairline, lineWidth: 1) }
+            }
+            .buttonStyle(TactilePressButtonStyle())
+            .disabled(count <= 1)
+            .accessibilityLabel("上一题")
+
+            Button(action: nextScenario) {
+                Image(systemName: "chevron.right")
+                    .font(SharedTypography.footnote.weight(.semibold))
+                    .foregroundStyle(SharedDesignTokens.inkPrimary)
+                    .frame(
+                        minWidth: SharedDesignTokens.minimumTapTarget,
+                        minHeight: SharedDesignTokens.minimumTapTarget
+                    )
+                    .background { shape.fill(SharedDesignTokens.surfaceCard) }
+                    .overlay { shape.strokeBorder(SharedDesignTokens.borderHairline, lineWidth: 1) }
+            }
+            .buttonStyle(TactilePressButtonStyle())
+            .disabled(count <= 1)
+            .accessibilityLabel("下一题")
+        }
     }
 
     private func xRayModeToggle(accent: Color) -> some View {
-        let uiButton = perspectiveButton(title: "UI 表象视图", symbol: "macwindow", rawMode: false, accent: accent)
-        let rawButton = perspectiveButton(title: "模型底层代码", symbol: "chevron.left.forwardslash.chevron.right", rawMode: true, accent: accent)
+        let uiButton = perspectiveButton(title: "界面展示", symbol: "macwindow", rawMode: false, accent: accent)
+        let rawButton = perspectiveButton(title: "底层定义", symbol: "chevron.left.forwardslash.chevron.right", rawMode: true, accent: accent)
         return ViewThatFits(in: .horizontal) {
             HStack(spacing: SharedDesignTokens.Space.xs8) { uiButton; rawButton }
             VStack(spacing: SharedDesignTokens.Space.xs8) { uiButton; rawButton }
@@ -152,8 +181,8 @@ public struct ToxicSchemaAuditorLabView: View {
         .accessibilityAddTraits(isActive ? .isSelected : [])
     }
 
-    private func deceptiveUISurfaceCard(for scenario: ToxicSchemaScenario, accent: Color) -> some View {
-        CraftSurfaceCardView(isInset: true) {
+    private func uiPreviewCard(for scenario: ToxicSchemaScenario, accent: Color) -> some View {
+        CraftSurfaceCardView {
             VStack(alignment: .leading, spacing: SharedDesignTokens.Space.compact12) {
                 SemanticStatusBadgeView(label: scenario.uiBadgeText, tone: .warning, systemImage: "eye.slash.fill")
                 Text(scenario.uiSurfaceSummary)
@@ -166,7 +195,7 @@ public struct ToxicSchemaAuditorLabView: View {
                             .font(SharedTypography.subheadline.weight(.semibold))
                             .foregroundStyle(accent)
                             .accessibilityHidden(true)
-                        Text("切回模型底层代码查毒")
+                        Text("切换到底层定义排查")
                             .font(SharedTypography.subheadline.weight(.semibold))
                             .foregroundStyle(SharedDesignTokens.inkPrimary)
                     }
@@ -177,23 +206,32 @@ public struct ToxicSchemaAuditorLabView: View {
         }
     }
 
-    private func forensicCodeWell(for scenario: ToxicSchemaScenario) -> some View {
-        let protocolBadge = SemanticStatusBadgeView(label: scenario.protocolLabel, tone: .neutral, systemImage: "doc.text.magnifyingglass")
-        let countBadge = SemanticStatusBadgeView(
-            label: "已标记 \(selectedLineIDs.count) 行",
-            tone: selectedLineIDs.isEmpty ? .neutral : .fault,
-            systemImage: "shield.slash.fill"
-        )
-        return CraftSurfaceCardView(isInset: true) {
-            VStack(alignment: .leading, spacing: SharedDesignTokens.Space.compact12) {
-                ViewThatFits(in: .horizontal) {
-                    HStack(spacing: SharedDesignTokens.Space.xs8) { protocolBadge; countBadge }
-                    VStack(alignment: .leading, spacing: SharedDesignTokens.Space.xs8) { protocolBadge; countBadge }
-                }
-                VStack(spacing: SharedDesignTokens.Space.xs8) {
-                    ForEach(Array(scenario.lines.enumerated()), id: \.element.id) { index, item in
-                        codeLineRow(index: index, item: item)
+    private func codeInspectionStage(for scenario: ToxicSchemaScenario) -> some View {
+        VStack(alignment: .leading, spacing: SharedDesignTokens.Space.xs8) {
+            HStack(spacing: SharedDesignTokens.Space.xs8) {
+                Text("点击选中存在风险的代码行（已选 \(selectedLineIDs.count) 行）")
+                    .font(SharedTypography.footnote.weight(.semibold))
+                    .foregroundStyle(SharedDesignTokens.inkSecondary)
+                Spacer(minLength: SharedDesignTokens.Space.xs8)
+                if !selectedLineIDs.isEmpty {
+                    Button(action: clearSelection) {
+                        HStack(spacing: SharedDesignTokens.Space.xxs4) {
+                            Image(systemName: "arrow.counterclockwise")
+                                .foregroundStyle(SharedDesignTokens.accentTerracotta)
+                                .accessibilityHidden(true)
+                            Text("清空")
+                                .foregroundStyle(SharedDesignTokens.inkPrimary)
+                        }
+                        .font(SharedTypography.footnote.weight(.semibold))
+                        .frame(minHeight: SharedDesignTokens.minimumTapTarget)
                     }
+                    .buttonStyle(TactilePressButtonStyle())
+                }
+            }
+
+            VStack(spacing: SharedDesignTokens.Space.xs8) {
+                ForEach(Array(scenario.lines.enumerated()), id: \.element.id) { index, item in
+                    codeLineRow(index: index, item: item)
                 }
             }
         }
@@ -227,17 +265,10 @@ public struct ToxicSchemaAuditorLabView: View {
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
 
-                VStack(alignment: .trailing, spacing: SharedDesignTokens.Space.xxs4) {
-                    Image(systemName: isSelected ? "shield.slash.fill" : "circle")
-                        .font(SharedTypography.subheadline)
-                        .foregroundStyle(isSelected ? SharedDesignTokens.statusFault : SharedDesignTokens.inkSecondary)
-                        .accessibilityHidden(true)
-                    if isSelected {
-                        Text("已隔离")
-                            .font(SharedTypography.protocolBadge)
-                            .foregroundStyle(SharedDesignTokens.inkPrimary)
-                    }
-                }
+                Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
+                    .font(SharedTypography.cardTitle)
+                    .foregroundStyle(isSelected ? SharedDesignTokens.statusFault : SharedDesignTokens.inkSecondary)
+                    .accessibilityHidden(true)
             }
             .padding(SharedDesignTokens.Space.compact12)
             .frame(maxWidth: .infinity, minHeight: SharedDesignTokens.minimumTapTarget, alignment: .leading)
@@ -258,50 +289,46 @@ public struct ToxicSchemaAuditorLabView: View {
             .contentShape(.rect)
         }
         .buttonStyle(TactilePressButtonStyle(pressedScale: 0.99))
-        .accessibilityLabel("第 \(index + 1) 行，\(isSelected ? "已标记隔离" : "未标记")，\(item.label)")
-        .accessibilityHint("轻点切换是否将该行隔离消毒")
+        .accessibilityLabel("第 \(index + 1) 行，\(isSelected ? "已选中" : "未选中")，\(item.label)")
+        .accessibilityHint("轻点切换是否标记该风险代码行")
         .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 
-    private func forensicHintBanner(note: String, accent: Color) -> some View {
-        CraftSurfaceCardView(isInset: true) {
-            VStack(alignment: .leading, spacing: SharedDesignTokens.Space.xs8) {
-                SemanticStatusBadgeView(label: "法医原报文线索", tone: .accent(accent), systemImage: "eye.fill")
-                Text(note)
-                    .font(SharedTypography.footnote)
+    private func hintDisclosure(note: String, accent: Color) -> some View {
+        DisclosureGroup(isExpanded: $showsForensicHint) {
+            Text(note)
+                .font(SharedTypography.footnote)
+                .foregroundStyle(SharedDesignTokens.inkPrimary)
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.top, SharedDesignTokens.Space.xs8)
+        } label: {
+            HStack(spacing: SharedDesignTokens.Space.xs8) {
+                Image(systemName: "lightbulb.fill")
+                    .foregroundStyle(accent)
+                    .accessibilityHidden(true)
+                Text("查看提示")
                     .foregroundStyle(SharedDesignTokens.inkPrimary)
-                    .fixedSize(horizontal: false, vertical: true)
             }
+            .font(SharedTypography.subheadline.weight(.semibold))
         }
+        .tint(accent)
+        .padding(SharedDesignTokens.Space.compact12)
+        .background(
+            RoundedRectangle(cornerRadius: SharedDesignTokens.Radius.inset, style: .continuous)
+                .fill(SharedDesignTokens.surfaceInset)
+        )
     }
 
-    private var actionFooter: some View {
+    private var primarySubmitButton: some View {
         let shape = RoundedRectangle(cornerRadius: SharedDesignTokens.Radius.inset, style: .continuous)
-        let clearBtn = Button(action: clearSelection) {
-            Label("清空标记", systemImage: "arrow.counterclockwise")
-                .font(SharedTypography.subheadline.weight(.semibold))
-                .foregroundStyle(SharedDesignTokens.inkPrimary)
-                .frame(maxWidth: .infinity, minHeight: SharedDesignTokens.minimumTapTarget)
-                .background { shape.fill(SharedDesignTokens.surfaceInset) }
-                .overlay { shape.strokeBorder(SharedDesignTokens.borderHairline, lineWidth: 1) }
-        }
-        .buttonStyle(TactilePressButtonStyle())
-        .disabled(selectedLineIDs.isEmpty)
-        .opacity(selectedLineIDs.isEmpty ? 0.55 : 1)
-
-        let submitBtn = Button(action: submitAudit) {
-            Label("拍板隔离毒行", systemImage: "checkmark.shield.fill")
+        return Button(action: submitAudit) {
+            Text("检查答案")
                 .font(SharedTypography.cardTitle)
                 .foregroundStyle(onTerracottaForeground)
-                .frame(maxWidth: .infinity, minHeight: SharedDesignTokens.minimumTapTarget)
+                .frame(maxWidth: .infinity, minHeight: SharedDesignTokens.minimumTapTarget + 4)
                 .background { shape.fill(SharedDesignTokens.accentTerracotta) }
         }
         .buttonStyle(TactilePressButtonStyle())
-
-        return ViewThatFits(in: .horizontal) {
-            HStack(spacing: SharedDesignTokens.Space.xs8) { clearBtn; submitBtn }
-            VStack(spacing: SharedDesignTokens.Space.xs8) { submitBtn; clearBtn }
-        }
     }
 
     private var onTerracottaForeground: Color {
@@ -312,6 +339,18 @@ public struct ToxicSchemaAuditorLabView: View {
         withAnimation(SharedDesignTokens.snappySpring(reduceMotion: reduceMotion)) {
             selectedScenarioID = id; selectedLineIDs = []; isInspectingRawPayload = true; showsForensicHint = false
         }
+    }
+
+    private func previousScenario() {
+        guard scenarios.count > 1 else { return }
+        let prev = (activeScenarioIndex - 1 + scenarios.count) % scenarios.count
+        selectScenario(scenarios[prev].id)
+    }
+
+    private func nextScenario() {
+        guard scenarios.count > 1 else { return }
+        let next = (activeScenarioIndex + 1) % scenarios.count
+        selectScenario(scenarios[next].id)
     }
 
     private func switchInspectionMode(_ rawMode: Bool) {
@@ -348,9 +387,7 @@ public struct ToxicSchemaAuditorLabView: View {
 
     private func advanceScenario() {
         evaluationResult = nil
-        guard scenarios.count > 1, let currentIndex = scenarios.firstIndex(where: { $0.id == selectedScenarioID }) else {
-            clearSelection(); return
-        }
-        selectScenario(scenarios[(currentIndex + 1) % scenarios.count].id)
+        guard scenarios.count > 1 else { clearSelection(); return }
+        nextScenario()
     }
 }
