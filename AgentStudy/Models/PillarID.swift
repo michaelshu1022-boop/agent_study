@@ -1,7 +1,7 @@
 import Foundation
 
-/// Canonical 9 curriculum worlds spanning Act I (Foundations), Act II (Systems & Frontier),
-/// and Act III (Production Frameworks & Junior-to-Mid Agent Engineer Career Readiness).
+/// Canonical 9 curriculum units spanning Stage 1 (Core Protocol Foundations),
+/// Stage 2 (Systems Engineering & Frontier), and Stage 3 (Production Frameworks & Career Prep).
 public enum PillarID: String, CaseIterable, Codable, Hashable, Identifiable, Sendable {
     case mcp = "mcp"
     case skills = "skills"
@@ -30,34 +30,34 @@ public enum PillarID: String, CaseIterable, Codable, Hashable, Identifiable, Sen
     }
 
     public var worldCode: String {
-        "World \(worldNumber < 10 ? "0" : "")\(worldNumber)"
+        "第 \(worldNumber) 单元"
     }
 
     public var shortTitle: String {
         switch self {
-        case .mcp: "MCP 插排岛"
-        case .skills: "Skills 秘籍阁"
-        case .a2a: "A2A 外交部"
-        case .agentHarness: "Harness 钢铁笼"
-        case .multiAgent: "多智能体特战队"
-        case .frontierTopics: "前沿无人区"
-        case .reactLoopLangGraph: "循环与图引擎岛"
-        case .piDeepSeekHarness: "极简与推理外骨骼"
-        case .careerInterviewArena: "就业实战演武场"
+        case .mcp: "MCP 工具协议"
+        case .skills: "Skills 技能规范"
+        case .a2a: "A2A 多智能体通信"
+        case .agentHarness: "Agent 运行控制与沙箱"
+        case .multiAgent: "多智能体协作架构"
+        case .frontierTopics: "前沿技术与安全防护"
+        case .reactLoopLangGraph: "ReAct 循环与 LangGraph"
+        case .piDeepSeekHarness: "PiAgent 与 DeepSeek 实践"
+        case .careerInterviewArena: "工程师求职与面试"
         }
     }
 
     public var conciseSummary: String {
         switch self {
-        case .mcp: "给大模型接上安全可控的外部工具与上下文插排"
-        case .skills: "三层渐进式披露：按需翻开的本地工程 SOP 秘籍"
-        case .a2a: "跨团队黑盒智能体协作：名片、八态工单与主权边界"
-        case .agentHarness: "外层控制循环、只读沙箱、验证门禁与防漂移锚点"
-        case .multiAgent: "五权分立流水线、交接契约、隔离工位与震荡熔断"
-        case .frontierTopics: "视觉代驾、长寿恢复、反作弊审计、实时语音与 CaMeL"
-        case .reactLoopLangGraph: "ReAct 闭环、Loop Engineering 与 LangGraph v1.x 状态图"
-        case .piDeepSeekHarness: "PiAgent 极简四工具内核与 DeepSeek 推理外骨骼实践"
-        case .careerInterviewArena: "面向初中级 Agent 开发工程师的能力雷达、作品集与面试"
+        case .mcp: "学习让模型安全调用外部工具与数据"
+        case .skills: "用标准技能文档按需加载工程规范与脚本"
+        case .a2a: "掌握跨系统智能体发现、任务状态与异步协作"
+        case .agentHarness: "构建可控循环、隔离沙箱、验证门禁与评测体系"
+        case .multiAgent: "设计分工编排、交接契约、工作区隔离与防死循环机制"
+        case .frontierTopics: "掌握 GUI 操作、持久化运行、实时语音与防提示词注入"
+        case .reactLoopLangGraph: "掌握有界循环工程、前缀缓存优化与状态图持久化"
+        case .piDeepSeekHarness: "学习轻量工具内核、推理链续传与缓存降本方案"
+        case .careerInterviewArena: "评估能力短板、梳理架构选型与系统设计面试表达"
         }
     }
 
@@ -78,11 +78,11 @@ public enum PillarID: String, CaseIterable, Codable, Hashable, Identifiable, Sen
     public var actLabel: String {
         switch self {
         case .mcp, .skills, .a2a:
-            "第一幕 · 协议地基"
+            "第 1 阶段 · 核心协议基础"
         case .agentHarness, .multiAgent, .frontierTopics:
-            "第二幕 · 系统与前沿"
+            "第 2 阶段 · 系统工程与前沿"
         case .reactLoopLangGraph, .piDeepSeekHarness, .careerInterviewArena:
-            "第三幕 · 生产框架与求职"
+            "第 3 阶段 · 生产框架与求职"
         }
     }
 }

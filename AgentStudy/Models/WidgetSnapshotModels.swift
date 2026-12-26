@@ -31,7 +31,7 @@ public struct WidgetStudySnapshot: Codable, Hashable, Sendable {
         activeFlashcardIndex: Int = 0,
         isFlashcardFlipped: Bool = false,
         nextChapterCode: String = "1.1",
-        nextChapterTitle: String = "大管家、接线员与外挂车间",
+        nextChapterTitle: String = "Host、Client 与 Server 架构",
         totalFlashcards: Int = 18,
         studioPreference: StudioPreference = .default
     ) {
@@ -121,17 +121,17 @@ public extension WidgetStudySnapshot {
 
         public var displayTitle: String {
             switch self {
-            case .flashcardFlip: "今日避坑闪卡"
-            case .nextLesson: "断点续学微课"
-            case .quickReview30s: "30 秒闪卡复盘"
+            case .flashcardFlip: "每日闪卡"
+            case .nextLesson: "继续学习"
+            case .quickReview30s: "快速复习"
             }
         }
 
         public var conciseActionLabel: String {
             switch self {
-            case .flashcardFlip: "翻看答案"
-            case .nextLesson: "继续微课"
-            case .quickReview30s: "开始复盘"
+            case .flashcardFlip: "查看答案"
+            case .nextLesson: "继续学习"
+            case .quickReview30s: "开始复习"
             }
         }
 
@@ -162,8 +162,8 @@ public extension WidgetStudySnapshot {
 
         public var displayTitle: String {
             switch self {
-            case .atelierPaper: "研习纸感"
-            case .worldTinted: "世界空间染色"
+            case .atelierPaper: "简约纸感"
+            case .worldTinted: "课程主题色"
             case .liquidGlass: "液态玻璃"
             }
         }

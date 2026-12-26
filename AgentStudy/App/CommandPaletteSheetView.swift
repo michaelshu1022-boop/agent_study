@@ -1,11 +1,11 @@
 import SwiftUI
 
-/// Raycast-inspired `⌘K` Command Palette querying the off-main-thread `CurriculumRepository`
-/// across all 9 worlds, 63 micro-lessons, 63 Craft Vault cards, and bundled review flashcards.
+/// Global `⌘K` search sheet querying the off-main-thread `CurriculumRepository`
+/// across all 9 units, 63 lessons, 63 knowledge cards, and bundled review flashcards.
 public struct CommandPaletteSheetView: View {
-    private static let quickQueries = ["MCP", "A2A", "LangGraph", "DeepSeek", "Swarm", "Copilot", "#01", "CaMeL", "面试", "组件工坊"]
-    private static let careerArenaTriggerTerms = ["面试", "演武场", "雷达", "Swarm", "Copilot"]
-    private static let customizationStudioTriggerTerms = ["组件", "灵动岛", "工坊", "动效", "Lottie", "皮肤", "锁屏", "胶囊"]
+    private static let quickQueries = ["MCP", "A2A", "LangGraph", "DeepSeek", "Swarm", "Copilot", "#01", "CaMeL", "面试", "小组件"]
+    private static let careerArenaTriggerTerms = ["面试", "求职", "评估", "雷达", "Swarm", "Copilot"]
+    private static let customizationStudioTriggerTerms = ["小组件", "组件", "灵动岛", "设置", "动效", "Lottie", "外观", "锁屏", "悬浮窗"]
 
     @Environment(\.dismiss) private var dismiss
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -58,7 +58,7 @@ public struct CommandPaletteSheetView: View {
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
             .background { SharedDesignTokens.canvasPrimary.ignoresSafeArea() }
             .sensoryFeedback(.selection, trigger: quickQueryTrigger)
-            .navigationTitle("全局指令面板")
+            .navigationTitle("全局搜索")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
@@ -91,7 +91,7 @@ public struct CommandPaletteSheetView: View {
                 .foregroundStyle(SharedDesignTokens.inkSecondary)
                 .accessibilityHidden(true)
 
-            TextField("搜协议、手账 #01、LangGraph、DeepSeek 或闪卡…", text: $query)
+            TextField("搜索课程、知识卡 #01、LangGraph、DeepSeek 或闪卡…", text: $query)
                 .font(SharedTypography.body)
                 .foregroundStyle(SharedDesignTokens.inkPrimary)
                 .autocorrectionDisabled()
@@ -162,10 +162,10 @@ public struct CommandPaletteSheetView: View {
         return directActionButton(
             symbolName: "briefcase.fill",
             palette: palette,
-            title: "进入就业实战演武场",
-            subtitle: "L0–L3 九维能力雷达 · Swarm / Copilot 范式选型 · 面试复盘",
-            a11yLabel: "进入就业实战演武场，查看能力雷达、范式选型决策树与面试复盘",
-            a11yHint: "轻点立即进入就业实战演武场",
+            title: "进入面试备考",
+            subtitle: "能力评估 · 架构选型 · 面试练习",
+            a11yLabel: "进入面试备考，查看能力评估、架构选型决策树与面试练习",
+            a11yHint: "轻点立即进入面试备考",
             destination: .careerArena
         )
     }
@@ -175,10 +175,10 @@ public struct CommandPaletteSheetView: View {
         return directActionButton(
             symbolName: "sparkles.rectangle.stack.fill",
             palette: palette,
-            title: "进入组件与灵动岛工坊",
-            subtitle: "小中大与锁屏组件 · iPhone 17 灵动岛四态 · Lottie 微动效预览",
-            a11yLabel: "进入组件与灵动岛工坊，定制小组件、灵动岛与悬浮胶囊",
-            a11yHint: "轻点立即进入组件与灵动岛工坊",
+            title: "进入小组件设置",
+            subtitle: "桌面与锁屏小组件 · 灵动岛样式 · 动效预览",
+            a11yLabel: "进入小组件设置，自定义桌面小组件、灵动岛与学习悬浮窗",
+            a11yHint: "轻点立即进入小组件设置",
             destination: .customizationStudio
         )
     }
@@ -245,7 +245,7 @@ public struct CommandPaletteSheetView: View {
             CraftSurfaceCardView(isInset: true) {
                 HStack(spacing: SharedDesignTokens.Space.compact12) {
                     ProgressView()
-                    Text("正在检索 9 大世界、63 节微课与复盘闪卡…")
+                    Text("正在检索全部 9 个单元、63 节课程与复习闪卡…")
                         .font(SharedTypography.subheadline)
                         .foregroundStyle(SharedDesignTokens.inkSecondary)
                 }
@@ -258,7 +258,7 @@ public struct CommandPaletteSheetView: View {
                 ContentUnavailableView(
                     "暂未载入检索索引",
                     systemImage: "magnifyingglass",
-                    description: Text("请关闭面板稍后重试，或先在星图页载入本地课程。")
+                    description: Text("请关闭窗口稍后重试，或先在学习页加载本地课程。")
                 )
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
@@ -360,18 +360,18 @@ public struct CommandPaletteSheetView: View {
 
     private func symbolName(for kind: CommandSearchResult.Kind) -> String {
         switch kind {
-        case .world: "map.fill"
-        case .chapter: "book.pages.fill"
-        case .vaultCard: "books.vertical.fill"
+        case .world: "book.closed.fill"
+        case .chapter: "doc.text.fill"
+        case .vaultCard: "bookmark.fill"
         case .flashcard: "rectangle.stack.fill"
         }
     }
 
     private func kindLabel(for kind: CommandSearchResult.Kind) -> String {
         switch kind {
-        case .world: "世界"
-        case .chapter: "微课"
-        case .vaultCard: "手账"
+        case .world: "单元"
+        case .chapter: "课程"
+        case .vaultCard: "知识卡"
         case .flashcard: "闪卡"
         }
     }

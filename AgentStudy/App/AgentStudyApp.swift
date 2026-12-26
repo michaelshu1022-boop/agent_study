@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Application entry point for AgentStudy (`智能体研习社`).
+/// Application entry point for AgentStudy.
 /// Hoists `AppStateStore` above `horizontalSizeClass` and exposes iPadOS hardware keyboard shortcuts.
 @main
 public struct AgentStudyApp: App {
@@ -21,12 +21,12 @@ public struct AgentStudyApp: App {
         }
         .commands {
             CommandMenu("快捷导航") {
-                Button("打开全局指令面板") {
+                Button("打开全局搜索") {
                     appState.openCommandPalette()
                 }
                 .keyboardShortcut("k", modifiers: .command)
 
-                Button("打开组件与灵动岛工坊") {
+                Button("打开小组件设置") {
                     appState.push(.customizationStudio, on: appState.selectedTab)
                 }
                 .keyboardShortcut(",", modifiers: .command)

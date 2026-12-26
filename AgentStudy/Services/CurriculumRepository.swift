@@ -13,13 +13,13 @@ public enum CurriculumRepositoryError: Error, LocalizedError, Equatable, Sendabl
         case .decodingFailed(let resource, let detail):
             "课程资源文件 \(resource) 解析失败：\(detail)"
         case .lessonNotFound(let pillar, let chapterID):
-            "在 \(pillar.shortTitle) 中未找到编号为 \(chapterID) 的微课内容"
+            "在 \(pillar.shortTitle) 中未找到编号为 \(chapterID) 的课程内容"
         }
     }
 }
 
 /// Off-main-thread `actor` responsible for lazily decoding all bundled curriculum JSON files
-/// and maintaining an in-memory multi-token search index for millisecond `⌘K` Command Palette queries.
+/// and maintaining an in-memory multi-token search index for millisecond `⌘K` global search queries.
 public actor CurriculumRepository: CurriculumDataServing {
     public typealias RepositoryError = CurriculumRepositoryError
 
@@ -174,7 +174,7 @@ public actor CurriculumRepository: CurriculumDataServing {
                         kind: .chapter,
                         pillar: chapter.pillar,
                         title: "\(chapter.code) \(chapter.title)",
-                        subtitle: "手账卡 \(formattedCard) · \(chapter.vaultCardTitle)",
+                        subtitle: "知识卡 \(formattedCard) · \(chapter.vaultCardTitle)",
                         badge: "\(chapter.estimatedMinutes) 分钟"
                     )
                     let chapterHaystack = "\(chapter.code) \(chapter.title) \(formattedCard) \(chapter.vaultCardTitle) \(chapter.keywords.joined(separator: " ")) \(world.title)"
@@ -192,7 +192,7 @@ public actor CurriculumRepository: CurriculumDataServing {
                     pillar: entry.pillar,
                     title: "\(formatted) \(entry.card.title)",
                     subtitle: entry.card.oneLineMantra,
-                    badge: entry.hasEvolutionTip ? "手账 · 含演进贴士" : "手账 · \(entry.chapterCode)"
+                    badge: entry.hasEvolutionTip ? "笔记 · 含版本更新" : "笔记 · \(entry.chapterCode)"
                 )
                 let evoText = entry.evolutionTip.map { "\($0.badgeMono) \($0.title)" } ?? ""
                 let haystack = "\(formatted) \(entry.card.title) \(entry.card.oneLineMantra) \(entry.card.plainSummary) \(entry.card.tags.joined(separator: " ")) \(entry.chapterCode) \(entry.pillar.shortTitle) \(evoText)"
@@ -208,7 +208,7 @@ public actor CurriculumRepository: CurriculumDataServing {
                         pillar: chapter.pillar,
                         title: "\(formatted) \(chapter.vaultCardTitle)",
                         subtitle: "\(chapter.code) \(chapter.title)",
-                        badge: "手账 · \(chapter.code)"
+                        badge: "笔记 · \(chapter.code)"
                     )
                     let haystack = "\(formatted) \(chapter.vaultCardTitle) \(chapter.code) \(chapter.title) \(chapter.keywords.joined(separator: " ")) \(world.title)"
                     entries.append((result: result, haystack: haystack))

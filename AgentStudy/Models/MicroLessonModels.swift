@@ -164,11 +164,11 @@ public enum ChallengeArchetype: String, CaseIterable, Codable, Hashable, Sendabl
 
     public var displayTitle: String {
         switch self {
-        case .packetAssembly: "协议胶囊拼装"
-        case .toxicLineHunt: "毒化报文排雷"
-        case .protocolRoutingStepper: "状态机路由推演"
-        case .guardSwitchReplay: "护栏开关回放"
-        case .clinicTriage: "生产故障复盘"
+        case .packetAssembly: "协议流程排序"
+        case .toxicLineHunt: "安全漏洞排查"
+        case .protocolRoutingStepper: "状态机推演"
+        case .guardSwitchReplay: "运行护栏模拟"
+        case .clinicTriage: "故障排查练习"
         }
     }
 

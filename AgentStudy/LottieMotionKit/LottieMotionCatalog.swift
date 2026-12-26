@@ -17,15 +17,15 @@ public enum LottieMotionAsset: String, CaseIterable, Hashable, Identifiable, Sen
     public var displayTitle: String {
         switch self {
         case .masteryStamp:
-            "精通印章"
+            "完成徽章"
         case .streakFlame:
-            "研习火花"
+            "连胜火焰"
         case .shieldCrystallize:
-            "护盾凝结"
+            "连胜保护"
         case .packetFlow:
-            "协议脉冲"
+            "数据流转"
         case .clinicDiagnosis:
-            "复盘扫描"
+            "诊断完成"
         }
     }
 

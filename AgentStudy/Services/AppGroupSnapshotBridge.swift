@@ -60,7 +60,7 @@ public actor AppGroupSnapshotBridge: WidgetSnapshotPublishing {
         manifest: CurriculumManifest?
     ) -> (code: String, title: String) {
         guard let manifest else {
-            return ("1.1", "大管家、接线员与外挂车间")
+            return ("1.1", "Host、Client 与 Server 架构")
         }
         if let activeWorld = manifest.worlds.first(where: { $0.id == progress.activePillar }),
            let nextInActive = activeWorld.chapters.first(where: { !progress.completedChapterIDs.contains($0.id) }) {
@@ -71,6 +71,6 @@ public actor AppGroupSnapshotBridge: WidgetSnapshotPublishing {
                 return (nextChapter.code, nextChapter.title)
             }
         }
-        return ("\(manifest.totalChapters)/\(manifest.totalChapters)", "全部九大世界已通关")
+        return ("\(manifest.totalChapters)/\(manifest.totalChapters)", "全部 9 个单元已完成")
     }
 }

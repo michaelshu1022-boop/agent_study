@@ -1,31 +1,13 @@
 import SwiftUI
 
-/// Constant-shape stepping-stone node card for the 9-World winding learning path.
-/// Triple-encodes Completed, Current Focus, and Upcoming states without punitive lockouts.
+/// Duolingo-style 3D-beveled circular stepping-stone lesson node (`72×64pt` elliptical face
+/// + `7pt` darker 3D base rim) with tactile press depression, active segmented progress ring,
+/// and accessible VoiceOver metadata.
 internal struct SteppingStoneNodeView: View {
     internal enum NodeState: Hashable, Sendable {
         case completed
-        case currentFocus
+        case active
         case upcoming
-    }
-
-    private struct VisualStyle {
-        let borderColor: Color
-        let borderWidth: CGFloat
-        let shadowColor: Color
-        let shadowRadius: CGFloat
-        let shadowYOffset: CGFloat
-        let emblemFill: Color
-        let emblemStroke: Color
-        let pillForeground: Color
-        let pillIconForeground: Color
-        let pillTintFill: Color?
-        let pillBaseFill: Color
-        let pillBorder: Color
-        let durationPillTitle: String
-        let statusLabel: String
-        let statusTone: SemanticStatusTone
-        let statusSymbol: String
     }
 
     private let chapter: ChapterIndexEntry
@@ -33,12 +15,13 @@ internal struct SteppingStoneNodeView: View {
     private let totalSteps: Int
     private let pillar: PillarID
     private let state: NodeState
-    private let isCardUnlocked: Bool
-    private let onSelect: @MainActor () -> Void
+    private let isSelected: Bool
+    private let completedCountInUnit: Int
+    private let onTapNode: @MainActor () -> Void
 
-    @Environment(\.accessibilityDifferentiateWithoutColor) private var differentiateWithoutColor
     @Environment(\.colorScheme) private var colorScheme
-    @ScaledMetric(relativeTo: .headline) private var emblemSize: CGFloat = 44
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.accessibilityDifferentiateWithoutColor) private var differentiateWithoutColor
 
     internal init(
         chapter: ChapterIndexEntry,
@@ -46,313 +29,335 @@ internal struct SteppingStoneNodeView: View {
         totalSteps: Int,
         pillar: PillarID,
         state: NodeState,
-        isCardUnlocked: Bool,
-        onSelect: @escaping @MainActor () -> Void
+        isSelected: Bool,
+        completedCountInUnit: Int,
+        onTapNode: @escaping @MainActor () -> Void
     ) {
         self.chapter = chapter
         self.stepNumber = stepNumber
-        self.totalSteps = totalSteps
+        self.totalSteps = max(1, totalSteps)
         self.pillar = pillar
         self.state = state
-        self.isCardUnlocked = isCardUnlocked
-        self.onSelect = onSelect
+        self.isSelected = isSelected
+        self.completedCountInUnit = max(0, completedCountInUnit)
+        self.onTapNode = onTapNode
     }
 
     internal var body: some View {
-        let palette = SharedDesignTokens.spacePalette(for: pillar.rawValue)
-        let style = resolveStyle(for: palette)
-        let cardShape = RoundedRectangle(
-            cornerRadius: SharedDesignTokens.Radius.card,
-            style: .continuous
-        )
+        let unitPalette = PathUnitVisualPalette.palette(for: pillar)
+        let ringAccent = unitPalette.readableForeground(for: colorScheme)
 
-        Button(action: onSelect) {
-            VStack(alignment: .leading, spacing: SharedDesignTokens.Space.compact12) {
-                topMetaHeader(palette: palette, style: style)
-                chapterTitleLabel
-                bottomActionFooter(style: style)
+        ZStack {
+            if state == .active {
+                activeSegmentedRing(accent: ringAccent)
+            } else if isSelected {
+                selectionHaloRing(accent: ringAccent)
             }
-            .padding(SharedDesignTokens.Space.sm16)
-            .frame(
-                maxWidth: .infinity,
-                minHeight: SharedDesignTokens.minimumTapTarget,
-                alignment: .leading
+
+            Button(action: onTapNode) {
+                EmptyView()
+            }
+            .buttonStyle(
+                DuolingoDiscButtonStyle(
+                    faceColor: discFaceColor(unitPalette: unitPalette),
+                    lipColor: discLipColor(unitPalette: unitPalette),
+                    symbolName: nodeSymbolName,
+                    symbolColor: discSymbolColor,
+                    showsSelectionBorder: differentiateWithoutColor && isSelected,
+                    reduceMotion: reduceMotion
+                )
             )
-            .background { cardShape.fill(SharedDesignTokens.surfaceCard) }
-            .overlay { cardShape.strokeBorder(style.borderColor, lineWidth: style.borderWidth) }
-            .shadow(
-                color: style.shadowColor,
-                radius: style.shadowRadius,
-                x: 0,
-                y: style.shadowYOffset
-            )
+            .accessibilityLabel(accessibilityTitle)
+            .accessibilityHint("轻点选中第 \(stepNumber) 课并查看开始学习按钮")
+            .accessibilityAddTraits(isSelected ? .isSelected : [])
         }
-        .buttonStyle(TactilePressButtonStyle())
-        .frame(
-            minWidth: SharedDesignTokens.minimumTapTarget,
-            minHeight: SharedDesignTokens.minimumTapTarget
-        )
-        .contentShape(.rect)
-        .accessibilityLabel(combinedAccessibilityLabel(statusLabel: style.statusLabel))
-        .accessibilityHint("轻点进入第 \(chapter.code) 节微课")
+        .frame(width: 96, height: 92)
     }
 
-    private func topMetaHeader(
-        palette: SharedDesignTokens.WorldSpacePalette,
-        style: VisualStyle
-    ) -> some View {
-        let badge = SemanticStatusBadgeView(
-            label: style.statusLabel,
-            tone: style.statusTone,
-            systemImage: style.statusSymbol
-        )
+    private func activeSegmentedRing(accent: Color) -> some View {
+        let total = max(1, totalSteps)
+        let gap: CGFloat = 0.025
+        let segmentSpan = (1.0 / CGFloat(total)) - gap
+        let filledSegments = max(1, min(total, completedCountInUnit + 1))
 
-        return ViewThatFits(in: .horizontal) {
-            HStack(alignment: .center, spacing: SharedDesignTokens.Space.compact12) {
-                stepIdentityCluster(palette: palette, style: style)
-                Spacer(minLength: SharedDesignTokens.Space.xs8)
-                badge
-            }
-
-            VStack(alignment: .leading, spacing: SharedDesignTokens.Space.xs8) {
-                stepIdentityCluster(palette: palette, style: style)
-                badge
-            }
-        }
-    }
-
-    private func stepIdentityCluster(
-        palette: SharedDesignTokens.WorldSpacePalette,
-        style: VisualStyle
-    ) -> some View {
-        HStack(alignment: .center, spacing: SharedDesignTokens.Space.compact12) {
-            stepEmblem(palette: palette, style: style)
-
-            VStack(alignment: .leading, spacing: 2) {
-                Text(stepMetaLabel)
-                    .font(SharedTypography.protocolBadge)
-                    .monospacedDigit()
-                    .foregroundStyle(
-                        state == .currentFocus
-                            ? SharedDesignTokens.inkPrimary
-                            : SharedDesignTokens.inkSecondary
+        return ZStack {
+            ForEach(0..<total, id: \.self) { idx in
+                let start = CGFloat(idx) / CGFloat(total) + gap * 0.5
+                let end = start + segmentSpan
+                let isLit = idx < filledSegments
+                Circle()
+                    .trim(from: start, to: end)
+                    .stroke(
+                        isLit ? accent : SharedDesignTokens.borderHairline,
+                        style: StrokeStyle(lineWidth: 6, lineCap: .round)
                     )
-                    .fixedSize(horizontal: false, vertical: true)
-
-                Text(vaultNumberCaption)
-                    .font(SharedTypography.footnote)
-                    .monospacedDigit()
-                    .foregroundStyle(SharedDesignTokens.inkSecondary)
-                    .fixedSize(horizontal: false, vertical: true)
+                    .rotationEffect(.degrees(-90))
             }
         }
+        .frame(width: 88, height: 88)
+        .accessibilityHidden(true)
     }
 
-    private func stepEmblem(
-        palette: SharedDesignTokens.WorldSpacePalette,
-        style: VisualStyle
-    ) -> some View {
-        let clampedSize = min(max(emblemSize, 40), 56)
-        let shape = RoundedRectangle(cornerRadius: clampedSize * 0.28, style: .continuous)
-
-        return emblemGlyph(for: palette)
-            .padding(.horizontal, SharedDesignTokens.Space.xxs4)
-            .frame(minWidth: clampedSize, minHeight: clampedSize)
-            .background {
-                shape.fill(style.emblemFill)
-            }
-            .overlay {
-                shape.strokeBorder(style.emblemStroke, lineWidth: state == .completed ? 1.5 : 1)
-            }
+    private func selectionHaloRing(accent: Color) -> some View {
+        Circle()
+            .strokeBorder(accent.opacity(0.45), lineWidth: 3.5)
+            .frame(width: 86, height: 86)
             .accessibilityHidden(true)
     }
 
-    @ViewBuilder
-    private func emblemGlyph(for palette: SharedDesignTokens.WorldSpacePalette) -> some View {
+    private func discFaceColor(unitPalette: PathUnitVisualPalette) -> Color {
         switch state {
         case .completed:
-            Image(systemName: "checkmark.seal.fill")
-                .font(SharedTypography.cardTitle)
-                .foregroundStyle(SharedDesignTokens.statusVerified)
-        case .currentFocus:
-            Image(systemName: "play.fill")
-                .font(SharedTypography.cardTitle)
-                .foregroundStyle(
-                    colorScheme == .dark
-                        ? SharedDesignTokens.canvasPrimary
-                        : Color.white
-                )
+            return PathUnitVisualPalette.completedGoldFace
+        case .active:
+            return unitPalette.face
         case .upcoming:
-            Text(chapter.code)
-                .font(SharedTypography.protocolBadge)
-                .monospacedDigit()
-                .foregroundStyle(SharedDesignTokens.inkPrimary)
-                .lineLimit(1)
-                .minimumScaleFactor(0.75)
+            return colorScheme == .dark
+                ? Color(red: 0.169, green: 0.231, blue: 0.267)
+                : Color(red: 0.898, green: 0.898, blue: 0.898)
         }
     }
 
-    private var chapterTitleLabel: some View {
-        Text(chapter.title)
-            .font(SharedTypography.cardTitle)
-            .foregroundStyle(SharedDesignTokens.inkPrimary)
-            .multilineTextAlignment(.leading)
-            .fixedSize(horizontal: false, vertical: true)
-    }
-
-    private func bottomActionFooter(style: VisualStyle) -> some View {
-        ViewThatFits(in: .horizontal) {
-            HStack(alignment: .center, spacing: SharedDesignTokens.Space.xs8) {
-                vaultSummaryRow
-                Spacer(minLength: SharedDesignTokens.Space.xs8)
-                durationActionPill(style: style)
-            }
-
-            VStack(alignment: .leading, spacing: SharedDesignTokens.Space.xs8) {
-                vaultSummaryRow
-                durationActionPill(style: style)
-            }
+    private func discLipColor(unitPalette: PathUnitVisualPalette) -> Color {
+        switch state {
+        case .completed:
+            return PathUnitVisualPalette.completedGoldLip
+        case .active:
+            return unitPalette.lip
+        case .upcoming:
+            return colorScheme == .dark
+                ? Color(red: 0.118, green: 0.169, blue: 0.196)
+                : Color(red: 0.784, green: 0.784, blue: 0.784)
         }
     }
 
-    private var vaultSummaryRow: some View {
-        let unlocked = isCardUnlocked || state == .completed
-        return HStack(alignment: .firstTextBaseline, spacing: SharedDesignTokens.Space.xxs4) {
-            Image(systemName: unlocked ? "checkmark.seal.fill" : "doc.text")
-                .font(SharedTypography.footnote)
-                .foregroundStyle(
-                    unlocked
-                        ? SharedDesignTokens.statusVerified
-                        : SharedDesignTokens.inkSecondary
-                )
-                .accessibilityHidden(true)
-
-            Text(vaultSummaryText)
-                .font(SharedTypography.footnote)
-                .foregroundStyle(SharedDesignTokens.inkSecondary)
-                .multilineTextAlignment(.leading)
-                .fixedSize(horizontal: false, vertical: true)
+    private var discSymbolColor: Color {
+        switch state {
+        case .completed:
+            return PathUnitVisualPalette.completedGoldInk
+        case .active:
+            return Color.white
+        case .upcoming:
+            return colorScheme == .dark
+                ? Color(red: 0.796, green: 0.835, blue: 0.882)
+                : Color(red: 0.322, green: 0.322, blue: 0.357)
         }
     }
 
-    private func durationActionPill(style: VisualStyle) -> some View {
-        let shape = Capsule()
-        return HStack(spacing: SharedDesignTokens.Space.xxs4) {
-            Text(style.durationPillTitle)
-                .font(SharedTypography.protocolBadge)
-                .monospacedDigit()
-                .foregroundStyle(style.pillForeground)
-                .fixedSize(horizontal: false, vertical: true)
-
-            Image(systemName: "chevron.right")
-                .font(SharedTypography.footnote.weight(.semibold))
-                .foregroundStyle(style.pillIconForeground)
-                .accessibilityHidden(true)
+    private var nodeSymbolName: String {
+        switch state {
+        case .completed:
+            return "checkmark"
+        case .active:
+            return "star.fill"
+        case .upcoming:
+            let symbols = [
+                "book.fill",
+                "terminal.fill",
+                "shield.fill",
+                "cpu.fill",
+                "sparkles",
+                "wrench.and.screwdriver.fill",
+                "flag.checkered"
+            ]
+            return symbols[(max(1, stepNumber) - 1) % symbols.count]
         }
-        .padding(.horizontal, SharedDesignTokens.Space.xs8)
-        .padding(.vertical, SharedDesignTokens.Space.xxs4)
-        .background {
+    }
+
+    private var accessibilityTitle: String {
+        let statusText: String
+        switch state {
+        case .completed: statusText = "已完成"
+        case .active: statusText = "推荐学习"
+        case .upcoming: statusText = "可学习"
+        }
+        return "第 \(stepNumber) 课，共 \(totalSteps) 课，\(statusText)，\(chapter.title)，约 \(chapter.estimatedMinutes) 分钟"
+    }
+}
+
+/// Tactile 3D elliptical stepping-stone button style matching Duolingo's raised disc physics.
+private struct DuolingoDiscButtonStyle: ButtonStyle {
+    let faceColor: Color
+    let lipColor: Color
+    let symbolName: String
+    let symbolColor: Color
+    let showsSelectionBorder: Bool
+    let reduceMotion: Bool
+
+    func makeBody(configuration: Configuration) -> some View {
+        let depressed = configuration.isPressed
+        let faceOffsetY: CGFloat = depressed && !reduceMotion ? 5 : 0
+
+        ZStack {
+            Ellipse()
+                .fill(lipColor)
+                .frame(width: 72, height: 64)
+                .offset(y: 7)
+
             ZStack {
-                shape.fill(style.pillBaseFill)
-                if let tintFill = style.pillTintFill {
-                    shape.fill(tintFill)
+                Ellipse()
+                    .fill(faceColor)
+                    .frame(width: 72, height: 64)
+
+                Ellipse()
+                    .stroke(
+                        Color.white.opacity(0.24),
+                        lineWidth: showsSelectionBorder ? 2.5 : 1.5
+                    )
+                    .frame(width: 66, height: 58)
+
+                Image(systemName: symbolName)
+                    .font(.system(.title2, design: .rounded).weight(.bold))
+                    .foregroundStyle(symbolColor)
+            }
+            .offset(y: faceOffsetY)
+            .opacity(depressed && reduceMotion ? 0.85 : 1.0)
+        }
+        .frame(width: 72, height: 74)
+        .contentShape(Circle())
+        .animation(
+            SharedDesignTokens.snappySpring(reduceMotion: reduceMotion),
+            value: depressed
+        )
+    }
+}
+
+/// Anchored speech-bubble popover directly beneath the currently selected stepping-stone node.
+/// Displays ONLY 3 crisp items: lesson title, compact step subtitle, and chunky 3D white CTA.
+internal struct LessonNodePopoverCardView: View {
+    private let chapter: ChapterIndexEntry
+    private let stepNumber: Int
+    private let totalSteps: Int
+    private let pillar: PillarID
+    private let state: SteppingStoneNodeView.NodeState
+    private let isFirstUnstartedLesson: Bool
+    private let caretOffsetX: CGFloat
+    private let onStartLesson: @MainActor () -> Void
+
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    internal init(
+        chapter: ChapterIndexEntry,
+        stepNumber: Int,
+        totalSteps: Int,
+        pillar: PillarID,
+        state: SteppingStoneNodeView.NodeState,
+        isFirstUnstartedLesson: Bool,
+        caretOffsetX: CGFloat,
+        onStartLesson: @escaping @MainActor () -> Void
+    ) {
+        self.chapter = chapter
+        self.stepNumber = stepNumber
+        self.totalSteps = max(1, totalSteps)
+        self.pillar = pillar
+        self.state = state
+        self.isFirstUnstartedLesson = isFirstUnstartedLesson
+        self.caretOffsetX = caretOffsetX
+        self.onStartLesson = onStartLesson
+    }
+
+    internal var body: some View {
+        let unitPalette = PathUnitVisualPalette.palette(for: pillar)
+        let cardShape = RoundedRectangle(cornerRadius: 16, style: .continuous)
+        let clampedCaret = min(max(caretOffsetX, -88), 88)
+
+        VStack(spacing: 0) {
+            PopoverCaretTriangle()
+                .fill(unitPalette.face)
+                .frame(width: 20, height: 10)
+                .offset(x: clampedCaret)
+                .accessibilityHidden(true)
+
+            VStack(alignment: .leading, spacing: SharedDesignTokens.Space.compact12) {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(chapter.title)
+                        .font(.system(.headline, design: .rounded).weight(.bold))
+                        .foregroundStyle(Color.white)
+                        .multilineTextAlignment(.leading)
+                        .fixedSize(horizontal: false, vertical: true)
+
+                    Text("第 \(stepNumber)/\(totalSteps) 课 · 约 \(chapter.estimatedMinutes) 分钟")
+                        .font(.system(.subheadline, design: .rounded).weight(.medium))
+                        .monospacedDigit()
+                        .foregroundStyle(Color.white.opacity(0.92))
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+
+                startButton(unitPalette: unitPalette)
+            }
+            .padding(SharedDesignTokens.Space.sm16)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background {
+                ZStack {
+                    cardShape
+                        .fill(unitPalette.lip)
+                        .offset(y: 4)
+                    cardShape
+                        .fill(unitPalette.face)
                 }
             }
+            .padding(.bottom, 4)
         }
-        .overlay { shape.strokeBorder(style.pillBorder, lineWidth: 1) }
     }
 
-    private func resolveStyle(
-        for palette: SharedDesignTokens.WorldSpacePalette
-    ) -> VisualStyle {
+    private func startButton(unitPalette: PathUnitVisualPalette) -> some View {
+        Button(action: onStartLesson) {
+            Text(ctaLabel)
+                .font(.system(.headline, design: .rounded).weight(.bold))
+                .foregroundStyle(unitPalette.face)
+                .frame(maxWidth: .infinity, minHeight: 48)
+        }
+        .buttonStyle(DuolingoChunkyWhiteButtonStyle(reduceMotion: reduceMotion))
+        .accessibilityLabel("\(ctaLabel)，\(chapter.title)")
+        .accessibilityHint("轻点进入第 \(stepNumber) 课")
+    }
+
+    private var ctaLabel: String {
         switch state {
         case .completed:
-            return VisualStyle(
-                borderColor: differentiateWithoutColor
-                    ? SharedDesignTokens.statusVerified
-                    : SharedDesignTokens.borderHairline,
-                borderWidth: differentiateWithoutColor ? 1.5 : 1.0,
-                shadowColor: SharedDesignTokens.inkPrimary.opacity(0.04),
-                shadowRadius: 4,
-                shadowYOffset: 2,
-                emblemFill: SharedDesignTokens.statusVerified.opacity(0.08),
-                emblemStroke: SharedDesignTokens.statusVerified.opacity(0.65),
-                pillForeground: SharedDesignTokens.inkPrimary,
-                pillIconForeground: SharedDesignTokens.statusVerified,
-                pillTintFill: SharedDesignTokens.statusVerified.opacity(0.08),
-                pillBaseFill: SharedDesignTokens.surfaceCard,
-                pillBorder: SharedDesignTokens.statusVerified.opacity(0.45),
-                durationPillTitle: "约 \(chapter.estimatedMinutes) 分钟 · 复盘",
-                statusLabel: "已通关",
-                statusTone: .verified,
-                statusSymbol: "checkmark.seal.fill"
-            )
-        case .currentFocus:
-            return VisualStyle(
-                borderColor: palette.accent,
-                borderWidth: differentiateWithoutColor ? 2.0 : 1.5,
-                shadowColor: palette.accent.opacity(0.18),
-                shadowRadius: 10,
-                shadowYOffset: 4,
-                emblemFill: palette.accent,
-                emblemStroke: Color.white.opacity(0.28),
-                pillForeground: SharedDesignTokens.inkPrimary,
-                pillIconForeground: palette.accent,
-                pillTintFill: palette.accent.opacity(0.08),
-                pillBaseFill: SharedDesignTokens.surfaceCard,
-                pillBorder: palette.accent.opacity(0.55),
-                durationPillTitle: "约 \(chapter.estimatedMinutes) 分钟 · 开搞",
-                statusLabel: "当前焦点",
-                statusTone: .accent(palette.accent),
-                statusSymbol: "play.circle.fill"
-            )
+            return "再学一次"
+        case .active:
+            return isFirstUnstartedLesson ? "开始学习" : "继续学习"
         case .upcoming:
-            return VisualStyle(
-                borderColor: SharedDesignTokens.borderHairline,
-                borderWidth: 1.0,
-                shadowColor: SharedDesignTokens.inkPrimary.opacity(0.04),
-                shadowRadius: 4,
-                shadowYOffset: 2,
-                emblemFill: SharedDesignTokens.surfaceInset,
-                emblemStroke: differentiateWithoutColor
-                    ? palette.accent.opacity(0.55)
-                    : SharedDesignTokens.borderHairline,
-                pillForeground: SharedDesignTokens.inkSecondary,
-                pillIconForeground: SharedDesignTokens.inkSecondary,
-                pillTintFill: nil,
-                pillBaseFill: SharedDesignTokens.surfaceInset,
-                pillBorder: SharedDesignTokens.borderHairline,
-                durationPillTitle: "约 \(chapter.estimatedMinutes) 分钟 · 直达",
-                statusLabel: "待探索",
-                statusTone: .neutral,
-                statusSymbol: "safari.fill"
-            )
+            return "开始学习"
         }
     }
+}
 
-    private var stepMetaLabel: String {
-        stepNumber == totalSteps ? "第 \(chapter.code) 节 · 收官" : "第 \(chapter.code) 节"
+private struct PopoverCaretTriangle: Shape {
+    nonisolated func path(in rect: CGRect) -> Path {
+        var path = Path()
+        path.move(to: CGPoint(x: rect.midX, y: rect.minY))
+        path.addLine(to: CGPoint(x: rect.maxX, y: rect.maxY))
+        path.addLine(to: CGPoint(x: rect.minX, y: rect.maxY))
+        path.closeSubpath()
+        return path
     }
+}
 
-    private var vaultNumberCaption: String {
-        let num = formattedCardNumber(chapter.vaultCardNumber)
-        return (isCardUnlocked || state == .completed) ? "手账 #\(num) 已收录" : "手账 #\(num)"
-    }
+private struct DuolingoChunkyWhiteButtonStyle: ButtonStyle {
+    let reduceMotion: Bool
 
-    private var vaultSummaryText: String {
-        let num = formattedCardNumber(chapter.vaultCardNumber)
-        return (isCardUnlocked || state == .completed)
-            ? "手账 #\(num) 已收录 · \(chapter.vaultCardTitle)"
-            : "解锁手账 #\(num) · \(chapter.vaultCardTitle)"
-    }
+    func makeBody(configuration: Configuration) -> some View {
+        let shape = RoundedRectangle(cornerRadius: 13, style: .continuous)
+        let depressed = configuration.isPressed
+        let offsetY: CGFloat = depressed && !reduceMotion ? 3 : 0
 
-    private func combinedAccessibilityLabel(statusLabel: String) -> String {
-        let num = formattedCardNumber(chapter.vaultCardNumber)
-        return "第 \(chapter.code) 节，\(statusLabel)，\(chapter.title)，预计 \(chapter.estimatedMinutes) 分钟，关联手账 #\(num) \(chapter.vaultCardTitle)"
-    }
-
-    private func formattedCardNumber(_ number: Int) -> String {
-        let clamped = max(0, number)
-        return clamped < 10 ? "0\(clamped)" : "\(clamped)"
+        configuration.label
+            .background { shape.fill(Color.white) }
+            .clipShape(shape)
+            .offset(y: offsetY)
+            .opacity(depressed && reduceMotion ? 0.88 : 1.0)
+            .background {
+                shape
+                    .fill(Color(red: 0.847, green: 0.871, blue: 0.902))
+                    .offset(y: 3)
+            }
+            .padding(.bottom, 3)
+            .contentShape(.rect)
+            .animation(
+                SharedDesignTokens.snappySpring(reduceMotion: reduceMotion),
+                value: depressed
+            )
     }
 }

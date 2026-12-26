@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// Regular-width adaptive split shell tailored for iPad Pro 10.5" (`iPadOS 17.7`)
-/// with a three-act sidebar for all 9 worlds, live completion counts, and `⌘K` / `⌘1–⌘4` access.
+/// with a three-stage sidebar for all 9 units, live completion counts, and `⌘K` / `⌘1–⌘4` access.
 public struct RegularSplitShellView: View {
     @Environment(\.accessibilityDifferentiateWithoutColor) private var differentiateWithoutColor
     private let appState: AppStateStore
@@ -18,7 +18,7 @@ public struct RegularSplitShellView: View {
 
         NavigationSplitView {
             sidebarContent
-                .navigationTitle("智能体研习社")
+                .navigationTitle("AgentStudy")
         } detail: {
             NavigationStack(path: $bindableState[dynamicMember: \AppStateStore.[pathFor: activeTab]]) {
                 tabRootView(for: activeTab)
@@ -60,7 +60,7 @@ public struct RegularSplitShellView: View {
 
     private var sidebarContent: some View {
         List {
-            Section("快捷工作台") {
+            Section("学习导航") {
                 ForEach(PrimaryTab.allCases) { tab in
                     workspaceTabRow(for: tab)
                 }
@@ -70,10 +70,10 @@ public struct RegularSplitShellView: View {
                 commandPaletteSidebarRow
             }
 
-            actSection(title: "第一幕 · 协议地基", pillars: [.mcp, .skills, .a2a])
-            actSection(title: "第二幕 · 系统与前沿", pillars: [.agentHarness, .multiAgent, .frontierTopics])
-            actSection(
-                title: "第三幕 · 生产框架与求职",
+            stageSection(title: "课程单元 · 第 1 阶段", pillars: [.mcp, .skills, .a2a])
+            stageSection(title: "课程单元 · 第 2 阶段", pillars: [.agentHarness, .multiAgent, .frontierTopics])
+            stageSection(
+                title: "课程单元 · 第 3 阶段",
                 pillars: [.reactLoopLangGraph, .piDeepSeekHarness, .careerInterviewArena]
             )
         }
@@ -142,7 +142,7 @@ public struct RegularSplitShellView: View {
                     .foregroundStyle(careerAccent)
                     .accessibilityHidden(true)
 
-                Text("就业实战演武场")
+                Text("面试备考")
                     .font(SharedTypography.cardTitle)
                     .foregroundStyle(SharedDesignTokens.inkPrimary)
 
@@ -157,7 +157,7 @@ public struct RegularSplitShellView: View {
             .contentShape(.rect)
         }
         .buttonStyle(.plain)
-        .accessibilityLabel("打开就业实战演武场，查看 L0 至 L3 能力雷达、五维选型树与面试复盘")
+        .accessibilityLabel("打开面试备考，查看能力评估、架构选型与面试练习")
     }
 
     private var customizationStudioSidebarRow: some View {
@@ -171,7 +171,7 @@ public struct RegularSplitShellView: View {
                     .foregroundStyle(activeAccent)
                     .accessibilityHidden(true)
 
-                Text("组件与灵动岛工坊")
+                Text("小组件设置")
                     .font(SharedTypography.cardTitle)
                     .foregroundStyle(SharedDesignTokens.inkPrimary)
 
@@ -186,7 +186,7 @@ public struct RegularSplitShellView: View {
             .contentShape(.rect)
         }
         .buttonStyle(.plain)
-        .accessibilityLabel("打开组件与灵动岛工坊，实时定制桌面小组件、灵动岛与悬浮学习胶囊")
+        .accessibilityLabel("打开小组件设置，自定义桌面小组件、灵动岛与学习悬浮窗")
     }
 
     private var commandPaletteSidebarRow: some View {
@@ -200,7 +200,7 @@ public struct RegularSplitShellView: View {
                     .foregroundStyle(activeAccent)
                     .accessibilityHidden(true)
 
-                Text("全局指令面板")
+                Text("全局搜索")
                     .font(SharedTypography.cardTitle)
                     .foregroundStyle(SharedDesignTokens.inkPrimary)
 
@@ -215,23 +215,23 @@ public struct RegularSplitShellView: View {
             .contentShape(.rect)
         }
         .buttonStyle(.plain)
-        .accessibilityLabel("打开全局指令面板，快速检索全部微课、手账与复盘闪卡")
+        .accessibilityLabel("打开全局搜索，快速检索全部课程、知识卡与复习闪卡")
     }
 
-    private func actSection(title: String, pillars: [PillarID]) -> some View {
+    private func stageSection(title: String, pillars: [PillarID]) -> some View {
         Section(title) {
             ForEach(pillars) { pillar in
-                worldSidebarRow(for: pillar)
+                unitSidebarRow(for: pillar)
             }
         }
     }
 
-    private func worldSidebarRow(for pillar: PillarID) -> some View {
+    private func unitSidebarRow(for pillar: PillarID) -> some View {
         let palette = SharedDesignTokens.spacePalette(for: pillar.rawValue)
         let isSelected = appState.activePillar == pillar
         let completed = appState.completedCount(for: pillar)
         let total = totalChapterCount(for: pillar)
-        let isWorldCompleted = total > 0 && completed >= total
+        let isUnitCompleted = total > 0 && completed >= total
 
         return Button {
             if appState.selectedTab == .pathMap,
@@ -259,7 +259,7 @@ public struct RegularSplitShellView: View {
                             .monospacedDigit()
                             .contentTransition(.numericText())
                             .foregroundStyle(
-                                isWorldCompleted
+                                isUnitCompleted
                                     ? SharedDesignTokens.statusVerified
                                     : SharedDesignTokens.inkSecondary
                             )
@@ -278,7 +278,7 @@ public struct RegularSplitShellView: View {
             .contentShape(.rect)
         }
         .buttonStyle(.plain)
-        .accessibilityLabel("\(pillar.worldCode)，\(pillar.shortTitle)，已完成 \(completed) / \(total) 节")
+        .accessibilityLabel("\(pillar.worldCode)，\(pillar.shortTitle)，已完成 \(completed) / \(total) 课")
         .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 

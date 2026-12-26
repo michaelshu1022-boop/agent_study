@@ -12,28 +12,28 @@ public enum PrimaryTab: String, CaseIterable, Hashable, Identifiable, Sendable {
 
     public var title: String {
         switch self {
-        case .pathMap: "星图"
-        case .craftVault: "手账"
-        case .practiceLab: "沙盒"
-        case .reviewClinic: "复盘"
+        case .pathMap: "学习"
+        case .craftVault: "笔记"
+        case .practiceLab: "练习"
+        case .reviewClinic: "复习"
         }
     }
 
     public var accessibilityLabel: String {
         switch self {
-        case .pathMap: "学习星图，浏览九大智能体知识世界"
-        case .craftVault: "随身手账库，检索已解锁避坑卡片"
-        case .practiceLab: "协议与外骨骼沙盒，交互演练核心机制"
-        case .reviewClinic: "闪卡复盘台，间隔复习与故障复盘"
+        case .pathMap: "学习路径，浏览全部课程单元"
+        case .craftVault: "知识笔记，检索与收藏课程卡片"
+        case .practiceLab: "互动练习，专项协议与场景演练"
+        case .reviewClinic: "闪卡复习，间隔重复记忆巩固"
         }
     }
 
     public var symbolName: String {
         switch self {
-        case .pathMap: "map.fill"
-        case .craftVault: "books.vertical.fill"
-        case .practiceLab: "slider.horizontal.3"
-        case .reviewClinic: "arrow.counterclockwise.circle.fill"
+        case .pathMap: "house.fill"
+        case .craftVault: "bookmark.fill"
+        case .practiceLab: "dumbbell.fill"
+        case .reviewClinic: "rectangle.stack.fill"
         }
     }
 

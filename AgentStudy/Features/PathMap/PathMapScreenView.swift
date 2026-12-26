@@ -1,11 +1,16 @@
 import SwiftUI
 
-/// Primary 9-World 3-Act Learning Star Map screen wrapped in `ArcSpaceFrameView`.
-/// Supports both Compact (with embedded 3-Act switcher) and Regular iPad Split View shells.
+/// Full-bleed Duolingo-style Home Learning Path screen.
+/// Pinned top status bar + sticky vibrant Unit Banner sit above an immediate sinusoidal
+/// stepping-stone learning path filling 70%+ of the viewport above the fold.
 public struct PathMapScreenView: View {
     private let appState: AppStateStore
     private let showsCompactWorldStrip: Bool
     private let hidesNavigationBar: Bool
+
+    @State private var selectedChapterID: String?
+    @State private var isUnitSwitcherPresented = false
+    @State private var isGuidebookPresented = false
 
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -22,37 +27,207 @@ public struct PathMapScreenView: View {
     }
 
     public var body: some View {
-        let store = appState
-
         applyNavigationChrome {
             ArcSpaceFrameView(activePillar: appState.activePillar) {
-                ScrollView {
-                    VStack(alignment: .leading, spacing: SharedDesignTokens.Space.sm16) {
-                        headerSection
-                        RaycastCommandBarView(
-                            activePillar: appState.activePillar,
-                            resultCount: appState.manifest?.totalChapters ?? 63,
-                            onActivate: { store.openCommandPalette() }
-                        )
-
-                        if showsCompactWorldStrip {
-                            worldSwitcherSection
-                        }
-
-                        stageContentSection
-                    }
-                    .padding(.horizontal, SharedDesignTokens.Space.sm16)
-                    .padding(.top, SharedDesignTokens.Space.sm16)
-                    .padding(.bottom, SharedDesignTokens.Space.lg32)
-                    .frame(maxWidth: readableColumnMaxWidth, alignment: .leading)
-                    .frame(maxWidth: .infinity)
-                }
-                .scrollIndicators(.hidden)
+                mainHomeColumn
             }
         }
         .task {
             await appState.loadInitialDataIfNeeded()
         }
+        .onChange(of: appState.activePillar) { _, _ in
+            selectedChapterID = nil
+        }
+        .onChange(of: appState.completedChapterIDs) { _, _ in
+            selectedChapterID = nil
+        }
+        .sheet(isPresented: $isUnitSwitcherPresented) {
+            WorldActSwitcherBarView(
+                activePillar: appState.activePillar,
+                worlds: appState.manifest?.worlds ?? [],
+                completedCountByPillar: completedCountMap,
+                totalCountByPillar: totalCountMap,
+                onSelectPillar: handleSelectPillar
+            )
+        }
+        .sheet(isPresented: $isGuidebookPresented) {
+            if let world = appState.activeWorldSummary {
+                UnitGuidebookSheetView(
+                    world: world,
+                    completedChapterIDs: appState.completedChapterIDs,
+                    onLaunchChapter: handleOpenChapter
+                )
+            }
+        }
+    }
+
+    private var mainHomeColumn: some View {
+        ScrollViewReader { scrollProxy in
+            VStack(spacing: 0) {
+                stickyHeaderStack
+                scrollablePathStage(scrollProxy: scrollProxy)
+            }
+            .overlay(alignment: .bottomTrailing) {
+                if shouldShowQuickJumpButton, let targetID = activeFocusChapterID {
+                    quickJumpButton(targetID: targetID, scrollProxy: scrollProxy)
+                        .padding(.trailing, SharedDesignTokens.Space.sm16)
+                        .padding(.bottom, SharedDesignTokens.Space.sm16)
+                }
+            }
+        }
+    }
+
+    private var stickyHeaderStack: some View {
+        VStack(spacing: SharedDesignTokens.Space.xs8) {
+            StreakMomentumBarView(
+                activePillar: appState.activePillar,
+                streakDays: appState.streakDays,
+                freezeShields: appState.freezeShields,
+                completedChapters: appState.completedChapterIDs.count,
+                totalChapters: appState.manifest?.totalChapters ?? 63,
+                isStudiedToday: isStudiedToday,
+                onOpenUnitSwitcher: openUnitSwitcher
+            )
+
+            if let world = appState.activeWorldSummary {
+                WorldHeaderBannerCardView(
+                    world: world,
+                    completedCount: appState.completedCount(for: world.id),
+                    onOpenUnitSwitcher: openUnitSwitcher,
+                    onOpenGuidebook: openGuidebook
+                )
+            }
+        }
+        .padding(.horizontal, SharedDesignTokens.Space.sm16)
+        .padding(.top, SharedDesignTokens.Space.xs8)
+        .padding(.bottom, SharedDesignTokens.Space.xs8)
+        .frame(maxWidth: readableColumnMaxWidth)
+        .frame(maxWidth: .infinity)
+        .background(SharedDesignTokens.canvasPrimary)
+    }
+
+    private func scrollablePathStage(scrollProxy: ScrollViewProxy) -> some View {
+        ScrollView {
+            pathContentContainer
+                .padding(.horizontal, SharedDesignTokens.Space.sm16)
+                .padding(.top, SharedDesignTokens.Space.sm16)
+                .padding(.bottom, SharedDesignTokens.Space.xl48)
+                .frame(maxWidth: readableColumnMaxWidth)
+                .frame(maxWidth: .infinity)
+        }
+        .scrollIndicators(.hidden)
+        .onChange(of: appState.activePillar) { _, _ in
+            if let targetID = activeFocusChapterID {
+                scrollToChapter(targetID, using: scrollProxy)
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var pathContentContainer: some View {
+        if let errorMessage = appState.curriculumLoadMessage {
+            unavailableStageCard(message: errorMessage)
+        } else if let world = appState.activeWorldSummary {
+            WindingSkillPathView(
+                pillar: world.id,
+                chapters: world.chapters,
+                completedChapterIDs: appState.completedChapterIDs,
+                activeChapterID: resolveActiveChapter(in: world)?.id,
+                selectedChapterID: selectedChapterID,
+                nextPillar: PathUnitVisualPalette.nextPillar(after: world.id),
+                onTapNode: handleSelectNode,
+                onStartChapter: handleOpenChapter,
+                onSwitchToNextPillar: handleSelectPillar,
+                onOpenCareerArena: openCareerArena
+            )
+        } else if appState.manifest != nil {
+            unavailableStageCard(message: "未找到当前单元的课程数据，请尝试重新载入。")
+        } else {
+            loadingStageView
+        }
+    }
+
+    private var loadingStageView: some View {
+        VStack(spacing: SharedDesignTokens.Space.compact12) {
+            ProgressView()
+            Text("正在载入课程内容…")
+                .font(SharedTypography.subheadline)
+                .foregroundStyle(SharedDesignTokens.inkSecondary)
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.vertical, SharedDesignTokens.Space.xl48)
+    }
+
+    private func unavailableStageCard(message: String) -> some View {
+        let unitPalette = PathUnitVisualPalette.palette(for: appState.activePillar)
+        let cardShape = RoundedRectangle(cornerRadius: 16, style: .continuous)
+        let buttonShape = RoundedRectangle(cornerRadius: 12, style: .continuous)
+
+        return VStack(spacing: SharedDesignTokens.Space.sm16) {
+            Image(systemName: "exclamationmark.triangle.fill")
+                .font(.title2)
+                .foregroundStyle(SharedDesignTokens.statusWarning)
+                .accessibilityHidden(true)
+
+            Text("课程目录暂不可用")
+                .font(.system(.headline, design: .rounded).weight(.bold))
+                .foregroundStyle(SharedDesignTokens.inkPrimary)
+
+            Text(message)
+                .font(SharedTypography.subheadline)
+                .foregroundStyle(SharedDesignTokens.inkSecondary)
+                .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
+
+            Button(action: retryCurriculumLoad) {
+                Label("重新载入课程", systemImage: "arrow.clockwise")
+                    .font(.system(.subheadline, design: .rounded).weight(.bold))
+                    .foregroundStyle(Color.white)
+                    .padding(.horizontal, SharedDesignTokens.Space.md24)
+                    .frame(minHeight: SharedDesignTokens.minimumTapTarget)
+                    .background { buttonShape.fill(unitPalette.face) }
+            }
+            .buttonStyle(TactilePressButtonStyle())
+            .contentShape(.rect)
+        }
+        .padding(SharedDesignTokens.Space.md24)
+        .frame(maxWidth: .infinity)
+        .background { cardShape.fill(SharedDesignTokens.surfaceCard) }
+        .overlay { cardShape.strokeBorder(SharedDesignTokens.borderHairline, lineWidth: 1.5) }
+    }
+
+    private func quickJumpButton(
+        targetID: String,
+        scrollProxy: ScrollViewProxy
+    ) -> some View {
+        let unitPalette = PathUnitVisualPalette.palette(for: appState.activePillar)
+        let shape = RoundedRectangle(cornerRadius: 12, style: .continuous)
+
+        return Button {
+            selectedChapterID = targetID
+            scrollToChapter(targetID, using: scrollProxy)
+        } label: {
+            Image(systemName: "location.fill")
+                .font(.system(.callout, design: .rounded).weight(.bold))
+                .foregroundStyle(unitPalette.readableForeground(for: colorScheme))
+                .frame(width: 44, height: 44)
+                .background {
+                    ZStack {
+                        shape
+                            .fill(SharedDesignTokens.borderHairline)
+                            .offset(y: 2)
+                        shape
+                            .fill(SharedDesignTokens.surfaceCard)
+                    }
+                }
+                .overlay {
+                    shape.strokeBorder(SharedDesignTokens.borderHairline, lineWidth: 1.5)
+                }
+                .padding(.bottom, 2)
+        }
+        .buttonStyle(TactilePressButtonStyle())
+        .accessibilityLabel("回到当前推荐课程")
+        .accessibilityHint("轻点定位并选中当前推荐学习的课程")
     }
 
     @ViewBuilder
@@ -65,226 +240,23 @@ public struct PathMapScreenView: View {
     }
 
     private var readableColumnMaxWidth: CGFloat {
-        horizontalSizeClass == .regular ? 740 : .infinity
-    }
-
-    private var headerSection: some View {
-        let palette = SharedDesignTokens.spacePalette(for: appState.activePillar.rawValue)
-
-        return ViewThatFits(in: .horizontal) {
-            HStack(alignment: .top, spacing: SharedDesignTokens.Space.compact12) {
-                titleCluster(palette: palette)
-                Spacer(minLength: SharedDesignTokens.Space.xs8)
-                momentumHUD(palette: palette)
-            }
-
-            VStack(alignment: .leading, spacing: SharedDesignTokens.Space.compact12) {
-                titleCluster(palette: palette)
-                momentumHUD(palette: palette)
-            }
-        }
-    }
-
-    private func titleCluster(
-        palette: SharedDesignTokens.WorldSpacePalette
-    ) -> some View {
-        let totalChapters = appState.manifest?.totalChapters ?? 63
-        let completedTotal = appState.completedChapterIDs.count
-
-        return VStack(alignment: .leading, spacing: SharedDesignTokens.Space.xxs4) {
-            HStack(spacing: SharedDesignTokens.Space.xxs4) {
-                Image(systemName: appState.activePillar.symbolName)
-                    .font(SharedTypography.footnote)
-                    .foregroundStyle(palette.accent)
-                    .accessibilityHidden(true)
-                Text(appState.activePillar.actLabel)
-                    .font(SharedTypography.protocolBadge)
-                    .foregroundStyle(SharedDesignTokens.inkSecondary)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-
-            Text("星图")
-                .font(SharedTypography.displayTitle)
-                .foregroundStyle(SharedDesignTokens.inkPrimary)
-                .accessibilityAddTraits(.isHeader)
-
-            Text("全域已通关 \(completedTotal) / \(totalChapters) 节")
-                .font(SharedTypography.footnote)
-                .monospacedDigit()
-                .contentTransition(.numericText())
-                .animation(
-                    SharedDesignTokens.snappySpring(reduceMotion: reduceMotion),
-                    value: completedTotal
-                )
-                .foregroundStyle(SharedDesignTokens.inkSecondary)
-                .fixedSize(horizontal: false, vertical: true)
-        }
-    }
-
-    private func momentumHUD(
-        palette: SharedDesignTokens.WorldSpacePalette
-    ) -> some View {
-        StreakMomentumBarView(
-            streakDays: appState.streakDays,
-            freezeShields: appState.freezeShields,
-            completedChapters: appState.completedChapterIDs.count,
-            isStudiedToday: isStudiedToday,
-            accentColor: palette.accent
-        )
-    }
-
-    private var worldSwitcherSection: some View {
-        WorldActSwitcherBarView(
-            activePillar: appState.activePillar,
-            completedCountByPillar: completedCountMap,
-            totalCountByPillar: totalCountMap,
-            onSelectPillar: handleSelectPillar
-        )
-    }
-
-    @ViewBuilder
-    private var stageContentSection: some View {
-        if let errorMessage = appState.curriculumLoadMessage {
-            unavailableStageCard(message: errorMessage)
-        } else if let world = appState.activeWorldSummary {
-            loadedWorldStage(world)
-        } else if appState.manifest != nil {
-            unavailableStageCard(
-                message: "未找到当前世界的学习星图目录，请尝试重新载入本地课程。"
-            )
-        } else {
-            loadingStageCard
-        }
-    }
-
-    private var loadingStageCard: some View {
-        CraftSurfaceCardView(isInset: true) {
-            HStack(spacing: SharedDesignTokens.Space.compact12) {
-                ProgressView()
-                Text("正在载入九大世界 63 节学习星图…")
-                    .font(SharedTypography.subheadline)
-                    .foregroundStyle(SharedDesignTokens.inkSecondary)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.vertical, SharedDesignTokens.Space.xs8)
-        }
-    }
-
-    private func unavailableStageCard(message: String) -> some View {
-        let retryShape = RoundedRectangle(
-            cornerRadius: SharedDesignTokens.Radius.inset,
-            style: .continuous
-        )
-
-        let retryForeground: Color = colorScheme == .dark
-            ? SharedDesignTokens.canvasPrimary
-            : SharedDesignTokens.inkPrimary
-
-        return CraftSurfaceCardView {
-            ContentUnavailableView {
-                Label("星图目录暂不可用", systemImage: "exclamationmark.triangle.fill")
-                    .font(SharedTypography.cardTitle)
-                    .foregroundStyle(SharedDesignTokens.inkPrimary)
-            } description: {
-                Text(message)
-                    .font(SharedTypography.subheadline)
-                    .foregroundStyle(SharedDesignTokens.inkSecondary)
-                    .multilineTextAlignment(.center)
-                    .fixedSize(horizontal: false, vertical: true)
-            } actions: {
-                Button(action: retryCurriculumLoad) {
-                    Label("重新载入本地课程", systemImage: "arrow.clockwise")
-                        .font(SharedTypography.subheadline.weight(.semibold))
-                        .foregroundStyle(retryForeground)
-                        .padding(.horizontal, SharedDesignTokens.Space.sm16)
-                        .frame(minHeight: SharedDesignTokens.minimumTapTarget)
-                        .background {
-                            retryShape.fill(SharedDesignTokens.accentTerracotta)
-                        }
-                }
-                .buttonStyle(TactilePressButtonStyle())
-                .contentShape(.rect)
-            }
-            .frame(maxWidth: .infinity)
-            .padding(.vertical, SharedDesignTokens.Space.xs8)
-        }
-    }
-
-    private func loadedWorldStage(_ world: WorldSummary) -> some View {
-        let completedInWorld = appState.completedCount(for: world.id)
-        let isWorldCompleted = !world.chapters.isEmpty && completedInWorld >= world.chapters.count
-        let focusChapter = resolveFocusChapter(in: world)
-        let totalMinutes = totalEstimatedMinutes(in: world)
-
-        return VStack(alignment: .leading, spacing: SharedDesignTokens.Space.sm16) {
-            WorldHeaderBannerCardView(
-                world: world,
-                completedCount: completedInWorld,
-                totalMinutes: totalMinutes,
-                focusChapter: focusChapter,
-                isWorldCompleted: isWorldCompleted,
-                onLaunchFocusChapter: handleOpenChapter
-            )
-
-            if world.id == .careerInterviewArena {
-                careerArenaEntryCard
-            }
-
-            WindingSkillPathView(
-                pillar: world.id,
-                chapters: world.chapters,
-                completedChapterIDs: appState.completedChapterIDs,
-                unlockedCardNumbers: appState.unlockedCardNumbers,
-                focusChapterID: isWorldCompleted ? nil : focusChapter?.id,
-                onSelectChapter: handleOpenChapter
-            )
-        }
-    }
-
-    private var careerArenaEntryCard: some View {
-        let palette = SharedDesignTokens.spacePalette(for: PillarID.careerInterviewArena.rawValue)
-
-        return Button {
-            appState.push(.careerArena, on: .pathMap)
-        } label: {
-            CraftSurfaceCardView {
-                HStack(spacing: SharedDesignTokens.Space.compact12) {
-                    RaycastSquircleIconView(symbolName: "briefcase.fill", palette: palette, size: 40)
-
-                    VStack(alignment: .leading, spacing: SharedDesignTokens.Space.xxs4) {
-                        Text("进入就业实战演武场 · L0–L3 能力雷达")
-                            .font(SharedTypography.cardTitle)
-                            .foregroundStyle(SharedDesignTokens.inkPrimary)
-                            .multilineTextAlignment(.leading)
-                            .fixedSize(horizontal: false, vertical: true)
-
-                        Text("九维短板体检、五维范式选型树与 SCORE/STAR 面试复盘")
-                            .font(SharedTypography.footnote)
-                            .foregroundStyle(SharedDesignTokens.inkSecondary)
-                            .multilineTextAlignment(.leading)
-                            .fixedSize(horizontal: false, vertical: true)
-                    }
-
-                    Spacer(minLength: SharedDesignTokens.Space.xs8)
-
-                    Image(systemName: "chevron.right")
-                        .font(SharedTypography.footnote.weight(.semibold))
-                        .foregroundStyle(palette.accent)
-                        .accessibilityHidden(true)
-                }
-                .frame(maxWidth: .infinity, minHeight: SharedDesignTokens.minimumTapTarget, alignment: .leading)
-            }
-            .contentShape(.rect)
-        }
-        .buttonStyle(TactilePressButtonStyle())
-        .accessibilityElement(children: .combine)
-        .accessibilityLabel("进入就业实战演武场，查看 L0 至 L3 能力雷达、五维选型树与面试复盘")
-        .accessibilityHint("轻点打开就业实战演武场")
+        horizontalSizeClass == .regular ? 520 : .infinity
     }
 
     private var isStudiedToday: Bool {
         appState.lastStudyDayKey == AppStateStore.dayKey(for: .now)
+    }
+
+    private var activeFocusChapterID: String? {
+        guard let world = appState.activeWorldSummary else { return nil }
+        return resolveActiveChapter(in: world)?.id
+    }
+
+    private var shouldShowQuickJumpButton: Bool {
+        guard let selected = selectedChapterID, let active = activeFocusChapterID else {
+            return false
+        }
+        return selected != active
     }
 
     private var completedCountMap: [PillarID: Int] {
@@ -304,15 +276,17 @@ public struct PathMapScreenView: View {
         return totals
     }
 
-    private func resolveFocusChapter(in world: WorldSummary) -> ChapterIndexEntry? {
+    private func resolveActiveChapter(in world: WorldSummary) -> ChapterIndexEntry? {
         if let nextIncomplete = world.chapters.first(where: { !appState.isChapterCompleted($0.id) }) {
             return nextIncomplete
         }
         return world.chapters.first
     }
 
-    private func totalEstimatedMinutes(in world: WorldSummary) -> Int {
-        world.chapters.reduce(0) { $0 + $1.estimatedMinutes }
+    private func handleSelectNode(_ chapter: ChapterIndexEntry) {
+        withAnimation(SharedDesignTokens.snappySpring(reduceMotion: reduceMotion)) {
+            selectedChapterID = chapter.id
+        }
     }
 
     private func handleSelectPillar(_ pillar: PillarID) {
@@ -321,6 +295,24 @@ public struct PathMapScreenView: View {
 
     private func handleOpenChapter(_ chapter: ChapterIndexEntry) {
         appState.push(.microLesson(chapter), on: .pathMap)
+    }
+
+    private func openUnitSwitcher() {
+        isUnitSwitcherPresented = true
+    }
+
+    private func openGuidebook() {
+        isGuidebookPresented = true
+    }
+
+    private func openCareerArena() {
+        appState.push(.careerArena, on: .pathMap)
+    }
+
+    private func scrollToChapter(_ chapterID: String, using proxy: ScrollViewProxy) {
+        withAnimation(SharedDesignTokens.standardSpring(reduceMotion: reduceMotion)) {
+            proxy.scrollTo(chapterID, anchor: .center)
+        }
     }
 
     private func retryCurriculumLoad() {

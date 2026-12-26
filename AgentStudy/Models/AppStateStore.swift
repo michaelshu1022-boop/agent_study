@@ -387,8 +387,8 @@ public final class AppStateStore {
     }
 
     private func resolveNextUncompletedChapter() -> (code: String, title: String) {
-        guard let manifest else { return ("1.1", "大管家、接线员与外挂车间") }
+        guard let manifest else { return ("1.1", "Host、Client 与 Server 架构") }
         if let next = resolveNextUncompletedChapterEntry() { return (next.code, next.title) }
-        return ("\(manifest.totalChapters)/\(manifest.totalChapters)", "全部九大世界已通关")
+        return ("\(manifest.totalChapters)/\(manifest.totalChapters)", "全部 9 个单元已完成")
     }
 }

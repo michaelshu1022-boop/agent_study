@@ -10,17 +10,17 @@ public enum FSRSReviewRating: String, CaseIterable, Codable, Hashable, Identifia
 
     public var title: String {
         switch self {
-        case .again10m: "10分钟后重来"
-        case .good3d: "3天后巩固"
-        case .easy14d: "14天后刻进DNA"
+        case .again10m: "重来（10分钟）"
+        case .good3d: "记得（3天）"
+        case .easy14d: "熟练（14天）"
         }
     }
 
     public var subtitle: String {
         switch self {
-        case .again10m: "重置记忆曲线，稍后再练"
-        case .good3d: "稳步拉长复习间隔"
-        case .easy14d: "高掌握度，跃升长间隔"
+        case .again10m: "稍后重新巩固这张卡片"
+        case .good3d: "按计划逐步拉长复习间隔"
+        case .easy14d: "已熟练掌握，延长至长期复习"
         }
     }
 

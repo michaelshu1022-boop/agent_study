@@ -1,344 +1,293 @@
 import SwiftUI
 
-/// Compact 3-Act and 9-World switcher with matchedGeometryEffect selection indicators,
-/// auto-centering scroll strip, and full AX5 vertical stacking collapse.
+/// Stage & Unit Directory sheet (`课程目录`) opened from the sticky Unit Banner
+/// or top-left stage badge. Groups all 9 units cleanly into 3 progressive stages.
 internal struct WorldActSwitcherBarView: View {
-    private enum CurriculumAct: Int, CaseIterable, Identifiable {
-        case act1 = 1
-        case act2 = 2
-        case act3 = 3
+    private enum LearningStage: Int, CaseIterable, Identifiable {
+        case stage1 = 1
+        case stage2 = 2
+        case stage3 = 3
 
         var id: Int { rawValue }
 
-        var shortBadge: String {
+        var title: String {
             switch self {
-            case .act1: "第一幕"
-            case .act2: "第二幕"
-            case .act3: "第三幕"
-            }
-        }
-
-        var subtitle: String {
-            switch self {
-            case .act1: "协议地基"
-            case .act2: "系统与前沿"
-            case .act3: "框架与求职"
-            }
-        }
-
-        var accessibilityRange: String {
-            switch self {
-            case .act1: "世界 01 至 03"
-            case .act2: "世界 04 至 06"
-            case .act3: "世界 07 至 09"
+            case .stage1: "第 1 阶段 · 核心协议基础"
+            case .stage2: "第 2 阶段 · 系统工程与前沿"
+            case .stage3: "第 3 阶段 · 生产框架与求职"
             }
         }
 
         var pillars: [PillarID] {
             switch self {
-            case .act1: [.mcp, .skills, .a2a]
-            case .act2: [.agentHarness, .multiAgent, .frontierTopics]
-            case .act3: [.reactLoopLangGraph, .piDeepSeekHarness, .careerInterviewArena]
-            }
-        }
-
-        static func act(for pillar: PillarID) -> CurriculumAct {
-            switch pillar {
-            case .mcp, .skills, .a2a:
-                return .act1
-            case .agentHarness, .multiAgent, .frontierTopics:
-                return .act2
-            case .reactLoopLangGraph, .piDeepSeekHarness, .careerInterviewArena:
-                return .act3
+            case .stage1: [.mcp, .skills, .a2a]
+            case .stage2: [.agentHarness, .multiAgent, .frontierTopics]
+            case .stage3: [.reactLoopLangGraph, .piDeepSeekHarness, .careerInterviewArena]
             }
         }
     }
 
     private let activePillar: PillarID
+    private let worlds: [WorldSummary]
     private let completedCountByPillar: [PillarID: Int]
     private let totalCountByPillar: [PillarID: Int]
     private let onSelectPillar: @MainActor (PillarID) -> Void
 
-    @Namespace private var switcherNamespace
+    @Environment(\.dismiss) private var dismiss
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @Environment(\.accessibilityDifferentiateWithoutColor) private var differentiateWithoutColor
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
-    @ScaledMetric(relativeTo: .subheadline) private var pillIconSize: CGFloat = 28
+    @Environment(\.colorScheme) private var colorScheme
 
     internal init(
         activePillar: PillarID,
+        worlds: [WorldSummary],
         completedCountByPillar: [PillarID: Int],
         totalCountByPillar: [PillarID: Int],
         onSelectPillar: @escaping @MainActor (PillarID) -> Void
     ) {
         self.activePillar = activePillar
+        self.worlds = worlds
         self.completedCountByPillar = completedCountByPillar
         self.totalCountByPillar = totalCountByPillar
         self.onSelectPillar = onSelectPillar
     }
 
     internal var body: some View {
-        let currentAct = CurriculumAct.act(for: activePillar)
-        let activePalette = SharedDesignTokens.spacePalette(for: activePillar.rawValue)
-
-        VStack(alignment: .leading, spacing: SharedDesignTokens.Space.compact12) {
-            actSelectorContainer(
-                currentAct: currentAct,
-                activeAccent: activePalette.accent
-            )
-            worldPillStrip(for: currentAct)
+        NavigationStack {
+            ScrollView {
+                VStack(alignment: .leading, spacing: SharedDesignTokens.Space.md24) {
+                    ForEach(LearningStage.allCases) { stage in
+                        stageSection(for: stage)
+                    }
+                }
+                .padding(SharedDesignTokens.Space.sm16)
+            }
+            .scrollIndicators(.hidden)
+            .background { SharedDesignTokens.canvasPrimary.ignoresSafeArea() }
+            .navigationTitle("课程目录")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button("关闭") {
+                        dismiss()
+                    }
+                    .font(.system(.subheadline, design: .rounded).weight(.semibold))
+                }
+            }
         }
+        .presentationDetents([.large])
+        .presentationDragIndicator(.visible)
         .sensoryFeedback(.selection, trigger: activePillar)
     }
 
-    private func actSelectorContainer(
-        currentAct: CurriculumAct,
-        activeAccent: Color
-    ) -> some View {
-        let containerShape = RoundedRectangle(
-            cornerRadius: SharedDesignTokens.Radius.inset,
-            style: .continuous
-        )
+    private func stageSection(for stage: LearningStage) -> some View {
+        let completedInStage = stage.pillars.reduce(0) { partial, pillar in
+            partial + (completedCountByPillar[pillar] ?? 0)
+        }
+        let totalInStage = stage.pillars.reduce(0) { partial, pillar in
+            partial + (totalCountByPillar[pillar] ?? 7)
+        }
 
-        return Group {
-            if dynamicTypeSize.isAccessibilitySize {
-                VStack(alignment: .leading, spacing: SharedDesignTokens.Space.xs8) {
-                    ForEach(CurriculumAct.allCases) { act in
-                        actSegmentButton(
-                            act: act,
-                            isSelected: act == currentAct,
-                            activeAccent: activeAccent
-                        )
-                    }
-                }
-            } else {
-                HStack(spacing: SharedDesignTokens.Space.xxs4) {
-                    ForEach(CurriculumAct.allCases) { act in
-                        actSegmentButton(
-                            act: act,
-                            isSelected: act == currentAct,
-                            activeAccent: activeAccent
-                        )
-                    }
-                }
-            }
-        }
-        .padding(SharedDesignTokens.Space.xxs4)
-        .background {
-            containerShape.fill(SharedDesignTokens.surfaceInset)
-        }
-        .overlay {
-            containerShape.strokeBorder(SharedDesignTokens.borderHairline, lineWidth: 1)
-        }
-    }
-
-    private func actSegmentButton(
-        act: CurriculumAct,
-        isSelected: Bool,
-        activeAccent: Color
-    ) -> some View {
-        Button {
-            handleSelectAct(act, currentAct: CurriculumAct.act(for: activePillar))
-        } label: {
-            VStack(
-                alignment: dynamicTypeSize.isAccessibilitySize ? .leading : .center,
-                spacing: 2
-            ) {
-                Text(act.shortBadge)
-                    .font(SharedTypography.footnote.weight(.semibold))
+        return VStack(alignment: .leading, spacing: SharedDesignTokens.Space.compact12) {
+            HStack(spacing: SharedDesignTokens.Space.xs8) {
+                Text(stage.title)
+                    .font(.system(.headline, design: .rounded).weight(.bold))
                     .foregroundStyle(SharedDesignTokens.inkPrimary)
-
-                Text(act.subtitle)
-                    .font(SharedTypography.footnote)
-                    .foregroundStyle(
-                        isSelected
-                            ? SharedDesignTokens.inkPrimary
-                            : SharedDesignTokens.inkSecondary
-                    )
-                    .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 1)
-                    .minimumScaleFactor(0.85)
                     .fixedSize(horizontal: false, vertical: true)
-            }
-            .padding(.horizontal, SharedDesignTokens.Space.xs8)
-            .padding(.vertical, SharedDesignTokens.Space.xxs4)
-            .frame(
-                maxWidth: .infinity,
-                minHeight: SharedDesignTokens.minimumTapTarget,
-                alignment: dynamicTypeSize.isAccessibilitySize ? .leading : .center
-            )
-            .background {
-                activeActBackground(isSelected: isSelected, accent: activeAccent)
-            }
-        }
-        .buttonStyle(TactilePressButtonStyle())
-        .contentShape(.rect)
-        .accessibilityLabel("\(act.shortBadge)，\(act.subtitle)，包含\(act.accessibilityRange)")
-        .accessibilityAddTraits(isSelected ? .isSelected : [])
-    }
+                    .accessibilityAddTraits(.isHeader)
 
-    @ViewBuilder
-    private func activeActBackground(isSelected: Bool, accent: Color) -> some View {
-        let shape = RoundedRectangle(
-            cornerRadius: SharedDesignTokens.Radius.pill,
-            style: .continuous
-        )
-        if isSelected {
-            if reduceMotion {
-                shape
-                    .fill(SharedDesignTokens.surfaceCard)
-                    .overlay {
-                        shape.strokeBorder(accent.opacity(0.45), lineWidth: 1)
-                    }
-            } else {
-                shape
-                    .fill(SharedDesignTokens.surfaceCard)
-                    .overlay {
-                        shape.strokeBorder(accent.opacity(0.45), lineWidth: 1)
-                    }
-                    .matchedGeometryEffect(id: "activeActPill", in: switcherNamespace)
+                Spacer(minLength: SharedDesignTokens.Space.xs8)
+
+                Text("\(completedInStage)/\(totalInStage) 课")
+                    .font(.system(.footnote, design: .rounded).weight(.semibold))
+                    .monospacedDigit()
+                    .foregroundStyle(SharedDesignTokens.inkSecondary)
+            }
+
+            ForEach(stage.pillars) { pillar in
+                unitCard(for: pillar)
             }
         }
     }
 
-    @ViewBuilder
-    private func worldPillStrip(for act: CurriculumAct) -> some View {
-        if dynamicTypeSize.isAccessibilitySize {
-            VStack(alignment: .leading, spacing: SharedDesignTokens.Space.xs8) {
-                ForEach(act.pillars) { pillar in
-                    worldPillButton(for: pillar, stretchesFullWidth: true)
-                }
-            }
-        } else {
-            ScrollViewReader { proxy in
-                ScrollView(.horizontal) {
-                    HStack(spacing: SharedDesignTokens.Space.xs8) {
-                        ForEach(act.pillars) { pillar in
-                            worldPillButton(for: pillar, stretchesFullWidth: false)
-                                .id(pillar)
-                        }
-                    }
-                    .padding(.vertical, 2)
-                }
-                .scrollIndicators(.hidden)
-                .onChange(of: activePillar, initial: true) { _, newPillar in
-                    withAnimation(
-                        SharedDesignTokens.snappySpring(reduceMotion: reduceMotion)
-                    ) {
-                        proxy.scrollTo(newPillar, anchor: .center)
-                    }
-                }
-            }
-        }
-    }
-
-    private func worldPillButton(
-        for pillar: PillarID,
-        stretchesFullWidth: Bool
-    ) -> some View {
-        let palette = SharedDesignTokens.spacePalette(for: pillar.rawValue)
+    private func unitCard(for pillar: PillarID) -> some View {
+        let unitPalette = PathUnitVisualPalette.palette(for: pillar)
+        let adaptiveAccent = unitPalette.readableForeground(for: colorScheme)
         let isSelected = pillar == activePillar
         let done = completedCountByPillar[pillar] ?? 0
-        let total = totalCountByPillar[pillar] ?? 7
-        let shape = RoundedRectangle(
-            cornerRadius: SharedDesignTokens.Radius.inset,
-            style: .continuous
-        )
+        let total = max(1, totalCountByPillar[pillar] ?? 7)
+        let isCompleted = done >= total
+        let ratio = min(1, CGFloat(done) / CGFloat(total))
+        let summary = worldSummary(for: pillar)
+        let unitTitle = summary?.title ?? pillar.shortTitle
+        let unitDescription = summary?.tagline ?? pillar.conciseSummary
+        let cardShape = RoundedRectangle(cornerRadius: 16, style: .continuous)
 
         return Button {
-            handleSelectWorld(pillar)
+            selectAndDismiss(pillar)
         } label: {
-            HStack(spacing: SharedDesignTokens.Space.xs8) {
-                RaycastSquircleIconView(
-                    symbolName: pillar.symbolName,
-                    palette: palette,
-                    size: min(max(pillIconSize, 28), 40)
+            VStack(alignment: .leading, spacing: SharedDesignTokens.Space.compact12) {
+                unitHeaderRow(
+                    pillar: pillar,
+                    unitTitle: unitTitle,
+                    unitPalette: unitPalette,
+                    adaptiveAccent: adaptiveAccent,
+                    isSelected: isSelected,
+                    isCompleted: isCompleted
                 )
 
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(pillar.shortTitle)
-                        .font(SharedTypography.subheadline.weight(.semibold))
-                        .foregroundStyle(SharedDesignTokens.inkPrimary)
-                        .multilineTextAlignment(.leading)
-                        .fixedSize(horizontal: false, vertical: true)
+                Text(unitDescription)
+                    .font(SharedTypography.footnote)
+                    .foregroundStyle(SharedDesignTokens.inkSecondary)
+                    .multilineTextAlignment(.leading)
+                    .fixedSize(horizontal: false, vertical: true)
 
-                    Text("\(pillar.worldCode) · \(done)/\(total)")
-                        .font(SharedTypography.protocolBadge)
-                        .monospacedDigit()
-                        .foregroundStyle(
-                            isSelected
-                                ? SharedDesignTokens.inkPrimary
-                                : SharedDesignTokens.inkSecondary
-                        )
-                }
-
-                if stretchesFullWidth {
-                    Spacer(minLength: SharedDesignTokens.Space.xs8)
-                }
+                unitProgressRow(
+                    done: done,
+                    total: total,
+                    ratio: ratio,
+                    tint: isCompleted ? PathUnitVisualPalette.completedProgressTint(for: colorScheme) : adaptiveAccent
+                )
             }
-            .padding(.horizontal, SharedDesignTokens.Space.compact12)
-            .padding(.vertical, SharedDesignTokens.Space.xs8)
-            .frame(
-                maxWidth: stretchesFullWidth ? .infinity : nil,
-                minHeight: SharedDesignTokens.minimumTapTarget,
-                alignment: .leading
-            )
-            .background {
-                worldPillBackground(isSelected: isSelected, accent: palette.accent, shape: shape)
+            .padding(SharedDesignTokens.Space.sm16)
+            .frame(maxWidth: .infinity, minHeight: SharedDesignTokens.minimumTapTarget, alignment: .leading)
+            .background { cardShape.fill(SharedDesignTokens.surfaceCard) }
+            .overlay {
+                cardShape.strokeBorder(
+                    isSelected ? adaptiveAccent : SharedDesignTokens.borderHairline,
+                    lineWidth: isSelected ? 2 : 1.5
+                )
             }
+            .contentShape(.rect)
         }
         .buttonStyle(TactilePressButtonStyle())
-        .contentShape(.rect)
-        .accessibilityLabel(
-            "切换至 \(pillar.worldCode) \(pillar.shortTitle)，已完成 \(done) 节，共 \(total) 节"
-        )
+        .accessibilityLabel("第 \(pillar.worldNumber) 单元，\(unitTitle)，\(unitDescription)，已完成 \(done) 课，共 \(total) 课")
         .accessibilityAddTraits(isSelected ? .isSelected : [])
+        .accessibilityHint("轻点切换到该单元学习路径")
+    }
+
+    private func unitHeaderRow(
+        pillar: PillarID,
+        unitTitle: String,
+        unitPalette: PathUnitVisualPalette,
+        adaptiveAccent: Color,
+        isSelected: Bool,
+        isCompleted: Bool
+    ) -> some View {
+        let iconShape = RoundedRectangle(cornerRadius: 11, style: .continuous)
+
+        return HStack(spacing: SharedDesignTokens.Space.compact12) {
+            ZStack {
+                iconShape
+                    .fill(unitPalette.lip)
+                    .offset(y: 2)
+                iconShape
+                    .fill(unitPalette.face)
+                Image(systemName: pillar.symbolName)
+                    .font(.system(.subheadline, design: .rounded).weight(.bold))
+                    .foregroundStyle(Color.white)
+            }
+            .frame(width: 38, height: 38)
+            .padding(.bottom, 2)
+            .accessibilityHidden(true)
+
+            VStack(alignment: .leading, spacing: 2) {
+                Text("第 \(pillar.worldNumber) 单元")
+                    .font(.system(.caption, design: .rounded).weight(.bold))
+                    .foregroundStyle(adaptiveAccent)
+
+                Text(unitTitle)
+                    .font(.system(.headline, design: .rounded).weight(.bold))
+                    .foregroundStyle(SharedDesignTokens.inkPrimary)
+                    .multilineTextAlignment(.leading)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+
+            Spacer(minLength: SharedDesignTokens.Space.xs8)
+
+            statusBadge(
+                isSelected: isSelected,
+                isCompleted: isCompleted,
+                unitPalette: unitPalette
+            )
+        }
     }
 
     @ViewBuilder
-    private func worldPillBackground(
+    private func statusBadge(
         isSelected: Bool,
-        accent: Color,
-        shape: RoundedRectangle
+        isCompleted: Bool,
+        unitPalette: PathUnitVisualPalette
     ) -> some View {
-        if isSelected {
-            let selectedSurface = ZStack {
-                shape.fill(SharedDesignTokens.surfaceCard)
-                shape.fill(accent.opacity(differentiateWithoutColor ? 0.10 : 0.08))
-            }
-            .overlay {
-                shape.strokeBorder(accent, lineWidth: differentiateWithoutColor ? 2 : 1.5)
-            }
-
-            if reduceMotion {
-                selectedSurface
-            } else {
-                selectedSurface
-                    .matchedGeometryEffect(id: "activeWorldChip", in: switcherNamespace)
-            }
-        } else {
-            shape
-                .fill(SharedDesignTokens.surfaceCard)
-                .overlay {
-                    shape.strokeBorder(SharedDesignTokens.borderHairline, lineWidth: 1)
+        if isCompleted {
+            Label("已完成", systemImage: "checkmark.circle.fill")
+                .font(.system(.caption, design: .rounded).weight(.bold))
+                .foregroundStyle(PathUnitVisualPalette.completedGoldInk)
+                .padding(.horizontal, 8)
+                .padding(.vertical, 4)
+                .background {
+                    Capsule().fill(PathUnitVisualPalette.completedGoldFace)
                 }
+        } else if isSelected {
+            Text("当前单元")
+                .font(.system(.caption, design: .rounded).weight(.bold))
+                .foregroundStyle(Color.white)
+                .padding(.horizontal, 8)
+                .padding(.vertical, 4)
+                .background {
+                    Capsule().fill(unitPalette.face)
+                }
+        } else {
+            Image(systemName: "chevron.right")
+                .font(SharedTypography.footnote.weight(.semibold))
+                .foregroundStyle(SharedDesignTokens.inkSecondary)
+                .accessibilityHidden(true)
         }
     }
 
-    private func handleSelectAct(_ targetAct: CurriculumAct, currentAct: CurriculumAct) {
-        guard targetAct != currentAct else { return }
-        let targetPillar = targetAct.pillars.first { pillar in
-            let done = completedCountByPillar[pillar] ?? 0
-            let total = totalCountByPillar[pillar] ?? 7
-            return done < total
-        } ?? targetAct.pillars[0]
+    private func unitProgressRow(
+        done: Int,
+        total: Int,
+        ratio: CGFloat,
+        tint: Color
+    ) -> some View {
+        let trackShape = Capsule()
 
-        handleSelectWorld(targetPillar)
+        return VStack(alignment: .leading, spacing: 6) {
+            HStack {
+                Text("已完成 \(done) / \(total) 课")
+                    .font(.system(.caption, design: .rounded).weight(.semibold))
+                    .monospacedDigit()
+                    .foregroundStyle(SharedDesignTokens.inkSecondary)
+
+                Spacer()
+
+                Text("\(Int((ratio * 100).rounded()))%")
+                    .font(.system(.caption, design: .rounded).weight(.bold))
+                    .monospacedDigit()
+                    .foregroundStyle(SharedDesignTokens.inkPrimary)
+            }
+
+            ZStack(alignment: .leading) {
+                trackShape
+                    .fill(SharedDesignTokens.surfaceInset)
+                Rectangle()
+                    .fill(tint)
+                    .scaleEffect(x: max(ratio, 0), y: 1, anchor: .leading)
+                    .clipShape(trackShape)
+            }
+            .frame(height: 8)
+            .animation(SharedDesignTokens.snappySpring(reduceMotion: reduceMotion), value: done)
+        }
     }
 
-    private func handleSelectWorld(_ pillar: PillarID) {
-        guard pillar != activePillar else { return }
+    private func worldSummary(for pillar: PillarID) -> WorldSummary? {
+        worlds.first { $0.id == pillar }
+    }
+
+    private func selectAndDismiss(_ pillar: PillarID) {
         withAnimation(SharedDesignTokens.snappySpring(reduceMotion: reduceMotion)) {
             onSelectPillar(pillar)
         }
+        dismiss()
     }
 }

@@ -8,8 +8,8 @@ public enum CardMasteryLevel: String, CaseIterable, Codable, Hashable, Sendable 
 
     public var displayTitle: String {
         switch self {
-        case .unseen: "待解锁"
-        case .learning: "研习中"
+        case .unseen: "未开始"
+        case .learning: "学习中"
         case .mastered: "已掌握"
         }
     }

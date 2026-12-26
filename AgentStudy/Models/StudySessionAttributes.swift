@@ -12,10 +12,10 @@ public enum StudyActivityWorkflow: String, Codable, Hashable, Sendable {
 
     public var compactTag: String {
         switch self {
-        case .microLessonPomodoro: "微课"
-        case .emergencyClinic30s: "复盘"
-        case .traceDebugRunner: "沙盒"
-        case .dailyStreakRescue: "火花"
+        case .microLessonPomodoro: "学习"
+        case .emergencyClinic30s: "复习"
+        case .traceDebugRunner: "练习"
+        case .dailyStreakRescue: "连胜"
         }
     }
 }

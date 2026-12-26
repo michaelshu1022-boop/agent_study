@@ -1,138 +1,193 @@
 import SwiftUI
 
-/// Low-anxiety study rhythm HUD displaying live streak days and auto freeze-shields,
-/// paired with an accessible plain-language rules popover.
+/// Slim 44pt borderless Duolingo-style top status strip:
+/// Stage badge (opens unit directory), streak flame, lesson progress bolt, and streak shield.
 internal struct StreakMomentumBarView: View {
+    private let activePillar: PillarID
     private let streakDays: Int
     private let freezeShields: Int
     private let maxFreezeShields: Int
     private let completedChapters: Int
+    private let totalChapters: Int
     private let isStudiedToday: Bool
-    private let accentColor: Color
+    private let onOpenUnitSwitcher: @MainActor () -> Void
 
-    @State private var isShieldPopoverPresented = false
+    @State private var isRulesPopoverPresented = false
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @ScaledMetric(relativeTo: .subheadline) private var ruleIconWidth: CGFloat = 20
+    @Environment(\.colorScheme) private var colorScheme
 
     internal init(
+        activePillar: PillarID,
         streakDays: Int,
         freezeShields: Int,
         maxFreezeShields: Int = StudyProgressSnapshot.maxFreezeShields,
         completedChapters: Int,
+        totalChapters: Int,
         isStudiedToday: Bool,
-        accentColor: Color
+        onOpenUnitSwitcher: @escaping @MainActor () -> Void
     ) {
         let safeMax = max(1, maxFreezeShields)
+        self.activePillar = activePillar
         self.streakDays = max(0, streakDays)
         self.maxFreezeShields = safeMax
         self.freezeShields = max(0, min(safeMax, freezeShields))
         self.completedChapters = max(0, completedChapters)
+        self.totalChapters = max(1, totalChapters)
         self.isStudiedToday = isStudiedToday
-        self.accentColor = accentColor
+        self.onOpenUnitSwitcher = onOpenUnitSwitcher
     }
 
     internal var body: some View {
-        Button(action: openShieldPopover) {
-            triggerSurface
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: SharedDesignTokens.Space.xs8) {
+                stageBadgeButton
+                Spacer(minLength: SharedDesignTokens.Space.xs8)
+                streakMetricButton
+                Spacer(minLength: SharedDesignTokens.Space.xs8)
+                progressMetricButton
+                Spacer(minLength: SharedDesignTokens.Space.xs8)
+                shieldMetricButton
+            }
+
+            VStack(alignment: .leading, spacing: SharedDesignTokens.Space.xxs4) {
+                HStack(spacing: SharedDesignTokens.Space.sm16) {
+                    stageBadgeButton
+                    streakMetricButton
+                }
+                HStack(spacing: SharedDesignTokens.Space.sm16) {
+                    progressMetricButton
+                    shieldMetricButton
+                }
+            }
         }
-        .buttonStyle(TactilePressButtonStyle())
-        .contentShape(Capsule())
-        .accessibilityLabel(combinedAccessibilityLabel)
-        .accessibilityHint("轻点查看连胜火花与自动免死护盾规则")
+        .frame(maxWidth: .infinity, minHeight: SharedDesignTokens.minimumTapTarget)
         .sensoryFeedback(
             .impact(flexibility: .soft),
-            trigger: isShieldPopoverPresented,
+            trigger: isRulesPopoverPresented,
             condition: { _, isPresented in isPresented }
         )
-        .popover(isPresented: $isShieldPopoverPresented, arrowEdge: .top) {
-            shieldRulePopoverContent
+        .popover(isPresented: $isRulesPopoverPresented, arrowEdge: .top) {
+            rulesPopoverContent
                 .presentationCompactAdaptation(
                     dynamicTypeSize.isAccessibilitySize ? .sheet : .popover
                 )
         }
     }
 
-    private var triggerSurface: some View {
-        let shape = Capsule()
+    private var stageBadgeButton: some View {
+        let unitPalette = PathUnitVisualPalette.palette(for: activePillar)
+        let badgeShape = RoundedRectangle(cornerRadius: 8, style: .continuous)
+        let stage = PathUnitVisualPalette.stageNumber(for: activePillar)
 
-        return ViewThatFits(in: .horizontal) {
-            HStack(spacing: SharedDesignTokens.Space.compact12) {
-                streakMetricCluster
-                Rectangle()
-                    .fill(SharedDesignTokens.borderHairline)
-                    .frame(width: 1, height: 18)
+        return Button(action: onOpenUnitSwitcher) {
+            ZStack {
+                badgeShape
+                    .fill(unitPalette.lip)
+                    .offset(y: 2)
+                badgeShape
+                    .fill(unitPalette.face)
+                Image(systemName: activePillar.symbolName)
+                    .font(.system(.footnote, design: .rounded).weight(.bold))
+                    .foregroundStyle(Color.white)
+            }
+            .frame(width: 34, height: 26)
+            .padding(.bottom, 2)
+            .frame(minWidth: SharedDesignTokens.minimumTapTarget, minHeight: SharedDesignTokens.minimumTapTarget)
+            .contentShape(.rect)
+        }
+        .buttonStyle(TactilePressButtonStyle())
+        .accessibilityLabel("当前第 \(stage) 阶段，第 \(activePillar.worldNumber) 单元，\(activePillar.shortTitle)")
+        .accessibilityHint("轻点打开课程目录切换单元")
+    }
+
+    private var streakMetricButton: some View {
+        let flameTint = streakDays > 0
+            ? PathUnitVisualPalette.streakForeground(for: colorScheme)
+            : SharedDesignTokens.inkSecondary
+        let valueTint = streakDays > 0
+            ? PathUnitVisualPalette.streakForeground(for: colorScheme)
+            : SharedDesignTokens.inkSecondary
+
+        return Button(action: openRulesPopover) {
+            HStack(spacing: 5) {
+                Image(systemName: "flame.fill")
+                    .font(.system(.callout, design: .rounded).weight(.semibold))
+                    .foregroundStyle(flameTint)
                     .accessibilityHidden(true)
-                shieldMetricCluster
-            }
 
-            VStack(alignment: .leading, spacing: SharedDesignTokens.Space.xxs4) {
-                streakMetricCluster
-                shieldMetricCluster
+                Text("\(streakDays)")
+                    .font(.system(.subheadline, design: .rounded).weight(.bold))
+                    .monospacedDigit()
+                    .contentTransition(.numericText())
+                    .foregroundStyle(valueTint)
             }
+            .frame(minWidth: SharedDesignTokens.minimumTapTarget, minHeight: SharedDesignTokens.minimumTapTarget)
+            .contentShape(.rect)
         }
-        .padding(.horizontal, SharedDesignTokens.Space.compact12)
-        .padding(.vertical, SharedDesignTokens.Space.xs8)
-        .frame(
-            minWidth: SharedDesignTokens.minimumTapTarget,
-            minHeight: SharedDesignTokens.minimumTapTarget
-        )
-        .background {
-            shape.fill(SharedDesignTokens.surfaceCard)
-        }
-        .overlay {
-            shape.strokeBorder(SharedDesignTokens.borderHairline, lineWidth: 1)
-        }
-        .animation(
-            SharedDesignTokens.snappySpring(reduceMotion: reduceMotion),
-            value: streakDays
-        )
-        .animation(
-            SharedDesignTokens.snappySpring(reduceMotion: reduceMotion),
-            value: freezeShields
-        )
+        .buttonStyle(TactilePressButtonStyle())
+        .animation(SharedDesignTokens.snappySpring(reduceMotion: reduceMotion), value: streakDays)
+        .accessibilityLabel("连续学习 \(streakDays) 天")
+        .accessibilityHint("轻点查看连胜记录与保护说明")
     }
 
-    private var streakMetricCluster: some View {
-        HStack(spacing: SharedDesignTokens.Space.xxs4) {
-            Image(systemName: "flame.fill")
-                .font(SharedTypography.footnote)
-                .foregroundStyle(
-                    streakDays > 0
-                        ? SharedDesignTokens.accentTerracotta
-                        : SharedDesignTokens.inkSecondary
-                )
-                .accessibilityHidden(true)
+    private var progressMetricButton: some View {
+        let boltTint = completedChapters > 0
+            ? PathUnitVisualPalette.progressBoltForeground(for: colorScheme)
+            : SharedDesignTokens.inkSecondary
 
-            Text("\(streakDays) 天")
-                .font(SharedTypography.protocolBadge)
-                .monospacedDigit()
-                .contentTransition(.numericText())
-                .foregroundStyle(SharedDesignTokens.inkPrimary)
+        return Button(action: openRulesPopover) {
+            HStack(spacing: 5) {
+                Image(systemName: "bolt.fill")
+                    .font(.system(.callout, design: .rounded).weight(.semibold))
+                    .foregroundStyle(boltTint)
+                    .accessibilityHidden(true)
+
+                Text("\(completedChapters)/\(totalChapters)")
+                    .font(.system(.subheadline, design: .rounded).weight(.bold))
+                    .monospacedDigit()
+                    .contentTransition(.numericText())
+                    .foregroundStyle(boltTint)
+            }
+            .frame(minWidth: SharedDesignTokens.minimumTapTarget, minHeight: SharedDesignTokens.minimumTapTarget)
+            .contentShape(.rect)
         }
+        .buttonStyle(TactilePressButtonStyle())
+        .animation(SharedDesignTokens.snappySpring(reduceMotion: reduceMotion), value: completedChapters)
+        .accessibilityLabel("已完成 \(completedChapters) 课，共 \(totalChapters) 课")
+        .accessibilityHint("轻点查看学习进度说明")
     }
 
-    private var shieldMetricCluster: some View {
-        HStack(spacing: SharedDesignTokens.Space.xxs4) {
-            Image(systemName: "shield.lefthalf.filled")
-                .font(SharedTypography.footnote)
-                .foregroundStyle(
-                    freezeShields > 0
-                        ? accentColor
-                        : SharedDesignTokens.inkSecondary
-                )
-                .accessibilityHidden(true)
+    private var shieldMetricButton: some View {
+        let unitPalette = PathUnitVisualPalette.palette(for: activePillar)
+        let shieldTint = freezeShields > 0
+            ? unitPalette.readableForeground(for: colorScheme)
+            : SharedDesignTokens.inkSecondary
 
-            Text("\(freezeShields)/\(maxFreezeShields) 盾")
-                .font(SharedTypography.protocolBadge)
-                .monospacedDigit()
-                .contentTransition(.numericText())
-                .foregroundStyle(SharedDesignTokens.inkPrimary)
+        return Button(action: openRulesPopover) {
+            HStack(spacing: 5) {
+                Image(systemName: "shield.fill")
+                    .font(.system(.callout, design: .rounded).weight(.semibold))
+                    .foregroundStyle(shieldTint)
+                    .accessibilityHidden(true)
+
+                Text("\(freezeShields)")
+                    .font(.system(.subheadline, design: .rounded).weight(.bold))
+                    .monospacedDigit()
+                    .contentTransition(.numericText())
+                    .foregroundStyle(shieldTint)
+            }
+            .frame(minWidth: SharedDesignTokens.minimumTapTarget, minHeight: SharedDesignTokens.minimumTapTarget)
+            .contentShape(.rect)
         }
+        .buttonStyle(TactilePressButtonStyle())
+        .animation(SharedDesignTokens.snappySpring(reduceMotion: reduceMotion), value: freezeShields)
+        .accessibilityLabel("可用连胜保护 \(freezeShields) 次，上限 \(maxFreezeShields) 次")
+        .accessibilityHint("轻点查看连胜保护说明")
     }
 
     @ViewBuilder
-    private var shieldRulePopoverContent: some View {
+    private var rulesPopoverContent: some View {
         if dynamicTypeSize.isAccessibilitySize {
             ScrollView {
                 popoverBodyStack
@@ -145,171 +200,143 @@ internal struct StreakMomentumBarView: View {
         } else {
             popoverBodyStack
                 .fixedSize(horizontal: false, vertical: true)
-                .frame(minWidth: 300, idealWidth: 336, maxWidth: 376)
+                .frame(minWidth: 296, idealWidth: 332, maxWidth: 368)
                 .background(SharedDesignTokens.canvasPrimary)
         }
     }
 
     private var popoverBodyStack: some View {
         VStack(alignment: .leading, spacing: SharedDesignTokens.Space.sm16) {
-            SemanticStatusBadgeView(
-                label: "零焦虑学习节奏",
-                tone: .accent(accentColor),
-                systemImage: "shield.lefthalf.filled"
-            )
-
-            Text("研习火花与自动免死护盾")
-                .font(SharedTypography.cardTitle)
+            Text("学习连胜与保护")
+                .font(.system(.headline, design: .rounded).weight(.bold))
                 .foregroundStyle(SharedDesignTokens.inkPrimary)
                 .fixedSize(horizontal: false, vertical: true)
 
-            liveStatsSummaryCard
-            rulesExplanationList
-            dismissPopoverButton
+            statsSummaryCard
+            rulesList
+            dismissButton
         }
         .padding(SharedDesignTokens.Space.sm16)
     }
 
-    private var liveStatsSummaryCard: some View {
-        CraftSurfaceCardView(isInset: true) {
-            VStack(alignment: .leading, spacing: SharedDesignTokens.Space.xs8) {
-                statRow(
-                    label: "连续研习",
-                    value: "\(streakDays) 天",
-                    symbolName: "flame.fill",
-                    iconTint: streakDays > 0
-                        ? SharedDesignTokens.accentTerracotta
-                        : SharedDesignTokens.inkSecondary
-                )
-                statRow(
-                    label: "今日状态",
-                    value: isStudiedToday ? "今日已打卡点亮" : "完课任意 1 节即点亮",
-                    symbolName: isStudiedToday ? "checkmark.seal.fill" : "clock.fill",
-                    iconTint: isStudiedToday
-                        ? SharedDesignTokens.statusVerified
-                        : SharedDesignTokens.inkSecondary
-                )
-                statRow(
-                    label: "当前护盾",
-                    value: "\(freezeShields) / \(maxFreezeShields) 枚",
-                    symbolName: "shield.lefthalf.filled",
-                    iconTint: accentColor
-                )
-                statRow(
-                    label: "护盾补发",
-                    value: nextShieldRefillText,
-                    symbolName: "sparkles",
-                    iconTint: SharedDesignTokens.inkSecondary
-                )
-            }
+    private var statsSummaryCard: some View {
+        let unitPalette = PathUnitVisualPalette.palette(for: activePillar)
+        let cardShape = RoundedRectangle(cornerRadius: 14, style: .continuous)
+
+        return VStack(alignment: .leading, spacing: SharedDesignTokens.Space.xs8) {
+            statRow(
+                label: "当前连胜",
+                value: "\(streakDays) 天",
+                symbolName: "flame.fill",
+                tint: streakDays > 0 ? PathUnitVisualPalette.streakForeground(for: colorScheme) : SharedDesignTokens.inkSecondary
+            )
+            statRow(
+                label: "今日状态",
+                value: isStudiedToday ? "已完成今日学习" : "完成 1 课即可打卡",
+                symbolName: isStudiedToday ? "checkmark.circle.fill" : "clock.fill",
+                tint: isStudiedToday ? SharedDesignTokens.statusVerified : SharedDesignTokens.inkSecondary
+            )
+            statRow(
+                label: "总进度",
+                value: "\(completedChapters) / \(totalChapters) 课",
+                symbolName: "bolt.fill",
+                tint: PathUnitVisualPalette.progressBoltForeground(for: colorScheme)
+            )
+            statRow(
+                label: "连胜保护",
+                value: "\(freezeShields) / \(maxFreezeShields) 次",
+                symbolName: "shield.fill",
+                tint: unitPalette.readableForeground(for: colorScheme)
+            )
+            statRow(
+                label: "下次补充",
+                value: nextShieldRefillText,
+                symbolName: "sparkles",
+                tint: SharedDesignTokens.inkSecondary
+            )
         }
+        .padding(SharedDesignTokens.Space.compact12)
+        .background { cardShape.fill(SharedDesignTokens.surfaceInset) }
     }
 
-    private func statRow(label: String, value: String, symbolName: String, iconTint: Color) -> some View {
-        let valueCluster = HStack(spacing: SharedDesignTokens.Space.xxs4) {
+    private func statRow(label: String, value: String, symbolName: String, tint: Color) -> some View {
+        HStack(spacing: SharedDesignTokens.Space.xs8) {
+            Text(label)
+                .font(SharedTypography.footnote)
+                .foregroundStyle(SharedDesignTokens.inkSecondary)
+            Spacer(minLength: SharedDesignTokens.Space.xs8)
             Image(systemName: symbolName)
                 .font(SharedTypography.footnote)
-                .foregroundStyle(iconTint)
+                .foregroundStyle(tint)
                 .accessibilityHidden(true)
             Text(value)
-                .font(SharedTypography.protocolBadge)
+                .font(.system(.footnote, design: .rounded).weight(.semibold))
                 .monospacedDigit()
                 .foregroundStyle(SharedDesignTokens.inkPrimary)
                 .fixedSize(horizontal: false, vertical: true)
         }
-
-        return ViewThatFits(in: .horizontal) {
-            HStack(alignment: .firstTextBaseline, spacing: SharedDesignTokens.Space.xs8) {
-                Text(label)
-                    .font(SharedTypography.footnote)
-                    .foregroundStyle(SharedDesignTokens.inkSecondary)
-                Spacer(minLength: SharedDesignTokens.Space.xs8)
-                valueCluster
-            }
-
-            VStack(alignment: .leading, spacing: 2) {
-                Text(label)
-                    .font(SharedTypography.footnote)
-                    .foregroundStyle(SharedDesignTokens.inkSecondary)
-                valueCluster
-            }
-        }
     }
 
-    private var rulesExplanationList: some View {
-        VStack(alignment: .leading, spacing: SharedDesignTokens.Space.compact12) {
-            ruleRow(
-                symbolName: "shield.checkered",
-                tint: accentColor,
-                text: "开局自带 1 枚防断签护盾，每首次通关 3 节新微课自动补发 1 枚（上限 \(maxFreezeShields) 枚；复盘已通关章节不重复补发）。"
+    private var rulesList: some View {
+        let unitPalette = PathUnitVisualPalette.palette(for: activePillar)
+
+        return VStack(alignment: .leading, spacing: SharedDesignTokens.Space.xs8) {
+            ruleItem(
+                symbolName: "shield.fill",
+                tint: unitPalette.readableForeground(for: colorScheme),
+                text: "默认赠送 1 次连胜保护，每首次完成 3 节新课自动获得 1 次（最多保留 \(maxFreezeShields) 次）。"
             )
-            ruleRow(
+            ruleItem(
                 symbolName: "flame.fill",
-                tint: SharedDesignTokens.accentTerracotta,
-                text: "漏学 1 天时，下次完课自动消耗 1 枚护盾保住并续接连续天数；漏学满 2 天或无可用护盾时温和从第 1 天重燃，零红心扣血、绝不锁课。"
+                tint: PathUnitVisualPalette.streakForeground(for: colorScheme),
+                text: "如果偶尔中断 1 天，下次完成课程时会自动使用连胜保护延续记录；全部课程随时可学，不会限制学习进度。"
             )
         }
     }
 
-    private func ruleRow(symbolName: String, tint: Color, text: String) -> some View {
+    private func ruleItem(symbolName: String, tint: Color, text: String) -> some View {
         HStack(alignment: .top, spacing: SharedDesignTokens.Space.xs8) {
             Image(systemName: symbolName)
-                .font(SharedTypography.subheadline)
+                .font(SharedTypography.footnote)
                 .foregroundStyle(tint)
-                .frame(minWidth: ruleIconWidth, alignment: .center)
+                .frame(width: 18, alignment: .center)
                 .accessibilityHidden(true)
 
             Text(text)
                 .font(SharedTypography.footnote)
                 .foregroundStyle(SharedDesignTokens.inkSecondary)
-                .multilineTextAlignment(.leading)
                 .fixedSize(horizontal: false, vertical: true)
         }
     }
 
-    private var dismissPopoverButton: some View {
-        let shape = RoundedRectangle(
-            cornerRadius: SharedDesignTokens.Radius.inset,
-            style: .continuous
-        )
+    private var dismissButton: some View {
+        let shape = RoundedRectangle(cornerRadius: 12, style: .continuous)
 
-        return Button(action: dismissShieldPopover) {
-            Text("收起护盾说明")
-                .font(SharedTypography.subheadline.weight(.semibold))
+        return Button(action: closeRulesPopover) {
+            Text("知道了")
+                .font(.system(.subheadline, design: .rounded).weight(.bold))
                 .foregroundStyle(SharedDesignTokens.inkPrimary)
                 .frame(maxWidth: .infinity, minHeight: SharedDesignTokens.minimumTapTarget)
-                .background {
-                    shape.fill(SharedDesignTokens.surfaceCard)
-                }
-                .overlay {
-                    shape.strokeBorder(SharedDesignTokens.borderHairline, lineWidth: 1)
-                }
+                .background { shape.fill(SharedDesignTokens.surfaceCard) }
+                .overlay { shape.strokeBorder(SharedDesignTokens.borderHairline, lineWidth: 1.5) }
         }
         .buttonStyle(TactilePressButtonStyle())
         .contentShape(.rect)
     }
 
-    private var chaptersUntilNextShield: Int {
-        3 - (completedChapters % 3)
-    }
-
     private var nextShieldRefillText: String {
         if freezeShields >= maxFreezeShields {
-            return "护盾已满（\(maxFreezeShields)/\(maxFreezeShields)）"
+            return "已满（\(maxFreezeShields)/\(maxFreezeShields)）"
         }
-        return "再首次通关 \(chaptersUntilNextShield) 节新微课补 1 枚"
+        let remaining = 3 - (completedChapters % 3)
+        return "再完成 \(remaining) 节新课获得 1 次"
     }
 
-    private var combinedAccessibilityLabel: String {
-        let todayText = isStudiedToday ? "今日已打卡" : "今日未打卡"
-        return "连续研习 \(streakDays) 天，\(todayText)，可用自动免死护盾 \(freezeShields) 枚，上限 \(maxFreezeShields) 枚"
+    private func openRulesPopover() {
+        isRulesPopoverPresented = true
     }
 
-    private func openShieldPopover() {
-        isShieldPopoverPresented = true
-    }
-
-    private func dismissShieldPopover() {
-        isShieldPopoverPresented = false
+    private func closeRulesPopover() {
+        isRulesPopoverPresented = false
     }
 }

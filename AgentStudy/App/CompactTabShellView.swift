@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// Compact-width 4-tab navigation shell for iPhone 17 (`iOS 26.2`) and iPad Slide Over (`iPadOS 17.7`).
-/// Progressively adopts iOS 18 `Tab` API and iOS 26 scroll-down tab bar minimization.
+/// Progressively adopts iOS 18 `Tab` API and keeps all 4 tabs persistently visible on iOS 26+.
 public struct CompactTabShellView: View {
     private let appState: AppStateStore
     private let studioStore: CustomizationStudioStore?
@@ -15,7 +15,7 @@ public struct CompactTabShellView: View {
         #if compiler(>=6.2)
         if #available(iOS 26.0, *) {
             modernTabView
-                .tabBarMinimizeBehavior(.onScrollDown)
+                .tabBarMinimizeBehavior(.never)
         } else if #available(iOS 18.0, *) {
             modernTabView
         } else {

@@ -1,7 +1,7 @@
 import SwiftUI
 
-/// Signature Raycast-inspired top command trigger bar (`⌘K`) providing instant access
-/// to all 9 worlds, 63 chapters, and flashcards with a guaranteed >= 44pt tap target.
+/// Top command search trigger bar (`⌘K`) providing instant access
+/// to all 9 units, 63 lessons, and flashcards with a guaranteed >= 44pt tap target.
 public struct RaycastCommandBarView: View {
     private let activePillar: PillarID
     private let resultCount: Int
@@ -27,7 +27,7 @@ public struct RaycastCommandBarView: View {
                     .font(SharedTypography.cardTitle)
                     .foregroundStyle(palette.accent)
 
-                Text("搜协议、报错码、章节或面试题…")
+                Text("搜索课程、知识点或闪卡…")
                     .font(SharedTypography.subheadline)
                     .foregroundStyle(SharedDesignTokens.inkSecondary)
                     .lineLimit(1)
@@ -54,7 +54,7 @@ public struct RaycastCommandBarView: View {
             .overlay(shape.strokeBorder(SharedDesignTokens.borderHairline, lineWidth: 1))
         }
         .buttonStyle(TactilePressButtonStyle())
-        .accessibilityLabel("全局指令面板，快速检索全部 \(resultCount) 节微课与避坑闪卡")
-        .accessibilityHint("轻点或按 Command 加 K 打开搜索")
+        .accessibilityLabel("全局搜索，快速检索全部 \(resultCount) 节课程与复习闪卡")
+        .accessibilityHint("轻点或按 Command 加 K 打开全局搜索")
     }
 }

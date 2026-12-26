@@ -18,7 +18,7 @@ public enum StudioPreviewStageMode: String, CaseIterable, Hashable, Identifiable
         case .widgetLarge: "大号组件"
         case .lockScreen: "锁屏组件"
         case .dynamicIsland: "灵动岛"
-        case .padFloatingCapsule: "悬浮胶囊"
+        case .padFloatingCapsule: "学习悬浮窗"
         }
     }
 
@@ -120,7 +120,7 @@ public struct FloatingStudyCapsuleSession: Codable, Equatable, Hashable, Sendabl
     public func advanced(now: Date = .now) -> FloatingStudyCapsuleSession {
         let nextStep = currentStep < totalSteps ? currentStep + 1 : 1
         let updatedCaption = nextStep == totalSteps
-            ? "最后一步，完成即可点亮手账卡"
+            ? "最后一步，完成即可解锁本课知识卡"
             : "已进入第 \(nextStep)/\(totalSteps) 步"
         let nextEndDate = isPaused ? endDate : max(endDate, now.addingTimeInterval(180))
 
@@ -142,7 +142,7 @@ public struct FloatingStudyCapsuleSession: Codable, Equatable, Hashable, Sendabl
         let nextPaused = !isPaused
         let remaining = max(30, remainingSeconds(at: now))
         let nextEndDate = nextPaused ? now.addingTimeInterval(remaining) : now.addingTimeInterval(remaining)
-        let nextCaption = nextPaused ? "已暂停计时，轻点即可恢复" : "进行中 · 保持专注节奏"
+        let nextCaption = nextPaused ? "已暂停计时，轻点恢复" : "学习进行中"
 
         return FloatingStudyCapsuleSession(
             sessionID: sessionID,
@@ -181,10 +181,10 @@ public struct FloatingStudyCapsuleSession: Codable, Equatable, Hashable, Sendabl
 
     public static func workflowDisplayTitle(for workflow: StudyActivityWorkflow) -> String {
         switch workflow {
-        case .microLessonPomodoro: "微课专注倒计时"
-        case .emergencyClinic30s: "30 秒闪卡复盘"
-        case .traceDebugRunner: "沙盒排障步进"
-        case .dailyStreakRescue: "每日火花守护"
+        case .microLessonPomodoro: "课程专注计时"
+        case .emergencyClinic30s: "快速闪卡复习"
+        case .traceDebugRunner: "互动练习进度"
+        case .dailyStreakRescue: "每日连胜提醒"
         }
     }
 
