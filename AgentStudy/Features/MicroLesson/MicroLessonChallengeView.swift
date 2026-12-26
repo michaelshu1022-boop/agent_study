@@ -308,9 +308,11 @@ public struct MicroLessonChallengeView: View {
 
     private func leadingIndicator(orderIndex: Int?, isSelected: Bool, accentColor: Color) -> some View {
         let shape = RoundedRectangle(cornerRadius: SharedDesignTokens.Radius.pill, style: .continuous)
+        let indexLabel = orderIndex.map { "\($0 + 1)" } ?? "+"
+        let borderColor = isSelected ? accentColor : SharedDesignTokens.borderHairline
         return Group {
             if case .orderedSequence = selectionMode {
-                Text(orderIndex.map { "\($0 + 1)" } ?? "+")
+                Text(indexLabel)
                     .font(SharedTypography.protocolBadge)
                     .foregroundStyle(isSelected ? SharedDesignTokens.inkPrimary : SharedDesignTokens.inkSecondary)
             } else {
@@ -321,13 +323,8 @@ public struct MicroLessonChallengeView: View {
         }
         .padding(.horizontal, SharedDesignTokens.Space.xxs4)
         .frame(minWidth: leadingBadgeSize, minHeight: leadingBadgeSize)
-        .background {
-            ZStack {
-                shape.fill(SharedDesignTokens.surfaceCard)
-                if isSelected { shape.fill(accentColor.opacity(0.08)) }
-            }
-        }
-        .overlay { shape.strokeBorder(isSelected ? accentColor : SharedDesignTokens.borderHairline, lineWidth: isSelected ? 1.5 : 1) }
+        .background { ZStack { shape.fill(SharedDesignTokens.surfaceCard); if isSelected { shape.fill(accentColor.opacity(0.08)) } } }
+        .overlay { shape.strokeBorder(borderColor, lineWidth: isSelected ? 1.5 : 1) }
         .accessibilityHidden(true)
     }
 

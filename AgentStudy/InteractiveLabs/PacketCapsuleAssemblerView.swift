@@ -215,6 +215,8 @@ public struct PacketCapsuleAssemblerView: View {
 
     private func bankCapsuleRow(item: ChallengeItem, accent: Color) -> some View {
         let shape = RoundedRectangle(cornerRadius: SharedDesignTokens.Radius.inset, style: .continuous)
+        let detailSuffix = item.detail.map { "，\($0)" } ?? ""
+        let accessibilityText = "候选胶囊：\(item.label)\(detailSuffix)"
         return Button { appendCapsule(item.id) } label: {
             HStack(spacing: SharedDesignTokens.Space.compact12) {
                 Image(systemName: "plus.circle.fill")
@@ -233,7 +235,7 @@ public struct PacketCapsuleAssemblerView: View {
         }
         .buttonStyle(TactilePressButtonStyle())
         .matchedGeometryEffect(id: reduceMotion ? "bank-\(item.id)" : item.id, in: capsuleNamespace)
-        .accessibilityLabel("候选胶囊：\(item.label)\(item.detail.map { "，\($0)" } ?? "")")
+        .accessibilityLabel(accessibilityText)
         .accessibilityHint("轻点按序加入报文装填槽")
     }
 

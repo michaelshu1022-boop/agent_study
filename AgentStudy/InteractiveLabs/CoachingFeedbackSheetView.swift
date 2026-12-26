@@ -184,32 +184,35 @@ public struct CoachingFeedbackSheetView: View {
     }
 
     private var actionBar: some View {
-        let shape = RoundedRectangle(cornerRadius: SharedDesignTokens.Radius.inset, style: .continuous)
-        return VStack(spacing: SharedDesignTokens.Space.xs8) {
+        VStack(spacing: SharedDesignTokens.Space.xs8) {
             if onInspectProtocol != nil {
-                Button(action: handleInspectProtocol) {
-                    Label(
-                        protocolReferenceTitle.map { "掀开原报文对照 · \($0)" } ?? "掀开原报文对照",
-                        systemImage: "doc.text.magnifyingglass"
-                    )
-                    .font(SharedTypography.subheadline.weight(.semibold))
-                    .foregroundStyle(SharedDesignTokens.inkPrimary)
-                    .multilineTextAlignment(.center)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .padding(.horizontal, SharedDesignTokens.Space.compact12)
-                    .padding(.vertical, SharedDesignTokens.Space.xs8)
-                    .frame(maxWidth: .infinity, minHeight: SharedDesignTokens.minimumTapTarget)
-                    .background { shape.fill(SharedDesignTokens.surfaceInset) }
-                    .overlay { shape.strokeBorder(SharedDesignTokens.borderHairline, lineWidth: 1) }
-                }
-                .buttonStyle(TactilePressButtonStyle())
+                inspectProtocolButton
             }
+            primaryActionButton
+        }
+    }
 
-            Button(action: result.isPassed ? handlePrimaryAction : handleRetry) {
-                Label(
-                    result.isPassed ? primaryActionTitle : "换个姿势重试",
-                    systemImage: result.isPassed ? "checkmark.seal.fill" : "arrow.counterclockwise"
-                )
+    private var inspectProtocolButton: some View {
+        let shape = RoundedRectangle(cornerRadius: SharedDesignTokens.Radius.inset, style: .continuous)
+        return Button(action: handleInspectProtocol) {
+            Label(inspectProtocolTitle, systemImage: "doc.text.magnifyingglass")
+                .font(SharedTypography.subheadline.weight(.semibold))
+                .foregroundStyle(SharedDesignTokens.inkPrimary)
+                .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.horizontal, SharedDesignTokens.Space.compact12)
+                .padding(.vertical, SharedDesignTokens.Space.xs8)
+                .frame(maxWidth: .infinity, minHeight: SharedDesignTokens.minimumTapTarget)
+                .background { shape.fill(SharedDesignTokens.surfaceInset) }
+                .overlay { shape.strokeBorder(SharedDesignTokens.borderHairline, lineWidth: 1) }
+        }
+        .buttonStyle(TactilePressButtonStyle())
+    }
+
+    private var primaryActionButton: some View {
+        let shape = RoundedRectangle(cornerRadius: SharedDesignTokens.Radius.inset, style: .continuous)
+        return Button(action: handlePrimaryOrRetry) {
+            Label(primaryButtonTitle, systemImage: primaryButtonSymbol)
                 .font(SharedTypography.cardTitle)
                 .foregroundStyle(primaryButtonForeground)
                 .multilineTextAlignment(.center)
@@ -217,12 +220,28 @@ public struct CoachingFeedbackSheetView: View {
                 .padding(.horizontal, SharedDesignTokens.Space.sm16)
                 .padding(.vertical, SharedDesignTokens.Space.xs8)
                 .frame(maxWidth: .infinity, minHeight: SharedDesignTokens.minimumTapTarget)
-                .background {
-                    shape.fill(result.isPassed ? SharedDesignTokens.statusVerified : SharedDesignTokens.accentTerracotta)
-                }
-            }
-            .buttonStyle(TactilePressButtonStyle())
+                .background { shape.fill(primaryButtonFill) }
         }
+        .buttonStyle(TactilePressButtonStyle())
+    }
+
+    private var inspectProtocolTitle: String {
+        if let protocolReferenceTitle {
+            return "掀开原报文对照 · \(protocolReferenceTitle)"
+        }
+        return "掀开原报文对照"
+    }
+
+    private var primaryButtonTitle: String {
+        result.isPassed ? primaryActionTitle : "换个姿势重试"
+    }
+
+    private var primaryButtonSymbol: String {
+        result.isPassed ? "checkmark.seal.fill" : "arrow.counterclockwise"
+    }
+
+    private var primaryButtonFill: Color {
+        result.isPassed ? SharedDesignTokens.statusVerified : SharedDesignTokens.accentTerracotta
     }
 
     private var primaryButtonForeground: Color {
@@ -237,5 +256,12 @@ public struct CoachingFeedbackSheetView: View {
     private func handleDismiss() { dismiss() }
     private func handleRetry() { dismiss(); onRetry() }
     private func handlePrimaryAction() { dismiss(); onPrimaryAction() }
+    private func handlePrimaryOrRetry() {
+        if result.isPassed {
+            handlePrimaryAction()
+        } else {
+            handleRetry()
+        }
+    }
     private func handleInspectProtocol() { dismiss(); onInspectProtocol?() }
 }
