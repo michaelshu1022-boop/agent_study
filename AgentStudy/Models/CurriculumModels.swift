@@ -77,10 +77,11 @@ public struct ChapterIndexEntry: Codable, Hashable, Identifiable, Sendable {
 
 /// Decoded search match returned by the off-main-thread Command Palette index.
 public struct CommandSearchResult: Hashable, Identifiable, Sendable {
-    public enum Kind: String, Hashable, Sendable {
+    public enum Kind: Hashable, Sendable {
         case world
         case chapter
         case flashcard
+        case vaultCard(Int)
     }
 
     public let id: String
@@ -105,4 +106,15 @@ public struct CommandSearchResult: Hashable, Identifiable, Sendable {
         self.subtitle = subtitle
         self.badge = badge
     }
+}
+
+/// Abstraction decoupling `Models/AppStateStore` from `Services/CurriculumRepository`
+/// so the one-way dependency DAG (`Services --> Models`) stays strictly acyclic.
+public protocol CurriculumDataServing: Sendable {
+    func loadManifest() async throws -> CurriculumManifest
+    func loadFlashcards() async throws -> [FlashcardItem]
+    func loadWorld(_ pillar: PillarID) async throws -> WorldCurriculumDocument
+    func loadLesson(pillar: PillarID, chapterID: String) async throws -> MicroLesson
+    func loadAllVaultCards() async throws -> [VaultCardCatalogEntry]
+    func search(query: String) async -> [CommandSearchResult]
 }

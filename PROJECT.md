@@ -1,168 +1,289 @@
-# Project: agent_study (AgentStudy / 智能体研习社 — Round 2 Design, Skills & Verification Evolution)
+# Project: agent_study (AgentStudy / 智能体研习社 — Round 3: P1–P2 Implementation)
 
 ## Architecture
 - **Project Identity & Workspace Boundary**:
   - Project Name: `agent_study` (App product codename: **AgentStudy / 智能体研习社**)
-  - Workspace Root: `/home/antigravity/agent_study`
-  - **Round 2 Mode**: **DESIGN, SKILLS, EXTERNAL PROTOTYPES & VERIFICATION ONLY** — strictly **ZERO SwiftUI application source code** (`*.swift`, `*.xcodeproj`, `*.xcworkspace`, `Package.swift`), **ZERO GitHub repository creation**, **ZERO pushes/deployments/publishes**, and **ZERO modifications outside `/home/antigravity/agent_study`** (`haskell-learning`, `haskell-learning-iphone`, `agent-harness-learning`, `agent-orchestration-lab`, etc. remain untouched).
-- **Round 2 Dual-Device & "一源双轨" (Single-Source Dual-Track) Platform Architecture**:
-  - **Deployment Target Baseline**: Lowered from Round 1's `iOS 18.0+` to **`iOS 17.0 / iPadOS 17.0+`** (`TARGETED_DEVICE_FAMILY = "1,2"`, Swift 6 strict concurrency) to simultaneously support:
-    1. **Older Device Target — iPad Pro 10.5-inch (2017)** (`A10X Fusion`, `4 GB RAM`, `2224×1668` @2x = `1112×834 pt` landscape / `834×1112 pt` portrait, 120Hz ProMotion, Touch ID Home Button / `0pt` bottom inset, Split View & Slide Over, NO Stage Manager, NO Dynamic Island, capped at **iPadOS 17.7.x**).
-    2. **Modern Flagship Target — iPhone 17 (2025)** (`A19`, `8 GB RAM`, 6.3" OLED `2622×1206` @3x = `402×874 pt`, 1–120Hz ProMotion Always-On Display, Dynamic Island, Action Button, Camera Control, shipping **iOS 26**).
-  - **Two-Tier Progressive `#available` Ladder**:
-    - `iOS 17.0` baseline: `@Observable`, `NavigationStack`, `NavigationSplitView`, `TabView` + `.tabItem`, `SwiftData`, `TipKit`, `PhaseAnimator`, `KeyframeAnimator`, `.symbolEffect`, `.contentTransition(.numericText())`, `Color.resolve(in:)`, `@Entry` (Xcode 16+ back-deploys to iOS 13+), Interactive `WidgetKit` (`Button(intent:)`, `.invalidatableContent()`), `ActivityKit` Live Activities (iPhone Dynamic Island + Lock Screen; iPadOS 17.7 Lock Screen + unlocked alert banner).
-    - `#available(iOS 18.0, *)`: `Tab`/`TabSection`/`.tabViewStyle(.sidebarAdaptable)`, `ControlWidget` (Action Button / Control Center), `MeshGradient`, `.navigationTransition(.zoom)`, `Image.widgetAccentedRenderingMode(_:)`, `.toolbarVisibility(_:for:)`.
-    - `#available(iOS 26.0, *)`: `.glassEffect(_:in:)`, `GlassEffectContainer`, `.safeAreaBar()`, `ConcentricRectangle()`, `.tabBarMinimizeBehavior(.onScrollDown)`, `.font(.body.scaled(by:))`.
-  - **Honest "一源双轨" (Single-Source Dual-Track) Custom UI & Motion Architecture**:
-    - **Shared Source**: Extension-safe `SharedDesignTokens` + single vector master artwork.
-    - **Track A — In-App Custom Page UI & Lottie (`LottieMotionKit`, main app ONLY)**: Single vetted third-party dependency `https://github.com/airbnb/lottie-spm.git` (`>= 4.6.1`, Apache-2.0, `.lottie` v2 pure vectors `<= 40–45 KB`, 0 embedded PNGs, `RenderingEngineOption.automatic` CoreAnimation-first, `ColorValueProvider` with `color.resolve(in:)` Light/Dark binding, `accessibilityReduceMotion` static keyframe fallback, A10X cache cap `<= 12`) powering custom page motion (`mastery_stamp`, `streak_flame`, `shield_crystallize`, `packet_flow`, `clinic_diagnosis`) + in-app **Widget & Dynamic Island Customizer / Live Preview Studio**.
-    - **Track B — System Extensions (`AgentStudyWidget` + `AgentStudyLiveActivity`, ZERO Lottie / ZERO `UIViewRepresentable`)**: Pure SwiftUI custom cards + exported vector keyframe emblems + Apple-sanctioned motion (`<= 2s` data-update transitions, `AppIntent`/`LiveActivityIntent`, SpringBoard-driven `Text/ProgressView(timerInterval:)`, `.contentTransition(.numericText())`, `.symbolEffect`, `.invalidatableContent()`), strictly respecting Apple's `~30 MB` Jetsam RAM cap, `4 KB` (`<= 2.5 KB` safe target) ActivityKit payload cap, `<= 160 pt` Lock Screen height, `8h` active (`12h` max Lock Screen), and `40–70/day` timeline budget. Phone-only Dynamic Island (4 surfaces × 4 study workflows) gracefully degrades on iPad Pro 10.5" (iPadOS 17.7) to Lock Screen Live Activity + unlocked banner + **In-App Floating Live Study Pill**.
-- **Deliverable Module Boundaries**:
-  1. **Project-Local SwiftUI Skill Layer (`.agents/skills/`)**:
-     - `swift-software-engineering`: Adapted locally from `michaelshu1022-boop/haskell-learning-iphone` (`b7ca60ee21068f68314ceae5898fa09bd0d05c1f`) and upgraded in Round 2 for `iOS 17.0 / iPadOS 17.0+` baseline, `SharedDesignTokens`, main-app-only `LottieMotionKit`, 9-pillar JSON curriculum layout, and `AgentStudyWidget` + `AgentStudyLiveActivity` constraints (`scripts/check_swift_sizes.py` preserved intact).
-     - `swiftui-design-skill`: Installed unmodified from `https://github.com/Wholiver/swiftui-design-skill` @ `2c82638ebd3c801d9d2d12b5f2d6c20495939995` (v1.0.0, MIT).
-     - `swiftui-pro`: Installed unmodified from `https://github.com/twostraws/SwiftUI-Agent-Skill` (`swiftui-pro/`) @ `f2920b63995263f57b3e198674e89a602efba6d2` (v2.0.0, MIT).
-  2. **Master Chinese Design Plan Layer (`docs/`)**:
-     - `docs/DESIGN_PLAN_ZH.md`: Complete Round 2 self-contained Chinese design blueprint covering dual-device compatibility (`iPad Pro 10.5" @ iPadOS 17.7` + `iPhone 17 @ iOS 26`), **9 Pillars × 7 = 63 finely split 3–5 min micro-chapters** (`World 01–06` preserved intact + `World 07` ReAct / Loop Engineering / LangGraph + `World 08` PiAgent / DeepSeek Harness + `World 09` Junior-to-Mid Agent Engineer Career & Interview Arena), Custom Page UI + Lottie Motion + Custom Widgets + Phone-Specific Dynamic Island specs, plain-language & slightly wild human tone guide (`>= 24` examples including Round 2 topics), and 3-skill governance mapping.
-     - `docs/SKILL_GOVERNANCE_AND_TOKENS_ZH.md`: Deep-dive 3-skill governance, `SharedDesignTokens` + `LottieMotionKit` boundary spec, 6-conflict reconciliation matrix (updating Conflict #3 to `iOS 17.0+` and adding Conflict #6 for Lottie vs WidgetKit/Dynamic Island), and 12-file external prototype mapping.
-  3. **Multi-Direction External UI/UX Reference Interactions Layer (`design/`)**:
-     - Standalone 100% offline HTML5/CSS3/JS prototypes + vector SVG boards strictly outside application source: upgraded `design/index.html` (3-device switcher: `iPhone 17 · 402×874`, `iPhone 基准 · 393×852`, `iPad Pro 10.5" · 834×1112 · iPadOS 17.7`), `design/styles/tokens.css`, Round 1 `direction-a..d` HTML + SVG (preserved with updated `.site-nav`), AND new focused Round 2 showcase **`design/direction-e-widgets-island-lottie.html`** + **`design/assets/direction-e-board.svg`** covering Phone-Specific Dynamic Island (Compact / Minimal / Expanded / Lock Screen+StandBy + iPadOS 17.7 fallback), Custom Home & Lock Screen Widgets (6 families + custom skins + iOS 18+ Tinted toggle), and Custom Page UI / Lottie Motion Choreographer.
-  4. **Opaque-Box E2E Verification Layer (`verification/`, `TEST_INFRA.md`, `TEST_READY.md`)**:
-     - Pure Python 3 stdlib + `node --check` 4-tier E2E suite verifying ALL Round 1 + Round 2 deliverables (`F1–F28`, `N1–N9`) plus expanded `--self-test` adversarial mutants (`M01–M60+`), followed by Final Milestone Tiers 1–4 pass and Tier 5 Challenger adversarial hardening.
+  - Workspace Root: `/home/antigravity/agent_study` (STRICTLY work only inside this directory; NEVER modify any other project)
+  - Baseline HEAD: `ace997e` on `origin/main` (P0 Swift 6 / iOS 17.0+ foundation, 30 `.swift` files / 2,288L, 38 Display P3 color sets, `curriculum-manifest.json`, `flashcards.json`, `AgentStudyWidgetExtension` baseline)
+  - **Round 3 Scope (`P1 + P2`)**: Deliver the complete Apple Design Award world-class studio P1–P2 experience:
+    - **P1**: 9-World 3-Act Learning Star Map (`Features/PathMap/`) + Craft Tactile Brick Micro-Lesson Engine (`Features/MicroLesson/`) + Interactive Challenge Engines (`InteractiveLabs/` + `Features/PracticeLab/`) + Worlds 01–03 complete JSONs (`mcp.json`, `skills.json`, `a2a.json`, 21 lessons, `#01–#21`) + Offline Local Progress Persistence (`ProgressPersistenceService`) & App Group Snapshot Sync (`AppGroupSnapshotBridge`).
+    - **P2**: Worlds 04–09 complete JSONs (`agent-harness.json`, `multi-agent.json`, `frontier-topics.json`, `react-loop-langgraph.json`, `pi-deepseek-harness.json`, `career-interview-arena.json`, 42 lessons, `#22–#63` — totaling all **63 micro-lessons** & **`#01–#63` Craft Vault cards** across **11/11 JSON files**) + Complete **Craft Vault (`Features/CraftDeck/`)** + Root Shell Integration (`App/`) + Comprehensive `Tests/AgentStudyTests/` XCTest suites + Clean commit & push to `origin/main`.
+- **Locked Visual, Platform & Isolation Architecture**:
+  - **Visual Style**: Style A · **`Arc 流体画框 × Raycast 极客命令台`** — 9 calibrated Light/Dark Display P3 World Space bezels (`SharedDesignTokens.spacePalette`), warm rice-paper / warm-charcoal surfaces (`#F7F5F0`/`#161618`, zero `#000000`), Signal Terracotta `#D95D39`/`#E87452` single brand accent, 8pt rhythm, concentric radii (`8/12/20/26pt`), `1pt` `BorderHairline` (zero 4pt left bars, zero Emoji UI icons), `New York` serif + `SF Pro` + `SF Mono`, `⌘K` global Command Palette.
+  - **Dual-Device Compatibility**: `IPHONEOS_DEPLOYMENT_TARGET = 17.0`, `TARGETED_DEVICE_FAMILY = "1,2"`, `SWIFT_VERSION = 6.0`, `SWIFT_STRICT_CONCURRENCY = complete`.
+    - **iPad Pro 10.5" (2017 · A10X / 4GB RAM · `iPadOS 17.7`)**: Touch ID `0pt` bottom inset (never hardcode `34pt`), Split View / Slide Over state hoisting above `if horizontalSizeClass == .regular`, hardware keyboard `⌘K` / `⌘1–⌘4`.
+    - **iPhone 17 (2025 · A19 / 8GB RAM · `iOS 26.2`)**: 120Hz ProMotion, Dynamic Island, Always-On, two-tier `#available(iOS 18.0, *)` (`Tab`, `.toolbarVisibility`) & `#available(iOS 26.0, *)` (`.tabBarMinimizeBehavior(.onScrollDown)`, `.glassEffect`, `.safeAreaBar`, `ConcentricRectangle`) progressive enhancement with full iOS 17 Craft fallbacks.
+  - **One-Way Module Dependency DAG (Acyclic, Strict)**:
+    ```text
+    App
+     └──> Features/{PathMap, MicroLesson, PracticeLab, CraftDeck}
+           └──> { InteractiveLabs, DesignSystem, Services, Models, SharedDesignTokens }
+    InteractiveLabs ──> { DesignSystem, Models, SharedDesignTokens }
+    DesignSystem    ──> { SharedDesignTokens, Models (PillarID only) }
+    Services        ──> { Models }
+    Models          ──> { Foundation, Observation, ActivityKit?, WidgetKit?, AppIntents }
+    SharedDesignTokens ──> { SwiftUI, Assets.xcassets }
+    AgentStudyWidgetExtension ──> { SharedDesignTokens, Models/{PillarID,FlashcardItem,StudySessionAttributes,WidgetSnapshotModels,WidgetAppIntents}, flashcards.json }
+    ```
+  - **Single-Source Dual-Track Isolation**: `Lottie` (`airbnb/lottie-spm`) is strictly banned outside `AgentStudy/LottieMotionKit/` (P5) and strictly banned in `AgentStudyWidgetExtension` (`APPLICATION_EXTENSION_API_ONLY = YES`, zero `UIKit`/`UIColor`/`Lottie`).
+  - **Apple Design Award 5-Dimension Quality Charter**: Stability (Swift 6 strict, zero force-unwraps, resilient fallbacks), 120Hz Fluidity (off-main-thread decoding/search, leaf-localized gesture state, constant-shape `ForEach`, 0% idle CPU, zero `AnyView`, zero `Binding(get:set:)` in `body`), Editorial & Spatial Craft (`>= 8/10` target, 0 Anti-AI-Slop), Kinetic UX Polish (`.spring`, `matchedGeometryEffect`, `.sensoryFeedback`, full `accessibilityReduceMotion` degradation), Precision Chinese Copywriting (wild human tone + zero technical/semantic ambiguity), Full Accessibility (`>= 44×44pt`, Dynamic Type `AX5`, VoiceOver, triple-channel status).
+  - **Preservation Guarantee (Plan B)**: All files under `design/` and `.agents/skills/` remain 100% preserved untouched.
 
-## Code Layout
+## Code Layout (Exclusive Write Ownership)
 ```text
 /home/antigravity/agent_study/
 ├── PROJECT.md                                        # Owner: Project Orchestrator
-├── TEST_INFRA.md                                     # Owner: E2E Testing Orchestrator (E2E-R2)
-├── TEST_READY.md                                     # Owner: E2E Testing Orchestrator (E2E-R2)
-├── .agents/
-│   ├── skills/
-│   │   ├── swift-software-engineering/               # Exclusive Write Owner: M1-R2 (sub_orch_r2_m1_skills)
-│   │   │   ├── SKILL.md                              # Updated for iOS 17.0+, SharedDesignTokens, LottieMotionKit, 9-pillar JSON
-│   │   │   ├── references/
-│   │   │   │   └── module-boundaries.md              # Updated DAG, #available(iOS 18/26) ladder, WidgetKit/Dynamic Island/Lottie bounds
-│   │   │   └── scripts/
-│   │   │       └── check_swift_sizes.py              # Preserved intact (verified clean)
-│   │   ├── swiftui-design-skill/                     # READ-ONLY upstream pin (2c82638ebd3c801d9d2d12b5f2d6c20495939995)
-│   │   └── swiftui-pro/                              # READ-ONLY upstream pin (f2920b63995263f57b3e198674e89a602efba6d2)
-│   └── teamwork/                                     # Agent coordination metadata ONLY (never deliverables/tests)
-│       ├── ORIGINAL_REQUEST.md
-│       └── <agent_state_folders>/
-├── docs/                                             # Exclusive Write Owner: M2-R2 (sub_orch_r2_m2_docs)
-│   ├── DESIGN_PLAN_ZH.md                             # Self-contained Round 2 Master Chinese Design Plan (9 Pillars × 7 = 63 lessons)
-│   └── SKILL_GOVERNANCE_AND_TOKENS_ZH.md             # Deep-dive Round 2 Governance, iOS 17–26 Matrix, Lottie & WidgetKit/Dynamic Island Spec
-├── design/                                           # Exclusive Write Owner: M3-R2 (sub_orch_r2_m3_design) — OUTSIDE app source
-│   ├── index.html                                    # Upgraded 5-direction hub + 3-device switcher (iPhone 17 / 393×852 / iPad Pro 10.5")
-│   ├── styles/
-│   │   └── tokens.css                                # Shared Duolingo × Craft Light/Dark CSS design tokens
-│   ├── direction-a-craft-notebook.html               # Direction A (preserved + nav updated to link Direction E)
-│   ├── direction-b-duolingo-quest.html               # Direction B (preserved + nav updated to link Direction E)
-│   ├── direction-c-bento-harness-lab.html            # Direction C (preserved + nav updated to link Direction E)
-│   ├── direction-d-flash-clinic.html                 # Direction D (preserved + nav updated to link Direction E)
-│   ├── direction-e-widgets-island-lottie.html        # NEW Round 2 Direction E: Custom Widgets + Phone-Specific Dynamic Island + Lottie Studio
-│   └── assets/
-│       ├── direction-a-board.svg                     # Direction A static SVG board (preserved)
-│       ├── direction-b-board.svg                     # Direction B static SVG board (preserved)
-│       ├── direction-c-board.svg                     # Direction C static SVG board (preserved)
-│       ├── direction-d-board.svg                     # Direction D static SVG board (preserved)
-│       └── direction-e-board.svg                     # NEW Round 2 Direction E static SVG board (Dynamic Island + Widgets + Lottie Dual-Track)
-└── verification/                                     # Exclusive Write Owner: E2E-R2 (sub_orch_r2_e2e_testing)
-    └── run_e2e_suite.py (+ modular checker files)    # Upgraded opaque-box E2E verifier covering F1–F28, Tiers 1–4, & --self-test mutants
+├── TEST_INFRA.md                                     # Owner: E2E-R3 (sub_orch_r3_e2e)
+├── TEST_READY.md                                     # Owner: E2E-R3 (sub_orch_r3_e2e)
+├── project.yml                                       # Shared config (auto-globs AgentStudy/ & Resources/Curriculum/ folder; keep AgentStudyWidgetExtension allowlist intact)
+├── AgentStudy/
+│   ├── SharedDesignTokens/                           # Read-only in R3 (pure SwiftUI extension-safe tokens)
+│   ├── Models/                                       # Exclusive Write Owner: M1
+│   │   ├── AppRoute.swift                            # UPDATE: add .microLesson, .vaultCardDetail
+│   │   ├── AppStateStore.swift                       # UPDATE: persistence, App Group sync, subscript(pathFor:), equality guards, truthful defaults
+│   │   ├── CurriculumModels.swift                    # UPDATE: extend CurriculumDataServing & CommandSearchResult
+│   │   ├── MicroLessonModels.swift                   # NEW: WorldCurriculumDocument, MicroLesson, Craft blocks, Challenge, VaultCard, EvolutionTip, FSRSSeed
+│   │   ├── StudyProgressSnapshot.swift               # NEW: persisted progress model & ProgressPersistenceServing protocol
+│   │   ├── PillarID.swift                            # UPDATE: remove String(format:), align World 08 title
+│   │   ├── FlashcardItem.swift                       # Existing (shared with Widget)
+│   │   ├── StudySessionAttributes.swift              # Existing (shared with Widget)
+│   │   ├── WidgetSnapshotModels.swift                # UPDATE: Date.now, totalFlashcards field, truthful fallback
+│   │   └── WidgetAppIntents.swift                    # UPDATE: eliminate hardcoded % 12 modulo
+│   ├── Services/                                     # Exclusive Write Owner: M1
+│   │   ├── ProgressPersistenceService.swift          # NEW: actor atomic UTF-8 JSON persistence + corrupt-file recovery
+│   │   ├── CurriculumRepository.swift                # UPDATE: lazy 9-world loader, loadLesson, loadAllVaultCards, localizedStandardContains search
+│   │   └── AppGroupSnapshotBridge.swift              # UPDATE: Date.now, makeSnapshot helper, throttled publish
+│   ├── DesignSystem/                                 # Exclusive Write Owner: M1
+│   │   ├── ArcSpaceFrameView.swift                   # Existing
+│   │   ├── CraftSurfaceCardView.swift                # Existing
+│   │   ├── RaycastCommandBarView.swift               # Existing
+│   │   ├── RaycastSquircleIconView.swift             # Existing
+│   │   ├── TactilePressButtonStyle.swift             # Existing
+│   │   ├── AvailabilityChromeModifiers.swift         # NEW: #available(iOS 18/26) toolbar/glass/bottomBar + iOS 17 Craft fallback
+│   │   └── SemanticStatusBadgeView.swift             # NEW: triple-channel SF Symbol + Chinese label + semantic color badge
+│   ├── Resources/Curriculum/                         # 11/11 JSON files (partitioned by Act — ZERO overlap)
+│   │   ├── curriculum-manifest.json                  # Exclusive Write Owner: M2 (clean 22 noisy keywords)
+│   │   ├── flashcards.json                           # Exclusive Write Owner: M2 (fix fc-harness-loop 4.2->4.4, cover all 9 worlds, <= 20 KB)
+│   │   ├── mcp.json                                  # Exclusive Write Owner: M2 (World 01, ch-01-01..07, #01-#07, Evo: 1.4, 1.6)
+│   │   ├── skills.json                               # Exclusive Write Owner: M2 (World 02, ch-02-01..07, #08-#14)
+│   │   ├── a2a.json                                  # Exclusive Write Owner: M2 (World 03, ch-03-01..07, #15-#21, Evo: 3.2)
+│   │   ├── agent-harness.json                        # Exclusive Write Owner: M3 (World 04, ch-04-01..07, #22-#28)
+│   │   ├── multi-agent.json                          # Exclusive Write Owner: M3 (World 05, ch-05-01..07, #29-#35)
+│   │   ├── frontier-topics.json                      # Exclusive Write Owner: M3 (World 06, ch-06-01..07, #36-#42, Evo: 6.6, 6.7)
+│   │   ├── react-loop-langgraph.json                 # Exclusive Write Owner: M4 (World 07, ch-07-01..07, #43-#49, Evo: 7.1, 7.5, 7.6, 7.7)
+│   │   ├── pi-deepseek-harness.json                  # Exclusive Write Owner: M4 (World 08, ch-08-01..07, #50-#56, Evo: 8.1, 8.3, 8.5, 8.7)
+│   │   └── career-interview-arena.json               # Exclusive Write Owner: M4 (World 09, ch-09-01..07, #57-#63)
+│   ├── InteractiveLabs/                              # Exclusive Write Owner: M5 (M5a)
+│   │   ├── ProtocolSimModels.swift                   # NEW: A2A 8-state & Harness 6-step/3-guardrail Sendable models
+│   │   ├── PracticeAttemptEvaluator.swift            # NEW: deterministic Sendable evaluator for all 5 challenge archetypes
+│   │   ├── ToxicSchemaAuditorLabView.swift           # NEW: leaf-state poisoned line / diff hunter
+│   │   ├── PacketCapsuleAssemblerView.swift          # NEW: leaf-state ordered protocol capsule assembler
+│   │   ├── A2ATaskLifecycleSimView.swift             # NEW: A2A 8-state stepper + terminal-is-final + contextId continuation
+│   │   └── HarnessTraceScrubberLabView.swift         # NEW: 6-step trajectory scrubber + 3 guard switches (8-combo table)
+│   ├── Features/
+│   │   ├── PracticeLab/                              # Exclusive Write Owner: M5 (M5a)
+│   │   │   ├── CoachingFeedbackSheetView.swift       # NEW: zero-heart-penalty half-sheet 3-part veteran coaching
+│   │   │   └── PracticeArenaHostView.swift           # NEW: dedicated 沙盒 tab hosting interactive labs
+│   │   ├── PathMap/                                  # Exclusive Write Owner: M5 (M5b)
+│   │   │   ├── PathMapScreenView.swift               # NEW: 3-Act 9-World Star Map canvas
+│   │   │   ├── WorldActSwitcherBarView.swift         # NEW: compact 3-Act / 9-World selector with matchedGeometryEffect
+│   │   │   ├── WorldHeaderBannerCardView.swift       # NEW: active world progress & quick-launch CTA
+│   │   │   ├── WindingSkillPathView.swift            # NEW: custom Canvas sinusoidal dashed path + stepping stones
+│   │   │   ├── SteppingStoneNodeView.swift           # NEW: constant-shape ForEach node (Completed / Current / Preview)
+│   │   │   └── StreakMomentumBarView.swift           # NEW: low-anxiety streak & auto freeze-shield HUD + popover
+│   │   ├── MicroLesson/                              # Exclusive Write Owner: M5 (M5c)
+│   │   │   ├── MicroLessonSessionStore.swift         # NEW: @MainActor @Observable lesson runner state
+│   │   │   ├── MicroLessonRunnerView.swift           # NEW: 6-segment progress bar + editorial stack + sticky thumb CTA + sheets
+│   │   │   ├── CraftHookAndConceptView.swift         # NEW: Wild Hook Callout (inset well, 0 left bar) + 20s Quick Check
+│   │   │   ├── DualPerspectiveCardView.swift         # NEW: signature [人类视角 UI] <-> [模型视角 JSON] X-Ray switcher
+│   │   │   ├── ProtocolTraceDrawerView.swift         # NEW: default-collapsed SF Mono protocol packet drawer + annotations
+│   │   │   ├── MicroLessonChallengeView.swift        # NEW: data-driven thumb-zone challenge supporting all 5 archetypes
+│   │   │   └── MicroLessonTakeawaySheetView.swift    # NEW: collectible #01-#63 Vault Card unlock celebration + Evolution Tip
+│   │   └── CraftDeck/                                # Exclusive Write Owner: M6
+│   │       ├── CraftVaultStore.swift                 # NEW: @MainActor @Observable multi-dim filter & search state
+│   │       ├── CraftVaultBrowserView.swift           # NEW: 9-world/status/tag/evolution filters, live search, adaptive grid, ContentUnavailableView.search
+│   │       ├── VaultCardRowView.swift                # NEW: constant-shape card tile with #XX, status, EVO badge, favorite toggle
+│   │       ├── VaultCardDetailView.swift             # NEW: [极简人话版] <-> [标准协议报文版] flip, bookmark/mastery, Markdown ShareLink, jump-to-lesson
+│   │       └── EvolutionTipCardView.swift            # NEW: dedicated Cross-Version Evolution Tip Card component
+│   └── App/                                          # Exclusive Write Owner: M6
+│       ├── AgentStudyApp.swift                       # Existing (keep ⌘K / ⌘1-⌘4 commands)
+│       ├── RootAdaptiveShellView.swift               # UPDATE if needed for clean state hoisting
+│       ├── AppDestinationRouterView.swift            # NEW: deduplicated destination router shared by Compact & Regular shells
+│       ├── CompactTabShellView.swift                 # UPDATE: wire real tabs, $bindableState[pathFor:], #available toolbarVisibility
+│       ├── RegularSplitShellView.swift               # UPDATE: wire real tabs, $bindableState[pathFor:], 3-Act completion counts
+│       ├── CommandPaletteSheetView.swift             # UPDATE: 44x44pt iconOnly clear button, ContentUnavailableView.search, vault card & lesson deep-links
+│       └── (RETIRE P0StageCanvasView.swift & ChapterPreviewDetailView.swift cleanly once replaced)
+├── AgentStudyWidget/                                 # Read-only in R3 (Track B zero-Lottie/UIKit extension)
+├── Tests/AgentStudyTests/
+│   ├── ActivityPayloadBudgetTests.swift              # Existing
+│   ├── CurriculumManifestTests.swift                 # Existing (kept passing)
+│   ├── PillarSpaceTokenTests.swift                   # Owner: M1 (keep passing + test AppStateStore persistence/guards)
+│   ├── ProgressPersistenceTests.swift                # Owner: M1 (atomic save/load, corrupt recovery, idempotency, App Group <=16KB)
+│   ├── InteractiveLabEngineTests.swift               # Owner: M5 (5 challenge archetypes, A2A 8-state & terminal-is-final, Harness 8-combo truth table)
+│   ├── AllCurriculumDecodingTests.swift              # Owner: M6 (all 11 JSONs, 63/63 lessons, #01-#63 unique cards, 13+ evolution tips, manifest parity)
+│   └── CraftVaultSearchTests.swift                   # Owner: M6 (9-world/tag/status/evo filtering, localizedStandardContains search, ⌘K accuracy)
+├── design/                                           # READ-ONLY (Plan B 100% preserved)
+├── docs/                                             # READ-ONLY reference blueprints
+├── .agents/skills/                                   # READ-ONLY local skills
+└── verification/                                     # Exclusive Write Owner: E2E-R3
+    ├── run_e2e_suite.py                              # Preserved Round 2 history
+    └── run_p1_p2_e2e.py (+ modular p1_p2_* checkers) # NEW Round 3 P1-P2 opaque-box 4-tier E2E suite + --self-test mutants
 ```
-*(Note: In M4-R2 Final Milestone, the M4-R2 Worker is granted cross-module fix ownership across `.agents/skills/swift-software-engineering/`, `docs/`, `design/`, and `verification/` only after M1-R2, M2-R2, M3-R2, and E2E-R2 complete.)*
+*(In M7 Final Milestone, the M7 Worker is granted cross-module fix ownership across `AgentStudy/`, `Tests/`, and `verification/` strictly after M1–M6 and E2E-R3 complete.)*
 
 ## Feature Inventory
-Every Round 1 and Round 2 Survey feature is assigned a milestone (zero unassigned features).
+Every Round 3 Survey feature (from Explorers 1–3, `ORIGINAL_REQUEST.md`, `DEV_EXECUTION_PLAN_ZH.md`, `DESIGN_PLAN_ZH.md`, and `SKILL_GOVERNANCE_AND_TOKENS_ZH.md`) is assigned a milestone (ZERO unassigned features):
 
 | # | Feature | Description | Milestone | Source |
 |---|---------|-------------|-----------|--------|
-| F1 | Workspace Isolation & Negative Constraints Guard | Operate exclusively inside `/home/antigravity/agent_study`; zero `.swift`/Xcode/SwiftPM app source code; zero modifications to external projects; zero GitHub repo creation, git remotes, pushes, or deployments; zero non-metadata files in `.agents/teamwork/`; zero `AGENTS.md`/`GEMINI.md` | M1-R2, M2-R2, M3-R2, M4-R2 | Round 1 & Round 2 `ORIGINAL_REQUEST.md` |
-| F2 | Skill #1: Adapted `swift-software-engineering` (Round 2 iOS 17+ & Dual-Track Upgrade) | Maintain local adaptation of `michaelshu1022-boop/haskell-learning-iphone` (`b7ca60ee21068f68314ceae5898fa09bd0d05c1f`); upgrade `SKILL.md` (<500L, catalog <=3500 chars) & `references/module-boundaries.md` to `iOS 17.0 / iPadOS 17.0+` baseline (iPad Pro 10.5" @ iPadOS 17.7 + iPhone 17 @ iOS 26), two-tier `#available(iOS 18/26)` ladder, extension-safe `SharedDesignTokens`, main-app-only `LottieMotionKit` (`airbnb/lottie-spm` 4.6.1, banned in `AgentStudyWidget`), 9-pillar JSON layout, and `AgentStudyWidget` + `AgentStudyLiveActivity` bounds; keep `scripts/check_swift_sizes.py` intact | M1-R2 | R2 Survey 1 & 2 |
-| F3 | Skill #2: `swiftui-design-skill` Upstream Integrity | Preserve unmodified upstream `https://github.com/Wholiver/swiftui-design-skill` @ `2c82638ebd3c801d9d2d12b5f2d6c20495939995` (reconciled via `SKILL_GOVERNANCE_AND_TOKENS_ZH.md`) | M1-R2 (verify), M4-R2 | R1 + R2 Survey 1 |
-| F4 | Skill #3: `swiftui-pro` Upstream Integrity | Preserve unmodified upstream `https://github.com/twostraws/SwiftUI-Agent-Skill` (`swiftui-pro/`) @ `f2920b63995263f57b3e198674e89a602efba6d2` (reconciled via `swift-software-engineering` + `SKILL_GOVERNANCE_AND_TOKENS_ZH.md` per `SKILL.md:38`) | M1-R2 (verify), M4-R2 | R1 + R2 Survey 1 & 2 |
-| F5 | Chinese Design Plan — Product Goal, Positioning & Career-Calibrated Audience | Preserve Round 1 vision & personas + explicitly integrate **Junior-to-Mid Agent Development Engineer (初中级 Agent 开发工程师)** learner outcome & dual-device (`iPad Pro 10.5"` + `iPhone 17`) positioning | M2-R2 | R1 + R2 Survey 1 & 3 |
-| F6 | Chinese Design Plan — Duolingo × Craft Loop & 9-World Micro-Lesson Sizing | Preserve 3–5 min micro-lesson anatomy, Craft blocks, progressive disclosure drawers, and Vault cards, expanded cleanly to **9 Worlds × 7 = 63 atomic micro-chapters (`#01–#63`, ~255 min)** | M2-R2 | R1 + R2 Survey 3 |
-| F7 | Curriculum Pillar 1 (`World 01`) — MCP (7 Micro-Chapters, `1.1–1.7`) | Preserved 100% intact from Round 1 | M2-R2 (preserve) | R1 |
-| F8 | Curriculum Pillar 2 (`World 02`) — Agent Skills (7 Micro-Chapters, `2.1–2.7`) | Preserved 100% intact from Round 1 | M2-R2 (preserve) | R1 |
-| F9 | Curriculum Pillar 3 (`World 03`) — A2A Protocol (7 Micro-Chapters, `3.1–3.7`) | Preserved 100% intact from Round 1 | M2-R2 (preserve) | R1 |
-| F10 | Curriculum Pillar 4 (`World 04`) — Agent Harness (7 Micro-Chapters, `4.1–4.7`) | Preserved 100% intact in document position `3.4` (before `3.7–3.9`) | M2-R2 (preserve) | R1 + R2 Survey 1 |
-| F11 | Curriculum Pillar 5 (`World 05`) — Multi-Agent Collaboration (7 Micro-Chapters, `5.1–5.7`) | Preserved 100% intact from Round 1 | M2-R2 (preserve) | R1 |
-| F12 | Curriculum Pillar 6 (`World 06`) — Frontier Agent Topics (7 Micro-Chapters, `6.1–6.7`) | Preserved 100% intact from Round 1 | M2-R2 (preserve) | R1 |
-| F13 | Practice, Instant Feedback, Progress & FSRS Spaced Review | Preserved + expanded mastery radar & FSRS flashcards covering new frameworks (`ReAct`, `LangGraph`, `Loop Engineering`, `PiAgent`, `DeepSeek Harness`, Career Drills) | M2-R2 | R1 + R2 Survey 3 |
-| F14 | Visual & Interaction System + Plain-Language "Wild & Human" Tone Guide | Preserved calibrated Light/Dark tokens (`#F7F5F0`, `#161618`, `#D95D39`, `#E87452`) + expanded verbatim Chinese wild-human copy examples (`>= 24`, including ReAct/LangGraph/Loop/PiAgent/DeepSeek/Career examples) | M2-R2 | R1 + R2 Survey 3 |
-| F15 | Three-Skill Governance & Conflict Reconciliation (`DESIGN_PLAN_ZH.md` & `SKILL_GOVERNANCE_AND_TOKENS_ZH.md`) | Updated Conflict #3 (`iOS 17.0 / iPadOS 17.0+` + `#available(iOS 18/26)` ladder) + new Conflict #6 (`lottie-ios` governed main-app-only exception vs zero-Lottie WidgetKit/Dynamic Island boundary) + 9-pillar / 12-design-file mapping | M2-R2 | R2 Survey 1 & 2 |
-| F16 | Reference UI Direction Hub (`design/index.html`) & Shared Tokens (`design/styles/tokens.css`) | Preserved shared tokens; upgraded `index.html` with 5-direction navigation/tabs/overview/rubric + **3-device viewport switcher (`iPhone 17 · 402×874`, `iPhone 基准 · 393×852`, `iPad Pro 10.5" · 834×1112 · iPadOS 17.7` with Touch ID bezel & no Dynamic Island)** | M3-R2 | R2 Survey 1 & 2 |
-| F17 | Reference UI Direction A (`direction-a-craft-notebook.html` + SVG) | Preserved 100% intact + `.site-nav` updated to link Direction E | M3-R2 | R1 + R2 Survey 1 |
-| F18 | Reference UI Direction B (`direction-b-duolingo-quest.html` + SVG) | Preserved 100% intact + `.site-nav` updated to link Direction E | M3-R2 | R1 + R2 Survey 1 |
-| F19 | Reference UI Direction C (`direction-c-bento-harness-lab.html` + SVG) | Preserved 100% intact + `.site-nav` updated to link Direction E | M3-R2 | R1 + R2 Survey 1 |
-| F20 | Reference UI Direction D (`direction-d-flash-clinic.html` + SVG) | Preserved 100% intact + `.site-nav` updated to link Direction E | M3-R2 | R1 + R2 Survey 1 |
-| F21 | End-to-End Requirement Verification & Adversarial Hardening | Pass 100% of Round 2 opaque-box E2E tests (Tiers 1–4) + expanded `--self-test` mutants + Tier 5 Challenger adversarial hardening + whole-project Forensic Audit | E2E-R2, M4-R2 | Project Pattern |
-| F22 | Dual-Device OS Compatibility Spec (`iPad Pro 10.5" @ iPadOS 17.7` + `iPhone 17 @ iOS 26`) | Detailed hardware/OS matrix, `iOS 17.0` deployment target, iOS 17/18/26 SwiftUI API availability table, A10X 4GB RAM & Split View `.compact` state-hoisting resilience, Touch ID vs Face ID safe areas, and iPhone 17 ProMotion/Always-On/Action Button enhancements | M1-R2, M2-R2 | R2 Survey 2 |
-| F23 | Honest "一源双轨" Custom Page UI, Lottie Motion, Custom Widgets & Phone-Specific Dynamic Island Spec | Complete spec in `DESIGN_PLAN_ZH.md` & `SKILL_GOVERNANCE_AND_TOKENS_ZH.md`: Track A `LottieMotionKit` (`airbnb/lottie-spm` 4.6.1, `.lottie <= 40–45KB`, CoreAnimation-first, `color.resolve(in:)`, `Reduce Motion` fallback, 5 core assets + Customizer Studio); Track B `AgentStudyWidget` (6 families + `AppIntent` + iOS 18+ Tinted/StandBy) & `AgentStudyLiveActivity` (4 Dynamic Island surfaces × 4 study workflows, `~30 MB` RAM cap, `<= 2.5KB`/`4KB` payload, `<= 2s` transitions, zero Lottie in extensions, iPadOS 17.7 Lock Screen + In-App Floating Study Pill degradation) | M1-R2, M2-R2 | R2 Survey 2 |
-| F24 | Curriculum Pillar 7 (`World 07 · 循环与图引擎岛`, `3.7`, 7 Micro-Chapters `7.1–7.7`) | Finely split `3–5 min` lessons covering **ReAct** (`Thought->Action->Observation`, stop-sequence hallucination trap, ReWOO/Plan-and-Execute/Reflexion), **Loop Engineering** (4 stop contracts, doom-loop breaker, Manus KV-cache prefix stability, Ralph Wiggum fresh-context outer loop), and **LangGraph v1.x** (`StateGraph`, `add_messages`/`Overwrite`/`RemoveMessage`, `create_agent` vs `StateGraph`, `PostgresSaver` time-travel, `interrupt()` replay hazard + `Command(resume=...)`, `Send`, 7 stream modes, Functional API, v1.1 `recursion_limit=10007` trap) | M2-R2 | R2 Survey 3 |
-| F25 | Curriculum Pillar 8 (`World 08 · 极简与推理外骨骼岛`, `3.8`, 7 Micro-Chapters `8.1–8.7`) | Finely split `3–5 min` lessons covering **PiAgent** (`badlogic/pi-mono`→`earendil-works/pi` 1.0, `<1000`-token 4-tool core `read`/`write`/`edit`/`bash`, modular stack & `Pi Durable`, JSONL `/tree` branching, in-process TypeScript Extensions & Codemode MCP, OpenClaw SDK embedding & multi-tenant security caveats, Pi vs LangGraph tradeoff) and **DeepSeek Harness** (V3.2→V4 `reasoning_content` HTTP 400 lifecycle rule, Context Caching on Disk + Sliding Window prefix-unit rule + `defer_loading`, `strict: true` schema limits, DSML raw-leakage fallback repair, 1,800+ synthetic training harnesses) | M2-R2 | R2 Survey 3 |
-| F26 | Curriculum Pillar 9 (`World 09 · 就业实战演武场`, `3.9`, 7 Micro-Chapters `9.1–9.7`) | Calibrated to **Junior-to-Mid Agent Development Engineer (初中级 Agent 开发人员, 0–3 yr)**: L0–L3 Capability Radar, 5-Way Framework Decision Tree, Production Observability & Token/Cache Cost Accounting, Golden Dataset + Deterministic/LLM-as-Judge Evals, 3 Progressive Resume-Ready Capstones (Zero-Framework Debugger / LangGraph HITL Ops Agent / Pi SDK Extensible Harness), 4 Junior-to-Mid Live Coding Drills, and SCORE + STAR Interview Arena | M2-R2 | R2 Survey 3 |
-| F27 | Reference UI Direction E — Custom Widgets, Phone-Specific Dynamic Island & Lottie Motion Studio (`design/direction-e-widgets-island-lottie.html` + `design/assets/direction-e-board.svg`) | Focused Round 2 interactive offline mockup + crisp vector SVG board showcasing: (1) iPhone 17 Dynamic Island interactive switcher (**Compact Leading/Trailing**, **Minimal**, **Expanded**, **Lock Screen & StandBy**) across all 4 study workflows (`microLessonPomodoro`, `emergencyClinic30s`, `traceDebugRunner` [ReAct/LangGraph/PiAgent/DeepSeek], `dailyStreakRescue`) + side-by-side **iPad Pro 10.5" (iPadOS 17.7) Graceful Degradation** view (Lock Screen card + In-App Floating Study Pill); (2) **Custom Home & Lock Screen Widgets Gallery** (Small/Medium/Large/Circular/Rectangular/Inline) with interactive card flip, skin customizer, and iOS 18+ Tinted/Accented preview toggle; (3) **Custom Page UI & Lottie Motion Choreographer** with play/pause, timeline scrubber, speed control, `Reduce Motion` static-frame fallback toggle, and live "一源双轨" Lottie vs WidgetKit budget inspector | M3-R2 | R2 Survey 1 & 2 |
-| F28 | Round 2 E2E Suite & Anti-Vacuous Mutant Expansion (`verification/`, `TEST_INFRA.md`, `TEST_READY.md`) | Upgrade `TEST_INFRA.md` and `verification/` to assert F1–F27 across Tiers 1–4 without regressing Round 1 checks, add Round 2 self-test fixtures and `>= 14` new adversarial mutants (`M47–M60+`), verify 100% self-test pass, and publish `TEST_READY.md` | E2E-R2 | R2 Survey 1, 2 & 3 |
+| F01 | Canonical Lesson, Vault & Progress Swift Models | Pure `Codable, Hashable, Sendable` models (`WorldCurriculumDocument`, `MicroLesson`, Craft blocks, `LessonChallenge`, `VaultCardPayload`, `EvolutionTip`, `FSRSSeedCard`, `StudyProgressSnapshot`) aligned 1:1 with `curriculum-manifest.json` | M1 | Survey 1, 2, 3 |
+| F02 | Offline Progress Persistence & App Group Sync | Actor-isolated atomic UTF-8 JSON `ProgressPersistenceService` (cold-start/offline restore, corrupt-file recovery, injectable test dir) wired into `AppStateStore` + throttled `AppGroupSnapshotBridge` (`<= 16 KB` `WidgetStudySnapshot`, dynamic flashcard count removing `% 12`) | M1 | `ORIGINAL_REQUEST.md:37`, Survey 1, 2 |
+| F03 | Full-Curriculum Repository & Off-Main-Thread Indexing | Lazy cached 9-world JSON decoding, `loadLesson`, `loadAllVaultCards`, multi-token `localizedStandardContains` search across worlds/lessons/vault cards/flashcards, zero `String(format:)` | M1 | Survey 1, 2, 3 |
+| F04 | Progressive Dual-Device Chrome & Triple-Channel Badges | `AvailabilityChromeModifiers` (`#available(iOS 18.0, *)` `.toolbarVisibility`, `#available(iOS 26.0, *)` `.glassEffect`/`.safeAreaBar`/`ConcentricRectangle` + iOS 17 Craft fallbacks) & `SemanticStatusBadgeView` (SF Symbol + Chinese label + semantic token) | M1 | Survey 2, 3 |
+| F05 | P0 Hygiene & State-Guard Hardening | Remove hardcoded `streakDays=12`/`freezeShields=2`, add equality guards on `AppStateStore` mutations, add `subscript(pathFor:)` eliminating `Binding(get:set:)`, align World 08 title (`极简与推理外骨骼`), `Date.now` everywhere | M1 | Survey 1, 2, 3 |
+| F06 | Act I Curriculum JSONs (P1: Worlds 01–03, 21 Lessons, `#01–#21`) | Complete `mcp.json`, `skills.json`, `a2a.json` (21 lessons, 5 challenge archetypes, `#01–#21` vault cards, FSRS seeds, Evolution Tips `1.4`/`1.6`/`3.2`) + clean 22 noisy keywords in `curriculum-manifest.json` + fix `fc-harness-loop` (`4.4`) & expand `flashcards.json` (`<= 20 KB`) | M2 | `ORIGINAL_REQUEST.md:37`, Survey 3 |
+| F07 | Act II Curriculum JSONs (P2: Worlds 04–06, 21 Lessons, `#22–#42`) | Complete `agent-harness.json`, `multi-agent.json`, `frontier-topics.json` (21 lessons, `#22–#42` vault cards, FSRS seeds, Evolution Tips `6.6`/`6.7`) adhering to 8-rule unambiguous Chinese copy rubric | M3 | `ORIGINAL_REQUEST.md:38`, Survey 3 |
+| F08 | Act III Curriculum JSONs (P2: Worlds 07–09, 21 Lessons, `#43–#63`) | Complete `react-loop-langgraph.json`, `pi-deepseek-harness.json`, `career-interview-arena.json` (21 lessons, `#43–#63` vault cards, FSRS seeds, Evolution Tips `7.1`/`7.5`/`7.6`/`7.7`/`8.1`/`8.3`/`8.5`/`8.7`) adhering to 8-rule unambiguous Chinese copy rubric | M4 | `ORIGINAL_REQUEST.md:38`, Survey 3 |
+| F09 | Deterministic Interactive Lab Engines & Practice Arena (`InteractiveLabs/` + `PracticeLab/`) | Pure `Sendable` `PracticeAttemptEvaluator` (all 5 archetypes), A2A 8-state simulator (`terminal-is-final` bounce + `contextId` continuation), Harness 6-step trajectory scrubber (3 guard switches = 8-combo table, leaf `@State`), Toxic Schema line hunter, Packet Capsule assembler, `CoachingFeedbackSheetView` (zero-heart-penalty 3-part half-sheet), `PracticeArenaHostView` | M5 | Survey 2, 3 |
+| F10 | 9-World 3-Act Learning Star Map (`Features/PathMap/`) | 3-Act world switcher (`matchedGeometryEffect`), `ArcSpaceFrameView` animated bezel sync, active world banner + quick-launch CTA, custom SwiftUI `Canvas` sinusoidal dashed winding path, constant-shape `SteppingStoneNodeView` (Completed/Current/Preview triple-encoded, `>= 44×44pt`), low-anxiety `StreakMomentumBarView` + freeze-shield popover | M5 | `ORIGINAL_REQUEST.md:37`, Survey 2, 3 |
+| F11 | Craft Tactile Brick Micro-Lesson Engine (`Features/MicroLesson/`) | 6-segment progress bar, Wild Hook Callout (sandstone `SurfaceInset`, zero 4pt left bar), Dual-Perspective X-Ray (`[人类视角 UI]` ↔ `[模型视角 JSON]`, leaf `@State`), 20s Intuition Quick Check, collapsible `SF Mono` Protocol Trace Drawer + annotations, sticky thumb-zone Challenge + half-sheet veteran coaching, Collectible `#01–#63` Vault Card Unlock Celebration + Evolution Tip | M5 | `ORIGINAL_REQUEST.md:37`, Survey 2, 3 |
+| F12 | Complete Craft Vault (`Features/CraftDeck/`) | All 63 `#01–#63` collectible cards: 9-world filter strip, status filter (`全部`/`已解锁`/`已收藏`/`已掌握`/`含版本演进`), 9 semantic tag chips, instant off-main-thread search (`ContentUnavailableView.search`), adaptive 1-col/2-col grid, `VaultCardDetailView` (`[极简人话版]` ↔ `[标准协议报文版]` flip, favorite/mastery persistence, `EvolutionTipCardView`, Markdown `ShareLink`, deep-link back to micro-lesson) | M6 | `ORIGINAL_REQUEST.md:38`, Survey 2, 3 |
+| F13 | Dual-Device Adaptive Root Shells & `⌘K` Command Palette (`App/`) | Deduplicated `AppDestinationRouterView`, upgraded `CompactTabShellView` (iPhone 17 iOS 26.2 + iOS 17 fallback) & `RegularSplitShellView` (iPad Pro 10.5" iPadOS 17.7 Split View state hoisting, `⌘K`/`⌘1–⌘4`), upgraded `CommandPaletteSheetView` (`44×44pt` clear button, deep-links to worlds/lessons/vault cards/flashcards), clean retirement of P0 placeholders | M6 | Survey 1, 2, 3 |
+| F14 | Comprehensive XCTest Unit Test Suites (`Tests/AgentStudyTests/`) | Full decoding tests for all 11 JSONs (`63/63` lessons, `#01–#63` cards, `13+` evo tips, manifest parity), persistence round-trip & corrupt-file recovery, interactive lab evaluator & A2A/Harness truth tables, Craft Vault filtering & bilingual search | M1, M5, M6 | `ORIGINAL_REQUEST.md:43`, Survey 2 |
+| F15 | Apple Design Award 5-Dim Quality, Swift 6 / Size / DAG / Isolation & Unambiguous Chinese Copy Gates | `check_swift_sizes.py --strict-all` & `--diff` (target 150–400L, hard < 500L, `var body <= 80L`, 1 type/file), Swift 6 strict concurrency & `swiftui-pro` 11-dim static scan, explicit `init` on private-state Views, two-tier `#available(18/26)`, zero `UIKit`/`Lottie` leaks, Anti-AI-Slop (`>= 8/10`), Accessibility (`Reduce Motion`, `AX5`, `>= 44pt`, VoiceOver), zero-ambiguity Chinese copy audit | M1–M7, E2E-R3 | `ORIGINAL_REQUEST.md:22,40-44`, Survey 2, 3 |
+| F16 | Opaque-Box P1–P2 E2E Suite, Tier 5 Adversarial Hardening & Clean Git Push | Independent 4-tier Python E2E verification suite (`verification/run_p1_p2_e2e.py` + `--self-test` mutants) publishing `TEST_READY.md`, 100% Tiers 1–4 pass, Tier 5 white-box adversarial hardening, Plan B `design/` preservation, zero `__pycache__`/temp files, commit & push to `origin/main` | E2E-R3, M7 | Project Pattern, `ORIGINAL_REQUEST.md:43-44` |
 
 ## Milestones
 | # | Name | Scope | Dependencies | Status |
 |---|------|-------|-------------|--------|
-| M1-R2 | Round 2 Skill Adaptation (`sub_orch_r2_m1_skills`) | Update `.agents/skills/swift-software-engineering/{SKILL.md,references/module-boundaries.md}` for `iOS 17.0+`, `SharedDesignTokens`, `LottieMotionKit`, `AgentStudyWidget` + `AgentStudyLiveActivity`, and 9-pillar curriculum JSON layout; verify `swiftui-design-skill` & `swiftui-pro` untouched and `check_swift_sizes.py` green | none | DONE (Iter 2 5/5 Gate PASS, Auditor CLEAN; `SKILL.md` 137L, `module-boundaries.md` 588L, catalog 1,188/3,500 chars, 30/30 upstream SHA-256 untouched, 44/44 `check_swift_sizes.py` probes PASS) |
-| M2-R2 | Round 2 Master Chinese Design Plan & Governance (`sub_orch_r2_m2_docs`) | Update `docs/DESIGN_PLAN_ZH.md` and `docs/SKILL_GOVERNANCE_AND_TOKENS_ZH.md` for `iPad Pro 10.5" (iPadOS 17.7)` + `iPhone 17 (iOS 26)`, honest "一源双轨" Custom Page UI / Lottie / Widgets / Dynamic Island specs, 9 Pillars × 7 = 63 micro-chapters (`ReAct`, `LangGraph`, `Loop Engineering`, `PiAgent`, `DeepSeek Harness`, Junior-to-Mid Career Track), tone examples, and 12-file prototype map | none | DONE (Iter 2 5/5 Gate PASS, Auditor CLEAN; `DESIGN_PLAN_ZH.md` 1,463L/328KB, `SKILL_GOVERNANCE_AND_TOKENS_ZH.md` 504L/71KB, 9 Pillars × 7 = 63 lessons, 34 tone examples, 363/363 E2E PASS) |
-| M3-R2 | Round 2 External UI/UX Prototypes — Widgets, Dynamic Island & Lottie (`sub_orch_r2_m3_design`) | Author `design/direction-e-widgets-island-lottie.html` and `design/assets/direction-e-board.svg`; upgrade `design/index.html` (Direction E integration + 3-device switcher preserving `393×852` alongside `iPhone 17 402×874` and `iPad Pro 10.5" 834×1112 iPadOS 17.7`); update `.site-nav` across `direction-a..d` | none | DONE (Iter 3 5/5 Gate PASS, Auditor CLEAN; 12 files in `design/`, `direction-e-widgets-island-lottie.html` 120.8KB, `direction-e-board.svg` 24.3KB, 150/150 Playwright matrix & 2,176/2,176 WCAG AA PASS, 363/363 E2E PASS) |
-| E2E-R2 | Round 2 Opaque-Box E2E Suite (`sub_orch_r2_e2e_testing`) | Update `TEST_INFRA.md` and `verification/` (`run_e2e_suite.py` + modules) covering F1–F28 & N1–N9 across Tiers 1–4, add Round 2 `--self-test` fixtures & mutants (`M47–M60+`), verify `--self-test` 100% pass, and publish `TEST_READY.md` | none | DONE (Iter 5 5/5 Gate PASS, Auditor CLEAN; 363 checks [T1:158, T2:158, T3:36, T4:11], 76/76 mutants `M01–M76`, 32 stdlib `.py` `<450L`, 363/363 live pass, `TEST_READY.md` published) |
-| M4-R2 | Final Integration, E2E Pass & Tier-5 Hardening (`sub_orch_r2_m4_final`) | Phase 1: Pass 100% of `TEST_READY.md` E2E tests sequentially across Tiers 1–4 on live `/home/antigravity/agent_study`; Phase 2: Dedicated Tier-5 Challenger adversarial hardening + whole-project Forensic Audit | M1-R2, M2-R2, M3-R2, E2E-R2 | DONE (Unanimous 5/5 Post-Option-B Gate PASS, Whole-Project Forensic Auditor CLEAN; 7 real Tier-5 defects fixed; 363/363 live E2E PASS, 79/79 mutants `M01–M79` CAUGHT, 160/160 Lock Screen geometry & 5,344/5,344 WCAG 2.2 AA PASS, 12 core + 8 Option B `design/` assets 100% preserved) |
+| M1 | Core Data Schemas, Persistence, Services & DesignSystem (`sub_orch_r3_m1_core`) | `Models/`, `Services/`, `DesignSystem/`, `ProgressPersistenceTests.swift`, `PillarSpaceTokenTests.swift` | none | DONE (Gate 2 PASS 5/5, Auditor CLEAN; 15 files `<=333L`, `36/36` Swift files pass `check_swift_sizes.py`, 11/11 JSON Codable parity) |
+| M2 | Act I Curriculum JSONs & Manifest/Flashcard Cleanup (`sub_orch_r3_m2_act1_json`) | `curriculum-manifest.json`, `flashcards.json`, `mcp.json`, `skills.json`, `a2a.json` (21 lessons, `#01–#21`) | none | DONE (Gate 2 PASS 5/5, Auditor CLEAN; 5/5 JSONs verified, 21 lessons `#01–#21`, 3 evo tips, 18 flashcards 8.8KB, 22+ noisy keywords cleaned) |
+| M3 | Act II Curriculum JSONs (`sub_orch_r3_m3_act2_json`) | `agent-harness.json`, `multi-agent.json`, `frontier-topics.json` (21 lessons, `#22–#42`) | none | DONE (Gate 3 PASS 5/5, Auditor CLEAN; 3/3 JSONs verified, 21 lessons `#22–#42`, 2 evo tips, 63/63 cross-act uniqueness verified) |
+| M4 | Act III Curriculum JSONs (`sub_orch_r3_m4_act3_json`) | `react-loop-langgraph.json`, `pi-deepseek-harness.json`, `career-interview-arena.json` (21 lessons, `#43–#63`) | none | DONE (Gate 2 PASS 5/5, Auditor CLEAN; 3/3 JSONs verified, 21 lessons `#43–#63`, 8/8 evo tips, blind-solved 21/21 QC & challenges) |
+| E2E-R3 | Round 3 P1–P2 Opaque-Box E2E Suite (`sub_orch_r3_e2e`) | Update `TEST_INFRA.md`, build `verification/run_p1_p2_e2e.py` (Tiers 1–4 + `--self-test` mutants), publish Round 3 `TEST_READY.md` | none | DONE (Gate 3 PASS 5/5, Auditor CLEAN; 215 checks [T1:90, T2:89, T3:24, T4:12], 41/41 mutants `M01–M41` incl. `复盘台`, `TEST_READY.md` published) |
+| M5 | P1 Core Learning Experience & Interactive Labs (`sub_orch_r3_m5_p1_ui`) | Compound milestone: `InteractiveLabs/` + `Features/PracticeLab/`, `Features/PathMap/`, `Features/MicroLesson/`, `InteractiveLabEngineTests.swift` | M1 | DONE (Integration Gate 2 PASS 5/5, Auditor CLEAN, ADA 9.3/10; 22 Swift files `<=387L`, `var body <=51L`, 0 medical terms, 58/58 `<=400L`) |
+| M6 | P2 Craft Vault, Adaptive Shell Integration & Full XCTests (`sub_orch_r3_m6_vault_shell`) | `Features/CraftDeck/`, `App/` root shell wiring & P0 cleanup, `AllCurriculumDecodingTests.swift`, `CraftVaultSearchTests.swift` | M1, M2, M3, M4, M5 | DONE (Gate 3 PASS 5/5, Auditor CLEAN, ADA 9.44/10; 14 files + 2 P0 deletions, `65/65 <=400L`, `209/215` E2E PASS, Tier 3 `24/24`) |
+| M7 | Final Milestone — E2E Pass, Tier-5 Hardening & Git Push (`sub_orch_r3_m7_final`) | Phase 1: 100% pass on Round 3 `TEST_READY.md` Tiers 1–4 + global `复盘台` sweep; Phase 2: Tier-5 white-box adversarial hardening + Whole-Project Forensic Audit; clean repo hygiene, commit & push to `origin/main` | M6, E2E-R3 | IN_PROGRESS (`d9f2e47c47074ec323669837685e5cc2`) |
 
 ## Interface Contracts
 
-### M1-R2 (`.agents/skills/`) ↔ M2-R2 (`docs/`) & E2E-R2 (`verification/`)
-- Exact skill directory paths and required frontmatter `name` fields:
-  1. `/home/antigravity/agent_study/.agents/skills/swift-software-engineering/SKILL.md` (`name: swift-software-engineering`, `< 500` lines; combined 3-skill catalog `name+description <= 3500` chars).
-     - Deployment target contract: **`iOS 17.0+ / iPadOS 17.0+`** (`IPHONEOS_DEPLOYMENT_TARGET = 17.0`, `TARGETED_DEVICE_FAMILY = "1,2"`, Swift 6 strict concurrency), explicitly naming **iPad Pro 10.5" (iPadOS 17.7)** and **iPhone 17 (iOS 26)**, with `#available(iOS 18.0, *)` (`Tab`, `ControlWidget`, `MeshGradient`, `.navigationTransition(.zoom)`, `Image.widgetAccentedRenderingMode`, `.toolbarVisibility`) and `#available(iOS 26.0, *)` (`.glassEffect`, `.safeAreaBar`, `ConcentricRectangle`) gates.
-     - Module DAG contract:
-       - `App --> Features/<Domain> --> { DesignSystem, LottieMotionKit, InteractiveLabs, Services, Models }`
-       - `DesignSystem --> { SharedDesignTokens, Models }`
-       - `LottieMotionKit --> { Lottie (airbnb/lottie-spm >= 4.6.1), SharedDesignTokens }` *(MAIN APP ONLY — BANNED in `AgentStudyWidget`!)*
-       - `InteractiveLabs --> { DesignSystem, LottieMotionKit, Models }`
-       - `Services --> Models`
-       - `AgentStudyWidget --> { SharedDesignTokens, StudySessionAttributes.swift, WidgetSnapshotModels.swift, WidgetAppIntents.swift, Resources/Curriculum/flashcards.json }` *(ZERO Lottie, ZERO UIKit, `~30 MB` RAM cap, `<= 2.5 KB` / `4 KB` ActivityKit payload cap)*
-     - Curriculum JSON layout contract: 11 JSON files under `Resources/Curriculum/` (`curriculum-manifest.json`, `mcp.json`, `skills.json`, `a2a.json`, `agent-harness.json`, `multi-agent.json`, `frontier-topics.json`, `react-loop-langgraph.json`, `pi-deepseek-harness.json`, `career-interview-arena.json`, `flashcards.json`).
-     - CLI contract: `scripts/check_swift_sizes.py` untouched, exits `0` on design-only root and `--diff`, enforces `500/650/800` limits on temporary `.swift` fixtures.
-  2. `/home/antigravity/agent_study/.agents/skills/swiftui-design-skill/` — READ-ONLY upstream pin (`2c82638ebd3c801d9d2d12b5f2d6c20495939995`).
-  3. `/home/antigravity/agent_study/.agents/skills/swiftui-pro/` — READ-ONLY upstream pin (`f2920b63995263f57b3e198674e89a602efba6d2`).
-- Forbidden inside `.agents/skills/`: nested `.git`, `AGENTS.md`, `GEMINI.md`, or `.swift` source files.
+### 1. Canonical Unified World JSON Schema (`AgentStudy/Resources/Curriculum/<pillar>.json`)
+Locked across M1 (`MicroLessonModels.swift`), M2–M4 (9 World JSONs), M5–M6 (UI/Tests), and E2E-R3 (Schema Validator):
+```json
+{
+  "schemaVersion": 1,
+  "pillar": "mcp",
+  "worldNumber": 1,
+  "worldTitle": "MCP 插排岛",
+  "worldBadgeTitle": "插排防炸与反投毒鉴毒师",
+  "lessons": [
+    {
+      "id": "ch-01-01",
+      "pillar": "mcp",
+      "code": "1.1",
+      "slug": "mcp-1-1-triangle-sovereignty",
+      "title": "<EXACT match to curriculum-manifest.json chapter.title>",
+      "estimatedMinutes": 4,
+      "tags": ["#协议抓包", "#架构选型"],
+      "hookBlock": {
+        "kickerMono": "MCP · LESSON 1.1",
+        "sfSymbol": "powerplug.fill",
+        "headline": "<Punchy unambiguous Chinese headline>",
+        "body": "<40-120 char wild-yet-clear human hook>"
+      },
+      "conceptBlock": {
+        "sectionTitle": "<Section heading>",
+        "plainExplanation": "<Clear plain-language mental model with exact actors & protocol terms>",
+        "humanViewLabel": "人类视角 UI",
+        "humanViewSummary": "<What human sees in UI / product surface>",
+        "modelViewLabel": "模型视角 JSON",
+        "modelViewMono": "<Exact raw JSON/YAML/wire trace shown in SF Mono>",
+        "keyPoints": ["<Point 1>", "<Point 2>", "<Point 3>"]
+      },
+      "quickCheck": {
+        "prompt": "<20-second intuition quick check question>",
+        "options": ["<Opt A>", "<Opt B>", "<Opt C>"],
+        "correctIndex": 1,
+        "explanation": "<1-2 sentence calm unambiguous explanation>"
+      },
+      "protocolDrawer": {
+        "drawerTitle": "掀开引擎盖 · <Specific Protocol/RFC Topic>",
+        "protocolLabel": "<e.g. JSON-RPC 2.0 · initialize>",
+        "monoPayload": "<Multi-line protocol packet / code / trace>",
+        "annotations": [
+          { "marker": "01", "label": "<Short anchor>", "detail": "<Exact technical explanation>" }
+        ]
+      },
+      "challenge": {
+        "archetype": "packet_assembly | toxic_line_hunt | protocol_routing_stepper | guard_switch_replay | clinic_triage",
+        "instruction": "<Actionable single-meaning Chinese instruction>",
+        "items": [
+          { "id": "item-1", "label": "<Tappable capsule / code line / switch / option>", "detail": "<Optional short helper or null>" }
+        ],
+        "correctItemIDs": ["item-1"],
+        "requiresExactOrder": true,
+        "successCelebration": "<Wild-human celebratory feedback>",
+        "coaching": {
+          "whatHit": "<① 刚才哪步踩雷了>",
+          "prodBlast": "<② 放进生产环境会怎么炸>",
+          "mantra": "<③ 一句话保命口诀>"
+        }
+      },
+      "vaultCard": {
+        "number": 1,
+        "title": "<EXACT match to curriculum-manifest.json chapter.vaultCardTitle>",
+        "oneLineMantra": "<Crisp single-sentence takeaway>",
+        "plainSummary": "<Plain-language summary for [极简人话版]>",
+        "protocolTemplate": "<Exact SF Mono snippet for [标准协议报文版]>",
+        "productionChecklist": ["<Actionable check 1>", "<Actionable check 2>", "<Actionable check 3>"],
+        "tags": ["#协议抓包"]
+      },
+      "evolutionTip": null,
+      "fsrsSeed": {
+        "cardId": "fsrs-01-01",
+        "frontPrompt": "<Active recall question>",
+        "backAnswer": "<Concise authoritative answer>",
+        "protocolHint": "<Short monospace protocol anchor>",
+        "initialIntervalsDays": [1, 3, 7, 21]
+      }
+    }
+  ]
+}
+```
+- When `evolutionTip` is non-null (REQUIRED on at least chapters `1.4`, `1.6`, `3.2`, `6.6`, `6.7`, `7.1`, `7.5`, `7.6`, `7.7`, `8.1`, `8.3`, `8.5`, `8.7`), it has exact keys: `badgeMono`, `title`, `legacyBehavior`, `modernStandard`, `migrationAction`.
+- Canonical `tags` vocabulary (every lesson & vaultCard tag MUST come from these 9 tags): `#协议抓包`, `#安全防毒`, `#状态机铁律`, `#架构选型`, `#循环工程`, `#状态图排雷`, `#极简外骨骼`, `#推理缓存`, `#求职面试`.
+- Canonical `worldTitle` for World 08 (`pi-deepseek-harness`): **`极简与推理外骨骼`** (matching `PillarID.shortTitle` and `curriculum-manifest.json`).
 
-### M2-R2 (`docs/`) ↔ M3-R2 (`design/`) & E2E-R2 (`verification/`)
-- Primary design document: `/home/antigravity/agent_study/docs/DESIGN_PLAN_ZH.md` (UTF-8 Chinese Markdown, self-contained).
-- Companion governance document: `/home/antigravity/agent_study/docs/SKILL_GOVERNANCE_AND_TOKENS_ZH.md`.
-- Curriculum numbering & ordering contract (CRITICAL for non-regression with `analyzers_docs.py`):
-  - Preserve `3.1` (`World 01` MCP, `1.1–1.7`) through `3.6` (`World 06` Frontier, `6.1–6.7`) in exact monotonic order (`3.4` stays `World 04 · Harness`).
-  - Append **after `3.6`**:
-    - `3.7` **`World 07 · 循环与图引擎岛`** (`7.1–7.7`, `#43–#49`): ReAct, Loop Engineering, LangGraph v1.x.
-    - `3.8` **`World 08 · 极简与推理外骨骼岛`** (`8.1–8.7`, `#50–#56`): PiAgent (`pi-mono` / `earendil-works/pi` 1.0), DeepSeek Harness (V3.2→V4 `reasoning_content`, Disk KV Cache, `defer_loading`, `strict`, DSML).
-    - `3.9` **`World 09 · 就业实战演武场`** (`9.1–9.7`, `#57–#63`): Junior-to-Mid Agent Development Engineer (初中级 Agent 开发工程师) career matrix (`L0–L3`), 5-way framework decision tree, observability/evals, 3 capstones, 4 live coding drills, SCORE+STAR interview arena.
-  - Total: **9 Pillars × 7 = 63 atomic micro-chapters** (`3–5 min` each, 63 Craft Vault Cards `#01–#63`).
-- Exact file-reference contract: `DESIGN_PLAN_ZH.md` MUST explicitly reference all 3 skill paths under `/home/antigravity/agent_study/.agents/skills/...` AND all **12 files** under `/home/antigravity/agent_study/design/...` (`index.html`, `styles/tokens.css`, `direction-a..e` HTML, `assets/direction-a..e-board.svg`).
-- Shared brand & design token contract (unchanged from Round 1):
-  - Light canvas `#F7F5F0` / Dark canvas `#161618` (NEVER `#000000`), Light card `#FFFFFF` / Dark card `#1F1F24`, Inset well `#EFECE6` / `#2A2A32`.
-  - Primary accent: Signal Terracotta `#D95D39` (Light) / `#E87452` (Dark) — NEVER purple-blue neon gradients.
-  - Semantic feedback: Verified `#1F7A5C` / `#3CC495`, Warning `#B86E00` / `#F0A432`, Fault `#C93B3B` / `#F26B6B`.
-  - Typography: New York serif + SF Pro / PingFang SC + SF Mono (NEVER `Inter` or `Roboto`).
+### 2. M1 (`Models/`, `Services/`, `DesignSystem/`) ↔ M5 & M6 (`InteractiveLabs/`, `Features/`, `App/`)
+- **`CurriculumDataServing`** (`Sendable`):
+  - `func loadManifest() async throws -> CurriculumManifest`
+  - `func loadFlashcards() async throws -> [FlashcardItem]`
+  - `func loadWorld(_ pillar: PillarID) async throws -> WorldCurriculumDocument`
+  - `func loadLesson(pillar: PillarID, chapterID: String) async throws -> MicroLesson`
+  - `func loadAllVaultCards() async throws -> [VaultCardCatalogEntry]`
+  - `func search(query: String) async -> [CommandSearchResult]`
+- **`ProgressPersistenceServing`** (`Sendable`):
+  - `func loadProgress() async -> StudyProgressSnapshot`
+  - `func saveProgress(_ snapshot: StudyProgressSnapshot) async throws`
+- **`AppDestination`** (`Hashable, Sendable`):
+  - `.worldOverview(PillarID)`, `.microLesson(ChapterIndexEntry)`, `.vaultCardDetail(Int)`, `.customizationStudio` (plus temporary `.chapterPreview(ChapterIndexEntry)` during M1–M5 transition, removed cleanly in M6).
+- **`AppStateStore`** (`@MainActor @Observable final class`):
+  - Backward-compatible default-argument `init(dataService:progressService:snapshotBridge:)`.
+  - `subscript(pathFor tab: PrimaryTab) -> [AppDestination]` (eliminates `Binding(get:set:)` in shells).
+  - Equality-guarded `selectTab(_:)`, `selectPillar(_:)`, `setPath(_:for:)`, `push(_:on:)`.
+  - Truthful persisted properties: `completedChapterIDs`, `unlockedCardNumbers`, `favoriteCardNumbers`, `masteredCardNumbers`, `streakDays`, `freezeShields`, `lastStudyDayKey`, `vaultCards`.
+  - Async mutations: `completeLesson(_:)`, `toggleFavorite(cardNumber:)`, `toggleMastery(cardNumber:)`, `loadLesson(for:)` — all persisting atomically & publishing `WidgetStudySnapshot` (`<= 16 KB`) to `AppGroupSnapshotBridge`.
+- **`AvailabilityChromeModifiers`** (`DesignSystem/`):
+  - `.adaptiveNavigationBarHidden()` (`#available(iOS 18.0, *)` `.toolbarVisibility(.hidden, for: .navigationBar)` / iOS 17 `.toolbar(.hidden, for: .navigationBar)`)
+  - `.adaptiveBottomActionBar { ... }` (`#available(iOS 26.0, *)` `.safeAreaBar(edge: .bottom)` / iOS 17 `.safeAreaInset(edge: .bottom)`)
+  - `.adaptiveFloatingChrome(cornerRadius:)` (`#available(iOS 26.0, *)` `.glassEffect(.regular, in: ...)` / iOS 17 `SurfaceCard` + `1pt BorderHairline`)
 
-### M3-R2 (`design/`) ↔ E2E-R2 (`verification/`)
-- Exact required **12 files** under `/home/antigravity/agent_study/design/`:
-  - `/home/antigravity/agent_study/design/index.html`
-  - `/home/antigravity/agent_study/design/styles/tokens.css`
-  - `/home/antigravity/agent_study/design/direction-a-craft-notebook.html` + `assets/direction-a-board.svg`
-  - `/home/antigravity/agent_study/design/direction-b-duolingo-quest.html` + `assets/direction-b-board.svg`
-  - `/home/antigravity/agent_study/design/direction-c-bento-harness-lab.html` + `assets/direction-c-board.svg`
-  - `/home/antigravity/agent_study/design/direction-d-flash-clinic.html` + `assets/direction-d-board.svg`
-  - `/home/antigravity/agent_study/design/direction-e-widgets-island-lottie.html` + `assets/direction-e-board.svg` *(NEW Round 2)*
-- `design/index.html` viewport preset contract: MUST support **`iPhone 17` (`402×874`)**, **`iPhone 基准` (`393×852`, preserved for Round 1 parity)**, and **`iPad Pro 10.5"` (`834×1112` · iPadOS 17.7, Touch ID classic bezel, NO Dynamic Island)**, and link all 5 directions (`a..e`) + all 5 SVG boards (`a..e`) cleanly.
-- Every HTML mockup (`index.html`, `direction-a..e`) MUST be 100% offline self-contained, zero external HTTP/HTTPS assets, zero `#000000`, zero `Inter`/`Roboto`, zero `<div onclick`/`<span onclick`, valid JS syntax (`node --check`), valid SVG XML, Light/Dark theme sync (`data-theme` + `postMessage`), `:focus-visible`, `@media (prefers-reduced-motion: reduce)`, and `aria-live="polite"`.
+### 3. E2E-R3 (`verification/`) ↔ M7 (`sub_orch_r3_m7_final`)
+- Round 3 P1–P2 E2E Runner Command: `PYTHONDONTWRITEBYTECODE=1 python3 -B /home/antigravity/agent_study/verification/run_p1_p2_e2e.py` (exit `0` when all Tiers 1–4 pass; supports `--root <dir>`, `--tier 1|2|3|4|all`, `--json`, `--self-test`).
+- Completion Signal: `/home/antigravity/agent_study/TEST_READY.md` updated for **Round 3 (P1–P2)** only after `--self-test` passes 100% and E2E-R3's 5-agent Verification Wave passes strictly (including Forensic Auditor CLEAN).
 
-### E2E-R2 (`verification/`) ↔ M4-R2 (`m4_final`)
-- Test Runner Command: `python3 /home/antigravity/agent_study/verification/run_e2e_suite.py` (exit `0` when all Tiers 1–4 pass; supports `--root <dir>`, `--tier 1|2|3|4|all`, `--json`, `--self-test`).
-- Completion Signal: `/home/antigravity/agent_study/TEST_READY.md` created only after `run_e2e_suite.py --self-test` passes 100% (including all Round 1 + Round 2 mutants `M01–M60+`) and the E2E-R2 Verification Wave (2 Reviewers + 2 Challengers + 1 Forensic Auditor) passes strictly.
+### 4. Global User Copywriting Rename Contract (`2026-12-26T07:59:41Z` Directive)
+- Eliminate **ALL** user-facing Chinese occurrences of `急症室`, `急诊室`, and `急诊` across `AgentStudy/`, `AgentStudyWidget/`, `AgentStudy/Resources/Curriculum/`, and `Tests/AgentStudyTests/` (leaving `design/` untouched per Plan B).
+- Bottom 4 primary navigation tabs: **`星图` / `手账` / `沙盒` / `复盘`** (`PrimaryTab.reviewClinic.title = "复盘"`, `accessibilityLabel = "闪卡复盘台，间隔复习与故障复盘"`).
+- Full module name: **`闪卡复盘台`**. Live Activity `StudyActivityWorkflow.emergencyClinic30s.compactTag = "复盘"`.
+- Replace clinical/medical phrasing (`急诊开方`, `故障急诊`, `30 秒急诊`, `面试急诊室`) with unambiguous engineering copy (`故障复盘`, `排障复盘`, `30 秒闪卡复盘`, `手撕代码面试复盘台`, etc.). Enforced by Tier-2 hard gate & anti-vacuous mutant in `verification/run_p1_p2_e2e.py`.

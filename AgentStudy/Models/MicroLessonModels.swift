@@ -1,0 +1,333 @@
+import Foundation
+
+/// Canonical decoded curriculum document for a single world (`Resources/Curriculum/<pillar>.json`).
+public struct WorldCurriculumDocument: Codable, Hashable, Sendable {
+    public let schemaVersion: Int
+    public let pillar: PillarID
+    public let worldNumber: Int
+    public let worldTitle: String
+    public let worldBadgeTitle: String
+    public let lessons: [MicroLesson]
+
+    public init(
+        schemaVersion: Int, pillar: PillarID, worldNumber: Int,
+        worldTitle: String, worldBadgeTitle: String, lessons: [MicroLesson]
+    ) {
+        self.schemaVersion = schemaVersion
+        self.pillar = pillar
+        self.worldNumber = worldNumber
+        self.worldTitle = worldTitle
+        self.worldBadgeTitle = worldBadgeTitle
+        self.lessons = lessons
+    }
+}
+
+/// Complete 3–5 minute Craft tactile micro-lesson payload matching `PROJECT.md` Unified World JSON Schema.
+public struct MicroLesson: Codable, Hashable, Identifiable, Sendable {
+    public let id: String
+    public let pillar: PillarID
+    public let code: String
+    public let slug: String
+    public let title: String
+    public let estimatedMinutes: Int
+    public let tags: [String]
+    public let hookBlock: HookBlock
+    public let conceptBlock: ConceptBlock
+    public let quickCheck: QuickCheckItem
+    public let protocolDrawer: ProtocolDrawerBlock
+    public let challenge: LessonChallenge
+    public let vaultCard: VaultCardPayload
+    public let evolutionTip: EvolutionTip?
+    public let fsrsSeed: FSRSSeedCard
+
+    public init(
+        id: String, pillar: PillarID, code: String, slug: String, title: String,
+        estimatedMinutes: Int, tags: [String], hookBlock: HookBlock,
+        conceptBlock: ConceptBlock, quickCheck: QuickCheckItem,
+        protocolDrawer: ProtocolDrawerBlock, challenge: LessonChallenge,
+        vaultCard: VaultCardPayload, evolutionTip: EvolutionTip? = nil,
+        fsrsSeed: FSRSSeedCard
+    ) {
+        self.id = id
+        self.pillar = pillar
+        self.code = code
+        self.slug = slug
+        self.title = title
+        self.estimatedMinutes = estimatedMinutes
+        self.tags = tags
+        self.hookBlock = hookBlock
+        self.conceptBlock = conceptBlock
+        self.quickCheck = quickCheck
+        self.protocolDrawer = protocolDrawer
+        self.challenge = challenge
+        self.vaultCard = vaultCard
+        self.evolutionTip = evolutionTip
+        self.fsrsSeed = fsrsSeed
+    }
+}
+
+/// Opening wild-human Craft callout block introducing the lesson's core engineering hook.
+public struct HookBlock: Codable, Hashable, Sendable {
+    public let kickerMono: String
+    public let sfSymbol: String
+    public let headline: String
+    public let body: String
+
+    public init(kickerMono: String, sfSymbol: String, headline: String, body: String) {
+        self.kickerMono = kickerMono
+        self.sfSymbol = sfSymbol
+        self.headline = headline
+        self.body = body
+    }
+}
+
+/// Dual-perspective editorial concept block pairing human-facing UI with raw model wire payloads.
+public struct ConceptBlock: Codable, Hashable, Sendable {
+    public let sectionTitle: String
+    public let plainExplanation: String
+    public let humanViewLabel: String
+    public let humanViewSummary: String
+    public let modelViewLabel: String
+    public let modelViewMono: String
+    public let keyPoints: [String]
+
+    public init(
+        sectionTitle: String, plainExplanation: String,
+        humanViewLabel: String, humanViewSummary: String,
+        modelViewLabel: String, modelViewMono: String, keyPoints: [String]
+    ) {
+        self.sectionTitle = sectionTitle
+        self.plainExplanation = plainExplanation
+        self.humanViewLabel = humanViewLabel
+        self.humanViewSummary = humanViewSummary
+        self.modelViewLabel = modelViewLabel
+        self.modelViewMono = modelViewMono
+        self.keyPoints = keyPoints
+    }
+}
+
+/// Lightweight 20-second intuition check embedded mid-lesson before opening the protocol drawer.
+public struct QuickCheckItem: Codable, Hashable, Sendable {
+    public let prompt: String
+    public let options: [String]
+    public let correctIndex: Int
+    public let explanation: String
+
+    public init(prompt: String, options: [String], correctIndex: Int, explanation: String) {
+        self.prompt = prompt
+        self.options = options
+        self.correctIndex = correctIndex
+        self.explanation = explanation
+    }
+}
+
+/// Collapsible `SF Mono` wire-trace drawer inspecting the exact underlying protocol packet.
+public struct ProtocolDrawerBlock: Codable, Hashable, Sendable {
+    public let drawerTitle: String
+    public let protocolLabel: String
+    public let monoPayload: String
+    public let annotations: [ProtocolAnnotation]
+
+    public init(
+        drawerTitle: String, protocolLabel: String,
+        monoPayload: String, annotations: [ProtocolAnnotation]
+    ) {
+        self.drawerTitle = drawerTitle
+        self.protocolLabel = protocolLabel
+        self.monoPayload = monoPayload
+        self.annotations = annotations
+    }
+}
+
+/// Numbered protocol annotation anchored to a specific field inside `ProtocolDrawerBlock.monoPayload`.
+public struct ProtocolAnnotation: Codable, Hashable, Identifiable, Sendable {
+    public let marker: String
+    public let label: String
+    public let detail: String
+
+    public var id: String { "\(marker)-\(label)" }
+
+    public init(marker: String, label: String, detail: String) {
+        self.marker = marker
+        self.label = label
+        self.detail = detail
+    }
+}
+
+/// Canonical interactive challenge archetypes supported by `InteractiveLabs` and `MicroLesson`.
+public enum ChallengeArchetype: String, CaseIterable, Codable, Hashable, Sendable {
+    case packetAssembly = "packet_assembly"
+    case toxicLineHunt = "toxic_line_hunt"
+    case protocolRoutingStepper = "protocol_routing_stepper"
+    case guardSwitchReplay = "guard_switch_replay"
+    case clinicTriage = "clinic_triage"
+
+    public var displayTitle: String {
+        switch self {
+        case .packetAssembly: "协议胶囊拼装"
+        case .toxicLineHunt: "毒化报文排雷"
+        case .protocolRoutingStepper: "状态机路由推演"
+        case .guardSwitchReplay: "护栏开关回放"
+        case .clinicTriage: "生产故障复盘"
+        }
+    }
+
+    public var symbolName: String {
+        switch self {
+        case .packetAssembly: "puzzlepiece.extension.fill"
+        case .toxicLineHunt: "exclamationmark.shield.fill"
+        case .protocolRoutingStepper: "arrow.triangle.branch"
+        case .guardSwitchReplay: "slider.horizontal.3"
+        case .clinicTriage: "wrench.and.screwdriver.fill"
+        }
+    }
+}
+
+/// Thumb-zone interactive challenge block attached to every micro-lesson.
+public struct LessonChallenge: Codable, Hashable, Sendable {
+    public let archetype: ChallengeArchetype
+    public let instruction: String
+    public let items: [ChallengeItem]
+    public let correctItemIDs: [String]
+    public let requiresExactOrder: Bool
+    public let successCelebration: String
+    public let coaching: CoachingFeedback
+
+    public init(
+        archetype: ChallengeArchetype, instruction: String, items: [ChallengeItem],
+        correctItemIDs: [String], requiresExactOrder: Bool,
+        successCelebration: String, coaching: CoachingFeedback
+    ) {
+        self.archetype = archetype
+        self.instruction = instruction
+        self.items = items
+        self.correctItemIDs = correctItemIDs
+        self.requiresExactOrder = requiresExactOrder
+        self.successCelebration = successCelebration
+        self.coaching = coaching
+    }
+}
+
+/// Tappable protocol capsule, code line, guardrail switch, or triage option inside a challenge.
+public struct ChallengeItem: Codable, Hashable, Identifiable, Sendable {
+    public let id: String
+    public let label: String
+    public let detail: String?
+
+    public init(id: String, label: String, detail: String? = nil) {
+        self.id = id
+        self.label = label
+        self.detail = detail
+    }
+}
+
+/// Zero-heart-penalty three-part veteran coaching feedback displayed when a challenge attempt misses.
+public struct CoachingFeedback: Codable, Hashable, Sendable {
+    public let whatHit: String
+    public let prodBlast: String
+    public let mantra: String
+
+    public init(whatHit: String, prodBlast: String, mantra: String) {
+        self.whatHit = whatHit
+        self.prodBlast = prodBlast
+        self.mantra = mantra
+    }
+}
+
+/// Collectible Craft Vault card (`#01`–`#63`) unlocked upon completing a micro-lesson.
+public struct VaultCardPayload: Codable, Hashable, Sendable {
+    public let number: Int
+    public let title: String
+    public let oneLineMantra: String
+    public let plainSummary: String
+    public let protocolTemplate: String
+    public let productionChecklist: [String]
+    public let tags: [String]
+
+    public var formattedNumber: String {
+        number < 10 ? "#0\(number)" : "#\(number)"
+    }
+
+    public init(
+        number: Int, title: String, oneLineMantra: String, plainSummary: String,
+        protocolTemplate: String, productionChecklist: [String], tags: [String]
+    ) {
+        self.number = number
+        self.title = title
+        self.oneLineMantra = oneLineMantra
+        self.plainSummary = plainSummary
+        self.protocolTemplate = protocolTemplate
+        self.productionChecklist = productionChecklist
+        self.tags = tags
+    }
+}
+
+/// Cross-version protocol/framework evolution tip highlighting legacy vs. modern production standards.
+public struct EvolutionTip: Codable, Hashable, Sendable {
+    public let badgeMono: String
+    public let title: String
+    public let legacyBehavior: String
+    public let modernStandard: String
+    public let migrationAction: String
+
+    public init(
+        badgeMono: String, title: String, legacyBehavior: String,
+        modernStandard: String, migrationAction: String
+    ) {
+        self.badgeMono = badgeMono
+        self.title = title
+        self.legacyBehavior = legacyBehavior
+        self.modernStandard = modernStandard
+        self.migrationAction = migrationAction
+    }
+}
+
+/// Spaced-repetition FSRS seed card generated from each micro-lesson.
+public struct FSRSSeedCard: Codable, Hashable, Identifiable, Sendable {
+    public let cardId: String
+    public let frontPrompt: String
+    public let backAnswer: String
+    public let protocolHint: String
+    public let initialIntervalsDays: [Int]
+
+    public var id: String { cardId }
+
+    public init(
+        cardId: String, frontPrompt: String, backAnswer: String,
+        protocolHint: String, initialIntervalsDays: [Int]
+    ) {
+        self.cardId = cardId
+        self.frontPrompt = frontPrompt
+        self.backAnswer = backAnswer
+        self.protocolHint = protocolHint
+        self.initialIntervalsDays = initialIntervalsDays
+    }
+}
+
+/// Flattened Craft Vault catalog entry combining world/chapter metadata with its collectible card.
+public struct VaultCardCatalogEntry: Codable, Hashable, Identifiable, Sendable {
+    public let pillar: PillarID
+    public let chapterID: String
+    public let chapterCode: String
+    public let chapterTitle: String
+    public let estimatedMinutes: Int
+    public let card: VaultCardPayload
+    public let evolutionTip: EvolutionTip?
+
+    public var id: Int { card.number }
+    public var cardNumber: Int { card.number }
+    public var hasEvolutionTip: Bool { evolutionTip != nil }
+
+    public init(
+        pillar: PillarID, chapterID: String, chapterCode: String, chapterTitle: String,
+        estimatedMinutes: Int, card: VaultCardPayload, evolutionTip: EvolutionTip? = nil
+    ) {
+        self.pillar = pillar
+        self.chapterID = chapterID
+        self.chapterCode = chapterCode
+        self.chapterTitle = chapterTitle
+        self.estimatedMinutes = estimatedMinutes
+        self.card = card
+        self.evolutionTip = evolutionTip
+    }
+}

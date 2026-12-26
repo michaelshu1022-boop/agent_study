@@ -20,15 +20,15 @@ struct DailyFlashcardProvider: TimelineProvider {
     )
 
     func placeholder(in context: Context) -> DailyFlashcardEntry {
-        makeEntry(at: Date())
+        makeEntry(at: Date.now)
     }
 
     func getSnapshot(in context: Context, completion: @escaping (DailyFlashcardEntry) -> Void) {
-        completion(makeEntry(at: Date()))
+        completion(makeEntry(at: Date.now))
     }
 
     func getTimeline(in context: Context, completion: @escaping (Timeline<DailyFlashcardEntry>) -> Void) {
-        let now = Date()
+        let now = Date.now
         let entry = makeEntry(at: now)
         let nextRefresh = Calendar.current.date(byAdding: .minute, value: 30, to: now) ?? now.addingTimeInterval(1800)
         completion(Timeline(entries: [entry], policy: .after(nextRefresh)))
@@ -104,15 +104,22 @@ struct DailyFlashcardWidgetView: View {
 
             Text(entry.snapshot.isFlashcardFlipped ? "破局口诀 · \(entry.card.chapterCode)" : entry.card.protocolHint)
                 .font(SharedTypography.protocolBadge)
-                .foregroundStyle(palette.accent)
+                .foregroundStyle(SharedDesignTokens.inkPrimary)
                 .lineLimit(1)
 
             Spacer(minLength: 0)
 
             if family != .systemSmall {
-                Label("\(entry.snapshot.streakDays)天", systemImage: "flame.fill")
-                    .font(SharedTypography.protocolBadge)
-                    .foregroundStyle(SharedDesignTokens.accentTerracotta)
+                HStack(spacing: 3) {
+                    Image(systemName: "flame.fill")
+                        .font(SharedTypography.footnote)
+                        .foregroundStyle(SharedDesignTokens.accentTerracotta)
+                        .accessibilityHidden(true)
+                    Text("\(entry.snapshot.streakDays)天")
+                        .font(SharedTypography.protocolBadge)
+                        .monospacedDigit()
+                        .foregroundStyle(SharedDesignTokens.inkPrimary)
+                }
             }
         }
     }
@@ -120,17 +127,26 @@ struct DailyFlashcardWidgetView: View {
     private func footerControls(palette: SharedDesignTokens.WorldSpacePalette) -> some View {
         HStack(spacing: SharedDesignTokens.Space.xs8) {
             Button(intent: FlipDailyCardIntent()) {
-                Label(
-                    entry.snapshot.isFlashcardFlipped ? "看题面" : "翻面解惑",
-                    systemImage: "arrow.triangle.2.circlepath"
-                )
-                .font(SharedTypography.protocolBadge)
-                .foregroundStyle(Color.white)
+                HStack(spacing: SharedDesignTokens.Space.xxs4) {
+                    Image(systemName: "arrow.triangle.2.circlepath")
+                        .font(SharedTypography.footnote)
+                        .foregroundStyle(palette.accent)
+                        .accessibilityHidden(true)
+                    Text(entry.snapshot.isFlashcardFlipped ? "看题面" : "翻面解惑")
+                        .font(SharedTypography.protocolBadge)
+                        .foregroundStyle(SharedDesignTokens.inkPrimary)
+                }
                 .padding(.horizontal, SharedDesignTokens.Space.compact12)
                 .padding(.vertical, 6)
-                .background(
-                    Capsule().fill(palette.accent)
-                )
+                .background {
+                    ZStack {
+                        Capsule().fill(SharedDesignTokens.surfaceCard)
+                        Capsule().fill(palette.accent.opacity(0.08))
+                    }
+                }
+                .overlay {
+                    Capsule().strokeBorder(palette.accent, lineWidth: 1.5)
+                }
             }
             .buttonStyle(.plain)
 

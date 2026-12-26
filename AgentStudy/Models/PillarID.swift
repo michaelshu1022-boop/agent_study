@@ -30,7 +30,7 @@ public enum PillarID: String, CaseIterable, Codable, Hashable, Identifiable, Sen
     }
 
     public var worldCode: String {
-        String(format: "World %02d", worldNumber)
+        "World \(worldNumber < 10 ? "0" : "")\(worldNumber)"
     }
 
     public var shortTitle: String {

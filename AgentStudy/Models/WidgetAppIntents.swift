@@ -15,7 +15,7 @@ public struct FlipDailyCardIntent: AppIntent {
     public func perform() async throws -> some IntentResult {
         let current = SharedWidgetSnapshotStore.load()
         let updated = WidgetStudySnapshot(
-            updatedAt: Date(),
+            updatedAt: .now,
             activePillar: current.activePillar,
             streakDays: current.streakDays,
             freezeShields: current.freezeShields,
@@ -25,7 +25,8 @@ public struct FlipDailyCardIntent: AppIntent {
             activeFlashcardIndex: current.activeFlashcardIndex,
             isFlashcardFlipped: !current.isFlashcardFlipped,
             nextChapterCode: current.nextChapterCode,
-            nextChapterTitle: current.nextChapterTitle
+            nextChapterTitle: current.nextChapterTitle,
+            totalFlashcards: current.totalFlashcards
         )
         SharedWidgetSnapshotStore.save(updated)
         #if canImport(WidgetKit)
@@ -44,18 +45,20 @@ public struct NextFlashcardIntent: AppIntent {
 
     public func perform() async throws -> some IntentResult {
         let current = SharedWidgetSnapshotStore.load()
+        let flashcardCount = max(1, current.totalFlashcards)
         let updated = WidgetStudySnapshot(
-            updatedAt: Date(),
+            updatedAt: .now,
             activePillar: current.activePillar,
             streakDays: current.streakDays,
             freezeShields: current.freezeShields,
             completedChapters: current.completedChapters,
             totalChapters: current.totalChapters,
             dueReviewCount: current.dueReviewCount,
-            activeFlashcardIndex: (current.activeFlashcardIndex + 1) % 12,
+            activeFlashcardIndex: (current.activeFlashcardIndex + 1) % flashcardCount,
             isFlashcardFlipped: false,
             nextChapterCode: current.nextChapterCode,
-            nextChapterTitle: current.nextChapterTitle
+            nextChapterTitle: current.nextChapterTitle,
+            totalFlashcards: flashcardCount
         )
         SharedWidgetSnapshotStore.save(updated)
         #if canImport(WidgetKit)

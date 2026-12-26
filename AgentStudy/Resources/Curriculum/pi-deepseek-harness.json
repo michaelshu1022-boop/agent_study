@@ -1,0 +1,945 @@
+{
+  "schemaVersion": 1,
+  "pillar": "pi-deepseek-harness",
+  "worldNumber": 8,
+  "worldTitle": "极简与推理外骨骼",
+  "worldBadgeTitle": "极简魔改与十倍缓存炼金师",
+  "lessons": [
+    {
+      "id": "ch-08-01",
+      "pillar": "pi-deepseek-harness",
+      "code": "8.1",
+      "slug": "pi-8-1-minimalist-four-tools",
+      "title": "PiAgent 反框架宣言 —— <1,000 Token 提示词 + 4 把手术刀干翻“太空船”",
+      "estimatedMinutes": 4,
+      "tags": [
+        "#极简外骨骼",
+        "#安全防毒"
+      ],
+      "hookBlock": {
+        "kickerMono": "PIAGENT · LESSON 8.1",
+        "sfSymbol": "cpu.fill",
+        "headline": "<1,000 Token + 4 把手术刀：凭啥反杀两万 Token 的太空船？",
+        "body": "别人家 Coding Agent 开局往大模型脑门糊两万 Token 工具说明书；PiAgent 直接掀桌：只给 read、write、edit、bash 四把手术刀，但默认不带防割手套——裸跑陌生仓库分分钟翻车！"
+      },
+      "conceptBlock": {
+        "sectionTitle": "极简四刀起跑线：省下上下文，但别忘外层铁笼",
+        "plainExplanation": "由 libGDX 作者 Mario Zechner（@badlogic）发起的 PiAgent（2026 年 10 月 1 日发布 earendil-works/pi 1.0，MIT 开源，TypeScript）主张“让外骨骼适应你的工作流，而非去 Fork 庞大黑盒”。Pi 把 System Prompt 与工具定义压进 < 1,000 Tokens，默认只开 read、write、edit、bash 4 把基础工具（grep、find、ls 默认关闭），并刻意不内置 Plan Mode、待办清单、后台 bash（改用 tmux 换 100% 终端可观测）与核心子 Agent——换来极低工具混淆与超高前缀缓存；但工程师必须亲手补齐 Pi 刻意留白的安全底线：Pi 天生没有权限确认弹窗和操作系统沙箱，运行不可信仓库或公网任务必须由宿主外层套 Docker / MicroVM 容器并挂自定义 tool_call 权限拦截扩展。",
+        "humanViewLabel": "臃肿太空船",
+        "humanViewSummary": "开局塞入 28 个重叠工具（18,000+ Tokens）加黑盒 Plan Mode 与隐形后台子任务，LLM 还没写一行代码，注意力与前缀预算先被工具说明书撑爆。",
+        "modelViewLabel": "Pi 四刀配置",
+        "modelViewMono": "{\n  \"system_plus_tools_tokens\": \"< 1,000\",\n  \"default_tools\": [\"read\", \"write\", \"edit\", \"bash\"],\n  \"optional_readonly_off\": [\"grep\", \"find\", \"ls\"],\n  \"built_in_os_sandbox\": false,\n  \"required_host_guard\": \"Docker/MicroVM + Extension tool_call gate\"\n}",
+        "keyPoints": [
+          "演进溯源：badlogic/pi-mono（@mariozechner/pi-coding-agent）于 2026 年 4 月迁至 earendil-works/pi（pi.dev），并于 2026-10-01 发布 Pi 1.0",
+          "极简四刀：System Prompt + 工具 Schema < 1,000 Tokens，默认仅启 read / write / edit / bash，大幅消除工具路由混淆并保住前缀缓存",
+          "刻意断舍离：无内置 Plan Mode（写版本化 Markdown）、无待办清单、无后台 bash（用 tmux 保持可观测）、无核心子 Agent",
+          "安全红线：Pi 默认无权限弹窗与 OS 沙箱，运行陌生仓库或公网任务必须外包 Docker / MicroVM 容器并挂载自定义权限门禁"
+        ]
+      },
+      "quickCheck": {
+        "prompt": "20 秒直觉快检：准备用默认配置的 PiAgent 批量分析外部陌生开源仓库时，宿主侧最关键的第一道安全动作是什么？",
+        "options": [
+          "直接裸跑，依赖 PiAgent 默认内置的操作系统沙箱拦截 rm -rf 与读私钥",
+          "把 PiAgent 关进无宿主机敏感挂载的 Docker / MicroVM 容器，并挂自定义 tool_call 权限拦截扩展",
+          "把 grep、find、ls 等 20 个工具全打开，用来稀释 bash 工具被调用的概率"
+        ],
+        "correctIndex": 1,
+        "explanation": "PiAgent 刻意不内置权限弹窗与操作系统沙箱，裸跑陌生仓库等同于把宿主机 shell 直接交出去；必须由宿主外层容器隔离加自定义 tool_call 权限钩子兜底。"
+      },
+      "protocolDrawer": {
+        "drawerTitle": "掀开引擎盖 · earendil-works/pi 4 工具契约与断舍离清单",
+        "protocolLabel": "earendil-works/pi 1.0 · <1k Core",
+        "monoPayload": "// @earendil-works/pi-coding-agent (Pi 1.0 · MIT · TypeScript)\n// Core System Prompt + 4 Tool Schemas: < 1,000 tokens\ntools = [\n  { name: \"read\",  args: { path, offset?, limit? } },\n  { name: \"write\", args: { path, content } },\n  { name: \"edit\",  args: { path, oldText, newText } },\n  { name: \"bash\",  args: { command, timeout? } }\n]\n// Omitted by design: Plan Mode, Todo List, Background Bash (use tmux), Built-in OS Sandbox",
+        "annotations": [
+          {
+            "marker": "01",
+            "label": "四把手术刀",
+            "detail": "前沿 LLM 天生擅长写 Shell，read/write/edit/bash 足以覆盖绝大多数编码动作，高阶能力按需再用 Skill 与 Extension 增量扩展。"
+          },
+          {
+            "marker": "02",
+            "label": "tmux 替代后台 bash",
+            "detail": "Pi 刻意不内置隐蔽后台子进程，改用 tmux 保持 100% 终端输出可见，方便工程师随时接管现场。"
+          },
+          {
+            "marker": "03",
+            "label": "零内置沙箱警示",
+            "detail": "Pi 把安全边界明确交给外层容器或进程内 Extension 钩子，绝不可在公网或陌生代码库场景直接裸奔。"
+          }
+        ]
+      },
+      "challenge": {
+        "archetype": "guard_switch_replay",
+        "instruction": "一台宿主机裸跑着挂载 28 个重叠工具的臃肿编码 Agent，请拨开 2 个正确的极简瘦身与安全隔离开关后点击重放轨迹：",
+        "items": [
+          {
+            "id": "guard-3",
+            "label": "启用 Pi 默认内置 OS 沙箱与高危命令弹窗审批",
+            "detail": "依赖默认权限确认弹窗与内置沙箱隔离"
+          },
+          {
+            "id": "guard-2",
+            "label": "外层套 Docker / MicroVM 容器并挂自定义 tool_call 权限门禁",
+            "detail": "以宿主容器隔离配合 tool_call 扩展校验"
+          },
+          {
+            "id": "guard-4",
+            "label": "强制开启内置 Plan Mode 与后台 bash 守护进程",
+            "detail": "开启内置规划模式与后台 bash 守护进程"
+          },
+          {
+            "id": "guard-1",
+            "label": "裁切回 read / write / edit / bash 极简 4 工具（开局 < 1,000 Token）",
+            "detail": "保留 4 把核心工具并控制开局上下文体积"
+          }
+        ],
+        "correctItemIDs": [
+          "guard-1",
+          "guard-2"
+        ],
+        "requiresExactOrder": false,
+        "successCelebration": "利落！18k Token 说明书瘦身到不到 1,000 Token，外层防弹容器也焊死到位——极简手术刀既锋利又不伤手！",
+        "coaching": {
+          "whatHit": "你误信了 Pi 内置 OS 沙箱/Plan Mode，或漏开了外层容器隔离与极简 4 工具瘦身开关。",
+          "prodBlast": "在陌生代码库上裸跑带 bash 的 PiAgent 且不套容器，一条恶意测试脚本就能拖走 ~/.ssh 私钥或清空工作目录；塞满 28 个重叠工具则会持续烧光 Token 并诱发路由幻觉。",
+          "mantra": "开局不过千 Token 四把手术刀够用，陌生代码必套外层容器与权限闸门！"
+        }
+      },
+      "vaultCard": {
+        "number": 50,
+        "title": "PiAgent 极简四刀哲学与安全底线卡",
+        "oneLineMantra": "不到 1,000 Token 配 read/write/edit/bash 四刀够锋利，但陌生仓库必须外包容器与权限钩子！",
+        "plainSummary": "PiAgent（earendil-works/pi 1.0）精简至 4 把核心工具消除工具混淆并保住前缀缓存，刻意省去 Plan Mode、待办和隐蔽后台进程；因无内置权限弹窗与 OS 沙箱，生产与陌生仓库必须由外层容器与自定义钩子兜底。",
+        "protocolTemplate": "core_tools = [read, write, edit, bash] // <1,000 tokens\n// optional off by default: [grep, find, ls]\n// mandatory host boundary: Docker/MicroVM + Extension tool_call gate",
+        "productionChecklist": [
+          "核查默认常驻工具集是否精简，杜绝把 20+ 重叠工具直接塞爆 System Prompt",
+          "明确 Pi 无内置权限弹窗与 OS 沙箱，陌生仓库强制跑在无敏感挂载的隔离容器内",
+          "需要长时后台任务时优先使用 tmux 保持全量终端可观测，而非黑盒后台子进程"
+        ],
+        "tags": [
+          "#极简外骨骼",
+          "#安全防毒"
+        ]
+      },
+      "evolutionTip": {
+        "badgeMono": "EVO · pi-mono v0.x → earendil-works/pi 1.0",
+        "title": "跨版本演进贴士：从 badlogic/pi-mono 到 earendil-works/pi 1.0 的包名与生态迁徙",
+        "legacyBehavior": "2025–2026 年初老教程均安装 @mariozechner/pi-coding-agent（GitHub 仓库 badlogic/pi-mono），处于快速迭代的 v0.x 个人项目阶段。",
+        "modernStandard": "2026 年 4 月起项目随 Mario Zechner 加入 Earendil 迁至 earendil-works/pi（包名 @earendil-works/pi-coding-agent，官网 pi.dev），并于 2026-10-01 正式发布 Pi 1.0，补齐 pi-durable 与 Codemode MCP。",
+        "migrationAction": "新项目直接锁定 @earendil-works/pi-coding-agent 1.x 与 pi.dev 官方文档；排查老项目依赖时留意从 @mariozechner/* 命名空间平滑迁移。"
+      },
+      "fsrsSeed": {
+        "cardId": "fsrs-08-01",
+        "frontPrompt": "PiAgent 默认只给哪 4 个基础工具、开局控制在多少 Token 内？在陌生仓库运行时必须额外补哪道防线？",
+        "backAnswer": "默认仅启 read、write、edit、bash（System Prompt + 工具定义 < 1,000 Tokens，grep/find/ls 默认关闭）。因 Pi 天生不带权限弹窗和 OS 沙箱，跑陌生仓库必须外包 Docker / MicroVM 容器隔离并挂 tool_call 权限拦截扩展。",
+        "protocolHint": "earendil-works/pi · 4-Tool Core & No Built-in Sandbox",
+        "initialIntervalsDays": [
+          1,
+          3,
+          7,
+          21
+        ]
+      }
+    },
+    {
+      "id": "ch-08-02",
+      "pillar": "pi-deepseek-harness",
+      "code": "8.2",
+      "slug": "pi-8-2-stack-jsonl-tree-steering",
+      "title": "拆开 pi-mono / earendil-works/pi 积木栈 —— 会话树、转向队列与 Pi Durable",
+      "estimatedMinutes": 4,
+      "tags": [
+        "#极简外骨骼",
+        "#状态机铁律"
+      ],
+      "hookBlock": {
+        "kickerMono": "PIAGENT · LESSON 8.2",
+        "sfSymbol": "square.stack.3d.up.fill",
+        "headline": "聊歪了别删号重来：一棵 JSONL /tree 原地开平行宇宙！",
+        "body": "聊到第 20 轮发现方向走偏，传统线性聊天框只能从头复制粘贴；Pi 把会话写成仅追加的树状 JSONL，敲 /tree 一秒切回第 5 轮分叉，还能按 Enter 半路插队纠偏！"
+      },
+      "conceptBlock": {
+        "sectionTitle": "五层 TypeScript 积木栈 + 双转向队列 + 树状 JSONL 会话",
+        "plainExplanation": "earendil-works/pi 是高度解耦的 TypeScript 积木栈：pi-ai 统一 15+ 供应商 / 300+ 模型、TypeBox 强类型 Schema、Partial JSON 实时流式 Diff 与跨供应商无损交棒；pi-agent-core 仅约 418 行主循环（约 1,500 行运行时），提供事件流 Agent 类并刻意不内置硬编码 max_steps（交由 Escape 或外层扩展控停），同时区分两条操控队列——Enter 进实时转向队列（steering，当前工具跑完立即插队纠偏）与 Alt+Enter 进跟进队列（follow-up，等整轮彻底安定后排队执行）；pi-tui 做差分线性滚屏；Pi 1.0 新增约 15K LOC 独立实验包 @earendil-works/pi-durable（支持 SQLite / JSONL / Cloudflare Durable Objects 抗崩溃检查点与多用户协同转向）。所有会话以仅追加树状 JSONL 落盘在 ~/.pi/agent/sessions/，支持 /tree、/fork、/clone、/resume、/export、/share 与有损 /compact（原分支完好留在树中，注意 /compact 瞬间 RPC 上报的上下文占用率 percent 为 null，需待下一轮助理返回新 usage 刷新）。",
+        "humanViewLabel": "TUI 操控视角",
+        "humanViewSummary": "发现 Agent 正往错方向跑单测：先按 Enter 发 steering 立即插队纠偏（而非 Alt+Enter 干等），再敲 /tree 跳回第 4 步节点 /fork 开干净分支，旧探索历史零丢失。",
+        "modelViewLabel": "JSONL 会话树",
+        "modelViewMono": "{\"id\":\"n04\",\"parentId\":\"n03\",\"role\":\"assistant\",\"content\":\"基线单测通过\"}\n{\"id\":\"n05a\",\"parentId\":\"n04\",\"role\":\"user\",\"queue\":\"steering\",\"content\":\"停！别改 API 签名\"}\n{\"id\":\"n05b\",\"parentId\":\"n04\",\"role\":\"user\",\"branch\":\"fork\",\"content\":\"改走只读方案重试\"}\n// /compact 后瞬间 RPC: {\"contextUsage\": {\"percent\": null}} -> 下轮 usage 返回后刷新",
+        "keyPoints": [
+          "分层积木：pi-ai（15+ 供应商/300+ 模型/TypeBox/Partial JSON）→ pi-agent-core（~418 行主循环，无硬编码 max_steps）→ pi-tui / pi-coding-agent",
+          "双队列操控：Enter 进 steering 队列（当前工具结束立刻插队转向）；Alt+Enter 进 follow-up 队列（等整轮结算后执行）",
+          "JSONL /tree 与 /compact：落盘 ~/.pi/agent/sessions/，支持 /tree /fork /clone /resume；/compact 不毁原分支，但压缩瞬间 RPC percent 为 null",
+          "Pi 1.0 @earendil-works/pi-durable（~15K LOC）：提供抗崩溃检查点、长时休眠与多用户协同转向，支持 SQLite / JSONL / Cloudflare Durable Objects"
+        ]
+      },
+      "quickCheck": {
+        "prompt": "20 秒直觉快检：Agent 刚跑完第一步工具，正准备按错误方案连续改 5 个文件，你在 Pi 终端里应该用哪个快捷键立刻插队纠偏？",
+        "options": [
+          "输入纠偏指令按 Enter 塞入 steering 队列，让 Agent 在当前工具结束后立即转向",
+          "输入纠偏指令按 Alt+Enter 塞入 follow-up 队列，等 Agent 把 5 个错文件全改完再补救",
+          "直接删除 ~/.pi/agent/sessions/ 里的整个 JSONL 文件迫使进程重启"
+        ],
+        "correctIndex": 0,
+        "explanation": "Enter 对应 steering 实时转向队列，会在当前工具一结束就立即注入纠偏；Alt+Enter 是 follow-up 队列，要等整个回合安定后才执行，止损太晚。"
+      },
+      "protocolDrawer": {
+        "drawerTitle": "掀开引擎盖 · Pi 分层架构、双队列与 /compact RPC 细节",
+        "protocolLabel": "pi-ai · pi-agent-core · pi-durable",
+        "monoPayload": "pi-ai                 -> 15+ providers / 300+ models / TypeBox / Partial JSON stream / OAuth\npi-agent-core (~418L) -> Event Agent loop | Enter=steering | Alt+Enter=follow-up | no hardcoded max_steps\npi-tui                -> Differential linear scroll (preserves native terminal scrollback)\n@earendil-works/pi-durable (~15K LOC) -> Crash checkpoints + durable sleep (SQLite / JSONL / CF DO)\nSession JSONL Tree    -> ~/.pi/agent/sessions/*.jsonl (/tree /fork /clone /resume /compact)\nPost-/compact caveat  -> RPC contextUsage.percent == null until next assistant usage frame",
+        "annotations": [
+          {
+            "marker": "01",
+            "label": "Partial JSON 流式",
+            "detail": "pi-ai 在工具参数还在流式吐出时即可增量解析残缺 JSON，支撑 TUI 实时预览代码 Diff。"
+          },
+          {
+            "marker": "02",
+            "label": "无硬编码 max_steps",
+            "detail": "pi-agent-core 刻意不写死步数上限；生产无人值守部署时必须由外层 Extension 补齐步数与预算刹车。"
+          },
+          {
+            "marker": "03",
+            "label": "percent == null 细节",
+            "detail": "调用 /compact 后服务端尚未重新计费，RPC 上下文百分比暂为 null，前端或监控切勿直接拿 null 做数值运算。"
+          }
+        ]
+      },
+      "challenge": {
+        "archetype": "protocol_routing_stepper",
+        "instruction": "Agent 正在执行耗时测试且方案写偏，请按「先实时转向拦截 → 再定位健康节点 → 最后派生干净分支」顺序依次点选 3 步纠偏与会话树分叉动作：",
+        "items": [
+          {
+            "id": "step-2",
+            "label": "执行 /tree 浏览 JSONL 父子指针，定位到跑偏前的第 4 步健康节点",
+            "detail": "遍历树状会话历史"
+          },
+          {
+            "id": "step-4",
+            "label": "按 Alt+Enter 发入 follow-up 队列，等当前错误方案全部改完再补救",
+            "detail": "送入回合后跟进队列"
+          },
+          {
+            "id": "step-1",
+            "label": "按 Enter 发送 steering 指令，在当前工具跑完立刻拦截后续误改",
+            "detail": "送入实时转向队列"
+          },
+          {
+            "id": "step-3",
+            "label": "执行 /fork 从第 4 步派生干净新分支继续开发",
+            "detail": "基于指定父节点分叉"
+          }
+        ],
+        "correctItemIDs": [
+          "step-1",
+          "step-2",
+          "step-3"
+        ],
+        "requiresExactOrder": true,
+        "successCelebration": "行云流水！先用 Enter steering 当场踩刹车，再借 JSONL /tree + /fork 优雅开平行宇宙，旧分支一点没浪费！",
+        "coaching": {
+          "whatHit": "你把 Alt+Enter（follow-up）当成了即时刹车，或打乱了「先转向拦截 → 再 /tree 定位 → 再 /fork 分叉」的时序。",
+          "prodBlast": "用 Alt+Enter 排队会让 Agent 把后续破坏性工具全部执行完才看到纠偏指令；不经 /tree 直接在污染分支续聊会让错误上下文持续带偏推理。",
+          "mantra": "急救转向按 Enter，事后顺手 Alt+Enter；聊歪不删历史，/tree 回锚 /fork 开新枝！"
+        }
+      },
+      "vaultCard": {
+        "number": 51,
+        "title": "Pi 模块栈、JSONL 会话树与转向队列卡",
+        "oneLineMantra": "pi-ai 统模型、pi-agent-core 管双队列（Enter 转向 / Alt+Enter 跟进）、JSONL /tree 随时无损分叉！",
+        "plainSummary": "Pi 采用 pi-ai + pi-agent-core（~418 行主循环）+ pi-tui + @earendil-works/pi-durable 积木栈；运行中用 Enter 实时转向、Alt+Enter 排队跟进；仅追加 JSONL 会话树支持 /tree、/fork 与 /compact（注意压缩后瞬间 RPC percent 为 null）。",
+        "protocolTemplate": "Enter     -> steeringQueue.push(msg)  // preempts right after active tool\nAlt+Enter -> followUpQueue.push(msg)  // runs after turn settles\n/tree -> select(parentId) -> /fork    // append-only ~/.pi/agent/sessions/*.jsonl",
+        "productionChecklist": [
+          "无人值守运行 pi-agent-core 时，通过扩展外挂显式 max_steps 与费用熔断（核心默认无硬上限）",
+          "对接 pi --mode rpc 监控上下文占用率时，兼容处理 /compact 后首帧 percent == null",
+          "需要跨进程重启抗崩溃恢复时，评估接入 @earendil-works/pi-durable（SQLite / CF Durable Objects）"
+        ],
+        "tags": [
+          "#极简外骨骼",
+          "#状态机铁律"
+        ]
+      },
+      "evolutionTip": null,
+      "fsrsSeed": {
+        "cardId": "fsrs-08-02",
+        "frontPrompt": "在 pi-agent-core 中，Enter（steering）和 Alt+Enter（follow-up）双队列有什么区别？执行 /compact 后 RPC 上报的 percent 有什么坑？",
+        "backAnswer": "Enter 进 steering 队列，在当前工具执行完毕后立刻插队纠偏；Alt+Enter 进 follow-up 队列，等整轮任务安定后排队执行。执行 /compact 后原完整分支仍留在 JSONL 树中，但压缩瞬间 RPC 的上下文 percent 为 null，需待下轮助理返回 usage 才刷新。",
+        "protocolHint": "pi-agent-core · steering vs follow-up & JSONL /tree",
+        "initialIntervalsDays": [
+          1,
+          3,
+          7,
+          21
+        ]
+      }
+    },
+    {
+      "id": "ch-08-03",
+      "pillar": "pi-deepseek-harness",
+      "code": "8.3",
+      "slug": "pi-8-3-extensions-codemode-openclaw",
+      "title": "进程内魔改外骨骼 —— Pi Extensions、Codemode MCP 与 OpenClaw 嵌入式实战",
+      "estimatedMinutes": 5,
+      "tags": [
+        "#极简外骨骼",
+        "#安全防毒",
+        "#架构选型"
+      ],
+      "hookBlock": {
+        "kickerMono": "PIAGENT · LESSON 8.3",
+        "sfSymbol": "puzzlepiece.extension.fill",
+        "headline": "盲装陌生扩展 = 闭眼跑 curl | sh；多租户不换 SessionManager = 帮黑客串门！",
+        "body": "OpenClaw 直接拿 createAgentSession() 把 Pi 嵌进消息网关魔改压缩钩子，Pi 1.0 更是用 Codemode MCP 治好了 18k Token 说明书肥胖症——但进程内全权运行，安全红线半步不能松！"
+      },
+      "conceptBlock": {
+        "sectionTitle": "ExtensionAPI 全钩子 + Codemode MCP 沙箱 + OpenClaw 嵌入红线",
+        "plainExplanation": "Pi 通过 pi install（写入 ~/.pi/agent/settings.json 或项目 .pi/settings.json）分发四层包：Extensions（.pi/extensions/ 进程内 TypeScript）、Skills（SKILL.md）、Prompt Templates（/name）与 Themes。Extensions 借 ExtensionAPI（pi.registerTool / registerCommand / registerProvider / appendEntry / ctx.ui.custom）挂入 input、before_agent_start、context、tool_execution_start、tool_call、tool_result、session_before_compact、agent_before_settle、agent_settled 九大生命周期钩子，配 /reload 现场热重载。Pi 提供 4 种运行模式（交互 TUI / 无头 Print-JSON / 严格 JSONL 帧 pi --mode rpc / 进程内 Node SDK createAgentSession() + DefaultResourceLoader）。标杆案例 OpenClaw 通过 createAgentSession() 将 Pi 嵌入消息网关，并借 session_before_compact 彻底替换默认压缩策略。但两条安全红线绝不可碰：① 云端多租户托管必须换掉默认写本地磁盘的 SessionManager（改用 SessionManager.inMemory() 或每租户 DB 适配器）并对 tool_call 路径/命令套沙箱；② pi install 扩展与宿主同进程全权运行，未审源码盲装野包等同于跑 curl | sh 供应链自杀！",
+        "humanViewLabel": "OpenClaw 嵌入",
+        "humanViewSummary": "宿主网关调用 createAgentSession() 内嵌 Pi，挂载渠道工具、多账号轮换与 session_before_compact 自定义防失忆压缩，并按租户隔离会话存储与工具沙箱。",
+        "modelViewLabel": "钩子与沙箱",
+        "modelViewMono": "const session = await createAgentSession({\n  resourceLoader: new DefaultResourceLoader(),\n  sessionManager: SessionManager.inMemory(), // 多租户禁写共享本地磁盘\n  extensions: [(pi) => {\n    pi.on(\"tool_call\", async (e) => denyIfSensitivePath(e, [\"~/.ssh\", \".env\"]));\n    pi.on(\"session_before_compact\", customLosslessCompactor);\n  }]\n});\n// Pi 1.0 Codemode MCP: 只向 Prompt 暴露单个 execute_tools 沙箱入口",
+        "keyPoints": [
+          "ExtensionAPI 进程内魔改：覆盖 tool_call、tool_result、session_before_compact 等 9 大生命周期钩子，支持 /reload 热重载",
+          "Pi 1.0 Codemode MCP：把臃肿 MCP 工具关进外骨骼侧 JS/TS 沙箱，Prompt 只暴露 execute_tools，消灭 13.7k–18k Token Schema 税",
+          "4 种运行模式 & OpenClaw：TUI / Print-JSON / pi --mode rpc / Node SDK createAgentSession() + DefaultResourceLoader",
+          "两条安全红线：多租户必换 SessionManager.inMemory() 或每租户 DB 并锁死 tool_call 沙箱；严禁未审源码直接 pi install 陌生野包"
+        ]
+      },
+      "quickCheck": {
+        "prompt": "20 秒直觉快检：为什么 Pi 1.0 推出 Codemode MCP（仅向 LLM 暴露 execute_tools），而不是像传统客户端那样把全部 Playwright MCP 工具 Schema 直接灌进提示词？",
+        "options": [
+          "因为 Pi 1.0 底层只支持 HTTP 轮询，无法解析 JSON Schema",
+          "因为 Codemode MCP 允许 LLM 绕过宿主机沙箱直接执行 curl | sh",
+          "把 MCP 工具留在外骨骼侧 JS/TS 沙箱内按需调用，既兼容 MCP 生态又挡住 13.7k–18k Token 的开局 Schema 肥胖税"
+        ],
+        "correctIndex": 2,
+        "explanation": "传统直连 Playwright / Chrome DevTools MCP 开局就会吞掉 13.7k–18k Tokens；Pi 1.0 Codemode MCP 把工具关在外骨骼侧沙箱中只暴露 execute_tools，兼得生态兼容与极简前缀。"
+      },
+      "protocolDrawer": {
+        "drawerTitle": "掀开引擎盖 · ExtensionAPI 生命周期、Codemode MCP 与多租户改造",
+        "protocolLabel": "Pi SDK · createAgentSession()",
+        "monoPayload": "// 1) Pi Packages (.pi/settings.json): Extensions + Skills + Prompt Templates + Themes\n// 2) Core Lifecycle Hooks:\n//    input -> before_agent_start -> context -> tool_execution_start\n//    -> tool_call (permission gate!) -> tool_result -> session_before_compact\n//    -> agent_before_settle -> agent_settled\n// 3) Multi-Tenant Cloud Checklist:\n//    sessionManager: SessionManager.inMemory() // or TenantDBSessionManager\n//    sandbox: container/chroot + realpath check blocking ~/.ssh & .env\n//    supply-chain: audit source before pi install (in-process = full host perms)",
+        "annotations": [
+          {
+            "marker": "01",
+            "label": "tool_call 拦截点",
+            "detail": "在真正执行 read/write/edit/bash 前同步拦截，校验规范化路径与命令白名单，是自定义权限闸门的核心卡口。"
+          },
+          {
+            "marker": "02",
+            "label": "session_before_compact",
+            "detail": "OpenClaw 等嵌入式网关依靠该钩子彻底替换默认有损压缩，钉死关键报错与业务状态。"
+          },
+          {
+            "marker": "03",
+            "label": "SessionManager 隔离",
+            "detail": "默认 SessionManager 落盘到宿主机 ~/.pi/agent/sessions/，多租户云网关若未替换将直接引发跨租户数据串门。"
+          }
+        ]
+      },
+      "challenge": {
+        "archetype": "toxic_line_hunt",
+        "instruction": "审计以下准备上线公网的 OpenClaw 风格多租户 Pi SDK 网关代码，点选 2 处会引发跨租户串门与宿主机私钥泄漏的高危隐患行：",
+        "items": [
+          {
+            "id": "line-1",
+            "label": "01  const session = await createAgentSession({ resourceLoader: new DefaultResourceLoader() });",
+            "detail": "会话启动"
+          },
+          {
+            "id": "line-2",
+            "label": "02  // 沿用默认本地磁盘 SessionManager，所有公网租户共享 ~/.pi/agent/sessions/ 目录",
+            "detail": "会话存储配置"
+          },
+          {
+            "id": "line-3",
+            "label": "03  pi.on(\"tool_call\", async () => ({ action: \"allow\" }));",
+            "detail": "tool_call 钩子"
+          },
+          {
+            "id": "line-4",
+            "label": "04  pi.on(\"session_before_compact\", preserveErrorsCompactor);",
+            "detail": "session_before_compact 钩子"
+          }
+        ],
+        "correctItemIDs": [
+          "line-2",
+          "line-3"
+        ],
+        "requiresExactOrder": false,
+        "successCelebration": "精准拆弹！多租户换掉默认磁盘 SessionManager、在 tool_call 锁死 ~/.ssh 与沙箱，公网网关才敢开门迎客！",
+        "coaching": {
+          "whatHit": "你漏掉了第 02 行共享默认本地 SessionManager 或第 03 行直接放行的 tool_call 钩子，错点了合规的 createAgentSession() 或 session_before_compact。",
+          "prodBlast": "公网多租户共享本地会话目录会让租户 B 读到租户 A 的私密记录；无校验的 tool_call 放行配合宿主机 bash 会让外部请求直接拖走 ~/.ssh 与 .env 密钥。",
+          "mantra": "公网嵌入必换 SessionManager.inMemory()/租户库，tool_call 锁死沙箱，野包源码未审绝不 pi install！"
+        }
+      },
+      "vaultCard": {
+        "number": 52,
+        "title": "Pi Extensions、Codemode MCP 与 OpenClaw 嵌入式实战卡",
+        "oneLineMantra": "进程内钩子魔改爽，但多租户必换 SessionManager 必锁 tool_call，未审源码绝不 pi install！",
+        "plainSummary": "Pi 通过 ExtensionAPI（9 大钩子 + /reload）与 createAgentSession() 支持 OpenClaw 范式深度嵌入，并在 Pi 1.0 用 Codemode MCP（execute_tools 沙箱）消除 MCP Schema 税；公网多租户必须替换默认本地 SessionManager 并隔离工具权限，严禁盲装不可信包。",
+        "protocolTemplate": "createAgentSession({\n  resourceLoader: new DefaultResourceLoader(),\n  sessionManager: SessionManager.inMemory(),\n  extensions: [toolCallSandboxGate, sessionBeforeCompactHook]\n})",
+        "productionChecklist": [
+          "多租户云端嵌入必须将默认本地磁盘 SessionManager 换为 SessionManager.inMemory() 或每租户 DB 适配器",
+          "在 tool_call 钩子中做路径规范化与沙箱校验，阻断 ~/.ssh、.env 及越权命令",
+          "把 pi install 视为宿主机全权代码执行，第三方 Pi Package 上线前必须完成源码审计"
+        ],
+        "tags": [
+          "#极简外骨骼",
+          "#安全防毒",
+          "#架构选型"
+        ]
+      },
+      "evolutionTip": {
+        "badgeMono": "EVO · Pi v0.x No-MCP → Pi 1.0 Codemode MCP",
+        "title": "跨版本演进贴士：从坚决拒接原生 MCP 到 Pi 1.0 Codemode MCP 沙箱",
+        "legacyBehavior": "Pi v0.x 时代坚决不内置原生 MCP 客户端，因直连 Playwright / Chrome DevTools MCP 开局就要吃掉 13.7k–18k Token Schema 税，早期改用 CLI + README 或外部桥接工具 mcporter。",
+        "modernStandard": "Pi 1.0（2026-10-01）推出 MCP via Codemode：把 MCP 工具封装在外骨骼侧 JS/TS 沙箱内按需运行，仅向模型 Prompt 暴露单个精简 execute_tools 入口，兼顾 MCP 生态与 <1k 起步。",
+        "migrationAction": "需要复用企业现有 MCP Server 时，优先启用 Pi 1.0 Codemode MCP 沙箱模式，切勿把几十个原始 MCP Schema 直接灌回常驻 System Prompt。"
+      },
+      "fsrsSeed": {
+        "cardId": "fsrs-08-03",
+        "frontPrompt": "参考 OpenClaw 用 createAgentSession() 将 Pi 嵌入多租户公网网关时，为什么必须替换默认 SessionManager？盲目执行 pi install 有何风险？",
+        "backAnswer": "默认 SessionManager 会把会话写入宿主机本地 ~/.pi/agent/sessions/，多租户场景必须换为 SessionManager.inMemory() 或每租户 DB 适配器防串门；pi install 扩展与宿主同进程全权运行，盲装不可信包等同于执行 curl | sh 供应链攻击。",
+        "protocolHint": "createAgentSession() · SessionManager.inMemory() & Codemode MCP",
+        "initialIntervalsDays": [
+          1,
+          3,
+          7,
+          21
+        ]
+      }
+    },
+    {
+      "id": "ch-08-04",
+      "pillar": "pi-deepseek-harness",
+      "code": "8.4",
+      "slug": "pi-8-4-piagent-vs-langgraph-matrix",
+      "title": "架构师十字路口 —— PiAgent“极简核心 + 扩展” vs LangGraph“显式状态图”",
+      "estimatedMinutes": 4,
+      "tags": [
+        "#架构选型",
+        "#极简外骨骼",
+        "#状态图排雷"
+      ],
+      "hookBlock": {
+        "kickerMono": "ARCHITECTURE · LESSON 8.4",
+        "sfSymbol": "arrow.triangle.branch",
+        "headline": "别拿越野摩托拉高铁集装箱，也别开着高铁去钻窄巷子！",
+        "body": "面试官最爱拿 PiAgent 和 LangGraph 互相拱火！站队吵宗教架直接出局——看懂六维权衡矩阵，甚至把俩框架拼成“外层图审批 + 内层极简编码沙箱”组合拳才算真架构师。"
+      },
+      "conceptBlock": {
+        "sectionTitle": "六维工程权衡矩阵与双框架协同组合拳",
+        "plainExplanation": "PiAgent 与 LangGraph 解决的是两类截然不同的工程重力问题。PiAgent 像可现场拆壳改涡轮的“轻量化越野摩托”：控制流走轻量自主循环加钩子拦截，开局 < 1,000 Token、核心约 418 行极度透明，靠进程内 TS Extensions + /reload 扩展，用树状 JSONL /tree（及实验性 @earendil-works/pi-durable）持久化，靠 steering 队列加 tool_call 钩子做人机介入——天生统治 Coding Agent、极客 CLI 与 OpenClaw 类嵌入式网关。LangGraph 像带数据库断点与并发调度轨的“工业高铁网”：用显式节点、边与 Reducer（Pregel 超步图）把确定性代码与 Agentic 节点混编，靠工业级 PostgresSaver 与跨线程 Store 扛住跨天挂起与时光倒流审计，靠 interrupt() + Command(resume=...) 做合规审批，靠 Send 做运行时动态扇出——是企业多天审批流与复杂并发图的首选。高阶团队更常组合使用：外层 LangGraph 管合规审批与审计，内层容器调用 Pi 沙箱执行具体编码子任务！",
+        "humanViewLabel": "PiAgent 摩托",
+        "humanViewSummary": "轻量自主循环+钩子｜开局 <1k tok/~418L｜TS Extensions+/reload｜JSONL /tree+pi-durable｜steering+tool_call｜主战场：Coding CLI / OpenClaw 嵌入式网关。",
+        "modelViewLabel": "图引擎高铁",
+        "modelViewMono": "// 6-Dim Comparison & Enterprise Hybrid Pattern\nLangGraph: StateGraph(Pregel) | PostgresSaver + Store | interrupt()+Command(resume) | Send() Map-Reduce\nPiAgent:   4-Tool Loop(<1k tok) | ExtensionAPI + /reload | JSONL /tree + pi-durable | steering + tool_call\n// Hybrid Composition:\n// [LangGraph Legal/Approval Graph] --(delegates coding node)--> [Sandboxed PiAgent Session]",
+        "keyPoints": [
+          "控制流与开销：Pi 轻循环 <1k Token（~418L）换极致透明可魔改；LangGraph 引入 Pregel 超步图与 Reducer 换复杂编排表达力",
+          "持久化与 HITL：Pi 用 JSONL /tree（+ 实验性 pi-durable）与 steering 实时纠偏；LangGraph 用生产级 PostgresSaver 与跨天 interrupt() + Command(resume=...)",
+          "扩展与并发：Pi 走进程内 TS Extensions + /reload；LangGraph 走节点、Subgraphs、create_agent 中间件与 Send 动态扇出",
+          "黄金组合拳：无需非此即彼——外层 LangGraph 跑多天审批与审计，内层隔离容器调 PiAgent 完成编码子任务"
+        ]
+      },
+      "quickCheck": {
+        "prompt": "20 秒直觉快检：某金融合规项目需要“跨 72 小时两级人工风控审批 + 随时回滚时光倒流审计 + 运行时按附件数量动态并行审阅”，哪个底座最对口？",
+        "options": [
+          "裸跑默认 PiAgent 终端进程，让风控审批人在 SSH 窗口守着按 Enter 发 steering",
+          "LangGraph StateGraph + PostgresSaver 检查点 + interrupt()/Command(resume=...) + Send 动态扇出",
+          "两个框架都不需要，直接写一个单次无状态聊天 Prompt 一次生成全部结论"
+        ],
+        "correctIndex": 1,
+        "explanation": "跨天数据库持久化恢复（PostgresSaver + interrupt()）、时光倒流审计（get_state_history）与运行时动态数量并行扇出（Send）正是 LangGraph 显式状态图的绝对主场。"
+      },
+      "protocolDrawer": {
+        "drawerTitle": "掀开引擎盖 · PiAgent vs LangGraph 六维选型矩阵与混编拓扑",
+        "protocolLabel": "6-Dim Decision Matrix · Hybrid",
+        "monoPayload": "Dimension       | PiAgent (Minimal Core + Ext)        | LangGraph v1.x (Explicit StateGraph)\n----------------+-------------------------------------+--------------------------------------\n1. Control Flow | Autonomous loop + lifecycle hooks   | Explicit nodes/edges + deterministic\n2. Overhead     | <1,000 tok prompt, ~418L core loop  | Pregel supersteps + Reducers\n3. Extensibility| In-process TS Extensions + /reload  | Nodes, Subgraphs, create_agent MW\n4. Persistence  | JSONL /tree + exp. pi-durable       | PostgresSaver checkpoints + Store\n5. HITL         | steering queue + tool_call gate     | Multi-day DB interrupt() + resume\n6. Sweet Spot   | Coding Agent / CLI / OpenClaw GW    | Multi-day compliance / Send MapReduce",
+        "annotations": [
+          {
+            "marker": "01",
+            "label": "选型忌宗教化",
+            "detail": "架构面先厘清“是否跨天挂起审批、是否需确定性与模型节点混编、是否需进程内深度魔改”，再拍板底座。"
+          },
+          {
+            "marker": "02",
+            "label": "外图内 Pi 混编",
+            "detail": "企业研发流水线常让 LangGraph 掌控需求评审与发布审批图，把单次编码修 Bug 节点外包给容器内的 PiAgent。"
+          }
+        ]
+      },
+      "challenge": {
+        "archetype": "protocol_routing_stepper",
+        "instruction": "面对需求 A（企业法务合同跨 48 小时两级人工审批 + 并发审阅 12 份附件）与需求 B（面向内部团队的可热重载 TypeScript 极客排障终端），请点选 2 张选型与依据完全匹配的架构拍板卡：",
+        "items": [
+          {
+            "id": "route-3",
+            "label": "需求 A → PiAgent 纯默认本地会话 + 审批人守着终端按 Enter 转向审批",
+            "detail": "纯本地终端会话加实时转向队列"
+          },
+          {
+            "id": "route-1",
+            "label": "需求 A → LangGraph StateGraph + PostgresSaver + interrupt() + Send 并发扇出",
+            "detail": "数据库检查点挂起恢复与动态并行扇出"
+          },
+          {
+            "id": "route-4",
+            "label": "需求 B → LangGraph 搭 20 节点 Postgres 检查点集群包装轻量本地 CLI",
+            "detail": "20 节点数据库检查点状态图集群"
+          },
+          {
+            "id": "route-2",
+            "label": "需求 B → PiAgent 极简 4 工具内核 + ExtensionAPI 钩子 + /reload 热重载",
+            "detail": "极简 4 工具循环与进程内 TypeScript 扩展"
+          }
+        ],
+        "correctItemIDs": [
+          "route-1",
+          "route-2"
+        ],
+        "requiresExactOrder": false,
+        "successCelebration": "一拍即合！高铁拉跨天合规审批集装箱，越野摩托钻极客热重载终端巷子——六维矩阵拿捏得死死的！",
+        "coaching": {
+          "whatHit": "你把需要跨天数据库持久化与并发扇出的法务审批塞给了轻终端，或给轻量本地排障 CLI 套上了沉重的状态图集群。",
+          "prodBlast": "用无工业检查点集群的本地 CLI 跑 48 小时法务审批会在容器重启时丢单；反之用 20 节点 LangGraph 包装简单极客 CLI 会让响应笨重、二次扩展门槛陡增。",
+          "mantra": "极客编码魔改选 Pi，跨天审批并发图选 LangGraph，大厂流水线还能外图内 Pi 强强联合！"
+        }
+      },
+      "vaultCard": {
+        "number": 53,
+        "title": "PiAgent vs LangGraph 六维选型决断卡",
+        "oneLineMantra": "极客编码与嵌入式魔改选 PiAgent，跨天持久化审批与并发图选 LangGraph，复杂流水线可外图内 Pi 混编！",
+        "plainSummary": "从控制流、运行时开销、扩展机制、持久化、HITL 与黄金场景六维权衡：Pi 以 <1k Token + TS Extensions + JSONL /tree 胜在轻量透明可魔改；LangGraph 以 StateGraph + PostgresSaver + interrupt() + Send 胜在企业级跨天审批、确定性混编与审计回放。",
+        "protocolTemplate": "if (codingCLI || embeddedGateway || inProcessHookMod) -> PiAgent\nelse if (multiDayHITL || deterministicHybrid || dynamicSendFanOut) -> LangGraph\n// Hybrid: LangGraph(outer approval) -> Sandboxed PiAgent(coding node)",
+        "productionChecklist": [
+          "先判断是否真需要跨天挂起审计与确定性+Agentic 混编，再决定引入 LangGraph",
+          "若团队需要进程内快速魔改压缩、工具与 UI 并追求 <1k 起步，优先评估 PiAgent SDK",
+          "清晰区分 Pi 实验性 pi-durable 与 LangGraph 生产 PostgresSaver 的工程成熟度"
+        ],
+        "tags": [
+          "#架构选型",
+          "#极简外骨骼",
+          "#状态图排雷"
+        ]
+      },
+      "evolutionTip": null,
+      "fsrsSeed": {
+        "cardId": "fsrs-08-04",
+        "frontPrompt": "面试官问 PiAgent 和 LangGraph 怎么选，如何从持久化与 HITL 两维给出硬核区分？两者能结合吗？",
+        "backAnswer": "持久化上 Pi 主打树状 JSONL /tree（及实验性 pi-durable），LangGraph 主打生产级 PostgresSaver 检查点与跨线程 Store；HITL 上 Pi 靠实时 steering 队列与 tool_call 钩子，LangGraph 靠跨天数据库挂起恢复的 interrupt() + Command(resume=...)。两者可结合为“外层 LangGraph 审批图调用内层容器化 Pi 编码节点”。",
+        "protocolHint": "PiAgent vs LangGraph · 6-Dim Matrix & Hybrid",
+        "initialIntervalsDays": [
+          1,
+          3,
+          7,
+          21
+        ]
+      }
+    },
+    {
+      "id": "ch-08-05",
+      "pillar": "pi-deepseek-harness",
+      "code": "8.5",
+      "slug": "deepseek-8-5-reasoning-content-passback",
+      "title": "DeepSeek Harness 第一生死线 —— 思考工具循环里的 reasoning_content 续传铁律",
+      "estimatedMinutes": 4,
+      "tags": [
+        "#推理缓存",
+        "#协议抓包"
+      ],
+      "hookBlock": {
+        "kickerMono": "DEEPSEEK · LESSON 8.5",
+        "sfSymbol": "brain.head.profile",
+        "headline": "通用 OpenAI SDK 随手吞掉 reasoning_content，第 2 轮直接吃 HTTP 400！",
+        "body": "接上 DeepSeek 思考模式跑工具循环，第 1 轮丝滑如飞，第 2 轮刚回传工具结果瞬间喜提 HTTP 400——OpenClaw、Goose、OpenCode、LobeChat 全网集体踩过的头号大坑！"
+      },
+      "conceptBlock": {
+        "sectionTitle": "从 V3.2 到 V4 全交替思考：为什么带 tools 时绝不能丢弃草稿纸？",
+        "plainExplanation": "DeepSeek-V3.2（arXiv:2512.02556，2025 年 12 月）首创原生 Thinking-in-Tool-Use 与 DeepSeek Sparse Attention（DSA，将核心注意力复杂度从 O(L²) 降至 O(Lk)），当时规则为“同用户回合工具往返内保留 reasoning_content、开启新 user 提问时可丢弃”。而 DeepSeek-V4（arXiv:2606.19348，2026 年 4 月及 api-docs.deepseek.com/guides/thinking_mode/）进一步升级为全交替思考（Full Interleaved Thinking），由 thinking: {\"type\": \"enabled\" | \"disabled\"} 控制（优先级高于 reasoning_effort）。V4 官方协议明确规定：只要请求体携带 tools 参数，DeepSeek 服务端自动关闭 drop_thinking，外骨骼必须在历史 messages[] 中原样回传全部先前 assistant 回合的 reasoning_content——哪怕其中某轮 assistant 消息压根未调用工具！仅当请求不含 tools 时才省略历史 reasoning_content。通用 OpenAI 兼容封装层把 reasoning_content 当非标准字段顺手剥离，直接引发全网真实 HTTP 400 故障（OpenClaw #71037、Goose #9200、OpenCode #24114/#24190、LobeChat #10534、Laravel AI #533）。",
+        "humanViewLabel": "无工具聊天",
+        "humanViewSummary": "仅普通多轮纯问答（请求体无 tools 字段）：DeepSeek 服务端默认开启 drop_thinking，历史 assistant 消息可省略 reasoning_content 节省输入带宽。",
+        "modelViewLabel": "带 tools 报文",
+        "modelViewMono": "{\n  \"model\": \"deepseek-chat\",\n  \"thinking\": { \"type\": \"enabled\" },\n  \"tools\": [ { \"type\": \"function\", \"function\": { \"name\": \"get_order\" } } ],\n  \"messages\": [\n    { \"role\": \"user\", \"content\": \"查单号 8848 状态\" },\n    {\n      \"role\": \"assistant\",\n      \"reasoning_content\": \"先调 get_order 获取最新物流状态...\",\n      \"content\": \"\",\n      \"tool_calls\": [ { \"id\": \"call_1\", \"type\": \"function\", \"function\": { \"name\": \"get_order\", \"arguments\": \"{\\\"id\\\":\\\"8848\\\"}\" } } ]\n    },\n    { \"role\": \"tool\", \"tool_call_id\": \"call_1\", \"content\": \"{\\\"status\\\":\\\"shipped\\\"}\" }\n  ]\n}",
+        "keyPoints": [
+          "版本演进：DeepSeek-V3.2（arXiv:2512.02556，DSA O(Lk)）同轮保留/新 user 丢弃 → DeepSeek-V4（arXiv:2606.19348）全交替思考，以 thinking: {\"type\": \"enabled\"} 控制（优先级高于 reasoning_effort）",
+          "带 tools 必传铁律：只要请求携带 tools，DeepSeek 服务端关闭 drop_thinking，外骨骼必须原样回传 messages[] 中所有先前 assistant 回合的 reasoning_content（即便该轮未调工具）",
+          "全网 HTTP 400 病根：通用 OpenAI SDK 序列化器自动过滤非标准字段 reasoning_content，导致第 2 轮工具回传立刻被拒收 400",
+          "工程对策：编写 DeepSeek 专用消息适配器显式保留并回传每条 assistant.reasoning_content，仅在请求不含 tools 时省略"
+        ]
+      },
+      "quickCheck": {
+        "prompt": "20 秒直觉快检：在 DeepSeek-V4 携带 tools 参数的多轮 Agent 对话中，第 1 轮 assistant 只做了纯文字澄清（没有发起 tool_call），第 3 轮请求时还需要把第 1 轮 assistant 的 reasoning_content 原样传回吗？",
+        "options": [
+          "必须原样传回！只要请求体携带 tools，DeepSeek 服务端关闭 drop_thinking，所有先前 assistant 回合都必须带回 reasoning_content",
+          "不用传回，只有包含 tool_calls 的 assistant 消息才需要保留 reasoning_content",
+          "只需把 reasoning_effort 设为 high，DeepSeek 服务端就会自动从云端补全历史草稿"
+        ],
+        "correctIndex": 0,
+        "explanation": "DeepSeek-V4 官方规范明确：只要请求携带 tools，服务端自动关闭 drop_thinking，历史 messages[] 中全部先前 assistant 回合（不论该轮是否调工具）均须原样回传 reasoning_content，否则直接报 HTTP 400。"
+      },
+      "protocolDrawer": {
+        "drawerTitle": "掀开引擎盖 · DeepSeek V3.2→V4 思考协议与 HTTP 400 故障档案",
+        "protocolLabel": "DeepSeek-V4 · thinking + tools",
+        "monoPayload": "// DeepSeek-V4 Thinking Mode Spec (api-docs.deepseek.com/guides/thinking_mode/)\n\"thinking\": { \"type\": \"enabled\" } // takes precedence over reasoning_effort\n\n// Rule Matrix:\n// 1) Request HAS tools -> drop_thinking = OFF\n//    MUST pass back reasoning_content on EVERY prior assistant message (even non-tool turns!)\n//    Missing field -> HTTP 400 Bad Request\n// 2) Request has NO tools -> drop_thinking = ON (omit prior reasoning_content)\n//\n// Real-world SDK wrapper incidents:\n// OpenClaw #71037 | Goose #9200 | OpenCode #24114/#24190 | LobeChat #10534 | Laravel AI #533",
+        "annotations": [
+          {
+            "marker": "01",
+            "label": "参数优先级",
+            "detail": "thinking: {\"type\": \"enabled\" | \"disabled\"} 的优先级高于旧参数 reasoning_effort，两者同传时以 thinking 为准。"
+          },
+          {
+            "marker": "02",
+            "label": "非标准字段透传",
+            "detail": "绝大多数通用 OpenAI SDK 消息 DTO 只保留 role/content/tool_calls，对接 DeepSeek 时必须用扩展字段或原始 JSON 字典透传 reasoning_content。"
+          },
+          {
+            "marker": "03",
+            "label": "DSA O(Lk) 底座",
+            "detail": "DeepSeek-V3.2 引入 DeepSeek Sparse Attention 将长上下文注意力从 O(L²) 降至 O(Lk)，为长程思考工具链奠定低成本底座。"
+          }
+        ]
+      },
+      "challenge": {
+        "archetype": "packet_assembly",
+        "instruction": "第 2 轮工具结果回传刚被 DeepSeek-V4 轰出一记 HTTP 400，请按「顶层思考与工具声明 → 历史 assistant 完整帧 → 对应 role: \"tool\" 结果帧」的协议组装顺序依次点选 3 块积木修复完整请求载荷：",
+        "items": [
+          {
+            "id": "pkt-2",
+            "label": "在历史 assistant 消息中原样补回完整的 \"reasoning_content\" 与 \"tool_calls\"",
+            "detail": "历史 assistant 消息帧"
+          },
+          {
+            "id": "pkt-4",
+            "label": "为省 Token 在发往第 2 轮前主动剥离所有历史 assistant.reasoning_content",
+            "detail": "仅保留 content 与 tool_calls 字段"
+          },
+          {
+            "id": "pkt-3",
+            "label": "紧随其后追加匹配的 \"role\": \"tool\" 及对应 \"tool_call_id\" 的观测结果",
+            "detail": "工具观测回填帧"
+          },
+          {
+            "id": "pkt-1",
+            "label": "请求顶层配置 \"thinking\": {\"type\": \"enabled\"} 并携带 \"tools\": [...]",
+            "detail": "顶层请求头配置"
+          }
+        ],
+        "correctItemIDs": [
+          "pkt-1",
+          "pkt-2",
+          "pkt-3"
+        ],
+        "requiresExactOrder": true,
+        "successCelebration": "瞬间转绿 200 OK！全网框架踩过无数遍的 reasoning_content 400 惨案，被你三块积木一把摁灭！",
+        "coaching": {
+          "whatHit": "你误选了“剥离历史 reasoning_content”，或弄乱了「顶层 thinking+tools → 历史 assistant（含 reasoning_content）→ role: tool 结果」的帧序。",
+          "prodBlast": "只要请求体携带 tools 而历史 assistant 缺少 reasoning_content，DeepSeek-V4 服务端会在第 2 轮直接拒收 HTTP 400，整个工具循环当场瘫痪。",
+          "mantra": "请求带 tools 草稿纸一字不漏全传回，通用 SDK 别让它偷偷吃掉 reasoning_content！"
+        }
+      },
+      "vaultCard": {
+        "number": 54,
+        "title": "DeepSeek reasoning_content 全轮次续传保命卡",
+        "oneLineMantra": "DeepSeek-V4 只要请求带 tools，历史所有 assistant 回合的 reasoning_content 必须一字不漏原样传回！",
+        "plainSummary": "DeepSeek-V4 全交替思考（thinking: {\"type\": \"enabled\"}）在请求携带 tools 时自动关闭 drop_thinking，外骨骼必须在适配器中阻止通用 OpenAI SDK 剥离 reasoning_content，并对全部历史 assistant 帧原样续传，否则第 2 轮必吃 HTTP 400。",
+        "protocolTemplate": "// DeepSeek-V4 adapter rule when tools is present:\nassistantMsg = {\n  role: \"assistant\",\n  reasoning_content: rawResp.reasoning_content, // NEVER strip!\n  content: rawResp.content,\n  tool_calls: rawResp.tool_calls\n}",
+        "productionChecklist": [
+          "核查自定义 OpenAI 兼容层序列化逻辑，确保 reasoning_content 不被白名单过滤器剥离",
+          "请求携带 tools 时，对所有历史 assistant 回合（含未调用工具回合）均原样回传 reasoning_content",
+          "开启思考模式优先使用 thinking: {\"type\": \"enabled\"}（优先级高于 reasoning_effort），无 tools 纯聊天时再省略历史思考"
+        ],
+        "tags": [
+          "#推理缓存",
+          "#协议抓包"
+        ]
+      },
+      "evolutionTip": {
+        "badgeMono": "EVO · DeepSeek-V3.2 → DeepSeek-V4 Thinking",
+        "title": "跨版本演进贴士：从 V3.2 同轮保留到 V4 带 tools 全轮次强制回传",
+        "legacyBehavior": "DeepSeek-V3.2（arXiv:2512.02556，2025-12）仅要求在同一个用户回合的工具往返内保留 reasoning_content，开启下一条新 user 提问时可丢弃历史思考。",
+        "modernStandard": "DeepSeek-V4（arXiv:2606.19348，2026-04）升级为 Full Interleaved Thinking：只要请求携带 tools，服务端关闭 drop_thinking，强制要求历史 messages[] 中全部先前 assistant 回合（即使该轮未调工具）原样回传 reasoning_content，并以 thinking: {\"type\": \"enabled\"} 为主开关。",
+        "migrationAction": "升级 V4 时立即改造消息仓储与网关适配层，持久化保存每条 assistant 消息的 reasoning_content 原文，并在构建含 tools 请求时全量回填。"
+      },
+      "fsrsSeed": {
+        "cardId": "fsrs-08-05",
+        "frontPrompt": "DeepSeek-V4 开启思考模式并携带 tools 跑多轮 Agent 循环时，为什么通用 OpenAI SDK 会在第 2 轮触发 HTTP 400？正确的续传边界是什么？",
+        "backAnswer": "通用 OpenAI SDK 封装层会剥离非标准字段 reasoning_content。DeepSeek-V4 规定只要请求携带 tools，服务端关闭 drop_thinking，外骨骼必须原样回传历史所有 assistant 回合（含未调工具回合）的 reasoning_content；仅在请求不含 tools 时才可省略。",
+        "protocolHint": "DeepSeek-V4 · thinking:enabled & reasoning_content",
+        "initialIntervalsDays": [
+          1,
+          3,
+          7,
+          21
+        ]
+      }
+    },
+    {
+      "id": "ch-08-06",
+      "pillar": "pi-deepseek-harness",
+      "code": "8.6",
+      "slug": "deepseek-8-6-disk-cache-defer-loading",
+      "title": "DeepSeek 硬盘缓存与延迟加载省钱魔法 —— 把输入账单砍掉 90%",
+      "estimatedMinutes": 4,
+      "tags": [
+        "#推理缓存",
+        "#循环工程"
+      ],
+      "hookBlock": {
+        "kickerMono": "DEEPSEEK · LESSON 8.6",
+        "sfSymbol": "internaldrive.fill",
+        "headline": "白送的一折硬盘缓存神券，怎么被你用成了原价冤大头？",
+        "body": "DeepSeek 默认自带约 10 倍折扣的硬盘级上下文缓存，但只要你手欠改了头部提示词或半路增删 tools[]，整条前缀单元瞬间爆红归零——把冷门工具用 defer_loading: true 贴尾巴才是正解！"
+      },
+      "conceptBlock": {
+        "sectionTitle": "完整前缀单元铁律 + 尾部 defer_loading: true 与三大雷区",
+        "plainExplanation": "DeepSeek 的硬盘级上下文缓存（Context Caching on Disk，api-docs.deepseek.com/guides/kv_cache/）默认自动开启，响应 usage 将输入 Token 明确拆为 prompt_cache_hit_tokens（价格直降约 10×，首发参考价 $0.014/M 对比未命中 $0.14/M）与 prompt_cache_miss_tokens。底层滑动窗口注意力遵循“完整独立前缀单元逐字节匹配”铁律：循环中途一旦改动 System Prompt 头部（如塞实时时间戳）或增删头部常驻 tools[]，前缀缓存就会全线归零。正确省钱招式是“头部焊死 + 尾部延迟加载”：在 Anthropic 兼容接口用 defer_loading: true + tool_reference/tool_addition，或在 Responses API 用 tool_search（execution: \"client\"），把冷门工具按需追加至对话尾部，头部缓存 100% 纹丝不动！同时必须绕开三大生产雷区：① Chat Completions API 不支持延迟加载；② deepseek-v4-pro 当前忽略 defer_loading；③ 不可与服务端内置 deepseek_web_search / deepseek_read_url 混用。此外，外骨骼人工注入合成工具调用对必须严格成对紧邻且 ID 唯一，latest_reminder 紧贴目标 user 消息之前，stream_options 须配 stream: true 防 400；官方建议自定义 Agent 优先调用独立 Search & Fetch APIs 而非聊天态 server_tool_calls。",
+        "humanViewLabel": "失血原价配置",
+        "humanViewSummary": "System Prompt 首行塞当前时间加第 8 轮动态删掉 tools[0]，每次请求前缀字节全变，prompt_cache_hit_tokens 跌至接近 0，输入账单原价暴涨 8–10 倍。",
+        "modelViewLabel": "一折缓存报文",
+        "modelViewMono": "// Head prefix frozen byte-for-byte; cold tools appended at tail\n{\n  \"tools\": [\n    { \"name\": \"lookup_ticket\", \"defer_loading\": false },\n    { \"name\": \"refund_enterprise_invoice\", \"defer_loading\": true }\n  ],\n  // Response usage telemetry:\n  \"usage\": {\n    \"prompt_cache_hit_tokens\": 18432,\n    \"prompt_cache_miss_tokens\": 2688\n  }\n}\n// 3 Pitfalls: NO Chat Completions | v4-pro ignores it | NO mixing with deepseek_web_search",
+        "keyPoints": [
+          "硬盘前缀缓存约 10× 折扣：监控 usage.prompt_cache_hit_tokens 与 miss_tokens，严守完整独立前缀单元逐字节一致（动态日期挪去最新 user 帧）",
+          "defer_loading: true 尾部追加：Anthropic 兼容接口（tool_reference/tool_addition）与 Responses API（tool_search, execution: \"client\"）将冷门工具后置保头部缓存",
+          "defer_loading 三大生产雷区：① Chat Completions API 不支持；② deepseek-v4-pro 当前忽略；③ 不可与 deepseek_web_search / deepseek_read_url 混用",
+          "注入与流式细则：合成工具对须严格成对紧邻且 ID 唯一；stream_options 须配 stream: true 防 400；自定义 Agent 优先用独立 Search & Fetch APIs"
+        ]
+      },
+      "quickCheck": {
+        "prompt": "20 秒直觉快检：你按教程给 30 个冷门工具加上了 defer_loading: true，结果上线后完全没生效甚至报错，以下哪项是官方明确列出的踩坑原因？",
+        "options": [
+          "因为 DeepSeek 硬盘缓存默认关闭，必须先付费开通企业白名单才会返回 prompt_cache_hit_tokens",
+          "因为头部常驻工具超过了 4 个，DeepSeek 禁止常驻工具与延迟工具并存",
+          "你走的是 Chat Completions API（不支持）、用的是 deepseek-v4-pro（当前忽略），或与内置 deepseek_web_search 混用了"
+        ],
+        "correctIndex": 2,
+        "explanation": "DeepSeek 硬盘缓存默认自动开启；defer_loading: true 明确受限于三大边界：不支持 Chat Completions API、deepseek-v4-pro 当前忽略、且不可与服务端内置 web 工具混用。"
+      },
+      "protocolDrawer": {
+        "drawerTitle": "掀开引擎盖 · 硬盘缓存拆账公式与 defer_loading 边界清单",
+        "protocolLabel": "DeepSeek · kv_cache & defer_loading",
+        "monoPayload": "// 1) Cost Telemetry Formula (launch ref: hit $0.014/M vs miss $0.14/M, ~10x gap)\ncache_hit_ratio = prompt_cache_hit_tokens / (prompt_cache_hit_tokens + prompt_cache_miss_tokens)\n\n// 2) Supported Defer Interfaces:\n//    - Anthropic-compatible API: defer_loading: true + tool_reference / tool_addition\n//    - Responses API: tool_search (execution: \"client\")\n\n// 3) Hard Pitfalls:\n//    x Chat Completions API -> NOT supported\n//    x deepseek-v4-pro      -> currently IGNORED\n//    x Built-in web tools   -> CANNOT mix with deepseek_web_search / deepseek_read_url\n//    x stream_options without stream:true -> HTTP 400",
+        "annotations": [
+          {
+            "marker": "01",
+            "label": "完整前缀单元",
+            "detail": "滑动窗口注意力按整块前缀单元做磁盘持久化，只要前面改了 1 个字节，后续全部单元都会缓存未命中。"
+          },
+          {
+            "marker": "02",
+            "label": "Search & Fetch 取舍",
+            "detail": "官方明确建议自定义 Agent 优先调用独立 Search & Fetch APIs，避免聊天态 server_tool_calls 破坏工具编排与缓存策略。"
+          },
+          {
+            "marker": "03",
+            "label": "合成工具对约束",
+            "detail": "外骨骼往对话历史人工注入工具调用与返回时，两者必须严格成对紧邻、ID 全局唯一，latest_reminder 紧贴目标 user 消息之前。"
+          }
+        ]
+      },
+      "challenge": {
+        "archetype": "guard_switch_replay",
+        "instruction": "一个挂着 40 个工具的 DeepSeek 客服 Agent 账单暴涨、prompt_cache_hit_tokens 暴跌至 3%，请拨开 2 个正确的缓存保卫与延迟加载开关后点击重放轨迹：",
+        "items": [
+          {
+            "id": "guard-4",
+            "label": "每轮循环从头部 tools[] 动态删除用不到的工具缩短长度",
+            "detail": "按轮动态裁剪头部 tools[] 数组长度"
+          },
+          {
+            "id": "guard-2",
+            "label": "把 System Prompt 首行的实时时间戳移至最新一条 user 消息尾部",
+            "detail": "动态时间戳挪至对话尾部消息帧"
+          },
+          {
+            "id": "guard-3",
+            "label": "在 Chat Completions API 与 deepseek-v4-pro 上强开 defer_loading 并混挂 deepseek_web_search",
+            "detail": "Chat Completions + v4-pro + 内置 Web 工具组合"
+          },
+          {
+            "id": "guard-1",
+            "label": "在 Anthropic / Responses 接口将 32 个冷门工单工具设为尾部 defer_loading: true，头部常驻工具焊死不动",
+            "detail": "冷门工具按需尾部追加，常驻头部工具保持不变"
+          }
+        ],
+        "correctItemIDs": [
+          "guard-1",
+          "guard-2"
+        ],
+        "requiresExactOrder": false,
+        "successCelebration": "账单立竿见影打一折！prompt_cache_hit_tokens 飙升至 87%，成本直降 8.4 倍——十倍缓存炼金术达成！",
+        "coaching": {
+          "whatHit": "你误开了「Chat Completions + deepseek-v4-pro 混挂 deepseek_web_search」的踩雷组合，或选了「每轮动态删除头部 tools[]」这个缓存粉碎机。",
+          "prodBlast": "删改头部 tools[] 或在 System Prompt 开头塞实时时间戳会让完整前缀单元逐轮失效，100:1 输入输出比的长循环账单直接暴涨近 10 倍；在不支持的接口/模型上盲开 defer_loading 则直接报错或静默失效。",
+          "mantra": "头部前缀逐字节焊死不动，动态时间与冷门 defer_loading 全往尾巴贴，避开三雷盯紧 hit_tokens！"
+        }
+      },
+      "vaultCard": {
+        "number": 55,
+        "title": "DeepSeek 硬盘前缀缓存与 defer_loading 省钱卡",
+        "oneLineMantra": "头部提示词与常驻 tools[] 逐字节焊死，冷门工具走尾部 defer_loading: true，输入账单直砍约 90%！",
+        "plainSummary": "DeepSeek Context Caching on Disk 默认开启并给命中前缀约 10× 折扣；保持前缀完整单元零变动，在 Anthropic 兼容接口或 Responses API 用 defer_loading: true 尾部按需加载冷门工具，避开 Chat Completions、deepseek-v4-pro 与内置 web 工具混用三大雷区。",
+        "protocolTemplate": "// Prefix Freeze + Tail Defer\n// Keep system + core tools immutable byte-for-byte\n// Cold tools -> defer_loading: true (Anthropic API / Responses tool_search)\n// Alert if prompt_cache_hit_tokens / total_input < 0.70",
+        "productionChecklist": [
+          "在监控面板持续追踪 prompt_cache_hit_tokens 占比，命中率骤降立即排查头部动态字段",
+          "绝不在循环中途从头部 tools[] 增删工具，动态时间与提醒一律移至最新 user 帧附近",
+          "启用 defer_loading 前核对三雷区：不用 Chat Completions、不用 v4-pro、不混用 deepseek_web_search/read_url"
+        ],
+        "tags": [
+          "#推理缓存",
+          "#循环工程"
+        ]
+      },
+      "evolutionTip": null,
+      "fsrsSeed": {
+        "cardId": "fsrs-08-06",
+        "frontPrompt": "DeepSeek 硬盘缓存命中与未命中价格大约差多少倍？使用 defer_loading: true 时必须避开哪 3 个官方雷区？",
+        "backAnswer": "命中 prompt_cache_hit_tokens 价格直降约 10×（首发参考 $0.014/M 对比 $0.14/M）。defer_loading: true 三大雷区：① Chat Completions API 不支持；② deepseek-v4-pro 当前忽略；③ 不可与服务端内置 deepseek_web_search / deepseek_read_url 混用。",
+        "protocolHint": "DeepSeek · prompt_cache_hit_tokens & defer_loading",
+        "initialIntervalsDays": [
+          1,
+          3,
+          7,
+          21
+        ]
+      }
+    },
+    {
+      "id": "ch-08-07",
+      "pillar": "pi-deepseek-harness",
+      "code": "8.7",
+      "slug": "deepseek-8-7-dsml-repair-strict-synthetic",
+      "title": "DeepSeek 生产容错外骨骼 —— DSML 泄漏急救、strict 护栏与 1800 合成环境启示",
+      "estimatedMinutes": 4,
+      "tags": [
+        "#推理缓存",
+        "#协议抓包",
+        "#安全防毒"
+      ],
+      "hookBlock": {
+        "kickerMono": "DEEPSEEK · LESSON 8.7",
+        "sfSymbol": "checkmark.shield.fill",
+        "headline": "95k 长文本一到，模型往聊天正文吐出 <｜DSML｜invoke> 怎么急救？",
+        "body": "自部署 DeepSeek 一跑长上下文，聊天气泡就可能蹦出全角竖线 DSML 天书，开 strict: true 又因 minLength 被拒——收下修复钳、护栏规则与 1,827 合成环境启示！"
+      },
+      "conceptBlock": {
+        "sectionTitle": "全角 ｜ (U+FF5C) DSML 容错修复 + strict: true 红黑榜 + 1,827 合成环境",
+        "plainExplanation": "DeepSeek-V3.2/V4 原生工具调用底层使用带全角竖线 ｜（Unicode U+FF5C）的 DSML 线格式（<｜DSML｜function_calls><｜DSML｜invoke name=\"...\"><｜DSML｜parameter name=\"...\" string=\"true\">...</｜DSML｜parameter></｜DSML｜invoke></｜DSML｜function_calls>）。在 ~95k+ 长上下文或自部署推理框架（vLLM #41240/#48931/#51914、SGLang #14227/#14695、HF DeepSeek-V4-Pro #209、pi #3712）中，模型偶发漏掉起始包裹标签、把全角 ｜ 错吐成 ASCII ||（<||DSML||invoke>）、缺换行或将裸 DSML 泄漏进 message.content，导致上游解析器把循环噎死——生产外骨骼必须内置“容错 DSML 归一化修复解析器 + JSON Schema 二次校验”。若通过官方 API 开启 strict: true（Beta，同时支持思考与非思考模式）做受限解码，必须严格遵守三项硬规则：每个 object 必设 additionalProperties: false、全部属性必入 required、禁用 minLength 与 maxLength（支持字符串 pattern 与 email/hostname/ipv4/ipv6/uuid format）。最后回望 DeepSeek-V3.2（arXiv:2512.02556）练出顶级工具能力的秘诀：正是依靠 Code Agent、Search Agent、General Agent（1,827 个自动合成环境与 85,000+ 复杂指令）及 Code Interpreter 四套沙箱外骨骼反哺训练——好外骨骼既是线上护栏，也是模型进化飞轮！",
+        "humanViewLabel": "线上泄漏现场",
+        "humanViewSummary": "95k 长上下文下自部署推理服务未识别漏头或畸形 ASCII <||DSML||invoke>，直接把内部工具标记原样甩进用户聊天气泡，Agent 循环卡死在普通文本回复里。",
+        "modelViewLabel": "DSML 校验",
+        "modelViewMono": "// Exact Full-Width U+FF5C (｜) Wire Format:\n<｜DSML｜function_calls>\n<｜DSML｜invoke name=\"lookup_order\">\n<｜DSML｜parameter name=\"order_id\" string=\"true\">ORD-2026</｜DSML｜parameter>\n</｜DSML｜invoke>\n</｜DSML｜function_calls>\n\n// strict: true Valid Schema (NO minLength / maxLength!):\n{\"type\":\"object\",\"additionalProperties\":false,\"required\":[\"order_id\"],\n \"properties\":{\"order_id\":{\"type\":\"string\",\"pattern\":\"^ORD-[0-9]+$\"}}}",
+        "keyPoints": [
+          "全角 ｜（U+FF5C）DSML 容错修复：针对 ~95k+ 长上下文及 vLLM/SGLang 自部署偶发漏头、ASCII <||DSML||invoke> 与正文泄漏，外骨骼必须做归一化修复加 JSON Schema 二次校验",
+          "strict: true（Beta）红黑榜：每个对象必写 additionalProperties: false 且全员属性入 required；支持 pattern 与 format（email/hostname/ipv4/ipv6/uuid），严禁写 minLength / maxLength",
+          "1,827 合成环境启示（arXiv:2512.02556）：DeepSeek-V3.2 借助 Code/Search/General（1,827 合成环境 + 85,000+ 复杂指令）与 Code Interpreter 四大沙箱外骨骼练出顶级工具能力"
+        ]
+      },
+      "quickCheck": {
+        "prompt": "20 秒直觉快检：自部署 vLLM 跑 DeepSeek 95k 长上下文时，偶尔把畸形 ASCII <||DSML||invoke name=\"read\"> 泄漏进了 message.content，外骨骼最稳妥的工程兜底做法是什么？",
+        "options": [
+          "在 System Prompt 末尾加一句“请务必使用全角竖线”，然后继续无校验信任上游解析器",
+          "在外骨骼响应层部署容错 DSML 归一化修复解析器（兼容全角 ｜ U+FF5C、ASCII || 与缺头标签），提取参数后再做严格 JSON Schema 二次校验",
+          "一旦检测到尖括号字符就直接把整段历史会话清空重置"
+        ],
+        "correctIndex": 1,
+        "explanation": "自部署长上下文的 DSML 泄漏属于底层推理与解析边界问题，光靠提示词劝诫无法根治；必须在外骨骼响应层做容错归一化解析并叠加严格 JSON Schema 二次校验。"
+      },
+      "protocolDrawer": {
+        "drawerTitle": "掀开引擎盖 · strict: true 关键字红黑榜、DSML 修复钳与 1,827 合成环境",
+        "protocolLabel": "DSML U+FF5C · strict: true · 1,827 Envs",
+        "monoPayload": "// 1) Fault-Tolerant DSML Normalizer Pipeline:\n//    normalize ASCII <||DSML|| -> full-width <｜DSML｜ (U+FF5C)\n//    recover missing <｜DSML｜function_calls> wrapper -> parse invoke/parameter\n//    -> validate extracted args against JSON Schema before tool execution\n//\n// 2) DeepSeek strict: true (Beta) Supported vs Forbidden:\n//    REQUIRED : additionalProperties: false, ALL properties in required[]\n//    SUPPORTED: string pattern, format (email | hostname | ipv4 | ipv6 | uuid)\n//    FORBIDDEN: minLength, maxLength (rejected immediately!)\n//\n// 3) DeepSeek-V3.2 (arXiv:2512.02556) 4 Synthetic Training Harnesses:\n//    Code Agent | Search Agent | General Agent (1,827 envs / 85,000+ prompts) | Code Interpreter",
+        "annotations": [
+          {
+            "marker": "01",
+            "label": "U+FF5C 全角竖线",
+            "detail": "DSML 标准分隔符是 Unicode 全角竖线 ｜（0xFF5C），与 ASCII 竖线 |（0x7C）肉眼极易混淆，写修复正则排障时务必校验精确码点。"
+          },
+          {
+            "marker": "02",
+            "label": "strict 双模式兼容",
+            "detail": "DeepSeek strict: true 同时支持思考与非思考模式，但绝不允许遗漏 additionalProperties: false 或残留 minLength / maxLength。"
+          },
+          {
+            "marker": "03",
+            "label": "外骨骼即飞轮",
+            "detail": "1,827 个可验证合成环境说明：高质量可验证的 Agent Harness 不只在推理期防翻车，更能持续产出强化学习轨迹驱动下一代模型进化。"
+          }
+        ]
+      },
+      "challenge": {
+        "archetype": "toxic_line_hunt",
+        "instruction": "下方开启了 strict: true 的 DeepSeek 工具 Schema 提交时被接口直接拒收，请点选 2 处违反 strict: true 受限解码规则的违规代码行：",
+        "items": [
+          {
+            "id": "line-1",
+            "label": "01  \"strict\": true, \"type\": \"object\", \"required\": [\"order_id\", \"trace_uuid\"],",
+            "detail": "对象级声明"
+          },
+          {
+            "id": "line-2",
+            "label": "02  \"additionalProperties\": true,",
+            "detail": "附加属性开关"
+          },
+          {
+            "id": "line-3",
+            "label": "03  \"order_id\": { \"type\": \"string\", \"minLength\": 3, \"pattern\": \"^ORD-[0-9]+$\" },",
+            "detail": "order_id 字段约束"
+          },
+          {
+            "id": "line-4",
+            "label": "04  \"trace_uuid\": { \"type\": \"string\", \"format\": \"uuid\" }",
+            "detail": "trace_uuid 字段约束"
+          }
+        ],
+        "correctItemIDs": [
+          "line-2",
+          "line-3"
+        ],
+        "requiresExactOrder": false,
+        "successCelebration": "漂亮通关 World 08！砍掉非法 minLength、焊死 additionalProperties: false，再配齐 DSML 容错修复钳，《极简魔改与十倍缓存炼金师》勋章归你了！",
+        "coaching": {
+          "whatHit": "你漏点了第 02 行的 additionalProperties: true 或第 03 行不受支持的 minLength: 3，误伤了合规的 required 全集或 format: uuid。",
+          "prodBlast": "DeepSeek strict: true 受限解码编译语法状态机时，遇到 additionalProperties 未设 false 或残留 minLength/maxLength 会直接报错拒收请求，整条工具注册链路当场启动失败。",
+          "mantra": "strict 必写 additionalProperties: false 全员进 required、禁 minLength/maxLength；长文自部署必挂 U+FF5C DSML 修复钳！"
+        }
+      },
+      "vaultCard": {
+        "number": 56,
+        "title": "DeepSeek DSML 容错修复与 strict 护栏卡",
+        "oneLineMantra": "strict 锁死 additionalProperties: false 与全量 required 且禁 minLength，长文自部署必配 U+FF5C DSML 修复钳！",
+        "plainSummary": "针对 ~95k+ 长文本与 vLLM/SGLang 自部署偶发的 <｜DSML｜invoke>（全角 ｜ U+FF5C）裸泄漏，外骨骼需内置容错归一化解析器加 JSON Schema 二次校验；开启 strict: true 须全员进 required、设 additionalProperties: false 并剔除 minLength/maxLength；同时汲取 1,827 合成环境“外骨骼即进化飞轮”思想。",
+        "protocolTemplate": "// strict: true Schema Guard + DSML Repair\n{\"strict\":true,\"additionalProperties\":false,\"required\":[\"id\"],\n \"properties\":{\"id\":{\"type\":\"string\",\"pattern\":\"^[A-Z0-9-]+$\"}}}\n// Repair regex: normalize <||DSML|| -> <｜DSML｜ (U+FF5C) + JSON Schema validate",
+        "productionChecklist": [
+          "所有 strict: true 工具对象的 additionalProperties 一律设为 false，且全部字段写入 required",
+          "上线前扫描并移除 Schema 中的 minLength / maxLength（改用受支持的 pattern 或业务层校验）",
+          "自部署 vLLM/SGLang 跑长上下文时，在外骨骼响应层开启全角 U+FF5C / ASCII 容错 DSML 修复解析器与二次 Schema 校验"
+        ],
+        "tags": [
+          "#推理缓存",
+          "#协议抓包",
+          "#安全防毒"
+        ]
+      },
+      "evolutionTip": {
+        "badgeMono": "EVO · Raw DSML Leak → Fault-Tolerant Parser + strict: true",
+        "title": "跨版本演进贴士：从松散工具解析裸泄漏到 strict: true 受限解码 + 容错修复双保险",
+        "legacyBehavior": "DeepSeek-V3.2/V4 自部署早期松散解析与非受限 JSON 生成阶段，遇到 ~95k+ 长上下文极易将缺头或 ASCII <||DSML||invoke> 原样泄漏进 message.content 导致循环卡死。",
+        "modernStandard": "2025–2026 DeepSeek-V3.2/V4 生产外骨骼（strict: true Beta）采用双保险：云端 API 开启 strict: true（支持思考与非思考双模式，严守 additionalProperties: false + 全量 required + 禁 minLength/maxLength）；自部署 vLLM/SGLang 外层叠加全角 U+FF5C DSML 归一化修复解析器 + JSON Schema 二次校验。",
+        "migrationAction": "先用脚本清洗所有工具定义中的 minLength/maxLength 并补全 additionalProperties: false，再为推理网关加上 DSML 正文泄漏检测与容错修复兜底。"
+      },
+      "fsrsSeed": {
+        "cardId": "fsrs-08-07",
+        "frontPrompt": "DeepSeek strict: true 受限解码有哪三条硬规则（含哪两个不支持的字符串关键字）？自部署长文 DSML 泄漏里的标准竖线是什么 Unicode 字符？",
+        "backAnswer": "strict: true 硬规则：① 每个 object 必设 additionalProperties: false；② 全部属性必须列入 required；③ 支持 pattern 与 format，但严禁写 minLength / maxLength。DSML 标准竖线为全角 ｜（U+FF5C），外骨骼需兼容修复误吐的 ASCII || 与缺头标签后再做 Schema 校验。",
+        "protocolHint": "DeepSeek · strict: true & <｜DSML｜invoke> (U+FF5C)",
+        "initialIntervalsDays": [
+          1,
+          3,
+          7,
+          21
+        ]
+      }
+    }
+  ]
+}

@@ -4,7 +4,11 @@ import SwiftUI
 /// Hoists `AppStateStore` above `horizontalSizeClass` and exposes iPadOS hardware keyboard shortcuts.
 @main
 public struct AgentStudyApp: App {
-    @State private var appState = AppStateStore(dataService: CurriculumRepository())
+    @State private var appState = AppStateStore(
+        dataService: CurriculumRepository(),
+        progressService: ProgressPersistenceService(),
+        snapshotBridge: AppGroupSnapshotBridge()
+    )
 
     public init() {}
 
@@ -25,7 +29,7 @@ public struct AgentStudyApp: App {
                 Divider()
 
                 ForEach(PrimaryTab.allCases) { tab in
-                    Button("切换到\(tab.title)") {
+                    Button("切换到\(AppDestinationRouterView.displayTitle(for: tab))") {
                         appState.selectTab(tab)
                     }
                     .keyboardShortcut(KeyEquivalent(tab.shortcutDigit), modifiers: .command)

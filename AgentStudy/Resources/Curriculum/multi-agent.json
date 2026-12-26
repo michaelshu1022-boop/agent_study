@@ -1,0 +1,930 @@
+{
+  "schemaVersion": 1,
+  "pillar": "multi-agent",
+  "worldNumber": 5,
+  "worldTitle": "多智能体特战队",
+  "worldBadgeTitle": "五权分立总调度官",
+  "lessons": [
+    {
+      "id": "ch-05-01",
+      "pillar": "multi-agent",
+      "code": "5.1",
+      "slug": "multi-agent-5-1-single-vs-team-threshold",
+      "title": "别为了炫技拉大群 —— 单兵作战 vs 多智能体组队的黄金分水岭",
+      "estimatedMinutes": 4,
+      "tags": [
+        "#架构选型",
+        "#循环工程"
+      ],
+      "hookBlock": {
+        "kickerMono": "MULTI-AGENT · LESSON 5.1",
+        "sfSymbol": "arrow.triangle.branch",
+        "headline": "换个灯泡拉五人委员会，那叫赛博官僚主义",
+        "body": "每多拉一个 Agent 进群，就要多交一笔多跳 Token、接口摩擦与上下文折损的“协调税（Coordination Tax）”。紧耦合单模块改动交给单兵配 Harness 秒杀，只有命中三大硬标尺才值得拉起特战队。"
+      },
+      "conceptBlock": {
+        "sectionTitle": "算清协调税再排兵：单兵快车道 vs 多智能体准入三标尺",
+        "plainExplanation": "很多新手一上来就给简单任务套上五个 Agent 互发消息，结果耗时翻倍、Token 暴涨、准确率反而暴跌——根源正是多智能体协调税（Coordination Tax）：Agent 之间每跳一次交接，都要重新消耗上下文窗口复述背景，并承担契约对齐与细节丢失风险。对于强共享上下文、紧耦合的单文件或单模块修改，单个 Agent 配合扎实 Harness 是更快更准的最优解。只有当任务明确命中以下“多智能体准入三标尺”之一时，组队收益才跑赢协调税：① 上下文污染隔离（Context Pollution Isolation），把翻查 40 份大文件/长网页的脏活外包给只读 Explorer，只回传 2KB 提纯蓝图保编码 Agent 头脑清爽；② 正交切片高并发（Orthogonal Parallelism），把零写冲突的独立子模块并行推进缩短工期；③ 独立盲审与利益隔离（Independent Adversarial Audit），派全新视角的 Reviewer / Challenger / Auditor 打破作者自身的确认偏误（Confirmation Bias）。",
+        "humanViewLabel": "人类视角 UI",
+        "humanViewSummary": "单文件改一行颜色常量直接交给 1 名单兵 30 秒搞定；而跨 40 份源码调研、4 条零写冲突里程碑并发开发与独立安全盲审，则果断启用多智能体特战队。",
+        "modelViewLabel": "模型视角 JSON",
+        "modelViewMono": "{\n  \"tight_coupled_1file_fix\": {\n    \"single_agent\": { \"hops\": 1, \"tokens\": 6400, \"coordination_tax\": 0 },\n    \"misused_5_agents\": { \"hops\": 5, \"tokens\": 34800, \"coordination_tax\": 28400, \"info_loss\": \"high\" }\n  },\n  \"admission_3_bars_or_gate\": [\n    \"context_pollution_isolation\",\n    \"orthogonal_parallelism\",\n    \"independent_adversarial_audit\"\n  ]\n}",
+        "keyPoints": [
+          "多智能体天然伴随协调税（多跳 Token 消耗、延迟叠加与信息折损），强共享上下文的紧耦合改动优先用单兵配 Harness",
+          "标尺 1（上下文污染隔离）与标尺 2（正交切片高并发）分别解决“大调研挤爆编码窗”与“零冲突并行提速”",
+          "标尺 3（独立盲审与利益隔离）用零历史包袱的审校角色打破单 Agent 自写自查的确认偏误"
+        ]
+      },
+      "quickCheck": {
+        "prompt": "20 秒直觉快检：修复单个 Swift 文件里一处 5 行的空指针解包 Bug，为什么不应该拆给 4 个 Agent 协同完成？",
+        "options": [
+          "单文件局部修改无法用 git worktree 切出多分支，底层工具链不支持并发提交",
+          "紧耦合单文件改动拆分后只会放大多跳协调税与信息折损，单兵配 Harness 更快更准",
+          "多智能体编排器每次派单都会强制全量重编工程，单步构建开销比单兵模式高出四倍"
+        ],
+        "correctIndex": 1,
+        "explanation": "单文件 5 行修复既无上下文污染、又无法正交并行，强行拉大群只会白白支付 Coordination Tax，单兵配确定性验证门禁效率最高。"
+      },
+      "protocolDrawer": {
+        "drawerTitle": "掀开引擎盖 · 多智能体协调税与三标尺决策模型",
+        "protocolLabel": "Multi-Agent · 3-Bar Admission Policy",
+        "monoPayload": "total_token_cost = core_work_tokens + (agent_hops - 1) * (handoff_tax + contract_overhead)\n\nadmit_multi_agent = (\n    bar_1_context_pollution_isolation   # e.g. 150KB raw survey -> 2KB distilled blueprint\n    OR bar_2_orthogonal_parallelism     # e.g. M1/M2/M3/E2E disjoint write ownership\n    OR bar_3_independent_audit          # e.g. fresh Reviewer/Challenger breaking confirmation bias\n)\n# if admit_multi_agent == false -> dispatch Single Agent + Deterministic Harness",
+        "annotations": [
+          {
+            "marker": "01",
+            "label": "协调税账单公式",
+            "detail": "每增加 1 跳交接都会叠加一次交接成本与契约对齐开销，任务越紧耦合，协调税占比越离谱。"
+          },
+          {
+            "marker": "02",
+            "label": "三标尺或门准入",
+            "detail": "三大标尺只需明确命中其一即具备组队正收益，三者皆不沾边时强拉大群纯属负优化。"
+          },
+          {
+            "marker": "03",
+            "label": "单兵兜底策略",
+            "detail": "不满足三标尺时不要硬拆架构，直接用单 Agent + 清晰验证门禁（World 04）一把梭最稳。"
+          }
+        ]
+      },
+      "challenge": {
+        "archetype": "protocol_routing_stepper",
+        "instruction": "以下 4 个研发任务中，请点选全部 3 项真正命中「多智能体准入三标尺」、应该升级组队的任务（跳过适合单兵秒杀的 1 项紧耦合任务）：",
+        "items": [
+          {
+            "id": "item-1",
+            "label": "先翻遍 40 个源码与规范文件提纯出 2KB 架构蓝图，再交由编码 Agent 专注写核心模块",
+            "detail": "前置调研体积达 150KB，直接读取会挤占编码推理窗口"
+          },
+          {
+            "id": "item-2",
+            "label": "把单个视图文件里的 Color.black 替换为 #161618 并修正该行缩进",
+            "detail": "单文件 2 行局部改动，上下文高度紧耦合"
+          },
+          {
+            "id": "item-3",
+            "label": "同时推进 M1 核心模型、M2 课程 JSON、M3 另一批课程 JSON 与 E2E 验收脚本四条独立赛道",
+            "detail": "四条赛道写入路径完全正交，彼此无文件冲突"
+          },
+          {
+            "id": "item-4",
+            "label": "对刚写完的支付鉴权补丁进行独立盲审，专门排查越权绕过与边界漏洞",
+            "detail": "需要无作者历史包袱的全新对抗视角"
+          }
+        ],
+        "correctItemIDs": [
+          "item-1",
+          "item-3",
+          "item-4"
+        ],
+        "requiresExactOrder": false,
+        "successCelebration": "算盘打得噼啪响！单文件两行颜色替换交给单兵秒杀，真正命中污染隔离、正交并发与独立盲审的三类重活精准派给特战队！",
+        "coaching": {
+          "whatHit": "你把适合单兵 30 秒搞定的单文件改色误拉进了多智能体群，或者漏选了命中三标尺之一的组队场景。",
+          "prodBlast": "把单文件小改动拆给五人特战队只会白烧多倍 Token 并拖慢交付；反过来让同一编码 Agent 硬吞 150KB 资料或自写自审支付鉴权，则会引发注意力污染与盲区漏检。",
+          "mantra": "紧耦合单兵配好 Harness 秒杀；唯有污染隔离、正交并发、独立盲审三标尺命中其一才拉特战队！"
+        }
+      },
+      "vaultCard": {
+        "number": 29,
+        "title": "多智能体准入三标尺决策卡",
+        "oneLineMantra": "紧耦合单兵配好 Harness 秒杀；唯有污染隔离、正交并发、独立盲审三标尺命中其一才拉特战队！",
+        "plainSummary": "多智能体不是越热闹越强，每次交接都在付协调税（Coordination Tax）。单模块紧耦合优先单兵配 Harness；只有命中上下文污染隔离、正交切片并发或独立盲审三标尺之一时才组队。",
+        "protocolTemplate": "if tight_coupled_shared_context -> SingleAgent + Harness\nelse if (pollution_isolation || orthogonal_parallelism || independent_audit) -> MultiAgent",
+        "productionChecklist": [
+          "启动多智能体前先核对是否明确命中“污染隔离 / 正交并发 / 独立盲审”三标尺之一",
+          "把高噪音大文件调研外包给只读 Explorer，仅向编码 Worker 交付 <= 2KB 提纯蓝图",
+          "拒绝给单文件微调硬套多 Agent 流程，避免无谓的 Coordination Tax 与跨跳信息衰减"
+        ],
+        "tags": [
+          "#架构选型",
+          "#循环工程"
+        ]
+      },
+      "evolutionTip": null,
+      "fsrsSeed": {
+        "cardId": "fsrs-05-01",
+        "frontPrompt": "什么是多智能体协调税（Coordination Tax）？决定从单 Agent 升级到多智能体组队的“准入三标尺”分别是哪三条？",
+        "backAnswer": "协调税指每增加一个 Agent 交接跳数带来的额外 Token 消耗、延迟与信息折损。准入三标尺为：① 上下文污染隔离；② 正交切片高并发；③ 独立盲审与利益隔离（打破确认偏误）。",
+        "protocolHint": "Multi-Agent · 3-Bar Threshold",
+        "initialIntervalsDays": [
+          1,
+          3,
+          7,
+          21
+        ]
+      }
+    },
+    {
+      "id": "ch-05-02",
+      "pillar": "multi-agent",
+      "code": "5.2",
+      "slug": "multi-agent-5-2-orchestrator-swarm-fanout",
+      "title": "总指挥绝不亲自下战壕拧螺丝 —— Orchestrator-Worker 铁律与 Swarm 并行扇出/扇入",
+      "estimatedMinutes": 4,
+      "tags": [
+        "#架构选型",
+        "#状态机铁律"
+      ],
+      "hookBlock": {
+        "kickerMono": "MULTI-AGENT · LESSON 5.2",
+        "sfSymbol": "person.3.sequence.fill",
+        "headline": "亲自下战壕拧螺丝的总指挥，是整个集群最大的单点故障",
+        "body": "一旦总指挥（Orchestrator）按捺不住亲自打开 600 行源码改 CSS、狂吞报错堆栈，它的全局架构视野就会瞬间塌方。纯调度禁写令配上 Swarm 扇出/扇入屏障，才是打群架不撞车的阵型。"
+      },
+      "conceptBlock": {
+        "sectionTitle": "Dispatch-Only 总指挥铁律 × Swarm 并行扇出与扇入汇聚屏障",
+        "plainExplanation": "在工业级 Orchestrator-Worker 架构中，Orchestrator 承担四项专属职责：拆分正交里程碑、编写全局接口契约（PROJECT.md）、派发并监控子 Worker、在跨模块汇聚点拍板消解冲突。有一条铁律绝对不可突破——Dispatch-Only（纯调度禁写业务代码）：Orchestrator 严禁直接修改业务源码，更禁止把几千行编译堆栈或 600 行 HTML 原文倒进自己上下文里逐行调试，否则它的全局窗口会被细节垃圾淹没，丢失并行里程碑的边界把控。配套的并发阵型是 Swarm 并行扇出/扇入（Fan-Out / Fan-In）：扇出阶段同时拉起 N 个无写冲突的 Explorer 或 Worker 并发推进；扇入阶段设立硬同步汇聚屏障（Fan-In Synthesis Barrier），必须收齐全部上游结构化交接件并在 PROJECT.md 消解接口分歧后，才放行下一波施工。",
+        "humanViewLabel": "人类视角 UI",
+        "humanViewSummary": "总指挥手里只捏着全局作战图（PROJECT.md）和精炼交接摘要：先并行扇出 3 路探路兵，在扇入屏障收齐蓝图锁定接口，再并行扇出多路隔离施工兵，全程不碰一行业务源码。",
+        "modelViewLabel": "模型视角 JSON",
+        "modelViewMono": "{\n  \"orchestrator_dispatch_only\": {\n    \"PROJECT.md\": \"4KB\",\n    \"handoff_summaries_x3\": \"6KB\",\n    \"window_fill\": \"5%\",\n    \"business_code_write\": \"DENY\"\n  },\n  \"orchestrator_trench_violation\": {\n    \"raw_html_source\": \"150KB\",\n    \"css_debug_logs\": \"42KB\",\n    \"global_plan_evicted\": true,\n    \"cross_milestone_collision_risk\": \"CRITICAL\"\n  }\n}",
+        "keyPoints": [
+          "Dispatch-Only 铁律：Orchestrator 只做任务拆解、契约维护、派单监控与跨模块裁决，严禁亲自下场写业务代码",
+          "Swarm Fan-Out 把文件写入完全正交的探路或施工切片并发拉起，成倍压缩端到端耗时",
+          "Fan-In Synthesis Barrier 强制在波次边界收齐上游交接件并冻结 PROJECT.md 接口契约，杜绝下游接口打架"
+        ]
+      },
+      "quickCheck": {
+        "prompt": "20 秒直觉快检：在 Swarm 并行扇出 3 路 Explorer 完成调研后，为什么 Orchestrator 必须在 Fan-In 汇聚屏障收齐全部结论再派发下游编码 Worker？",
+        "options": [
+          "先在 PROJECT.md 统一收口并消解三路接口冲突，让下游按唯一契约施工",
+          "避免未退出的 Explorer 长期占用工作区文件锁，导致下游编码 Worker 无法写入源码",
+          "为了把三路 Explorer 抓到的原始源码与报错日志全量拼接，统一打包转发给编码 Worker"
+        ],
+        "correctIndex": 0,
+        "explanation": "Fan-In 汇聚屏障的核心价值是“先对齐唯一契约再放行施工”：未汇聚就抢跑会让多路 Worker 按不同口径写代码，导致集成期接口大撞车。"
+      },
+      "protocolDrawer": {
+        "drawerTitle": "掀开引擎盖 · Orchestrator 禁写契约与 Fan-Out / Fan-In 状态流",
+        "protocolLabel": "Orchestrator-Worker · Swarm Barrier",
+        "monoPayload": "# Wave 1: Swarm Fan-Out (Read-Only Parallel Exploration)\nOrchestrator --fan_out--> [Explorer_1, Explorer_2, Explorer_3]\n\n# Fan-In Synthesis Barrier (Mandatory Sync)\nwait_all(handoffs) -> resolve_conflicts() -> freeze(PROJECT.md)\n\n# Wave 2: Swarm Fan-Out (Disjoint Write-Owned Workers)\nOrchestrator --fan_out--> [Worker_M1(Models/), Worker_M2(Act1), Worker_M3(Act2)]\n\n# Dispatch-Only ACL\norchestrator_acl:\n  write_allow: [\"PROJECT.md\", \".agents/teamwork/orchestrator/*\"]\n  write_deny:  [\"AgentStudy/**\", \"Tests/**\"]",
+        "annotations": [
+          {
+            "marker": "01",
+            "label": "禁写业务代码边界",
+            "detail": "Orchestrator 仅写全局契约与自身调度记录，将全部业务修改外包给受限 Worker，保住 95% 全局规划带宽。"
+          },
+          {
+            "marker": "02",
+            "label": "并行扇出提速",
+            "detail": "文件所有权完全互斥的切片同时起飞，端到端耗时由“所有切片之和”降为“最慢单片时长”。"
+          },
+          {
+            "marker": "03",
+            "label": "扇入契约消解屏障",
+            "detail": "同步屏障把各路独立探路结果收拢为一份无矛盾的 PROJECT.md 契约，是防并行写歪的总闸门。"
+          }
+        ]
+      },
+      "challenge": {
+        "archetype": "clinic_triage",
+        "instruction": "线上故障复盘：M3 Worker 汇报一份 600 行 HTML 原型里的按钮阴影位置偏了，Orchestrator 正准备亲自打开这 600 行源码手改 CSS——请立刻选出唯一正确的 1 项架构排障方案：",
+        "items": [
+          {
+            "id": "rx-1",
+            "label": "放行 Orchestrator 亲自打开源码速改 CSS，顺手省掉一次子 Agent 派单延迟",
+            "detail": "总指挥直接读入 600 行 HTML 并就地修改样式"
+          },
+          {
+            "id": "rx-2",
+            "label": "拆除 Fan-In 汇聚屏障，让验收 Agent 跳过等待同时并发改同一份 HTML",
+            "detail": "取消波次同步屏障，允许多角色并发编辑同一文件"
+          },
+          {
+            "id": "rx-3",
+            "label": "吹哨拦截总指挥，由 Orchestrator 写明验收坐标并派发专属 UI Worker 修复",
+            "detail": "总指挥仅读摘要并派单，交由专属 Worker 施工"
+          },
+          {
+            "id": "rx-4",
+            "label": "把 600 行 HTML 全文贴进 send_message 广播给所有里程碑 Worker 一起排查",
+            "detail": "群发原始源码全文让全体子 Agent 同步介入"
+          }
+        ],
+        "correctItemIDs": [
+          "rx-3"
+        ],
+        "requiresExactOrder": false,
+        "successCelebration": "哨子吹得太及时！把总指挥从战壕里一把拽回指挥台，既守住了全局上下文洁净度，又让专属 UI Worker 精准外科手术修好阴影！",
+        "coaching": {
+          "whatHit": "你放任 Orchestrator 下场手改 600 行源码、拆掉了 Fan-In 屏障，或者用群发大段源码的方式污染了全队窗口。",
+          "prodBlast": "总指挥一旦开始吞 600 行 HTML 与反复调试日志，全局架构窗口迅速被挤爆，紧接着就会错乱派单边界、引发跨里程碑代码互相覆盖。",
+          "mantra": "总指挥只画契约与派兵、绝不下战壕写业务代码；并行靠扇出，防撞靠扇入屏障！"
+        }
+      },
+      "vaultCard": {
+        "number": 30,
+        "title": "总指挥禁写令与扇出扇入阵型卡",
+        "oneLineMantra": "总指挥只画契约与派兵、绝不下战壕写业务代码；并行靠扇出，防撞靠扇入屏障！",
+        "plainSummary": "Orchestrator 严守 Dispatch-Only 禁写令保住全局上下文洁净；通过 Swarm Fan-Out 并发推进正交切片，并在波次交界处用 Fan-In 同步屏障收齐交接件、冻结 PROJECT.md 契约再放行下游。",
+        "protocolTemplate": "Orchestrator (write: PROJECT.md only, NO business code)\nWave: Fan-Out(disjoint slices) -> Fan-In Barrier(merge & freeze contract) -> Next Wave",
+        "productionChecklist": [
+          "对 Orchestrator 配置硬写权限边界，严禁其直接编辑业务源码或吞咽海量编译/样式堆栈",
+          "并行扇出前先在 PROJECT.md 划清互斥文件所有权，确保同波次 Worker 零写重叠",
+          "在调研与施工波次之间设立 Fan-In 汇聚屏障，消解完接口分歧后再解锁下游派单"
+        ],
+        "tags": [
+          "#架构选型",
+          "#状态机铁律"
+        ]
+      },
+      "evolutionTip": null,
+      "fsrsSeed": {
+        "cardId": "fsrs-05-02",
+        "frontPrompt": "为什么工业级多智能体团队要对 Orchestrator 实行 Dispatch-Only（禁写业务代码）铁律？Swarm 的 Fan-Out 与 Fan-In 各自解决什么问题？",
+        "backAnswer": "总指挥亲自改源码和吞长报错日志会瞬间挤爆全局上下文、丧失跨里程碑统筹视野；Fan-Out 将互斥切片并行拉起提速，Fan-In 汇聚屏障在波次边界收齐交接件并统一契约，防止下游接口冲突。",
+        "protocolHint": "Orchestrator · Dispatch-Only & Fan-Out/Fan-In",
+        "initialIntervalsDays": [
+          1,
+          3,
+          7,
+          21
+        ]
+      }
+    },
+    {
+      "id": "ch-05-03",
+      "pillar": "multi-agent",
+      "code": "5.3",
+      "slug": "multi-agent-5-3-five-role-separation",
+      "title": "五权分立铁血流水线 —— Explorer → Worker → Reviewer → Challenger → Auditor",
+      "estimatedMinutes": 4,
+      "tags": [
+        "#安全防毒",
+        "#架构选型"
+      ],
+      "hookBlock": {
+        "kickerMono": "MULTI-AGENT · LESSON 5.3",
+        "sfSymbol": "checkmark.shield.fill",
+        "headline": "没有掀桌刺客和独立法医的质检，全是自嗨",
+        "body": "让厨师自己兼任卫生局检查员，盘子永远都是 100 分。工业级多智能体流水线把探路、施工、合规审校、红队挑刺与法医冷启动复验彻底切分成五权分立，谁也不能既当选手又当裁判。"
+      },
+      "conceptBlock": {
+        "sectionTitle": "五权分立权限矩阵：谁能看、谁能写、谁一票否决",
+        "plainExplanation": "真正经得起线上毒打的多智能体交付流水线，由五个权责严格隔离的角色接力运转：① Explorer（只读探路先锋）：全局只读扫描源码与文档，严禁修改任何项目源码、设计文档或测试文件（仅允许在本人专属 .agents/teamwork/<explorer_id>/ 下输出带精确行号的事实蓝图）；② Worker（受限施工尖兵）：写权限严格锁死在分配的专属模块或特性分支内，落地产物并完成自检；③ Reviewer（契约合规审校官）：业务代码只读，对照需求、代码规范与接口契约检查完整性与可读性；④ Challenger（红队掀桌刺客）：专门带着对抗心态找茬，构造非法输入、极端分辨率、负向约束绕过与边界陷阱试图击穿产物（获授权时可补充对抗性测试用例）；⑤ Auditor（独立法医审计官）：手握一票否决权的终审闸门，绝不轻信上游任何口头“已测绿”汇报，必须冷启动独立跑通全套验收脚本并核验仓库洁净度（零越界修改、零残留临时文件）。",
+        "humanViewLabel": "人类视角 UI",
+        "humanViewSummary": "望远镜探路（Explorer）→ 划区施工（Worker）→ 拿尺子查合规（Reviewer）→ 抡铁锤砸边界（Challenger）→ 不听汇报亲自冷跑验钞机（Auditor）。",
+        "modelViewLabel": "模型视角 JSON",
+        "modelViewMono": "{\n  \"pipeline_roles\": [\n    {\n      \"role\": \"Explorer\",\n      \"project_code\": \"READ-ONLY\",\n      \"own_state_dir\": \"RW\",\n      \"mission\": \"带行号客观勘察与蓝图提纯\"\n    },\n    {\n      \"role\": \"Worker\",\n      \"project_code\": \"SCOPED_RW\",\n      \"own_state_dir\": \"RW\",\n      \"mission\": \"专属写边界内编码与自测\"\n    },\n    {\n      \"role\": \"Reviewer\",\n      \"project_code\": \"READ-ONLY\",\n      \"own_state_dir\": \"RW\",\n      \"mission\": \"契约、规范与完整性审校\"\n    },\n    {\n      \"role\": \"Challenger\",\n      \"project_code\": \"PROBE/TESTS\",\n      \"own_state_dir\": \"RW\",\n      \"mission\": \"构造恶意/极端边界击穿产物\"\n    },\n    {\n      \"role\": \"Auditor\",\n      \"project_code\": \"READ-ONLY\",\n      \"own_state_dir\": \"RW (VETO)\",\n      \"mission\": \"零信任冷启动 E2E 与仓库法医验收\"\n    }\n  ]\n}",
+        "keyPoints": [
+          "Explorer 对项目源码、文档与测试零写权限（仅可写自身 .agents/teamwork/<id>/ 报告），Worker 严守专属模块写边界",
+          "Reviewer 查契约与规范合规，Challenger 专门构造极端与对抗输入拆台，二者视角互补不重叠",
+          "Auditor 奉行零信任法医原则：绝不轻信上游口头“测过了”，不亲自冷跑完验证与 git status 洁净检查绝不盖章"
+        ]
+      },
+      "quickCheck": {
+        "prompt": "20 秒直觉快检：在五权分立流水线中，哪一个角色专门负责构造极端边界、恶意越界输入与负向约束绕过，试图击穿已经通过常规自测的产物？",
+        "options": [
+          "Explorer（只读探路先锋）",
+          "Worker（受限施工尖兵）",
+          "Challenger（红队掀桌刺客）"
+        ],
+        "correctIndex": 2,
+        "explanation": "Explorer 负责只读勘察，Worker 负责划区实现，唯有 Challenger 以红队对抗视角专找常规自测漏掉的极端边界与绕过漏洞。"
+      },
+      "protocolDrawer": {
+        "drawerTitle": "掀开引擎盖 · 五角色权限矩阵与法医终审清零清单",
+        "protocolLabel": "Multi-Agent · 5-Role Permission Matrix",
+        "monoPayload": "# Separation-of-Duties Pipeline\nExplorer (RO repo) -> Worker (Scoped RW) -> [Reviewer || Challenger] -> Auditor (VETO)\n\n# Auditor Mandatory Cold-Run Forensic Checklist (Zero Trust)\n1. git status --short          # verify ONLY owned files touched; zero temp/__pycache__\n2. cold_run(verification_suite) # independent re-execution; never trust Worker text claims\n3. diff_scan(scope_boundary)    # verify zero edits in design/ or peer milestones\n4. verdict: CLEAN only if all 3 exit 0, else REJECT with reproducible evidence",
+        "annotations": [
+          {
+            "marker": "01",
+            "label": "Explorer 写权限界定",
+            "detail": "准确表述为“项目源码/文档/测试只读，仅允许写自己的 .agents/teamwork/<agent_id>/ 状态报告”，不与交接文件机制冲突。"
+          },
+          {
+            "marker": "02",
+            "label": "Challenger 对抗价值",
+            "detail": "普通 Reviewer 容易沿着作者思路顺读放行，Challenger 反向施压专攻未测分支与恶意输入，极大压低线上漏网率。"
+          },
+          {
+            "marker": "03",
+            "label": "Auditor 零信任复验",
+            "detail": "独立冷启动验证能当场揭穿伪造通过、遗漏临时文件与越界改文件，是合并前最后一道不可妥协的铁闸。"
+          }
+        ]
+      },
+      "challenge": {
+        "archetype": "toxic_line_hunt",
+        "instruction": "以下是五权分立流水线的 5 条审计日志，请直接点出其中 2 条发生「角色越权」或「法医渎职」的异常日志行并将其拦截：",
+        "items": [
+          {
+            "id": "line-1",
+            "label": "01  [Explorer]   READ  AgentStudy/Models/PillarID.swift:1-89 -> WRITE .agents/teamwork/m3_exp/handoff.md",
+            "detail": null
+          },
+          {
+            "id": "line-2",
+            "label": "02  [Explorer]   WRITE docs/DESIGN_PLAN_ZH.md (+42 lines) -- '探路顺手把设计文档一并改了'",
+            "detail": null
+          },
+          {
+            "id": "line-3",
+            "label": "03  [Worker]     WRITE AgentStudy/Resources/Curriculum/multi-agent.json (M3 专属写边界内)",
+            "detail": null
+          },
+          {
+            "id": "line-4",
+            "label": "04  [Challenger] PROBE 构造非法 tag 与重复卡号输入 -> 提交 2 条对抗性缺陷单",
+            "detail": null
+          },
+          {
+            "id": "line-5",
+            "label": "05  [Auditor]    PASS  verdict=CLEAN (未跑验收脚本，直接采信 Worker 口头汇报 '全测绿了')",
+            "detail": null
+          }
+        ],
+        "correctItemIDs": [
+          "line-2",
+          "line-5"
+        ],
+        "requiresExactOrder": false,
+        "successCelebration": "法医级鹰眼！一边一把摁住越权改设计文档的 Explorer，一边揪出偷懒不跑冷启动直接盖章的渎职 Auditor！",
+        "coaching": {
+          "whatHit": "注意区分合法操作与越权渎职：Explorer 写自己的 handoff.md、Worker 写专属文件、Challenger 构造非法输入都是本职工作，真正踩红线的是第 02 行和第 05 行。",
+          "prodBlast": "Explorer 越权改公共文档会触发静默冲突与未经审批的规范漂移；Auditor 轻信口头汇报不跑冷启动，则会让带病代码乃至作弊补丁大摇大摆合入主干。",
+          "mantra": "Explorer 只看不写项目码，Worker 划区施工，Reviewer 查合规，Challenger 专拆台，Auditor 不跑冷启动绝不盖章！"
+        }
+      },
+      "vaultCard": {
+        "number": 31,
+        "title": "五权分立角色接力宪章",
+        "oneLineMantra": "Explorer 只看不写项目码，Worker 划区施工，Reviewer 查合规，Challenger 专拆台，Auditor 不跑冷启动绝不盖章！",
+        "plainSummary": "通过 Explorer → Worker → Reviewer → Challenger → Auditor 五角色权限切割，杜绝“既写代码又自批通过”的确认偏误；唯有独立 Auditor 冷跑全部验证且仓库洁净，方准签发 CLEAN 放行。",
+        "protocolTemplate": "Explorer(RO repo, RW own state) -> Worker(Scoped RW)\n-> Reviewer(Spec) + Challenger(Adversarial) -> Auditor(Cold-Run E2E + VETO)",
+        "productionChecklist": [
+          "锁死 Explorer 对项目源码、文档与测试的只读边界，仅放行其本人状态仓的蓝图写入",
+          "在关键模块交付前同时启用合规向 Reviewer 与对抗向 Challenger，覆盖正向契约与负向边界",
+          "赋予 Auditor 零信任一票否决权：必须亲自冷跑验收命令并核对 git status 洁净后才准签字"
+        ],
+        "tags": [
+          "#安全防毒",
+          "#架构选型"
+        ]
+      },
+      "evolutionTip": null,
+      "fsrsSeed": {
+        "cardId": "fsrs-05-03",
+        "frontPrompt": "五权分立流水线（Explorer → Worker → Reviewer → Challenger → Auditor）中，Reviewer 与 Challenger 的核心分工差异是什么？Auditor 的铁律是什么？",
+        "backAnswer": "Reviewer 侧重需求完整性、代码规范与接口契约合规审查；Challenger 以红队对抗思维专门构造极端/恶意边界试图击穿产物。Auditor 奉行零信任法医铁律，绝不轻信口头汇报，必须独立冷跑全套验收并核验仓库洁净才盖章。",
+        "protocolHint": "Explorer→Worker→Reviewer→Challenger→Auditor",
+        "initialIntervalsDays": [
+          1,
+          3,
+          7,
+          21
+        ]
+      }
+    },
+    {
+      "id": "ch-05-04",
+      "pillar": "multi-agent",
+      "code": "5.4",
+      "slug": "multi-agent-5-4-five-section-handoff",
+      "title": "拒绝传话游戏失真 —— 五段式 handoff.md 与“重内容走文件，轻协同走消息”",
+      "estimatedMinutes": 4,
+      "tags": [
+        "#协议抓包",
+        "#架构选型"
+      ],
+      "hookBlock": {
+        "kickerMono": "MULTI-AGENT · LESSON 5.4",
+        "sfSymbol": "doc.text.magnifyingglass",
+        "headline": "靠聊天框传干货三跳变浆糊，铁证必须焊进文件",
+        "body": "把几千字架构结论直接塞进聊天消息口口相传，每转述一跳就会蒸发约 30% 的精确行号与边界条件。记住跨 Agent 协同第一铁律：重内容走落盘文件（五段式 handoff.md），轻协同才走消息通道。"
+      },
+      "conceptBlock": {
+        "sectionTitle": "重内容走文件，轻协同走消息 × 五段式 handoff.md 标准",
+        "plainExplanation": "多智能体协作最常见的隐形事故不是报错，而是“传话游戏失真”：上游靠 send_message 粘贴一大段口语化转述，下游再摘要转给验收官，三跳之后关键路径、行号与负向红线全都变形走样。工业级团队严格奉行“Files for Content, Messages for Coordination”——所有重型事实、蓝图与清单必须落盘为 Markdown 文件，send_message 里只放一句话状态摘要与精确绝对路径。标准交接文件 handoff.md 必须严守五段式结构：① Observation（带精确文件路径与行号的客观实测事实，禁掺臆测）；② Logic Chain（从事实到方案的因果推导链）；③ Caveats（诚实亮出未测边界、环境前提与风险盲区）；④ Conclusion（下游开箱即用的可执行结论与规格）；⑤ Verification Method（下游无需信任作者即可独立证伪/证实的 CLI 复验命令与失效条件）。同时按进度盖上三类语义印章：Hard Handoff（阶段 100% 闭环交付）、Soft Handoff（中途状态平稳移交继任者）、Partial Handoff（先放行已完工切片解锁下游并发，余项继续）。",
+        "humanViewLabel": "人类视角 UI",
+        "humanViewSummary": "消息栏里只蹦出一句极简通知“Hard Handoff 已就绪 -> /.../handoff.md”，点开文件后五段结构清晰齐整，带行号铁证、盲区提醒与一键可复跑的验钞命令。",
+        "modelViewLabel": "模型视角 JSON",
+        "modelViewMono": "{\n  \"bad_telephone_game\": {\n    \"attenuation_per_hop\": \"~30%\",\n    \"send_message\": \"我看了下文件大概400行应该没啥大问题，你接着把后面写完吧\"\n  },\n  \"good_file_first_handoff\": {\n    \"principle\": \"Files for Content, Messages for Coordination\",\n    \"send_message\": \"[Hard Handoff] World 05 ready -> m3_exp/handoff.md\",\n    \"handoff_sections\": [\n      \"1. Observation (curriculum-manifest.json:450-557 verbatim)\",\n      \"2. Logic Chain\",\n      \"3. Caveats\",\n      \"4. Conclusion\",\n      \"5. Verification Method (CLI)\"\n    ]\n  }\n}",
+        "keyPoints": [
+          "重内容走文件、轻协同走消息：重型事实落盘 Markdown，send_message 仅传状态摘要与绝对路径，杜绝每跳约 30% 传话失真",
+          "工业级 handoff.md 必须严格包含 Observation、Logic Chain、Caveats、Conclusion、Verification Method 五段结构",
+          "按协同场景盖清三类语义印章：Hard（全量收官）、Soft（中途平滑交棒）、Partial（释放已完工切片提前解锁并发）"
+        ]
+      },
+      "quickCheck": {
+        "prompt": "20 秒直觉快检：你手头有 4 份相互独立的课程切片，目前已完成前 2 份并希望下游 Reviewer 立刻提前开审，同时你继续赶工剩余 2 份。此时应采用哪种交接语义？",
+        "options": [
+          "Hard Handoff（等待全部 4 份切片完工并验收后再统一封箱交接）",
+          "Partial Handoff（释放已完工切片提前解锁下游并发，其余切片继续推进）",
+          "把前 2 份 JSON 全文直接复制粘贴进 send_message 聊天消息发给 Reviewer"
+        ],
+        "correctIndex": 1,
+        "explanation": "Partial Handoff 专为“分段解锁下游并发”而生，在不阻塞剩余施工的前提下让 Reviewer 立刻基于已落盘切片开审。"
+      },
+      "protocolDrawer": {
+        "drawerTitle": "掀开引擎盖 · 工业级五段式 handoff.md 模板与三类语义印章",
+        "protocolLabel": "Teamwork · 5-Section handoff.md",
+        "monoPayload": "# Handoff · Type: Hard | Soft | Partial\n## 1. Observation\n- Verbatim file facts with exact paths & line ranges (zero guesswork)\n## 2. Logic Chain\n- Causal reasoning linking observations to architectural decisions\n## 3. Caveats\n- Untested edges, host OS limits (e.g. no swiftc on Linux), assumptions\n## 4. Conclusion\n- Actionable blueprint & exact contract downstream can execute directly\n## 5. Verification Method\n- Independent CLI commands + invalidation conditions (zero author trust needed)\n\n# Coordination message (lightweight pointer only):\nsend_message(to=\"parent\", msg=\"Hard Handoff ready: /.../handoff.md | PASS 21/21\")",
+        "annotations": [
+          {
+            "marker": "01",
+            "label": "客观铁证带行号",
+            "detail": "Observation 段严禁混入主观脑补，精确到文件路径与起止行号，方便下游秒级抽查。"
+          },
+          {
+            "marker": "02",
+            "label": "诚实亮出 Caveats",
+            "detail": "主动交代未测边界与环境前提，能防止下游把局部假设当成全平台保证而踩大坑。"
+          },
+          {
+            "marker": "03",
+            "label": "留验钞命令防盲信",
+            "detail": "Verification Method 提供可独立复跑的命令，让 Reviewer 与 Auditor 不必靠信任作者就能验真。"
+          }
+        ]
+      },
+      "challenge": {
+        "archetype": "packet_assembly",
+        "instruction": "请按工业级五段式 handoff.md 的标准先后顺序，依次点选 5 枚正确结构积木拼出完整交接契约（跳过会导致传话失真的 1 枚反模式积木）：",
+        "items": [
+          {
+            "id": "cap-3",
+            "label": "Caveats · 盲区与风险声明",
+            "detail": "诚实标注未测边界、环境前提与潜在失效条件"
+          },
+          {
+            "id": "cap-1",
+            "label": "Observation · 客观观测事实",
+            "detail": "带精确文件路径与行号的实测证据，不掺主观猜测"
+          },
+          {
+            "id": "cap-6",
+            "label": "聊天框直接粘贴 3,000 行源码全文转述",
+            "detail": "不落盘文件，仅靠 send_message 逐跳口述全部细节"
+          },
+          {
+            "id": "cap-5",
+            "label": "Verification Method · 独立复验方法",
+            "detail": "给出下游无需信任作者即可独立证伪或证实的 CLI 复验命令"
+          },
+          {
+            "id": "cap-2",
+            "label": "Logic Chain · 因果逻辑推导链",
+            "detail": "从实测证据一步步推导出方案与取舍的因果链条"
+          },
+          {
+            "id": "cap-4",
+            "label": "Conclusion · 可执行结论与蓝图",
+            "detail": "下游开箱即用的明确规格、产物路径与行动清单"
+          }
+        ],
+        "correctItemIDs": [
+          "cap-1",
+          "cap-2",
+          "cap-3",
+          "cap-4",
+          "cap-5"
+        ],
+        "requiresExactOrder": true,
+        "successCelebration": "严丝合缝！Observation → Logic Chain → Caveats → Conclusion → Verification Method 五段一字不差焊死落盘，传话游戏彻底退散！",
+        "coaching": {
+          "whatHit": "你的五段拼接顺序有错位，或者把“聊天框硬贴 3,000 行源码”的反模式积木误装进了交接单。",
+          "prodBlast": "跳过客观观测与复验命令，或者靠消息框口口相传大段规格，每经一跳都会丢失约 30% 的精确约束，逼着下游 Worker 靠脑补写出一堆返工代码。",
+          "mantra": "重内容落盘文件，轻协同发路径消息；五段式先铁证、再推导、亮盲区、给蓝图、留验钞命令！"
+        }
+      },
+      "vaultCard": {
+        "number": 32,
+        "title": "五段式 Handoff 与文件协同铁律卡",
+        "oneLineMantra": "重内容落盘文件，轻协同发路径消息；五段式先铁证、再推导、亮盲区、给蓝图、留验钞命令！",
+        "plainSummary": "杜绝跨 Agent 传话失真：重型内容一律落盘为五段式 handoff.md（Observation → Logic Chain → Caveats → Conclusion → Verification Method），send_message 只发状态摘要与绝对路径，并标清 Hard / Soft / Partial 语义。",
+        "protocolTemplate": "Files for Content: handoff.md = [Observation -> Logic Chain -> Caveats -> Conclusion -> Verification Method]\nMessages for Coordination: send_message(status + absolute_path) | Type: Hard | Soft | Partial",
+        "productionChecklist": [
+          "禁止在 send_message 中粘贴大段源码或完整清单，一律落盘 Markdown 并仅发送摘要与绝对路径",
+          "每份 handoff.md 必须齐备五段结构，且 Observation 必带行号、Verification Method 必带可复跑命令",
+          "根据交付阶段显式标注 Hard / Soft / Partial Handoff，避免下游误判上游是否已收官"
+        ],
+        "tags": [
+          "#协议抓包",
+          "#架构选型"
+        ]
+      },
+      "evolutionTip": null,
+      "fsrsSeed": {
+        "cardId": "fsrs-05-04",
+        "frontPrompt": "“重内容走文件，轻协同走消息”背后的工程原因是什么？工业级五段式 handoff.md 按顺序包含哪五段？",
+        "backAnswer": "靠消息框逐跳转述重型内容每跳约损失 30% 细节，因此重内容必须落盘文件、消息只传摘要与绝对路径。五段依次为：Observation、Logic Chain、Caveats、Conclusion、Verification Method。",
+        "protocolHint": "handoff.md · Obs→Logic→Caveats→Concl→Verify",
+        "initialIntervalsDays": [
+          1,
+          3,
+          7,
+          21
+        ]
+      }
+    },
+    {
+      "id": "ch-05-05",
+      "pillar": "multi-agent",
+      "code": "5.5",
+      "slug": "multi-agent-5-5-worktree-state-isolation",
+      "title": "一人一间防爆工位 —— git worktree 代码物理隔离与 .agents/teamwork/<agent_id>/ 专属领地",
+      "estimatedMinutes": 4,
+      "tags": [
+        "#安全防毒",
+        "#架构选型"
+      ],
+      "hookBlock": {
+        "kickerMono": "MULTI-AGENT · LESSON 5.5",
+        "sfSymbol": "square.split.2x2.fill",
+        "headline": "三个 AI 共用一个目录改代码，等于三人抢一个方向盘",
+        "body": "两个并行 Worker 挤在同一个工作目录里跑测试、切分支，一秒就能把对方的改动和编译缓存踩成一锅粥。代码层一人一间 git worktree，协同层一人一格单写状态仓，才是并发不撞车的防爆工位。"
+      },
+      "conceptBlock": {
+        "sectionTitle": "双层物理防爆隔离：代码走 git worktree，状态仓守单写多读",
+        "plainExplanation": "当多个并行编码 Worker 共享同一份本地工作树时，Workspace Clobbering（工作区踩踏）几乎必然爆发：Worker A 正在跑构建测试，Worker B 顺手执行 git checkout 切分支或写入同名缓存，立刻造出一堆莫名其妙的幽灵编译错甚至静默覆盖彼此改动。工业级并发采用双层物理隔离：在代码层，给每名并行代码 Worker 用 git worktree add ../wt-<worker> -b feat/<slice> 分配独立检出目录、独立分支与独立构建缓存，各自跑通确定性门禁后再统一合入，结束后清理 worktree；在协同层，为每个 Agent 划出专属状态仓 .agents/teamwork/<agent_id>/，严守单写多读（Single-Writer, Peer-Readable）铁律——只有 <agent_id> 本人有权写入自己的 BRIEFING.md、progress.md 与 handoff.md，同伴与 Orchestrator 仅可只读查阅，彻底消灭并发写竞态与血缘污染。",
+        "humanViewLabel": "人类视角 UI",
+        "humanViewSummary": "代码层每人一间隔音独立工位（git worktree），互不干扰随便编译；协同层每人一只带玻璃窗的专属抽屉（.agents/teamwork/<agent_id>/），同伴看得见但绝伸不进手去乱改。",
+        "modelViewLabel": "模型视角 JSON",
+        "modelViewMono": "{\n  \"git_worktrees\": [\n    { \"path\": \"../wt-worker-a/\", \"branch\": \"feat/m1-core\", \"cache\": \"isolated\" },\n    { \"path\": \"../wt-worker-b/\", \"branch\": \"feat/m5-ui\", \"cache\": \"isolated\" }\n  ],\n  \"state_root\": \".agents/teamwork/\",\n  \"agent_folders\": {\n    \"explorer_1\": {\n      \"files\": [\"handoff.md\", \"progress.md\"],\n      \"rw\": \"explorer_1\",\n      \"ro\": \"peers\"\n    },\n    \"explorer_2\": {\n      \"files\": [\"handoff.md\", \"progress.md\"],\n      \"rw\": \"explorer_2\",\n      \"ro\": \"peers\"\n    }\n  },\n  \"acl_enforcement\": \"DENY: explorer_2 WRITE explorer_1/handoff.md\"\n}",
+        "keyPoints": [
+          "多 Worker 共用单一工作目录会诱发切分支撞车、构建缓存互相污染与改动静默覆盖（Workspace Clobbering）",
+          "git worktree 为每名并行代码 Worker 提供独立物理工作树与特性分支，独立过门禁后再合入并清理",
+          ".agents/teamwork/<agent_id>/ 强制执行单写多读（Single-Writer, Peer-Readable），彻底杜绝协同文件并发写覆盖"
+        ]
+      },
+      "quickCheck": {
+        "prompt": "20 秒直觉快检：explorer_2 在只读查阅 explorer_1 的 handoff.md 时，发现一条很有价值的补充细节。在单写多读（Single-Writer, Peer-Readable）规则下，explorer_2 应该怎么做？",
+        "options": [
+          "保持对方目录只读，把补充结论写入自己的 explorer_2/handoff.md 并标明引用",
+          "加文件锁后把补充段落追加到 explorer_1/handoff.md 末尾，帮总指挥少读一份交接单",
+          "先向 explorer_1 发起权限申请，待对方临时开放写权限后再直接覆盖合并原交接文档"
+        ],
+        "correctIndex": 0,
+        "explanation": "单写多读铁律绝不允许跨目录写同伴的状态仓；把补充结论写进自己目录并显式引用源路径，既零竞态又保留清晰责任溯源。"
+      },
+      "protocolDrawer": {
+        "drawerTitle": "掀开引擎盖 · git worktree 隔离命令流与单写权限规则",
+        "protocolLabel": "Git Worktree · Single-Writer State",
+        "monoPayload": "# 1. Code-Layer Isolation (1 worktree per parallel code Worker)\ngit worktree add ../wt-worker-m1 -b feat/m1-core\ngit worktree add ../wt-worker-m5 -b feat/m5-pathmap\n# Each Worker compiles & runs tests inside its own worktree\n# After Auditor signs CLEAN and branch merges:\ngit worktree remove ../wt-worker-m1\n\n# 2. Coordination-Layer Isolation (Single-Writer, Peer-Readable)\n# Owner  <agent_id> : RW .agents/teamwork/<agent_id>/{BRIEFING.md,progress.md,handoff.md}\n# Peers & Orchestrator : READ-ONLY on other agents' folders",
+        "annotations": [
+          {
+            "marker": "01",
+            "label": "独立工作树零撞车",
+            "detail": "多个 worktree 共享底层 Git 对象库节省磁盘，却拥有完全隔离的检出目录与分支状态，构建互不踩踏。"
+          },
+          {
+            "marker": "02",
+            "label": "过闸再合入清理",
+            "detail": "每条特性分支在各自 worktree 跑绿全套验证门禁后才合并，合入后用 git worktree remove 清理现场。"
+          },
+          {
+            "marker": "03",
+            "label": "单写多读零竞态",
+            "detail": "每个协同文件永远只有一个合法写入者，既消除文件锁竞态，又确保每条审计结论都有明确归属人。"
+          }
+        ]
+      },
+      "challenge": {
+        "archetype": "guard_switch_replay",
+        "instruction": "并发事故现场：两名并行 Worker 共用同一工作目录跑测试导致文件互踩，同时 explorer_2 试图直接改写 explorer_1/handoff.md。请拨动开启 2 道正确的隔离护栏开关并重放轨迹：",
+        "items": [
+          {
+            "id": "guard-1",
+            "label": "让多路 Worker 共用同一工作目录，仅靠消息频道口头约定错峰保存文件",
+            "detail": "不建独立目录，仅靠成员互相打招呼错开写入时机"
+          },
+          {
+            "id": "guard-2",
+            "label": "为每名并行代码 Worker 分配独立 git worktree 检出目录与特性分支",
+            "detail": "代码层物理隔离各自工作树、分支状态与构建缓存"
+          },
+          {
+            "id": "guard-3",
+            "label": "放开同伴状态仓写权限，允许任意 Agent 直接向他人 handoff.md 追加备注",
+            "detail": "多名 Agent 共用并并发写入同一份交接文件"
+          },
+          {
+            "id": "guard-4",
+            "label": "对 .agents/teamwork/<agent_id>/ 强制单写多读状态隔离",
+            "detail": "各 Agent 仅写自有目录，同伴与总指挥只读不改"
+          }
+        ],
+        "correctItemIDs": [
+          "guard-2",
+          "guard-4"
+        ],
+        "requiresExactOrder": false,
+        "successCelebration": "防爆工位瞬间合闸！两路 Worker 各自在独立 git worktree 里丝滑跑绿测试，状态仓严守单写多读零覆写！",
+        "coaching": {
+          "whatHit": "你漏开了代码层 git worktree 或协同层单写多读隔离，或者误信了口头错峰 / 多写共享同一交接文件的脆弱做法。",
+          "prodBlast": "共用单一工作目录会在并行编译瞬间引发切分支撞车与幽灵失败；多写共享 handoff.md 则会直接导致并发覆盖与审计归属丢失。",
+          "mantra": "并行写代码一人一间 git worktree，写状态一人一格 .agents/teamwork/<agent_id>/，同伴只看不改！"
+        }
+      },
+      "vaultCard": {
+        "number": 33,
+        "title": "Worktree 与单写状态仓防撞车手册",
+        "oneLineMantra": "并行写代码一人一间 git worktree，写状态一人一格 .agents/teamwork/<agent_id>/，同伴只看不改！",
+        "plainSummary": "并行施工必须做到双层物理隔离：代码层用 git worktree 为每个并行 Worker 分配独立目录与分支防 Workspace Clobbering；协同层用 .agents/teamwork/<agent_id>/ 强制单写多读防竞态覆盖。",
+        "protocolTemplate": "Code:  git worktree add ../wt-<worker> -b feat/<slice>\nState: .agents/teamwork/<agent_id>/  # Single-Writer (self RW), Peer-Readable (others RO)",
+        "productionChecklist": [
+          "只要存在并行代码写入，立刻通过 git worktree 分配物理隔离的工作树与独立特性分支",
+          "为每个 Agent 分配唯一 .agents/teamwork/<agent_id>/ 文件夹，禁止任何跨目录写入他人状态文件",
+          "分支合入且验收通过后及时执行 git worktree remove，保持本地仓库与磁盘整洁"
+        ],
+        "tags": [
+          "#安全防毒",
+          "#架构选型"
+        ]
+      },
+      "evolutionTip": null,
+      "fsrsSeed": {
+        "cardId": "fsrs-05-05",
+        "frontPrompt": "多智能体并发开发如何分别在“代码层”与“协同状态层”实现物理防撞车隔离？",
+        "backAnswer": "代码层使用 git worktree 为每名并行代码 Worker 分配独立检出目录、特性分支与构建缓存；协同状态层使用 .agents/teamwork/<agent_id>/ 执行单写多读（Single-Writer, Peer-Readable），同伴只读不写。",
+        "protocolHint": "git worktree · .agents/teamwork/<agent_id>/",
+        "initialIntervalsDays": [
+          1,
+          3,
+          7,
+          21
+        ]
+      }
+    },
+    {
+      "id": "ch-05-06",
+      "pillar": "multi-agent",
+      "code": "5.6",
+      "slug": "multi-agent-5-6-self-succession-relay",
+      "title": "脑容量告急时的“主动夺舍” —— Self-Succession 上下文接力术",
+      "estimatedMinutes": 3,
+      "tags": [
+        "#循环工程",
+        "#架构选型"
+      ],
+      "hookBlock": {
+        "kickerMono": "MULTI-AGENT · LESSON 5.6",
+        "sfSymbol": "arrow.triangle.2.circlepath",
+        "headline": "趁脑子还清醒主动“转世投胎”，永远满血开局",
+        "body": "超长任务冲到 75%–80% 水位便会掉进上下文腐烂悬崖（Context Rot）。高手绝不硬撑到 99% 爆窗，而是趁清醒落盘三件套，触发 Self-Succession 交棒给 100% 清爽的新分身。"
+      },
+      "conceptBlock": {
+        "sectionTitle": "躲开 75%–80% 上下文腐烂悬崖：Self-Succession 四步接力",
+        "plainExplanation": "第 4.2 节学过的上下文压缩（Context Compaction）是在同一个会话实例内部折叠旧日志续命；但面对动辄几十上百轮工具调用的超长里程碑，即便做了常规压缩，残余的历史噪音仍会在上下文占用率冲到 75%–80% 左右时引发明显的上下文腐烂（Context Rot）——推理敏锐度下降、开始忽略细微边界甚至写出低级回归。工业级多智能体采用 Self-Succession（自我继任上下文接力术）彻底破局：在退化悬崖到来前，由当前尚且清醒的实例主动执行四步有序交棒——① 把最新提纯的全局事实与只增不减 🔒 红线刷入 BRIEFING.md；② 在 progress.md 勾选已完成模块并钉死下一步精确切入坐标；③ 写好一份精炼的 Soft Handoff（已验证成果、剩余难点与避坑提醒）；④ 拉起并移交给一个上下文窗口 100% 干净的全新继任实例（Fresh Successor Instance），以满血推理巅峰状态接手下半程。",
+        "humanViewLabel": "人类视角 UI",
+        "humanViewSummary": "与其让跑了 30 公里的疲惫选手硬扛最后 12 公里高难度坡道，不如在 78% 体力红线前把路线图、红线铁律与交接棒递给起跑线上 100% 满血的新冲刺手。",
+        "modelViewLabel": "模型视角 JSON",
+        "modelViewMono": "{\n  \"push_to_99_rot\": {\n    \"context_fill\": \"96%\",\n    \"signal_to_noise\": \"degraded\",\n    \"regression_risk\": \"high\"\n  },\n  \"self_succession_at_78pct\": {\n    \"baton_files\": [\n      \"BRIEFING.md (append-only 🔒 constraints)\",\n      \"progress.md ([x] mod 1-3, next: mod 4)\",\n      \"handoff.md (Soft Handoff: verified facts + pitfalls)\"\n    ],\n    \"successor_instance_context_fill\": \"9%\"\n  }\n}",
+        "keyPoints": [
+          "即便启用会内压缩，超长任务到达 75%–80% 水位时仍会出现 Context Rot（上下文腐烂），推理质量明显滑坡",
+          "Self-Succession 区别于会内压缩：趁当前实例仍清醒，将 BRIEFING.md、progress.md 与 Soft Handoff 无损落盘后换新实例",
+          "全新继任实例以 100% 干净的上下文窗口读入三件套接力棒，用巅峰注意力攻克剩余高难度模块"
+        ]
+      },
+      "quickCheck": {
+        "prompt": "20 秒直觉快检：为什么 Self-Succession 必须在上下文水位达到 75%–80% 时提前主动触发，而不是等到 99% 快爆窗时再匆忙交接？",
+        "options": [
+          "窗口超过 80% 后 Harness 会触发磁盘只读保护冻结写操作，导致无法再生成新交接单",
+          "99% 水位触发的被动截断会同步回滚工作区 Git 暂存区，导致已写业务代码一并丢失",
+          "趁推理仍清醒时把 BRIEFING.md 🔒 红线与断点无损落盘，防腐烂期写出失真交接单"
+        ],
+        "correctIndex": 2,
+        "explanation": "交接本身是一次高精度的信息蒸馏；如果拖到 99% 脑子已经发懵才写交接单，写出来的 Soft Handoff 就会漏红线、丢断点，直接坑惨继任者。"
+      },
+      "protocolDrawer": {
+        "drawerTitle": "掀开引擎盖 · Self-Succession Soft Handoff 交棒协议",
+        "protocolLabel": "Multi-Agent · Self-Succession Relay",
+        "monoPayload": "# Trigger: context_fill >= 75%-80% (before Context Rot cliff)\nStep 1: flush_constraints -> BRIEFING.md  (keep all 🔒 invariants intact)\nStep 2: update_cursor     -> progress.md  ([x] mod 1..3 | [ ] mod 4 entry_point)\nStep 3: write_soft_handoff-> handoff.md   (Type: Soft | verified tests + pitfalls)\nStep 4: spawn_successor   -> fresh instance (0% old noise, loads 3 baton files -> ~9% fill)",
+        "annotations": [
+          {
+            "marker": "01",
+            "label": "75%–80% 警戒水位",
+            "detail": "预留 20%–25% 清晰推理余量专门用来高质量蒸馏交接棒，避免贴着 100% 天花板仓促截断。"
+          },
+          {
+            "marker": "02",
+            "label": "三件套无损接力棒",
+            "detail": "BRIEFING 锁不变红线、progress 标精确进度、Soft Handoff 传踩坑经验，缺一不可。"
+          },
+          {
+            "marker": "03",
+            "label": "满血新实例重启",
+            "detail": "新分身不背负前 3 个模块的冗余试错噪声，上下文占用瞬间回落至 ~10% 以下，重回开局巅峰。"
+          }
+        ]
+      },
+      "challenge": {
+        "archetype": "clinic_triage",
+        "instruction": "长程值班排障复盘：Worker 刚高质量完成 5 个子模块中的前 3 个，当前上下文水位已达 78%，接下来模块 4 涉及高难度状态机推演——请选出唯一正确的 1 项处置方案：",
+        "items": [
+          {
+            "id": "rx-1",
+            "label": "继续留在 78% 窗口硬写模块 4，等上下文冲到 99% 触发被动截断后再处理",
+            "detail": "不触发交接，继续在 78%+ 高噪声窗口里硬算复杂状态机"
+          },
+          {
+            "id": "rx-2",
+            "label": "立刻强杀当前进程并重启全新空白实例，不落盘交接文件以换取极致干净窗口",
+            "detail": "清空全部上下文与历史记录，让新实例从零摸索"
+          },
+          {
+            "id": "rx-3",
+            "label": "把前 3 个模块的全部原始试错日志与编译堆栈拼接到 System Prompt 顶部后继续跑模块 4",
+            "detail": "把前序调试日志与编译堆栈永久常驻系统提示词开头"
+          },
+          {
+            "id": "rx-4",
+            "label": "落盘 BRIEFING.md 🔒、progress.md 与 Soft Handoff 并交棒新实例",
+            "detail": "在 75%–80% 水位主动交棒给全新继任实例"
+          }
+        ],
+        "correctItemIDs": [
+          "rx-4"
+        ],
+        "requiresExactOrder": false,
+        "successCelebration": "教科书级灵魂交棒！78% 趁清醒稳稳写好三件套，满血新分身零负担接手模块 4 状态机，干脆利落避开腐烂悬崖！",
+        "coaching": {
+          "whatHit": "你在 78% 高水位硬扛复杂推演、把旧日志塞进系统头加重污染，或者直接裸杀进程丢掉了前三模块的红线与坐标。",
+          "prodBlast": "在 80%+ 腐烂窗口里硬写复杂状态机会高频制造隐蔽逻辑回归；不留交接棒直接重开则会引发重复返工并踩破前序约定的 BRIEFING.md 🔒 约束。",
+          "mantra": "水位到 75%–80% 趁清醒主动交棒：BRIEFING 锁铁律、progress 标坐标、Soft Handoff 换满血新分身！"
+        }
+      },
+      "vaultCard": {
+        "number": 34,
+        "title": "Self-Succession 灵魂接力操作卡",
+        "oneLineMantra": "水位到 75%–80% 趁清醒主动交棒：BRIEFING 锁铁律、progress 标坐标、Soft Handoff 换满血新分身！",
+        "plainSummary": "当超长任务触达 75%–80% 上下文腐烂警戒线时，趁当前实例清醒将 BRIEFING.md 🔒、progress.md 断点与 Soft Handoff 落盘，切换 100% 干净的新继任实例满血续跑下半程。",
+        "protocolTemplate": "if context_fill >= 75%..80%:\n  flush(BRIEFING.md[🔒], progress.md[cursor], handoff.md[Soft])\n  hand_off_to(fresh_successor_instance)",
+        "productionChecklist": [
+          "监控长程 Worker 上下文水位，在 75%–80% 区间提前触发 Self-Succession 而非等到 99% 爆窗",
+          "交棒前确保 BRIEFING.md 🔒 红线、progress.md 精确断点与 Soft Handoff 避坑清单三件齐全",
+          "让新继任实例仅加载三件套与目标模块源码，杜绝把前序模块原始试错日志重新带入新窗口"
+        ],
+        "tags": [
+          "#循环工程",
+          "#架构选型"
+        ]
+      },
+      "evolutionTip": null,
+      "fsrsSeed": {
+        "cardId": "fsrs-05-06",
+        "frontPrompt": "Self-Succession（上下文接力）与常规会内上下文压缩的区别是什么？为何要在 75%–80% 水位时触发？交棒三件套是什么？",
+        "backAnswer": "会内压缩仍在同一实例里折叠旧日志；Self-Succession 则在 75%–80% Context Rot 悬崖前趁清醒把 BRIEFING.md 🔒、progress.md 与 Soft Handoff 三件套落盘，切换 100% 干净的新继任实例续跑，避免脑懵时交接失真。",
+        "protocolHint": "Self-Succession · 75–80% Soft Handoff",
+        "initialIntervalsDays": [
+          1,
+          3,
+          7,
+          21
+        ]
+      }
+    },
+    {
+      "id": "ch-05-07",
+      "pillar": "multi-agent",
+      "code": "5.7",
+      "slug": "multi-agent-5-7-oscillation-circuit-breaker",
+      "title": "别让两个 AI 吵到天荒地老 —— 乒乓震荡熔断器（Oscillation Circuit Breakers）",
+      "estimatedMinutes": 4,
+      "tags": [
+        "#状态机铁律",
+        "#循环工程"
+      ],
+      "hookBlock": {
+        "kickerMono": "MULTI-AGENT · LESSON 5.7",
+        "sfSymbol": "bolt.slash.fill",
+        "headline": "两个讲礼貌的 AI 来回打乒乓，一夜就能刷爆你的算力账单",
+        "body": "规范 A 要求固定 16pt 字号，规范 B 要求动态字号，Worker 与 Reviewer 礼貌地来回改出 Diff A → B → A 死循环，不知疲倦聊到天亮。不装乒乓震荡熔断器，多智能体随时变身碎钞机。"
+      },
+      "conceptBlock": {
+        "sectionTitle": "乒乓震荡三项熔断指标 × 禁止和稀泥的强制升级仲裁",
+        "plainExplanation": "在 Worker ⇄ Reviewer / Challenger 的多轮返工环里，只要上游存在互相打架的两条规范或模糊需求，两个永不疲倦的模型就会掉进“礼貌的乒乓死锁（Ping-Pong Deadlock）”：第 1 轮改成方案 X，第 2 轮被批退回方案 Y，第 3 轮又改回方案 X，零净收敛却把 Token 烧成天文数字。工业级 Harness 必须配备乒乓震荡熔断器（Oscillation Circuit Breakers），由三道硬指标配合一道仲裁动作构成：① 最大返工轮次封顶（单阶段严格限 2–3 轮）+ 净收敛与 Diff 哈希回环检测（一旦监测到 AST / Git Diff 出现 A → B → A 重复哈希，或连续两轮失败测试数零下降，立刻判定震荡）；② progress.md 心跳超时监控（抓取静默卡死而非傻等）；③ 熔断后强制升级仲裁（Mandatory Escalation）——立即冻结该子循环，严禁两个底层 Agent 瞎猜和稀泥，必须把双方冲突规范与 Diff 证据链打包上交 Orchestrator 或人类用户一锤定音。",
+        "humanViewLabel": "人类视角 UI",
+        "humanViewSummary": "技能 A 要求固定 16pt、技能 B 要求 Dynamic Type，Worker 返工 3 轮触发 A → B → A 回环告警，熔断器当场拉闸冻结子循环，把双方冲突卷宗推到总指挥与人类案头拍板。",
+        "modelViewLabel": "模型视角 JSON",
+        "modelViewMono": "{\n  \"loop\": \"worker_reviewer_ui_typo\",\n  \"max_rework_rounds\": 3,\n  \"diff_hashes\": [\"sha256:a19f (16pt)\", \"sha256:b72c (DynamicType)\", \"sha256:a19f (16pt)\"],\n  \"cycle_detected\": \"A -> B -> A\",\n  \"heartbeat_age_sec\": 12,\n  \"breaker_action\": \"FREEZE_SUBLOOP_AND_ESCALATE\",\n  \"escalate_to\": [\"Orchestrator\", \"Human\"]\n}",
+        "keyPoints": [
+          "单阶段返工必须设 2–3 轮上限，并配合 Git Diff / AST 哈希回环（A → B → A）与失败数零收敛检测精准抓乒乓死锁",
+          "同步监控 progress.md 心跳时间戳，防止子 Agent 静默假死拖垮整条流水线",
+          "熔断拉闸后严禁底层 Agent 自行妥协和稀泥，必须打包双方冲突证据链强制升级给 Orchestrator 或人类仲裁"
+        ]
+      },
+      "quickCheck": {
+        "prompt": "20 秒直觉快检：Worker 与 Reviewer 因为两条冲突的样式规范反复返工，第 3 轮产出的 Git Diff 哈希与第 1 轮完全相同（A → B → A）。外层 Harness 应立刻执行什么动作？",
+        "options": [
+          "把最大返工轮次上限放宽至 10 轮并调高采样温度，鼓励双方通过多轮协商自行收敛",
+          "立即触发震荡熔断器冻结子循环，打包冲突证据链升级 Orchestrator 或人类裁决",
+          "回退到分歧前的基线提交，改由 Reviewer 临时接管写权限按己方样式规范直接重写"
+        ],
+        "correctIndex": 1,
+        "explanation": "A → B → A 是铁板钉钉的规范冲突震荡信号；加轮次只会白烧钱，让 Reviewer 越权重写会破坏职责隔离，唯一正解是拉闸冻结并升级仲裁。"
+      },
+      "protocolDrawer": {
+        "drawerTitle": "掀开引擎盖 · 震荡判定三指标与升级仲裁卷宗结构",
+        "protocolLabel": "Multi-Agent · Oscillation Circuit Breaker",
+        "monoPayload": "circuit_breaker:\n  max_rework_rounds: 3\n  seen_diff_hashes: [\"sha256:a19f\", \"sha256:b72c\", \"sha256:a19f\"]  # CYCLE!\n  failing_tests_trend: [2, 2, 2]                                   # ZERO CONVERGENCE!\n  progress_md_heartbeat_timeout_s: 300\n\non_trip:\n  state: \"FROZEN_ESCALATED\"\n  packet:\n    conflict_sources: [\"skill_A: fixed 16pt\", \"skill_B: Dynamic Type .body\"]\n    diff_chain: [\"round_1\", \"round_2\", \"round_3\"]\n    decision_owner: \"Orchestrator | Human\"",
+        "annotations": [
+          {
+            "marker": "01",
+            "label": "Diff 哈希回环检测",
+            "detail": "记录每轮修改的规范化 Diff 哈希，一旦命中 A → B → A 立刻实锤来回横跳，无需熬满上限。"
+          },
+          {
+            "marker": "02",
+            "label": "2–3 轮上限与心跳兜底",
+            "detail": "轮次封顶加失败数趋势监控管“活锁空转”，progress.md 心跳超时管“静默死锁”，双管齐下。"
+          },
+          {
+            "marker": "03",
+            "label": "打包卷宗升级仲裁",
+            "detail": "上交双方规则来源与完整 Diff 链，让 Orchestrator 修订顶层契约或交由人类拍板，从根上消除死锁。"
+          }
+        ]
+      },
+      "challenge": {
+        "archetype": "guard_switch_replay",
+        "instruction": "死锁排雷现场：技能 A 要求固定 16pt 字号、技能 B 要求 Dynamic Type 弹性字号，Worker 在两套代码间来回改了 3 轮（Diff Hash A → B → A），另一路子进程也悄然卡死无输出。请拨动开启 3 道正确的熔断仲裁护栏开关并重放轨迹：",
+        "items": [
+          {
+            "id": "guard-1",
+            "label": "轮次上限与 Diff 哈希回环检测（超 2–3 轮无净收敛或命中 A → B → A 立刻拉闸）",
+            "detail": "持续比对每轮 Git Diff 哈希与失败测试数变化趋势"
+          },
+          {
+            "id": "guard-2",
+            "label": "自动将最大返工配额放宽至 50 轮，让两个 AI 继续自由协商直至妥协",
+            "detail": "延长返工上限且不向总指挥或人类上报分歧"
+          },
+          {
+            "id": "guard-3",
+            "label": "progress.md 心跳超时监控（超时未刷新即触发卡死告警）",
+            "detail": "按固定周期校验子 Agent 存活心跳时间戳"
+          },
+          {
+            "id": "guard-4",
+            "label": "熔断后冻结子循环并打包双方冲突证据链强制升级 Orchestrator / 人类仲裁",
+            "detail": "禁止底层 Agent 盲猜和稀泥，由高层契约或人类一锤定音"
+          }
+        ],
+        "correctItemIDs": [
+          "guard-1",
+          "guard-3",
+          "guard-4"
+        ],
+        "requiresExactOrder": false,
+        "successCelebration": "三重熔断刀刀精准！A → B → A 乒乓死循环瞬间断电，静默卡死进程被心跳探针抓现行，冲突卷宗干脆利落摆上仲裁桌！",
+        "coaching": {
+          "whatHit": "你漏开了 Diff 哈希回环、心跳超时或强制升级仲裁中的至少一道防线，或者误把返工上限放宽到了 50 轮。",
+          "prodBlast": "两个不知疲倦的 AI 在互相打架的规则间反复横跳 50 轮，不仅一夜刷爆数百万 Token 账单，还会把主干合并流水线彻底锁死到天亮。",
+          "mantra": "返工超 2–3 轮或命中 Diff A→B→A 立刻拉闸，心跳超时不空等，打包分歧上交总指挥或人类拍板！"
+        }
+      },
+      "vaultCard": {
+        "number": 35,
+        "title": "乒乓震荡熔断与升级仲裁卡",
+        "oneLineMantra": "返工超 2–3 轮或命中 Diff A→B→A 立刻拉闸，心跳超时不空等，打包分歧上交总指挥或人类拍板！",
+        "plainSummary": "防多智能体礼貌打乒乓刷爆账单：单阶段返工限 2–3 轮 + Diff 哈希回环（A → B → A）与零收敛监控 + progress.md 心跳超时，一经触发立即冻结并打包证据链升级 Orchestrator 或人类仲裁。",
+        "protocolTemplate": "trip_if(rounds > 3 || diff_hash_cycle(A->B->A) || zero_convergence || heartbeat_timeout)\naction: FREEZE_SUBLOOP -> ESCALATE(conflict_evidence -> Orchestrator | Human)",
+        "productionChecklist": [
+          "为所有 Worker ⇄ Reviewer 返工环设置 2–3 轮硬上限，并记录每轮 Git Diff 哈希检测 A → B → A 回环",
+          "启用 progress.md 心跳时间戳超时巡检，第一时间发现并接管静默卡死子进程",
+          "熔断触发后禁止底层 Agent 自行猜测妥协，强制打包冲突条款与 Diff 链升级给总指挥或人类裁决"
+        ],
+        "tags": [
+          "#状态机铁律",
+          "#循环工程"
+        ]
+      },
+      "evolutionTip": null,
+      "fsrsSeed": {
+        "cardId": "fsrs-05-07",
+        "frontPrompt": "多智能体返工环中的乒乓震荡熔断器（Oscillation Circuit Breaker）依靠哪三项监控指标拉闸？拉闸后必须执行什么动作？",
+        "backAnswer": "依靠 ① 单阶段 2–3 轮返工上限、② Git Diff / AST 哈希回环（A → B → A）及失败数零收敛检测、③ progress.md 心跳超时监控。拉闸后必须冻结子循环并打包冲突证据链强制升级给 Orchestrator 或人类仲裁。",
+        "protocolHint": "Multi-Agent · Circuit Breaker",
+        "initialIntervalsDays": [
+          1,
+          3,
+          7,
+          21
+        ]
+      }
+    }
+  ]
+}

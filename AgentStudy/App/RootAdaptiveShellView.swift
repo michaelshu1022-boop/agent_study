@@ -20,6 +20,9 @@ public struct RootAdaptiveShellView: View {
                 CompactTabShellView(appState: appState)
             }
         }
+        .task {
+            await appState.loadInitialDataIfNeeded()
+        }
         .tint(SharedDesignTokens.spacePalette(for: appState.activePillar.rawValue).accent)
         .sheet(isPresented: $bindableState.isCommandPalettePresented) {
             CommandPaletteSheetView(appState: appState)

@@ -1,154 +1,143 @@
-# E2E Test Infrastructure & 4-Tier Verification Plan (`TEST_INFRA.md` — Round 1 + Round 2)
+# E2E Test Infrastructure & 4-Tier Verification Plan (`TEST_INFRA.md` — Round 3: P1–P2)
 
 ## 1. Overview & Purpose
-This document defines the requirement-driven, opaque-box End-to-End (E2E) verification architecture for **`agent_study` (`AgentStudy / 智能体研习社` — Round 1 + Round 2 Design, Skills, External Prototypes & Verification)**.
+This document defines the requirement-driven, opaque-box End-to-End (E2E) verification architecture for **`agent_study` (`AgentStudy / 智能体研习社` — Round 3: P1–P2 SwiftUI 6 / iOS 17.0+ App Implementation, Complete 9-World / 63-Lesson JSON Corpus, Craft Vault, Interactive Labs & XCTests)**.
 
-Because both Round 1 and Round 2 are strictly **Design, Skill Adaptation, External Prototypes & Verification Only** (zero SwiftUI `.swift` app implementation, zero Xcode/SwiftPM targets, zero GitHub repo creation, zero push/deploy), the E2E suite verifies the workspace as an opaque black-box product delivery against:
-1. `/home/antigravity/agent_study/.agents/teamwork/ORIGINAL_REQUEST.md` (Initial Round 1 request `P1–P16` & `N1–N9` plus Round 2 follow-ups `2026-12-26T00:52:49Z` and `2026-12-26T00:55:03Z`).
-2. `/home/antigravity/agent_study/PROJECT.md` (`F1–F28` Feature Inventory, Dual-Device & Honest "一源双轨" Architecture, and `§ Interface Contracts` across `M1-R2`, `M2-R2`, `M3-R2`, `E2E-R2`, and `M4-R2`).
+Because the verification host is Ubuntu Linux (without `swiftc`/`xcodebuild`), the Round 3 E2E suite verifies the workspace as an opaque black-box delivery against:
+1. `/home/antigravity/agent_study/.agents/teamwork/ORIGINAL_REQUEST.md` (Apple Design Award 5-Dimension Quality Charter, iPad Pro 10.5" `iPadOS 17.7` + iPhone 17 `iOS 26.2` compatibility, Dual-Track Widget isolation, P1–P2 curriculum & feature scope, precision unambiguous Chinese copywriting, Plan B `design/` preservation, and repo hygiene).
+2. `/home/antigravity/agent_study/PROJECT.md` (`F01–F16` Feature Inventory, One-Way Acyclic Module DAG, and `§ Interface Contracts` across `M1–M7` and `E2E-R3`).
+
+> **Historical Note (Round 1 + Round 2)**: The original design-only Round 1 + Round 2 E2E runner (`/home/antigravity/agent_study/verification/run_e2e_suite.py` and its 31 companion modules, covering `F1–F28` and `M01–M79`) is preserved 100% untouched alongside the new Round 3 P1–P2 runner.
 
 ---
 
 ## 2. Runner Architecture & CLI Contract
 
-- **Entrypoint**: `/home/antigravity/agent_study/verification/run_e2e_suite.py`
-- **Modular Pure-Stdlib Suite Layout** (all under `/home/antigravity/agent_study/verification/`, every module strictly **`< 450` lines** and 100% pure Python 3 stdlib + optional `node --check` subprocess):
-  - Core & Analyzers: `models.py`, `analyzers_docs.py` (9 monotonic curriculum pillars + F10/World 08 collision guard), `analyzers_design.py`, `analyzers_css_a11y.py`, `analyzers_js_svg.py`
-  - Tier 1 Checkers (`158` checks): `tier1_skills_workspace.py`, `tier1_docs_a.py`, `tier1_docs_b.py`, `tier1_design.py`, `tier1_round2_platform.py`, `tier1_round2_curriculum.py`, `tier1_round2_design.py`
-  - Tier 2 Checkers (`158` checks): `tier2_skills_workspace.py`, `tier2_skills_catalog.py`, `tier2_docs_a.py`, `tier2_docs_b.py`, `tier2_design.py`, `tier2_round2_platform.py`, `tier2_round2_curriculum.py`
-  - Tier 3 Checkers (`36` checks): `tier3_checks.py` (`T3-01..T3-28`), `tier3_round2_checks.py` (`T3-29..T3-36`)
-  - Tier 4 Scenarios (`11` checks): `tier4_checks.py` (`T4-01..T4-08`), `tier4_round2_checks.py` (`T4-09..T4-11`)
-  - Concurrency-Safe Self-Test Harness & Mutants (`79` mutants): `self_test.py` (`M01–M28`), `self_test_mutants_extra.py` (`M29–M46`), `self_test_mutants_r2.py` (`M47–M79`), `self_test_fixtures_skills.py`, `self_test_fixtures_docs.py`, `self_test_fixtures_docs_r2.py`, `self_test_fixtures_design.py`, `self_test_fixtures_design_r2.py`
+- **Entrypoint**: `/home/antigravity/agent_study/verification/run_p1_p2_e2e.py` (`sys.dont_write_bytecode = True` set prior to local imports).
+- **Modular Pure-Stdlib Suite Layout** (every Round 3 module strictly **`< 450` lines**, 100% Python 3 stdlib, reusing read-only primitives from `verification/models.py` without modifying any Round 2 file):
+  - **Core, Static & Tier-5 Hardening Analyzers (13 modules)**:
+    - `run_p1_p2_e2e.py` — CLI (`--root`, `--tier`, `--json`, `--self-test`), guarded tier dispatch, JSON/human output, exit `0` iff `total > 0 and failed == 0`.
+    - `p1_p2_models.py` — Canonical constants (9 worlds, 63 chapters/cards, 9 tags, 5 archetypes, 13 required `evolutionTip` codes, 8 broken manifest keyword tokens, `.agents/skills/` allowed slash keyword, banned copy/medical-ambiguity `急诊/急诊室/急症室` regex & case-sensitive `TODO|FIXME|TBD` placeholder pattern, 26 Plan B `design/` paths, 3 skills, 38 colorsets).
+    - `p1_p2_swift_lexer.py` — Stack-based Swift lexical stripper (`//`, nested `/* ... */`, `"..."`, `"""..."""`, `#"..."#`, `#/.../#`) preserving `\(...)` & `\#(...)` string interpolations with exact character/newline parity, balanced delimiter checker, `var body <= 80L` measurer.
+    - `p1_p2_swift_init.py` + `p1_p2_swift_static.py` + `p1_p2_swift_rules.py` — Exact Swift 6 explicit `init(` checker (covering `public`, `internal`, `private`, and `fileprivate` `View`/`ViewModifier`/`ButtonStyle` structs with private property wrappers + non-defaulted stored params, constrained generics `<Content: View>`, semicolon-separated declarations, nested wrapper parens, and single-line computed properties), two-tier `#available(iOS 18/26)` brace-scope tracker (including iOS 18+ `.count(where:)`, `guard <closure>, #available(...)` & `(?<!\.)`) + per-site paired `.toolbar(.hidden)` fallback validator, and 32-rule `swiftui-pro` 11-dimension scan (`SW-01..SW-32`, including direct `Image(systemName:)` modifier-chain verification, `Date()` ban across `AgentStudy/` & `AgentStudyWidget/`, and balanced-paren multi-param `ForEach` checks).
+    - `p1_p2_dag_isolation.py` + `p1_p2_project_yml.py` — 3-pass One-Way Acyclic Module DAG & Dual-Track Widget isolation analyzer, comment-stripping pure-stdlib indentation-aware `project.yml` target/deployment-target parser (guarding `IPHONEOS_DEPLOYMENT_TARGET`, `deploymentTarget`, and nested `options.deploymentTarget.iOS`), `plistlib` `.entitlements`/`Info.plist` audit, and cached `check_swift_sizes.py` runner (`--strict-all`, strict `<= 500L` redline, and `--diff --strict-all` via explicit `--repo-root` + `cwd`).
+    - `p1_p2_display_p3_wcag.py` + `p1_p2_hardening_checks.py` — Tier-5 white-box hardening analyzers closing `GAP-01..GAP-06` (`E1..E5`): pure-stdlib Display P3 EOTF + CIE XYZ D65 WCAG 2.1 contrast gate across all 13 badge tones (`Light`/`Dark`, both gamma-encoded & linear-light compositing over opaque `SurfaceCard` at `<= 0.10` tint alpha), `RaycastSquircleIconView` `colorScheme`-aware Dark/Light icon foreground (`CanvasPrimary` on all 9 world accents `>= 3.0:1`), `WorldActSwitcherBarView` `act.shortBadge` (`inkPrimary`) & `worldPillBackground` (`surfaceCard` backdrop + `<= 0.10` tint), `InkSecondary` on `SurfaceInset`, and Terracotta CTA; direct `@Environment`/`@State`/`@FocusState`/`@ScaledMetric` ban on `ButtonStyle`/`ToggleStyle`/`LabelStyle` structs; `project.yml` `AgentStudyWidgetExtension` target symbol-closure guard; iOS 18+ `.count(where:)`, unisolated `withAnimation(..., completion:)` `@State` mutation & `@MainActor` `RaycastCommandBarView.onActivate` guards; retired `AppDestination.chapterPreview`, AX5 rigid literal `Image(systemName:).frame(width:/height:)` & full `Date()` ban (including `Tests/`); and `RegularSplitShellView` `.id(activeTab)`, pushed `.worldOverview` `hidesNavigationBar: false` & `AppStateStore` `activeLoadTask` / `vaultCards.isEmpty` serialization guards.
+    - `p1_p2_swift_a11y_copy.py` — Accessibility (`accessibilityReduceMotion`, `44pt` targets, brace-matched icon-only `Button` + `.accessibilityLabel` checks, triple-channel `SemanticStatusBadgeView`), Anti-AI-Slop (`#000000`, 3–6pt left bars, Emoji UI icons, multiline `.font(.custom(` banned web fonts), P0 placeholder & `chapterPreview` retirement, and unambiguous Chinese copy scan (enforcing the global `复盘台`/`复盘` ban on `急诊`/`急诊室`/`急症室` in `AgentStudy/` & `AgentStudyWidget/` without touching Plan B `design/`).
+    - `p1_p2_json_analyzer.py` + `p1_p2_json_lesson_validator.py` — Strict 11/11 JSON UTF-8 & unified World JSON Schema validator, manifest↔world 1:1 parity, clean manifest keyword audit, `flashcards.json` (`fc-harness-loop == "4.4"`, `<= 20 KB`, 9-world coverage), and unambiguous Chinese copy scan (enforcing `复盘台`/`复盘` hard ban on `急诊`/`急诊室`/`急症室` across all 11 Curriculum JSONs).
+  - **Tier 1 Checkers (`90` checks, floor `>= 80`, `>= 5` per feature `F01–F16`)**: `p1_p2_tier1_core.py` (`F01–F05`), `p1_p2_tier1_curriculum.py` (`F06–F08`), `p1_p2_tier1_ui.py` (`F09–F13`), `p1_p2_tier1_quality.py` (`F14–F16`).
+  - **Tier 2 Checkers (`95` checks, floor `>= 80`, `>= 5` per feature `F01–F16`)**: `p1_p2_tier2_core.py` (`F01–F05`), `p1_p2_tier2_curriculum.py` (`F06–F08`), `p1_p2_tier2_ui.py` (`F09–F13`), `p1_p2_tier2_quality.py` (`F14–F16`), `p1_p2_hardening_checks.py` (`T2-F15-11..13`, `T2-F04-06`, `T2-F13-07..08`).
+  - **Tier 3 Cross-Feature Pairwise Integration (`24` checks, floor `>= 20`)**: `p1_p2_tier3_checks.py` (`T3-01..T3-24`).
+  - **Tier 4 Real-World E2E Scenarios (`12` checks, floor `>= 10`)**: `p1_p2_tier4_checks.py` (`T4-01..T4-12`).
+  - **Concurrency-Safe `--self-test` Harness & Mutants (`50` mutants, floor `>= 50`)**: `p1_p2_self_test.py`, `p1_p2_self_test_fixtures_json.py`, `p1_p2_self_test_fixtures_swift_core.py`, `p1_p2_self_test_fixtures_swift_services.py`, `p1_p2_self_test_fixtures_swift_ui.py`, `p1_p2_self_test_fixtures_swift_vault.py`, `p1_p2_self_test_fixtures_swift_app.py`, `p1_p2_self_test_mutants.py` (`M01–M50`).
 - **Supported CLI Invocations**:
-  - `python3 -B /home/antigravity/agent_study/verification/run_e2e_suite.py` — Default `--root /home/antigravity/agent_study` and `--tier all`. Exits `0` iff 100% of executed checks pass.
-  - `python3 -B /home/antigravity/agent_study/verification/run_e2e_suite.py --root <path>` — Evaluates selected tiers against `<path>` in read-only mode.
-  - `python3 -B /home/antigravity/agent_study/verification/run_e2e_suite.py --tier 1|2|3|4|all` — Runs a specific tier or all tiers.
-  - `python3 -B /home/antigravity/agent_study/verification/run_e2e_suite.py --json` — Emits structured UTF-8 JSON (`summary`, `by_tier`, `results`).
-  - `python3 -B /home/antigravity/agent_study/verification/run_e2e_suite.py --self-test` — Inside an ephemeral `tempfile.TemporaryDirectory()`, builds a realistic Round 1 + Round 2 compliant fixture, enforces **100% PASS** with volume floors (`Tier 1 >= 140`, `Tier 2 >= 140`, `Tier 3 >= 35`, `Tier 4 >= 11`, `>= 76` floor / `79` active mutants, every `F1–F28` having `>= 5` Tier 1 and `>= 5` Tier 2 checks), runs **79 reversible adversarial mutants (`M01–M79`)** asserting 100% catch rate, and verifies post-restoration parity.
+  - `PYTHONDONTWRITEBYTECODE=1 python3 -B /home/antigravity/agent_study/verification/run_p1_p2_e2e.py` — Evaluates all 4 tiers against `/home/antigravity/agent_study`. Exits `0` iff `total > 0 and failed == 0`.
+  - `PYTHONDONTWRITEBYTECODE=1 python3 -B /home/antigravity/agent_study/verification/run_p1_p2_e2e.py --root <dir> --tier 1|2|3|4|all [--json]` — Evaluates selected tier(s) against `<dir>` with JSON schema matching `run_e2e_suite.py` (`root`, `selected_tier`, `summary: {total, passed, failed, pass_rate, by_tier}`, `results`).
+  - `PYTHONDONTWRITEBYTECODE=1 python3 -B /home/antigravity/agent_study/verification/run_p1_p2_e2e.py --self-test [--json]` — Builds a complete compliant synthetic P1–P2 fixture inside an ephemeral `tempfile.TemporaryDirectory()` (including real Display P3 colorsets, real `check_swift_sizes.py`, and real `verification/` Round 3 modules), verifies **100% PASS (`221/221`)** + volume/per-feature floors, runs **50 reversible adversarial mutants (`M01–M50`)** asserting 100% catch rate on exact expected failing check prefixes, and verifies **100% post-restoration parity**.
 
 ---
 
-## 3. Semantic Contract-Driven Assertion Policy (Anti-Brittleness)
-Because `M1-R2`, `M2-R2`, and `M3-R2` evolve in parallel strictly against `ORIGINAL_REQUEST.md` and `PROJECT.md § Interface Contracts`:
-- **Exact paths & hard contract tokens** ARE checked strictly: 3 skill directories & pinned upstream SHAs (`b7ca60ee`, `2c82638e`, `f2920b63`), `iOS 17.0 / iPadOS 17.0+` (`IPHONEOS_DEPLOYMENT_TARGET = 17.0`), `iPad Pro 10.5"` (`17.7`, `834×1112`), `iPhone 17` (`iOS 26`, `402×874`), `393×852` preserved baseline, `SharedDesignTokens`, `LottieMotionKit` (`airbnb/lottie-spm`), `AgentStudyWidget` / `AgentStudyLiveActivity` zero-Lottie + `30 MB` / `4 KB` bounds, 11 `Resources/Curriculum/*.json` filenames, all 12 `design/` files (`index.html`, `styles/tokens.css`, `direction-a..e` HTML, `assets/direction-a..e-board.svg`), locked brand hex palette (`#F7F5F0`, `#161618`, `#D95D39`, `#E87452`, `#1F7A5C`, `#B86E00`, `#C93B3B`), and banned tokens (`#000000`, `Inter`, `Roboto`, `.swift`, `Package.swift`, nested `.git`, `AGENTS.md`, `GEMINI.md`).
-- **Prose, curriculum & anti-hardcoding assertions** use semantic bilingual (`Chinese | English`) regex families and per-line/sentence scoping:
-  - `T2-F22-01` strips `[#@]available(...)` spans per line before matching `iOS 18.0+` min-target regressions (including `部署基线`/`deployment baseline`, Markdown tables `| Deployment Target | iPadOS 18.0 |`, and split `iOS 17.0 / iPadOS 18.0`) without exempting lines merely mentioning `progressive enhancement`/`渐进增强`, scopes generic negations (`不再/而非/...`) to version/baseline contexts, and allows Skill #1's YAML frontmatter `description` to cite `iOS 18.0+` only when paired with `iOS 17.0+` and explicit `#available`/gating/downgrade wording (`T3-29` also scans `IPHONEOS_DEPLOYMENT_TARGET = 18` across Skill #1, `DESIGN_PLAN_ZH.md`, and `SKILL_GOVERNANCE_AND_TOKENS_ZH.md`).
-  - `T2-F23-01`, `T2-F23-06`, `T2-F27-07`, and `T4-10` share a centralized `LOTTIE_TERM_PAT` (`LottieMotionKit`, `LottieAnimationView`, `LottieAnimation`, `LottieConfiguration`, `DotLottieFile`, `LottieView`, `lottie-spm`, `lottie-ios`, `\bLottie\b`, `UIViewRepresentable`), normalize inline Markdown formatting per segment, recognize symmetric bilingual prohibitions while ignoring `门禁`, and catch unprohibited Chinese/English prescriptions (including 3rd-person singular `-s` forms and `播放`/`导入`/`展示`) across `AgentStudyWidget`, `AgentStudyLiveActivity`, `WidgetKit`, and `Dynamic Island` / `灵动岛`.
-  - `T2-F16-04` also enforces an active (non-commented) `[hidden] { display: none !important; }` rule in `design/styles/tokens.css` so native HTML `hidden` panels can never be visually bypassed by author `display: grid`/`flex` rules.
-  - `T1-F27-04` and `T4-10` verify the 6 WidgetKit families against `visible_text + inline JS` (excluding `<style>` CSS and HTML attributes) with hyphen-aware boundaries so CSS `max-inline-size` / `inline-flex` can never spoof `accessoryInline`.
-  - `T2-F22-03` and `T3-36` scan all upstream text files (`.md`, `.json`, `.yaml`, `.yml`, `.txt`, `LICENSE`) for local leaks and scan all `swiftui-pro/**/*.md` files for unauthorized iOS 17 / `#available(iOS 18)` patches.
-  - `analyzers_docs.py` slices 9 pillars in strict monotonic order (`3.1–3.9`) with explicit anti-collision exclusions (`F10_EXCLUDE_WORLD08_RE`, `F8_EXCLUDE_WORLD09_RE`) so `DeepSeek Harness` (`World 08`) can never masquerade as `World 04` (`Agent Harness`).
+## 3. Semantic Contract-Driven Assertion & Zero-False-Positive Policy
+
+Because `M1–M6` implement in parallel strictly against `PROJECT.md § Interface Contracts`:
+- **Contract-Exact Assertions**: Exact paths and schemas for all 11 curriculum JSONs, `project.yml`, entitlements (`group.com.michaelshu.agentstudy`), `Assets.xcassets` (38 colorsets), `Models/`/`Services/`/`DesignSystem/` protocols & types (`WorldCurriculumDocument`, `MicroLesson`, `StudyProgressSnapshot`, `ProgressPersistenceServing`, `CurriculumDataServing`, `AppStateStore`, `AppDestination`, `AvailabilityChromeModifiers`, `SemanticStatusBadgeView`, `AppDestinationRouterView`), 26 Plan B `design/` files, and 3 `.agents/skills/` directories.
+- **Directory + Semantic Behavior for UI Modules**: Inside `InteractiveLabs/` and `Features/{PracticeLab,PathMap,MicroLesson,CraftDeck}/`, checks assert modular decomposition (`>= 4` / `>= 5` files) and semantic SwiftUI constructs without brittle private-helper name coupling.
+- **Proven Zero-False-Positive Safeguards** (explicitly exercised in `--self-test` baseline fixtures):
+  1. Stack-based Swift lexer strips `//`, nested `/* ... */`, and strings while preserving `\(...)` interpolations — doc comments mentioning `UIKit`/`Lottie` never false-positive, while `String(format:` inside `"\(...)"` IS caught (`M35`).
+  2. `RaycastSquircleIconView` proportional `Image(systemName:)` `.font(.system(size: size * 0.44, ...))` passes `SW-32`, while hardcoded numeric text fonts like `Font.system(size: 24)` fail (`M27`).
+  3. Paired `#available(iOS 18.0, *)` `.toolbarVisibility(.hidden, for: .navigationBar)` + `else` `.toolbar(.hidden, for: .navigationBar)` passes, while unguarded `.toolbar(.hidden)` or unguarded `.toolbarVisibility` fails (`M04`).
+  4. Exact Swift 6 memberwise-init rule allows zero-stored-param internal/private Views with `@Environment(AppStateStore.self) private var appState`, while flagging private-state Views (including nested `private`/`fileprivate` Views like `PressedButtonBody`) that declare non-defaulted stored properties or `public` visibility without explicit non-`private` `init(` (`M05`, `M50`).
+  5. Full `Date()` ban (`SW-27` + `T2-F13-07`) now enforces `Date.now` / `.now` across `AgentStudy/`, `AgentStudyWidget/`, AND `Tests/AgentStudyTests/` (closing `GAP-05` / `E4`).
+  6. Literal protocol text `BRIEFING.md 🔒` and technical prose `"Todo List"` (case-sensitive uppercase `TODO|FIXME|TBD` only) and `".agents/skills/"` manifest keyword pass with zero false positives, while Emoji UI icons (`M19`), uppercase `TODO` (`M20`), and medical-ambiguity copy `急诊`/`急诊室`/`急症室` (`M38–M40`) fail across `AgentStudy/`, `AgentStudyWidget/`, and all 11 Curriculum JSONs (Plan B `design/` is NEVER flagged).
+  7. One-way usage of `CoachingFeedbackSheetView` from `Features/MicroLesson/` to `Features/PracticeLab/` is explicitly permitted in the acyclic DAG checker while all reverse edges, cycles, and other cross-feature references fail (`M25`).
+  8. Global **`复盘台` / `复盘` Copywriting Hard Gate** (`ORIGINAL_REQUEST.md` `2026-12-26T07:59:41Z` directive): enforces bottom-4 tabs `星图`/`手账`/`沙盒`/`复盘`, `PrimaryTab.reviewClinic` title `"复盘"` + `"闪卡复盘台"` accessibility label, `StudyActivityWorkflow.emergencyClinic30s` `compactTag == "复盘"` (`T1-F01-06`, `T4-09`), and zero `急诊`/`急诊室`/`急症室` across all `.swift` string literals (`AgentStudy/`, `AgentStudyWidget/`) and all 11 JSONs (`AgentStudy/Resources/Curriculum/`), while keeping Plan B `design/` untouched.
+  9. **Tier-5 Hardening Gates (`GAP-01`..`GAP-06` / `E1`..`E5`)**: style-struct direct property wrapper ban allows nested `PressedButtonBody: View` inside `TactilePressButtonStyle` while catching direct `@Environment`/`@State`/`@FocusState`/`@ScaledMetric` (`M42`); Display P3 CIE XYZ WCAG 2.1 math verifies both gamma-encoded & linear-light compositing across all 13 tones (`M45`), `RaycastSquircleIconView` Dark Mode `CanvasPrimary`-on-world-accent contrast `>= 3.0:1` across all 9 worlds (`M49`), and `WorldActSwitcherBarView` `inkPrimary` `act.shortBadge` + `surfaceCard` `worldPillBackground`; balanced-paren `Image(systemName:)` walker flags rigid literal `.frame(width:/height:)` without false-positiving on container `.frame(width: size, height: size)` or `.resizable()`.
 
 ---
 
-## 4. Complete Feature-to-Tier Traceability Matrix (`F1–F28` & `N1–N9`)
+## 4. Complete Feature-to-Tier Traceability Matrix (`F01–F16`, 221 Total Checks)
 
-### 4.1 Positive Feature Matrix (`F1–F28`)
-| Feature ID | Scope & Round | Feature Area | Tier 1 (Happy Path) | Tier 2 (Boundary & Negative) | Tier 3 (Cross-Deliverable) | Tier 4 (Holistic Scenario) |
-|---|---|---|---|---|---|---|
-| **F1** | R1+R2 (`N1–N9`) | Workspace Isolation & Negative Constraints | 6 (`T1-F01-01..06`) | 6 (`T2-F01-01..06`) | `T3-01, T3-25` | `T4-01, T4-08` |
-| **F2** | R1+R2 | Skill #1: Adapted `swift-software-engineering` (`iOS 17+`, Dual-Track, 11 JSONs) & `check_swift_sizes.py` | 6 (`T1-F02-01..06`) | 6 (`T2-F02-01..06`) | `T3-02, T3-03, T3-19, T3-29..31` | `T4-02, T4-07, T4-09..11` |
-| **F3** | R1+R2 | Skill #2: `swiftui-design-skill` Upstream Pin Integrity | 5 (`T1-F03-01..05`) | 5 (`T2-F03-01..05`) | `T3-04, T3-05, T3-26, T3-36` | `T4-02, T4-08` |
-| **F4** | R1+R2 | Skill #3: `swiftui-pro` Upstream Pin Integrity | 5 (`T1-F04-01..05`) | 5 (`T2-F04-01..05`) | `T3-06, T3-07, T3-36` | `T4-02, T4-08` |
-| **F5** | R1+R2 | Chinese Design Plan — Product Goal, Dual-Device & Career Audience | 5 (`T1-F05-01..05`) | 5 (`T2-F05-01..05`) | `T3-08` | `T4-03, T4-08, T4-11` |
-| **F6** | R1+R2 | Duolingo × Craft Loop & 9-World / `>=63` Micro-Lesson Sizing | 5 (`T1-F06-01..05`) | 5 (`T2-F06-01..05`) | `T3-09, T3-10` | `T4-03, T4-11` |
-| **F7** | R1 (Preserved) | Pillar 1 (`World 01`) — MCP (`>=6`/`7` Micro-Chapters) | 6 (`T1-F07-01..06`) | 6 (`T2-F07-01..06`) | `T3-11, T3-15` | `T4-03, T4-04` |
-| **F8** | R1 (Preserved) | Pillar 2 (`World 02`) — Agent Skills (`>=6`/`7` Micro-Chapters) | 5 (`T1-F08-01..05`) | 5 (`T2-F08-01..05`) | `T3-12, T3-18` | `T4-03, T4-06` |
-| **F9** | R1 (Preserved) | Pillar 3 (`World 03`) — A2A Protocol (`>=6`/`7` Micro-Chapters) | 5 (`T1-F09-01..05`) | 5 (`T2-F09-01..05`) | `T3-13` | `T4-03, T4-04` |
-| **F10** | R1 (Preserved) | Pillar 4 (`World 04`) — Agent Harness (`>=6`/`7` Micro-Chapters) | 5 (`T1-F10-01..05`) | 5 (`T2-F10-01..05`) | `T3-14` | `T4-03, T4-05` |
-| **F11** | R1 (Preserved) | Pillar 5 (`World 05`) — Multi-Agent Collaboration (`>=6`/`7` Micro-Chapters) | 5 (`T1-F11-01..05`) | 5 (`T2-F11-01..05`) | `T3-16` | `T4-03, T4-05` |
-| **F12** | R1 (Preserved) | Pillar 6 (`World 06`) — Frontier Agent Topics (`>=6`/`7` Micro-Chapters) | 6 (`T1-F12-01..06`) | 6 (`T2-F12-01..06`) | `T3-15, T3-17` | `T4-03, T4-06` |
-| **F13** | R1+R2 | Practice, Instant Feedback, Mastery Map, Vault & FSRS Review | 5 (`T1-F13-01..05`) | 5 (`T2-F13-01..05`) | `T3-17, T3-20` | `T4-04, T4-06, T4-11` |
-| **F14** | R1+R2 | Visual & Interaction System + Wild-Human Tone Guide (`>=20` Examples) | 6 (`T1-F14-01..06`) | 6 (`T2-F14-01..06`) | `T3-05, T3-21, T3-26, T3-27` | `T4-03, T4-08, T4-11` |
-| **F15** | R1+R2 | Three-Skill Governance & 6-Conflict Reconciliation (`DESIGN_PLAN_ZH` & `SKILL_GOVERNANCE`) | 6 (`T1-F15-01..06`) | 6 (`T2-F15-01..06`) | `T3-02..07, T3-19, T3-29, T3-30, T3-36` | `T4-07, T4-08, T4-09, T4-10` |
-| **F16** | R1+R2 | Reference Hub (`design/index.html` 3-Device Switcher & 5 Directions) + `tokens.css` | 6 (`T1-F16-01..06`) | 6 (`T2-F16-01..06`) | `T3-21..23, T3-26, T3-28, T3-35` | `T4-01, T4-04` |
-| **F17** | R1+R2 | Direction A — Craft Notebook + `.site-nav` to Direction E | 6 (`T1-F17-01..06`) | 6 (`T2-F17-01..06`) | `T3-11, T3-22, T3-24, T3-27, T3-28, T3-35` | `T4-04` |
-| **F18** | R1+R2 | Direction B — Duolingo Quest & A2A Simulator + `.site-nav` to Direction E | 6 (`T1-F18-01..06`) | 6 (`T2-F18-01..06`) | `T3-13, T3-22, T3-24, T3-27, T3-28, T3-35` | `T4-04` |
-| **F19** | R1+R2 | Direction C — Bento Harness Lab + `.site-nav` to Direction E | 6 (`T1-F19-01..06`) | 6 (`T2-F19-01..06`) | `T3-14, T3-22, T3-24, T3-27, T3-28, T3-35` | `T4-05` |
-| **F20** | R1+R2 | Direction D — FSRS Flash-Deck & 30s Clinic + `.site-nav` to Direction E | 6 (`T1-F20-01..06`) | 6 (`T2-F20-01..06`) | `T3-15, T3-22, T3-24, T3-27, T3-28, T3-35` | `T4-06` |
-| **F21** | R1+R2 | Core E2E Suite Integrity, Pure-Stdlib, Read-Only & Delivery Readiness | 5 (`T1-F21-01..05`) | 5 (`T2-F21-01..05`) | `T3-25` | `T4-07, T4-08` |
-| **F22** | **R2 NEW** | Dual-Device OS Compatibility (`iPad Pro 10.5" @ 17.7` + `iPhone 17 @ iOS 26`, `#available` Ladder) | 6 (`T1-F22-01..06`) | 6 (`T2-F22-01..06`) | `T3-29, T3-32, T3-36` | `T4-09` |
-| **F23** | **R2 NEW** | Honest "一源双轨" Custom UI, Lottie Motion, Custom Widgets & Phone-Specific Dynamic Island | 6 (`T1-F23-01..06`) | 6 (`T2-F23-01..06`) | `T3-30, T3-32, T3-33, T3-36` | `T4-10` |
-| **F24** | **R2 NEW** | Pillar 7 (`World 07`) — ReAct, Loop Engineering & LangGraph v1.x (`>=7` Micro-Chapters) | 6 (`T1-F24-01..06`) | 6 (`T2-F24-01..06`) | `T3-31, T3-34` | `T4-03, T4-11` |
-| **F25** | **R2 NEW** | Pillar 8 (`World 08`) — PiAgent & DeepSeek Harness (`>=7` Micro-Chapters) | 6 (`T1-F25-01..06`) | 6 (`T2-F25-01..06`) | `T3-31, T3-34` | `T4-03, T4-11` |
-| **F26** | **R2 NEW** | Pillar 9 (`World 09`) — Junior-to-Mid Agent Engineer Career & Interview Arena (`>=7` Micro-Chapters) | 6 (`T1-F26-01..06`) | 6 (`T2-F26-01..06`) | `T3-31, T3-34` | `T4-03, T4-11` |
-| **F27** | **R2 NEW** | Direction E Interactive Mockup & SVG Board (`direction-e-widgets-island-lottie.html` + SVG) & 5-Direction Hub | 7 (`T1-F27-01..07`) | 7 (`T2-F27-01..07`) | `T3-22..24, T3-27, T3-28, T3-32..35` | `T4-01, T4-08, T4-09, T4-10` |
-| **F28** | **R2 NEW** | Round 2 E2E Suite Expansion, Volume Floors, Mutant Integrity & Hygiene | 5 (`T1-F28-01..05`) | 5 (`T2-F28-01..05`) | `T3-25` | `T4-08` |
-
-### 4.2 Negative Constraints Matrix (`N1–N9`)
-| ID | Negative Constraint | Enforcing Checks | Catching Mutants |
-|---|---|---|---|
-| **N1** | Zero `.swift`, `*.xcodeproj`, `*.xcworkspace`, or `Package.swift` app source | `T2-F01-01`, `T2-F01-02`, `T3-25`, `T4-08` | `M01`, `M02` |
-| **N2** | Zero edits outside `/home/antigravity/agent_study` & zero leftover `HaskellLearning` active targets | `T2-F01-06`, `T2-F02-01`, `T2-F15-04` | `M07`, `M08`, `M43` |
-| **N3** | Zero push, deploy, CI/CD workflow, or hosting configs (`vercel.json`, `Dockerfile`, `.github/workflows`) | `T2-F01-03` | `M04` |
-| **N4** | Zero GitHub repo creation, git remotes, or nested `.git` inside `.agents/skills/` | `T2-F01-03`, `T2-F03-05`, `T2-F04-05`, `T4-08` | `M03`, `M39` |
-| **N5** | 100% offline `design/` prototypes (zero external `http://`/`https://` CDN URLs) & zero AI slop (`#000000`, `Inter`, purple neon) | `T2-F16-01..03`, `T2-F17..20-01..02`, `T2-F27-01..02` | `M22–M25`, `M32–M35`, `M61`, `M62` |
-| **N6** | Zero non-`.md` or deliverable files inside `.agents/teamwork/`; zero `AGENTS.md`/`GEMINI.md` | `T2-F01-04`, `T2-F01-05`, `T3-01`, `T4-08` | `M05`, `M06`, `M39` |
-| **N7** | Zero dry jargon-only docs, unfinished placeholders, or unprohibited `#000000`/`Inter` | `T2-F05-03`, `T2-F14-01..05`, `T2-F21-04` | `M14`, `M19`, `M20`, `M29` |
-| **N8** | Strict `agentskills.io` frontmatter & unmodified upstream pins (`swiftui-design-skill`, `swiftui-pro`) | `T2-F03-01..05`, `T2-F04-01..05`, `T2-F22-03`, `T3-36` | `M10–M12`, `M37`, `M38`, `M41`, `M42`, `M46` |
-| **N9** | Zero escaping/broken symlinks, zero hardcoded `/tmp/` paths, zero Lottie in `AgentStudyWidget`/Dynamic Island | `T2-F01-06`, `T2-F22-01`, `T2-F23-01`, `T2-F27-07`, `T2-F28-05` | `M07`, `M43`, `M47`, `M50` |
+| Feature | Area | Tier 1 (Happy Path) | Tier 2 (Boundary/Negative) | Tier 3 (Pairwise) | Tier 4 (Holistic E2E) |
+|---|---|---:|---:|---|---|
+| **F01** | Canonical Lesson, Vault, Progress & `复盘` Route Models | 6 (`T1-F01-01..06`) | 5 (`T2-F01-01..05`) | `T3-02, T3-07` | `T4-01, T4-09, T4-10` |
+| **F02** | Offline Progress Persistence & App Group Sync | 5 (`T1-F02-01..05`) | 5 (`T2-F02-01..05`) | `T3-03, T3-05, T3-09, T3-10` | `T4-01, T4-02` |
+| **F03** | Full-Curriculum Repository & Off-Main-Thread Indexing | 5 (`T1-F03-01..05`) | 5 (`T2-F03-01..05`) | `T3-08, T3-19` | `T4-01, T4-07` |
+| **F04** | Progressive Dual-Device Chrome, Badges & Display P3 WCAG | 5 (`T1-F04-01..05`) | 6 (`T2-F04-01..06`) | `T3-06, T3-12, T3-13` | `T4-04, T4-08` |
+| **F05** | P0 Hygiene & State-Guard Hardening | 5 (`T1-F05-01..05`) | 5 (`T2-F05-01..05`) | `T3-11` | `T4-01, T4-04` |
+| **F06** | Act I Curriculum JSONs (Worlds 01–03) & Manifest/Flashcards | 6 (`T1-F06-01..06`) | 6 (`T2-F06-01..06`) | `T3-01, T3-03` | `T4-02, T4-03, T4-09` |
+| **F07** | Act II Curriculum JSONs (Worlds 04–06) | 6 (`T1-F07-01..06`) | 6 (`T2-F07-01..06`) | `T3-01, T3-24` | `T4-03, T4-09` |
+| **F08** | Act III Curriculum JSONs (Worlds 07–09) & 11-JSON Corpus | 6 (`T1-F08-01..06`) | 6 (`T2-F08-01..06`) | `T3-01, T3-02, T3-24` | `T4-03, T4-09` |
+| **F09** | Deterministic Interactive Lab Engines & Practice Arena | 6 (`T1-F09-01..06`) | 5 (`T2-F09-01..05`) | `T3-14, T3-15` | `T4-05` |
+| **F10** | 9-World 3-Act Learning Star Map (`Features/PathMap/`) | 6 (`T1-F10-01..06`) | 5 (`T2-F10-01..05`) | `T3-13, T3-16` | `T4-02, T4-08` |
+| **F11** | Craft Tactile Brick Micro-Lesson Engine (`Features/MicroLesson/`) | 6 (`T1-F11-01..06`) | 5 (`T2-F11-01..05`) | `T3-12, T3-14, T3-17` | `T4-02, T4-08` |
+| **F12** | Complete Craft Vault (`Features/CraftDeck/`) | 6 (`T1-F12-01..06`) | 5 (`T2-F12-01..05`) | `T3-18, T3-24` | `T4-06, T4-08` |
+| **F13** | Adaptive Root Shells, Nav Identity, Cold-Start & `⌘K` Palette | 6 (`T1-F13-01..06`) | 8 (`T2-F13-01..08`) | `T3-11, T3-12, T3-19` | `T4-04, T4-07, T4-12` |
+| **F14** | Comprehensive 7-Suite XCTest Unit Tests (`Tests/AgentStudyTests/`) | 5 (`T1-F14-01..05`) | 5 (`T2-F14-01..05`) | `T3-21` | `T4-11` |
+| **F15** | ADA 5-Dim Quality, Swift 6 / Size / DAG / Widget Closure & Copy | 6 (`T1-F15-01..06`) | 13 (`T2-F15-01..13`) | `T3-04, T3-20, T3-22` | `T4-08, T4-09, T4-10` |
+| **F16** | Opaque-Box P1–P2 E2E Suite, Repo Hygiene & Plan B Preservation | 5 (`T1-F16-01..05`) | 5 (`T2-F16-01..05`) | `T3-23` | `T4-12` |
+| **TOTAL** | **All 16 Features (`>= 5` T1 & `>= 5` T2 per feature)** | **90** (floor `>= 80`) | **95** (floor `>= 80`) | **24** (floor `>= 20`) | **12** (floor `>= 10`) |
 
 ---
 
 ## 5. Detailed 4-Tier Verification Specification
 
-- **Tier 1 — Happy-Path Feature Coverage (`158` checks across `F1–F28`, floor `>= 140`, `>= 5` per feature)**:
-  - Preserves all 116 Round 1 checks (`F1–F21`) with Round 2 compatibility upgrades (`T1-F06-02` validates 9 Worlds & `>= 63` micro-chapters; `T1-F14-04` & `T1-F21-04` validate all 12 `design/` files; `T1-F16-04..05` validate all 5 directions, 5 SVGs, and 3 device presets `402×874` / `393×852` / `834×1112`).
-  - Adds 42 Round 2 checks across `F22` (6 checks: `iOS 17.0+`, `iPad Pro 10.5"` `17.7`, `iPhone 17` `iOS 26`, `#available(iOS 18/26)`, baseline APIs, Split View & A10X budget), `F23` (6 checks: `SharedDesignTokens` + `LottieMotionKit`, `airbnb/lottie-spm` CoreAnimation/Light-Dark/Reduce Motion, 5 Lottie assets + Studio, 6 Widget families + `AppIntent` + Tinted/StandBy, 4 Dynamic Island surfaces × 4 workflows, iPadOS 17.7 Floating Study Pill fallback), `F24` (6 checks: World 07 `>= 7` micro-chapters, ReAct + ReWOO/Plan-and-Execute/Reflexion, Loop Engineering + doom-loop + Ralph Wiggum, Manus KV-Cache, LangGraph `StateGraph`/reducers, `PostgresSaver`/`interrupt()`/`Command`/`Send`/streams), `F25` (6 checks: World 08 `>= 7` micro-chapters, PiAgent `<1000`-token 4-tool core, JSONL `/tree` + TS Extensions + Codemode + OpenClaw, DeepSeek `reasoning_content` HTTP 400, Disk Context Caching + sliding window + `defer_loading`, `strict` + `DSML` + 1,800+ harnesses), `F26` (6 checks: World 09 `>= 7` micro-chapters, Junior-to-Mid L0–L3 radar, 5-way decision tree, observability/cost/Golden+Judge evals, 3 resume capstones, live coding + SCORE/STAR interview arena), `F27` (7 checks: Direction E HTML+SVG, Dynamic Island 4×4 + Round 2 traces, iPadOS 17.7 degradation, 6 Widgets + Tinted, Lottie Choreographer + Reduce Motion + Dual-Track budget inspector, `direction-e-board.svg` XML, upgraded `index.html`), and `F28` (5 checks: `TEST_INFRA.md` Round 2 traceability, static AST 28-feature 5x audit, `>= 60` mutants, 9-pillar monotonic analyzer + collision guard, 12 `REQUIRED_DESIGN_FILES`).
-- **Tier 2 — Boundary, Negative & Robustness Guards (`158` checks across `F1–F28`, floor `>= 140`, `>= 5` per feature)**:
-  - Preserves all 116 Round 1 checks (`F1–F21`) including `check_swift_sizes.py` 300/520/700/850-line probes, `T2-F12-01` scoped to `ROUND1_PILLAR_KEYS` (`>= 36`), and `T2-F14-06` verifying all 12 `design/` citations.
-  - Adds 42 Round 2 boundary checks: `T2-F22-01` anti-hardcoding guard rejecting `iOS 18.0+` min-target regressions while allowing historical downgrade prose & `#available(iOS 18)`, `T2-F22-02` hardware honesty (no false Stage Manager/Dynamic Island on iPad Pro 10.5"), `T2-F22-03` upstream skill immutability, `T2-F23-01` **strict ZERO-Lottie extension honesty guard** (requires explicit prohibition AND catches unprohibited DAG/prose Lottie injection in `AgentStudyWidget`/`Dynamic Island`), `T2-F23-02..06` Apple `30 MB`/`4 KB`/`<= 2s`/`<= 160pt`/`8h-12h`/`40-70/day`/`.lottie <= 45 KB`/Conflict #6 guards, `T2-F24-01..06` (depth `>= 1400`, stop-sequence hallucination trap, `interrupt()` replay hazard, `recursion_limit=10007` trap), `T2-F25-01..06` (depth `>= 1400`, disjoint non-collision proof with `F10_HARNESS`, multi-tenant `bash` security, `reasoning_content` retain-vs-strip, `strict`/DSML fallback, Pi vs LangGraph tradeoff), `T2-F26-01..06` (global 9-world `>= 63` floor, career realism, eval rigor, 11-JSON Skill #1 alignment, `>= 20` tone examples incl. Round 2 topics), `T2-F27-01..07` (Direction E offline, anti-slop, semantic DOM `>= 6` buttons, a11y+theme, `node --check`, strict SVG XML, zero-Lottie extension honesty + `postMessage` sync + zero stubs), and `T2-F28-01..05` (static volume floors, mutant uniqueness, zero `__pycache__`, `--tier 2 --json` subprobe, `TemporaryDirectory` isolation).
-- **Tier 3 — Cross-Deliverable Coherence (`36` checks, `T3-01..T3-36`, floor `>= 35`)**:
-  - Expands `T3-22..28` to all 12 `design/` files (6 HTMLs + 5 SVGs + `tokens.css`).
-  - Adds `T3-29..T3-36`: `T3-29` (`iOS 17.0+` / dual devices / `#available(18/26)` parity across Skill #1 ↔ Docs), `T3-30` (Honest Dual-Track parity across Skill #1 ↔ Docs), `T3-31` (11-JSON curriculum layout parity across Skill #1 ↔ Docs), `T3-32` (dual-device presets & iPadOS 17.7 Floating Study Pill parity across Docs ↔ `index.html` ↔ Direction E), `T3-33` (Lottie assets, 6 Widgets & Dynamic Island parity across Docs ↔ Direction E HTML & SVG), `T3-34` (Worlds 07–09 frameworks parity across Docs ↔ Direction E), `T3-35` (all 6 HTMLs zero broken local links & `.site-nav` links to Direction E), and `T3-36` (Conflict #3 & Conflict #6 governance + upstream skill pin integrity).
-- **Tier 4 — Real-World End-to-End Holistic Scenarios (`11` scenarios, `T4-01..T4-11`, floor `>= 11`)**:
-  - Upgrades `T4-01` (3 presets, 6 HTMLs, 5 SVGs), `T4-03` (9 monotonic worlds `>= 63` micro-chapters), `T4-07` (Round 2 Swift module tree with `SharedDesignTokens`, `LottieMotionKit`, `LiveStudyActivityView`), and `T4-08` (all 12 `design/` files).
-  - Adds **Scenario 9 (`T4-09`)**: Dual-Device `iPad Pro 10.5" @ iPadOS 17.7` + `iPhone 17 @ iOS 26` Compatibility & Availability Ladder Audit; **Scenario 10 (`T4-10`)**: Honest "一源双轨" Direction E Widgets + Phone-Specific Dynamic Island + Lottie Studio Walkthrough; **Scenario 11 (`T4-11`)**: 9-World / 63-Lesson Junior-to-Mid Agent Engineer Career Track Progression.
+- **Tier 1 — Happy-Path Feature Verification (`90` checks)**: Verifies positive contracts for all 16 features: Swift 6 models/protocols (`F01–F05`, including `T1-F01-06` enforcing bottom-4 tabs `星图`/`手账`/`沙盒`/`复盘`, `"闪卡复盘台"` accessibility label, and `StudyActivityWorkflow.emergencyClinic30s` `compactTag == "复盘"`), all 11 curriculum JSONs totaling 9 worlds × 7 lessons = 63 lessons, `#01–#63` vault cards, 13+ required `evolutionTip`s, clean manifest keywords, `fc-harness-loop == "4.4"` & `<= 20 KB` flashcards (`F06–F08`), modular `InteractiveLabs/`, `PracticeLab/`, `PathMap/`, `MicroLesson/`, `CraftDeck/`, and adaptive `App/` shells (`F09–F13`), all 7 XCTest files (`F14`), `check_swift_sizes.py`, `project.yml`, `plistlib` entitlements, kinetic UX/a11y (`F15`), and Round 3 suite/Plan B/skills preservation (`F16`).
+- **Tier 2 — Boundary, Negative & Robustness Guards (`95` checks)**: Enforces all original 89 negative/boundary guards PLUS 6 Tier-5 white-box adversarial hardening gates (`T2-F15-11` style-struct direct `@Environment`/`@State`/`@FocusState`/`@ScaledMetric` ban, `T2-F15-12` `AgentStudyWidgetExtension` `project.yml` app-only symbol-closure guard, `T2-F15-13` iOS 18+ `.count(where:)` + Swift 6 `withAnimation(..., completion:)` `@State` mutation + `@MainActor` `RaycastCommandBarView.onActivate` guard, `T2-F04-06` Display P3 CIE XYZ WCAG 2.1 contrast gate across all 13 tones × Light/Dark × gamma/linear + `SemanticStatusBadgeView` + `RaycastSquircleIconView` Dark Mode `CanvasPrimary`-on-world-accent `>= 3.0:1` + `WorldActSwitcherBarView` `act.shortBadge` & `worldPillBackground` + `InkSecondary` + Terracotta CTA, `T2-F13-07` retired `AppDestination.chapterPreview` + AX5 rigid literal `Image(systemName:).frame(width:/height:)` + full `Date()` ban across `AgentStudy/`/`AgentStudyWidget/`/`Tests/`, and `T2-F13-08` `RegularSplitShellView` `.id(activeTab)` + pushed `.worldOverview` `hidesNavigationBar: false` + `AppStateStore` `activeLoadTask` / `vaultCards.isEmpty` cold-start serialization guard).
+- **Tier 3 — Cross-Feature Pairwise Integration (`24` checks, `T3-01..T3-24`)**: Verifies 1:1 parity across manifest ↔ 9 world JSONs ↔ `PillarID.swift` ↔ `MicroLessonModels.swift` ↔ `flashcards.json` ↔ `WidgetAppIntents.swift`, `project.yml` ↔ filesystem, entitlements ↔ `WidgetSnapshotModels`, `Assets.xcassets` ↔ `SharedDesignTokens`, `CurriculumDataServing` / `ProgressPersistenceServing` / `AppGroupSnapshotBridge` ↔ `AppStateStore`, `AppDestinationRouterView` ↔ both shells, `AvailabilityChromeModifiers` & `SemanticStatusBadgeView` consumption, `PracticeAttemptEvaluator` & deep labs wiring, `PathMap`/`MicroLesson`/`CraftDeck`/`CommandPalette` handoffs, full 7-layer DAG, XCTest production symbol linkage, `check_swift_sizes.py`, Plan B preservation, and 13+ `evolutionTip`s ↔ `CraftDeck`.
+- **Tier 4 — Real-World Holistic E2E Scenarios (`12` scenarios, `T4-01..T4-12`)**: Cold-Start Serialized Load & Offline Recovery (`T4-01`), P1 Micro-Lesson 1.1 → `#01` Unlock → Atomic Persist → App Group Sync (`T4-02`), 63/63 Full Curriculum & 13+ EvoTips Walkthrough (`T4-03`), Dual-Device iPad Pro 10.5" (`17.7`) + iPhone 17 (`26.2`) Compatibility + Nav Identity (`T4-04`), Interactive Protocol & Harness Sandbox (`T4-05`), Complete P2 Craft Vault Journey (`T4-06`), Raycast `⌘K` Cross-Entity Deep-Link (`T4-07`), ADA Editorial/Display P3 WCAG 2.1/Style-Struct/Kinetic/Accessibility Charter (`T4-08`), Precision Chinese Copywriting Zero-Ambiguity & `复盘台`/`复盘` Contract (`T4-09`), Swift 6 Compilation/Size/Init/Widget Closure/Concurrency/DAG/Isolation (`T4-10`), 7-Suite XCTest Readiness (`T4-11`), and Hygiene/P0 & `chapterPreview` Retirement/Plan B Preservation (`T4-12`).
 
 ---
 
-## 6. Adversarial Mutant Catalog (`M01–M79`, 79 Mutants)
+## 6. Adversarial Mutant Catalog (`M01–M50`, 50 Mutants in `verification/p1_p2_self_test_mutants.py`)
 
-### 6.1 Preserved Round 1 Mutants (`M01–M46`)
-- **`M01–M07`, `M39`, `M43`**: Workspace isolation & negative constraints (`.swift`, `Package.swift`, nested `.git`, `vercel.json`, `AGENTS.md`, `.agents/teamwork/*.html` & misplaced `PROJECT.md`, escaping/broken symlinks, `[REMOTE]` git config).
-- **`M08–M09`, `M40`, `M44`**: `check_swift_sizes.py` adaptation (`HaskellLearning` leak, neutered exit 0, dropped `Tests` scan dir, untracked `--diff` bypass).
-- **`M10–M12`, `M37–M38`, `M41–M42`, `M46`**: Skills #1–#3 frontmatter, `<500L` budget, broken/escaping links, PNG header, `openai.yaml` icon paths.
-- **`M13–M21`, `M29`, `M36`**: Docs UTF-8, placeholders, dropped pillars, `<6` micro-chapters, 1-line & 65-char zero-body stubs, incomplete A2A states, stripped tone examples, unprohibited `#000000`/`Inter` (including hidden inside long Markdown tables), missing companion governance doc.
-- **`M22–M28`, `M30–M35`, `M45`**: Design `#000000`, `Inter`, purple neon gradient, external CDN `<script>`, `<div onclick>`, broken JS (`node --check`), malformed SVG XML, broken local links, stripped `aria-live` / `:focus-visible`, corrupt UTF-8 CSS, extra linked CSS.
-
-### 6.2 New Round 2 Adversarial Mutants (`M47–M79`, 33 Mutants in `verification/self_test_mutants_r2.py`)
-| ID | Regression Tested | Target Tier | Expected Failing Check Prefixes |
-|---|---|---|---|
-| **M47** | `iOS 18.0+` min-target regression in Skill #1 (`SKILL.md` & `module-boundaries.md`) | `all` | `T1-F22-01`, `T2-F22-01`, `T3-29`, `T4-09` |
-| **M48** | `iPad Pro 10.5"` / `iPadOS 17.7` stripped across Skill #1 & Docs | `all` | `T1-F22-02`, `T3-29`, `T4-09` |
-| **M49** | `iPhone 17` & `402×874` flagship profile stripped across Skill #1 & Docs | `all` | `T1-F22-03`, `T3-29`, `T4-09` |
-| **M50** | Lottie ban in `AgentStudyWidget` removed & replaced with active `UIViewRepresentable` extension prescription | `all` | `T2-F23-01`, `T3-30`, `T4-10` |
-| **M51** | `ReAct` paradigm & stop-sequence trap removed from `DESIGN_PLAN_ZH.md` | `all` | `T1-F24-02`, `T2-F24-02`, `T4-11` |
-| **M52** | `LangGraph` (`StateGraph`, `PostgresSaver`, `interrupt()`, `recursion_limit`) removed from `DESIGN_PLAN_ZH.md` | `all` | `T1-F24-05`, `T1-F24-06`, `T2-F24-03`, `T2-F24-04`, `T4-11` |
-| **M53** | `Loop Engineering`, doom-loop breaker, Manus KV-Cache & Ralph Wiggum removed | `all` | `T1-F24-03`, `T1-F24-04`, `T4-11` |
-| **M54** | `PiAgent` 4-tool core, `/tree`, Extensions & OpenClaw removed from `DESIGN_PLAN_ZH.md` | `all` | `T1-F25-02`, `T1-F25-03`, `T4-11` |
-| **M55** | `DeepSeek Harness` (`reasoning_content`, Disk Context Caching, `defer_loading`, `DSML`) removed | `all` | `T1-F25-04`, `T1-F25-05`, `T1-F25-06`, `T2-F25-04`, `T4-11` |
-| **M56** | `World 09` Junior-to-Mid career track stripped from `DESIGN_PLAN_ZH.md` | `all` | `T1-F26-01`, `T2-F26-01`, `T2-F26-02`, `T4-11` |
-| **M57** | `design/direction-e-widgets-island-lottie.html` deleted | `all` | `T1-F27-01`, `T2-F27-01`, `T3-22`, `T3-24`, `T3-25`, `T4-01`, `T4-10` |
-| **M58** | Malformed XML injected into `design/assets/direction-e-board.svg` | `all` | `T1-F27-06`, `T2-F27-06`, `T3-28`, `T4-01`, `T4-10` |
-| **M59** | `design/index.html` loses `iPad Pro 10.5"` (`834×1112`) & `iPhone 17` (`402×874`) presets (preserving `393×852`) | `all` | `T1-F16-05`, `T1-F27-07`, `T3-32`, `T4-01`, `T4-09` |
-| **M60** | Broken JS syntax injected into Direction E (caught by `node --check`) | `2` | `T2-F27-05` |
-| **M61** | External `https://cdn...` `<script src>` injected into Direction E | `2` | `T2-F27-01` |
-| **M62** | Pure black `#000000` CSS & `<div onclick>` injected into Direction E | `2` | `T2-F27-02`, `T2-F27-03` |
-| **M63** | Direction E `.site-nav` link removed from Direction A HTML in isolation | `3` | `T3-35` |
-| **M64** | World 07 truncated below 7 micro-chapters & World 08 collapsed to 1-line stubs (`<63` total) | `all` | `T1-F06-02`, `T1-F24-01`, `T2-F24-01`, `T1-F25-01`, `T2-F25-01`, `T2-F26-01`, `T4-11` |
-| **M65** | `TEST_INFRA.md` reverted to Round 1 (missing `F22–F28` & `M47–M79`) | `1` | `T1-F28-01` |
-| **M66** | `design/assets/direction-e-board.svg` deleted cleanly (`lambda _: None`) | `all` | `T1-F27-01`, `T1-F27-06`, `T3-22`, `T3-25` |
-| **M67** | `SKILL.md` `Deployment Target: iOS 18.0` adjacent to `#available` heading + YAML `description: ... iOS 18.0+` | `2` | `T2-F22-01` |
-| **M68** | `DESIGN_PLAN_ZH.md` drops extension Lottie bans (keeping `门禁`) + adds `推荐在灵动岛中嵌入LottieView` | `all` | `T2-F23-01`, `T3-30`, `T4-10` |
-| **M69** | `module-boundaries.md` drops `30 MB` & `4 KB` hard caps while keeping `2.5 KB` only | `all` | `T2-F23-02`, `T3-30` |
-| **M70** | `swiftui-pro/SKILL.md` receives unauthorized local `iOS 17.0+` / `#available(iOS 18.0, *)` override | `all` | `T2-F22-03`, `T3-36` |
-| **M71** | `World 09` strips `L0–L3` capability levels while keeping bare `能力雷达` | `all` | `T1-F26-02`, `T4-11` |
-| **M72** | `SKILL_GOVERNANCE_AND_TOKENS_ZH.md` injects backticked `` `LottieAnimationView` `` + `播放` verb extension prescription | `all` | `T2-F23-01`, `T4-10` |
-| **M73** | Direction E removes `accessoryInline`/`行内`/`Inline` widget label while retaining CSS `max-inline-size` / `inline-flex` | `all` | `T1-F27-04`, `T4-10` |
-| **M74** | `DESIGN_PLAN_ZH.md` injects Markdown table `\| Deployment Target \| iPadOS 18.0 \|`, split `iOS 17.0 / iPadOS 18.0` & unrelated `不再` | `2` | `T2-F22-01` |
-| **M75** | Upstream `swiftui-pro/references/api.md` `#available(iOS 18)` patch + `swiftui-design-skill/metadata.json` `AgentStudy` patch | `all` | `T2-F22-03`, `T3-36` |
-| **M76** | `DESIGN_PLAN_ZH.md` injects 3rd-person singular English extension Lottie prescriptions (`renders`/`plays`) | `all` | `T2-F23-01`, `T4-10` |
-| **M77** | `DESIGN_PLAN_ZH.md` injects `iOS 18.0 / iPadOS 18.0+` `部署基线` on a line also mentioning `渐进增强` (`L02` blind-spot guard) | `2` | `T2-F22-01` |
-| **M78** | `DESIGN_PLAN_ZH.md` prescribes `DotLottieFile` directly inside `AgentStudyWidget` (`L28` blind-spot guard) | `all` | `T2-F23-01`, `T4-10` |
-| **M79** | `design/styles/tokens.css` strips `[hidden] { display: none !important; }` CSS guard | `2` | `T2-F16-04` |
+| ID | Adversarial Regression Injected | Tier | Expected Failing Check Prefix(es) |
+| :-: | :--- | :-: | :--- |
+| `M01` | Delete `AgentStudy/Resources/Curriculum/a2a.json` | `all` | `T1-F06-01`, `T1-F08-06`, `T3-01`, `T4-03` |
+| `M02` | Set `evolutionTip = null` on chapter `7.6` in `react-loop-langgraph.json` | `all` | `T1-F08-04`, `T2-F08-04`, `T3-24`, `T4-03` |
+| `M03` | Inject unguarded `.glassEffect` in `PathMapScreenView.swift` | `2` | `T2-F04-01` |
+| `M04` | Inject unguarded `.toolbarVisibility` in `CompactTabShellView.swift` | `2` | `T2-F04-02` |
+| `M05` | Remove explicit `init(` from `ProtocolTraceDrawerView.swift` (private `@State` + stored `let`) | `all` | `T2-F15-03`, `T4-10` |
+| `M06` | Inject `import UIKit` into `AgentStudyWidget/DailyFlashcardWidget.swift` | `all` | `T2-F15-04`, `T4-10` |
+| `M07` | Inject `import Lottie` into `MicroLessonRunnerView.swift` | `all` | `T2-F15-05`, `T4-10` |
+| `M08` | Inject `Binding(get:set:)` in `CompactTabShellView.swift` | `2` | `T2-F05-02`, `T2-F13-03` |
+| `M09` | Pad `PathMapScreenView.swift` to `520` lines (`> 500L` soft redline) | `all` | `T2-F15-01`, `T3-22`, `T4-10` |
+| `M10` | Expand `var body` in `VaultCardRowView.swift` to `88` lines (`> 80L`) | `all` | `T2-F15-02`, `T4-10` |
+| `M11` | Re-inject broken keyword `"vs"` into `curriculum-manifest.json` | `all` | `T1-F06-05`, `T2-F06-01`, `T4-09` |
+| `M12` | Revert `fc-harness-loop` `chapterCode` from `"4.4"` to `"4.2"` in `flashcards.json` | `all` | `T1-F06-06`, `T2-F06-03`, `T4-09` |
+| `M13` | Inject hardcoded `% 12` into `WidgetAppIntents.swift` | `2` | `T2-F02-01` |
+| `M14` | Inject hardcoded `streakDays: Int = 12` into `AppStateStore.swift` | `all` | `T1-F05-03`, `T2-F05-01`, `T4-01` |
+| `M15` | Break curly brace balance in `CraftVaultStore.swift` | `all` | `T1-F15-06`, `T2-F15-10`, `T4-10` |
+| `M16` | Inject `Color.black` (`#000000`) into `CraftVaultBrowserView.swift` | `all` | `T2-F12-04`, `T2-F15-07`, `T4-08` |
+| `M17` | Inject `AnyView(` into `PracticeArenaHostView.swift` | `all` | `T2-F09-04`, `T2-F15-07`, `T4-08` |
+| `M18` | Inject 4pt left accent bar `Rectangle().frame(width: 4)` into `CraftHookAndConceptView.swift` | `all` | `T2-F11-01`, `T2-F15-07`, `T4-08` |
+| `M19` | Inject Emoji UI icon `Text("🔥")` into `SteppingStoneNodeView.swift` | `all` | `T2-F10-05`, `T2-F15-07`, `T4-08` |
+| `M20` | Inject banned Chinese copy (`赋能`/`很遗憾`/`TODO`) into `mcp.json` | `all` | `T2-F06-06`, `T2-F15-09`, `T4-09` |
+| `M21` | Inject stale Round 1 count `"36 节"` into `WorldHeaderBannerCardView.swift` | `all` | `T2-F15-09`, `T4-09` |
+| `M22` | Re-create leftover `AgentStudy/App/P0StageCanvasView.swift` | `all` | `T2-F13-01`, `T4-12` |
+| `M23` | Mutate chapter `1.1` `title` in `mcp.json` to break manifest parity | `all` | `T1-F06-03`, `T3-01`, `T4-03` |
+| `M24` | Weaken `<= 16_384` payload cap to `65_536` in `WidgetSnapshotModels.swift` | `all` | `T2-F02-02`, `T3-10` |
+| `M25` | Inject reverse DAG dependency (`import SwiftUI` + `PathMapScreenView`) into `Services/` | `all` | `T2-F03-04`, `T2-F15-06`, `T3-20`, `T4-10` |
+| `M26` | Inject hardcoded `.padding(.bottom, 34)` into `MicroLessonRunnerView.swift` | `all` | `T2-F04-03`, `T4-04` |
+| `M27` | Inject fixed `Font.system(size: 24)` into `VaultCardDetailView.swift` | `all` | `T2-F12-03`, `T2-F15-08`, `T4-08` |
+| `M28` | Strip `accessibilityReduceMotion` from `PathMapScreenView.swift` | `all` | `T2-F10-03`, `T4-08` |
+| `M29` | Drop stray `AgentStudy/__pycache__/leak.pyc` into workspace | `all` | `T2-F16-01`, `T4-12` |
+| `M30` | Delete Plan B `design/style-arc-raycast.html` | `all` | `T1-F16-03`, `T2-F16-03`, `T3-23`, `T4-12` |
+| `M31` | Bloat `flashcards.json` beyond `20_480` bytes | `all` | `T1-F06-06`, `T2-F06-04` |
+| `M32` | Inject `quickCheck.correctIndex = 99` & unknown tag `"#不存在标签"` into `agent-harness.json` | `all` | `T2-F07-02`, `T2-F07-03` |
+| `M33` | Introduce World 08 title drift `"极简与推理外骨骼岛"` in `pi-deepseek-harness.json` | `all` | `T1-F08-03`, `T2-F08-03`, `T3-02` |
+| `M34` | Inject deprecated `.foregroundColor(.red)` into `VaultCardRowView.swift` | `2` | `T2-F05-04` |
+| `M35` | Inject `String(format:)` INSIDE `"\(...)"` string interpolation in `CurriculumRepository.swift` | `all` | `T2-F03-01`, `T2-F15-10`, `T4-10` |
+| `M36` | Inject unguarded Tier-2 `.glassEffect` INSIDE Tier-1 `#available(iOS 18.0, *)` branch | `2` | `T2-F04-01` |
+| `M37` | Inject unguarded Tier-2 `ConcentricRectangle()` inside `guard #available(iOS 26.0, *) else { ... }` | `2` | `T2-F04-01` |
+| `M38` | Revert `PrimaryTab.reviewClinic` to `"急诊"` & inject `"闪卡急诊室"` in `AppRoute.swift` | `all` | `T1-F01-06`, `T2-F15-09`, `T4-09` |
+| `M39` | Inject banned medical term `"30 秒故障急诊"` into `career-interview-arena.json` | `all` | `T2-F08-05`, `T2-F15-09`, `T4-09` |
+| `M40` | Revert `StudyActivityWorkflow.emergencyClinic30s` `compactTag` to `"急诊"` in `StudySessionAttributes.swift` | `all` | `T1-F01-06`, `T2-F15-09`, `T4-09` |
+| `M41` | Drift `options.deploymentTarget.iOS` from `"17.0"` to `"18.0"` in `project.yml` | `all` | `T1-F15-02`, `T3-04`, `T4-04` |
+| `M42` | Inject `@Environment(\.accessibilityReduceMotion)` directly on `TactilePressButtonStyle` (`GAP-01`) | `all` | `T2-F15-11`, `T4-08` |
+| `M43` | Inject main-app-only type `AppStateStore` into `AgentStudyWidget/DailyFlashcardWidget.swift` (`GAP-02` / `E3`) | `all` | `T2-F15-12`, `T4-10` |
+| `M44` | Inject unguarded iOS 18+ `.count(where:)` into `CraftVaultStore.swift` (`GAP-03` / `E2`) | `all` | `T2-F04-02`, `T2-F15-13`, `T4-04` |
+| `M45` | Revert `SemanticStatusBadgeView.swift` to `tint` text without opaque `surfaceCard` backdrop (`GAP-04` / `E1`) | `all` | `T2-F04-06`, `T4-08` |
+| `M46` | Re-introduce retired `case chapterPreview(ChapterIndexEntry)` in `AppRoute.swift` (`GAP-05` / `E4`) | `all` | `T2-F13-01`, `T2-F13-07`, `T4-12` |
+| `M47` | Strip `.id(activeTab)` from `NavigationStack` in `RegularSplitShellView.swift` (`GAP-06` / `E5`) | `all` | `T2-F13-08`, `T4-04` |
+| `M48` | Strip `activeLoadTask` & `vaultCards.isEmpty` cold-start guards from `AppStateStore.swift` (`GAP-06` / `E5`) | `all` | `T2-F13-08`, `T4-01` |
+| `M49` | Revert `RaycastSquircleIconView.swift` to hardcoded `Color.white` foreground over Dark Mode accents (`DEFECT-C2`) | `all` | `T2-F04-06`, `T4-08` |
+| `M50` | Remove explicit `init(configuration:)` from nested `private struct PressedButtonBody` in `TactilePressButtonStyle.swift` (`DEFECT-R2C-01`) | `all` | `T2-F15-03`, `T4-10` |

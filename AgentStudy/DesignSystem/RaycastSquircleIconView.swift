@@ -3,6 +3,8 @@ import SwiftUI
 /// Raycast-inspired continuous squircle icon with world-calibrated gradient backing,
 /// subtle inner specular rim, and hierarchical SF Symbol glyph.
 public struct RaycastSquircleIconView: View {
+    @Environment(\.colorScheme) private var colorScheme
+
     private let symbolName: String
     private let palette: SharedDesignTokens.WorldSpacePalette
     private let size: CGFloat
@@ -37,7 +39,11 @@ public struct RaycastSquircleIconView: View {
             Image(systemName: symbolName)
                 .font(.system(size: size * 0.44, weight: .semibold, design: .rounded))
                 .symbolRenderingMode(.hierarchical)
-                .foregroundStyle(Color.white)
+                .foregroundStyle(
+                    colorScheme == .dark
+                        ? SharedDesignTokens.canvasPrimary
+                        : Color.white
+                )
         }
         .frame(width: size, height: size)
         .shadow(color: palette.accent.opacity(0.24), radius: 6, x: 0, y: 3)

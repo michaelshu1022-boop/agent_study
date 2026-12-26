@@ -89,14 +89,14 @@ private struct StudySessionLockScreenCardView: View {
 
                 Text("\(context.attributes.payload.workflow.compactTag) · 第 \(context.attributes.payload.chapterCode) 节")
                     .font(SharedTypography.protocolBadge)
-                    .foregroundStyle(palette.accent)
+                    .foregroundStyle(SharedDesignTokens.inkPrimary)
 
                 Spacer()
 
                 StudyTimerLabelView(
                     endDate: context.state.endDate,
                     isPaused: context.state.isPaused,
-                    accent: palette.accent
+                    accent: SharedDesignTokens.inkPrimary
                 )
             }
 
@@ -142,8 +142,8 @@ private struct StudyTimerLabelView: View {
             Text("已暂停")
                 .font(SharedTypography.protocolBadge)
                 .foregroundStyle(accent)
-        } else if endDate > Date() {
-            Text(timerInterval: Date()...endDate, countsDown: true)
+        } else if endDate > Date.now {
+            Text(timerInterval: Date.now...endDate, countsDown: true)
                 .font(SharedTypography.protocolBadge)
                 .foregroundStyle(accent)
                 .monospacedDigit()

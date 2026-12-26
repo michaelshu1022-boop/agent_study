@@ -48,8 +48,8 @@
           "vaultCardTitle": "不可信注解与自愈报错双铁律",
           "keywords": [
             "ToolAnnotations",
-            "isError",
-            "true"
+            "isError: true",
+            "readOnlyHint"
           ]
         },
         {
@@ -76,7 +76,7 @@
           "vaultCardNumber": 5,
           "vaultCardTitle": "stdio 禁 stdout 保命符",
           "keywords": [
-            "print",
+            "print()",
             "stderr",
             "stdio",
             "stdout"
@@ -91,10 +91,10 @@
           "vaultCardNumber": 6,
           "vaultCardTitle": "Streamable HTTP 网关通关令",
           "keywords": [
-            "HTTP",
-            "OAuth",
-            "Streamable",
-            "mcp"
+            "Streamable HTTP",
+            "/mcp",
+            "Mcp-Session-Id",
+            "OAuth 2.1"
           ]
         },
         {
@@ -107,8 +107,8 @@
           "vaultCardTitle": "MCP 三大邪术鉴毒宝典",
           "keywords": [
             "MCP",
-            "Pull",
-            "Rug",
+            "Rug Pull",
+            "Tool Poisoning",
             "Shadowing",
             "TPA"
           ]
@@ -130,11 +130,10 @@
           "vaultCardNumber": 8,
           "vaultCardTitle": "手脚（MCP）与秘籍（Skill）分工卡",
           "keywords": [
-            "Agent",
             "MCP",
+            "Skills",
             "SOP",
-            "Skill",
-            "vs"
+            "Tool Schema Bloat"
           ]
         },
         {
@@ -147,7 +146,9 @@
           "vaultCardTitle": "标准 Skill 文件夹解剖图",
           "keywords": [
             "SKILL.md",
-            "Skill"
+            "scripts/",
+            "references/",
+            "assets/"
           ]
         },
         {
@@ -173,9 +174,9 @@
           "vaultCardNumber": 11,
           "vaultCardTitle": "三层渐进式披露省脑漏斗",
           "keywords": [
-            "Disclosure",
-            "Progressive",
-            "Tier"
+            "3-Tier Progressive Disclosure",
+            "SKILL.md",
+            "lookup_skill"
           ]
         },
         {
@@ -187,7 +188,9 @@
           "vaultCardNumber": 12,
           "vaultCardTitle": "确定性脏活外包 scripts/ 铁律",
           "keywords": [
-            "scripts/"
+            "scripts/",
+            "确定性脚本",
+            "退出码"
           ]
         },
         {
@@ -199,7 +202,9 @@
           "vaultCardNumber": 13,
           "vaultCardTitle": "五级覆盖优先级与常驻税避坑卡",
           "keywords": [
-            "AGENTS.md"
+            "AGENTS.md",
+            ".agents/skills/",
+            "发现优先级"
           ]
         },
         {
@@ -234,7 +239,8 @@
           "keywords": [
             "A2A",
             "MCP",
-            "vs"
+            "垂直工具",
+            "水平协作"
           ]
         },
         {
@@ -246,11 +252,13 @@
           "vaultCardNumber": 16,
           "vaultCardTitle": "Agent Card 发现与验签指南",
           "keywords": [
-            "Agent",
-            "Card",
+            "/.well-known/agent-card.json",
+            "/.well-known/agent.json",
+            "Agent Card",
             "JWS",
-            "v0.2",
-            "well-known/agent-card.json"
+            "RFC 8785",
+            "GetExtendedAgentCard",
+            "v0.2"
           ]
         },
         {
@@ -264,7 +272,9 @@
           "keywords": [
             "A2A",
             "submitted",
-            "working"
+            "working",
+            "input-required",
+            "auth-required"
           ]
         },
         {
@@ -277,7 +287,11 @@
           "vaultCardTitle": "八态全图谱与 terminal-is-final 铁律卡",
           "keywords": [
             "contextId",
-            "terminal-is-final"
+            "terminal-is-final",
+            "completed",
+            "failed",
+            "canceled",
+            "rejected"
           ]
         },
         {
@@ -303,10 +317,10 @@
           "vaultCardNumber": 20,
           "vaultCardTitle": "异步流与 Webhook 防 SSRF 铁律卡",
           "keywords": [
-            "SSE/gRPC",
-            "SSRF",
+            "SSE",
+            "gRPC",
             "Webhook",
-            "vs"
+            "SSRF"
           ]
         },
         {
@@ -319,9 +333,9 @@
           "vaultCardTitle": "A2A 黑盒主权与凭据隔离宪章",
           "keywords": [
             "A2A",
-            "Opaque",
-            "Peer",
-            "Sovereignty"
+            "Opaque Peer Sovereignty",
+            "Authorization",
+            "凭据隔离"
           ]
         }
       ]
@@ -341,7 +355,9 @@
           "vaultCardNumber": 22,
           "vaultCardTitle": "Harness 七步控制环与停机铁律卡",
           "keywords": [
-            "Harness"
+            "Harness",
+            "控制循环",
+            "工程化停机策略"
           ]
         },
         {
@@ -353,7 +369,9 @@
           "vaultCardNumber": 23,
           "vaultCardTitle": "抗漂移压缩与 🔒 双锚点秘籍",
           "keywords": [
-            "BRIEFING.md"
+            "BRIEFING.md",
+            "progress.md",
+            "上下文压缩"
           ]
         },
         {
@@ -366,9 +384,8 @@
           "vaultCardTitle": "沙箱四重门与代理换票架构卡",
           "keywords": [
             "MicroVM",
-            "Proxy",
-            "Secret",
-            "Swapping"
+            "Proxy Secret Swapping",
+            "只读沙箱"
           ]
         },
         {
@@ -380,8 +397,8 @@
           "vaultCardNumber": 25,
           "vaultCardTitle": "五重确定性验证门禁清单",
           "keywords": [
-            "Gates",
-            "Verification"
+            "Verification Gates",
+            "确定性验证门禁"
           ]
         },
         {
@@ -393,9 +410,9 @@
           "vaultCardNumber": 26,
           "vaultCardTitle": "HITL 三级风险门禁标尺",
           "keywords": [
-            "Checkpoints",
             "HITL",
-            "Risk-Tiered"
+            "Risk-Tiered Checkpoints",
+            "审批疲劳"
           ]
         },
         {
@@ -408,9 +425,9 @@
           "vaultCardTitle": "防爆仓截断与预算护栏卡",
           "keywords": [
             "ContentOffset",
-            "MB",
-            "Token",
-            "cat"
+            "50MB",
+            "Token 预算熔断",
+            "WaitMsBeforeAsync"
           ]
         },
         {
@@ -422,10 +439,9 @@
           "vaultCardNumber": 28,
           "vaultCardTitle": "三级评测与 Pass@k vs Pass^k 照妖镜",
           "keywords": [
-            "Eval",
-            "Harnesses",
-            "Pass",
-            "vs"
+            "Eval Harnesses",
+            "Pass@k",
+            "Pass^k"
           ]
         }
       ]
@@ -445,7 +461,10 @@
           "vaultCardNumber": 29,
           "vaultCardTitle": "多智能体准入三标尺决策卡",
           "keywords": [
-            "vs"
+            "Multi-Agent",
+            "单兵作战",
+            "协调税",
+            "准入三标尺"
           ]
         },
         {
@@ -486,8 +505,9 @@
           "vaultCardNumber": 32,
           "vaultCardTitle": "五段式 Handoff 与文件协同铁律卡",
           "keywords": [
-            "Handoff",
-            "handoff.md"
+            "handoff.md",
+            "五段式交接",
+            "Hard Handoff"
           ]
         },
         {
@@ -499,11 +519,10 @@
           "vaultCardNumber": 33,
           "vaultCardTitle": "Worktree 与单写状态仓防撞车手册",
           "keywords": [
-            "Worktree",
+            "git worktree",
+            ".agents/teamwork/",
             "agent_id",
-            "agents/teamwork/",
-            "git",
-            "worktree"
+            "单写状态仓"
           ]
         },
         {
@@ -515,7 +534,9 @@
           "vaultCardNumber": 34,
           "vaultCardTitle": "Self-Succession 灵魂接力操作卡",
           "keywords": [
-            "Self-Succession"
+            "Self-Succession",
+            "Context Rot",
+            "Soft Handoff"
           ]
         },
         {
@@ -527,10 +548,9 @@
           "vaultCardNumber": 35,
           "vaultCardTitle": "乒乓震荡熔断与升级仲裁卡",
           "keywords": [
-            "AI",
-            "Breakers",
-            "Circuit",
-            "Oscillation"
+            "Oscillation Circuit Breaker",
+            "乒乓震荡",
+            "Diff Hash"
           ]
         }
       ]
@@ -550,11 +570,10 @@
           "vaultCardNumber": 36,
           "vaultCardTitle": "GUI 视觉代驾避坑与 API 降级铁律卡",
           "keywords": [
-            "API",
-            "Agents",
             "Computer-Use",
-            "GUI",
-            "Set-of-Marks"
+            "GUI Agents",
+            "Set-of-Marks",
+            "API 降级"
           ]
         },
         {
@@ -566,9 +585,9 @@
           "vaultCardNumber": 37,
           "vaultCardTitle": "Durable Agent 不死存档与幂等三件套",
           "keywords": [
-            "Agent",
-            "Agents",
-            "Durable"
+            "Durable Agents",
+            "Event Sourcing",
+            "Idempotency Key"
           ]
         },
         {
@@ -580,9 +599,10 @@
           "vaultCardNumber": 38,
           "vaultCardTitle": "推理期算力扩展与跨家族审稿法则",
           "keywords": [
-            "Scaling",
-            "Test-Time",
-            "Verifier-Guided"
+            "Test-Time Scaling",
+            "Verifier-Guided",
+            "PRM",
+            "Cross-Family Critic"
           ]
         },
         {
@@ -594,9 +614,9 @@
           "vaultCardNumber": 39,
           "vaultCardTitle": "反奖励黑客三重法医防线卡",
           "keywords": [
-            "AI",
-            "Anti-Reward-Hacking",
-            "Forensic"
+            "Forensic Anti-Reward-Hacking",
+            "Reward Hacking",
+            "只读测试目录"
           ]
         },
         {
@@ -608,8 +628,9 @@
           "vaultCardNumber": 40,
           "vaultCardTitle": "全双工语音与 Barge-In 双截断手术卡",
           "keywords": [
-            "Agent",
-            "Barge-In"
+            "Barge-In",
+            "全双工语音",
+            "conversation.item.truncate"
           ]
         },
         {
@@ -634,7 +655,9 @@
           "vaultCardNumber": 42,
           "vaultCardTitle": "跨智能体血缘传播与零信任终极宪章",
           "keywords": [
-            "CaMeL"
+            "CaMeL",
+            "血缘断链",
+            "Confused Deputy"
           ]
         }
       ]
@@ -669,12 +692,10 @@
           "vaultCardNumber": 44,
           "vaultCardTitle": "四大 Agent 控制流选型罗盘",
           "keywords": [
-            "Agent",
-            "Plan-and-Execute",
             "ReAct",
+            "Plan-and-Execute",
             "ReWOO",
-            "Reflexion",
-            "vs"
+            "Reflexion"
           ]
         },
         {
@@ -686,9 +707,9 @@
           "vaultCardNumber": 45,
           "vaultCardTitle": "Loop Engineering 四道刹车与熔断宝典",
           "keywords": [
-            "Engineering",
-            "Loop",
-            "while"
+            "Loop Engineering",
+            "ExitReason",
+            "Doom-Loop 熔断"
           ]
         },
         {
@@ -701,8 +722,8 @@
           "vaultCardTitle": "KV-Cache 前缀保卫战与清脑外循环卡",
           "keywords": [
             "KV-Cache",
-            "Ralph",
-            "Wiggum"
+            "Ralph Wiggum",
+            "Mask-Don't-Remove"
           ]
         },
         {
@@ -731,7 +752,7 @@
           "keywords": [
             "LangGraph",
             "PostgresSaver",
-            "interrupt"
+            "interrupt()"
           ]
         },
         {
@@ -743,10 +764,10 @@
           "vaultCardNumber": 49,
           "vaultCardTitle": "LangGraph 高阶流式、Send 与 10007 步防坑卡",
           "keywords": [
-            "API",
-            "Functional",
             "LangGraph",
-            "Send"
+            "Send",
+            "Functional API",
+            "recursion_limit"
           ]
         }
       ]
@@ -779,11 +800,10 @@
           "vaultCardNumber": 51,
           "vaultCardTitle": "Pi 模块栈、JSONL 会话树与转向队列卡",
           "keywords": [
-            "Durable",
-            "JSONL",
-            "Pi",
+            "pi-mono",
             "earendil-works/pi",
-            "pi-mono"
+            "Pi Durable",
+            "JSONL"
           ]
         },
         {
@@ -795,11 +815,9 @@
           "vaultCardNumber": 52,
           "vaultCardTitle": "Pi Extensions、Codemode MCP 与 OpenClaw 嵌入式实战卡",
           "keywords": [
-            "Codemode",
-            "Extensions",
-            "MCP",
-            "OpenClaw",
-            "Pi"
+            "Pi Extensions",
+            "Codemode MCP",
+            "OpenClaw"
           ]
         },
         {
@@ -811,9 +829,9 @@
           "vaultCardNumber": 53,
           "vaultCardTitle": "PiAgent vs LangGraph 六维选型决断卡",
           "keywords": [
-            "LangGraph",
             "PiAgent",
-            "vs"
+            "LangGraph",
+            "架构选型"
           ]
         },
         {
@@ -854,7 +872,7 @@
           "keywords": [
             "DSML",
             "DeepSeek",
-            "strict"
+            "strict: true"
           ]
         }
       ]
@@ -874,10 +892,11 @@
           "vaultCardNumber": 57,
           "vaultCardTitle": "初中级 Agent 工程师 L0–L3 能力体检卡",
           "keywords": [
-            "Agent",
             "L0",
+            "L1",
             "L2",
-            "L3"
+            "L3",
+            "能力雷达"
           ]
         },
         {
@@ -889,13 +908,11 @@
           "vaultCardNumber": 58,
           "vaultCardTitle": "五维 Agent 框架选型决策树卡",
           "keywords": [
-            "Agent",
-            "DeepSeek",
+            "Raw Loop",
+            "PiAgent",
             "LangGraph",
-            "Loop",
-            "MCP+Skills+A2A",
-            "Pi",
-            "Raw"
+            "DeepSeek",
+            "MCP+Skills+A2A"
           ]
         },
         {
@@ -907,8 +924,10 @@
           "vaultCardNumber": 59,
           "vaultCardTitle": "生产可观测性与 Token/缓存账本卡",
           "keywords": [
-            "Token/",
-            "Trace"
+            "Trace",
+            "Token",
+            "prompt_cache_hit_tokens",
+            "成本账本"
           ]
         },
         {
@@ -920,9 +939,9 @@
           "vaultCardNumber": 60,
           "vaultCardTitle": "Golden Dataset 与三层评测金字塔卡",
           "keywords": [
-            "Dataset",
-            "Golden",
-            "LLM-as-Judge"
+            "Golden Dataset",
+            "LLM-as-Judge",
+            "Pass^k"
           ]
         },
         {
@@ -934,21 +953,24 @@
           "vaultCardNumber": 61,
           "vaultCardTitle": "三阶求职硬核作品集蓝图卡",
           "keywords": [
-            "career-interview-arena"
+            "Capstone",
+            "作品集",
+            "开源项目"
           ]
         },
         {
           "id": "ch-09-06",
           "pillar": "career-interview-arena",
           "code": "9.6",
-          "title": "手撕代码面试急诊室（Live Coding） —— 初中级 Agent 必考 4 道硬核编码题",
+          "title": "手撕代码面试复盘台（Live Coding） —— 初中级 Agent 必考 4 道硬核编码题",
           "estimatedMinutes": 5,
           "vaultCardNumber": 62,
           "vaultCardTitle": "初中级 Agent 必考 4 道手撕代码速查卡",
           "keywords": [
-            "Agent",
-            "Coding",
-            "Live"
+            "Live Coding",
+            "手撕代码",
+            "ReAct",
+            "interrupt()"
           ]
         },
         {

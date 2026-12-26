@@ -1,8 +1,9 @@
 import SwiftUI
 
 /// Regular-width adaptive split shell tailored for iPad Pro 10.5" (`iPadOS 17.7`)
-/// with a three-act sidebar for all 9 worlds, quick tab selector, and `ArcSpaceFrameView` detail canvas.
+/// with a three-act sidebar for all 9 worlds, live completion counts, and `⌘K` / `⌘1–⌘4` access.
 public struct RegularSplitShellView: View {
+    @Environment(\.accessibilityDifferentiateWithoutColor) private var differentiateWithoutColor
     private let appState: AppStateStore
 
     public init(appState: AppStateStore) {
@@ -10,48 +11,39 @@ public struct RegularSplitShellView: View {
     }
 
     public var body: some View {
+        @Bindable var bindableState = appState
         let activeTab = appState.selectedTab
-        let pathBinding = Binding<[AppDestination]>(
-            get: { appState.path(for: activeTab) },
-            set: { appState.setPath($0, for: activeTab) }
-        )
 
         NavigationSplitView {
             sidebarContent
                 .navigationTitle("智能体研习社")
         } detail: {
-            NavigationStack(path: pathBinding) {
-                ArcSpaceFrameView(activePillar: appState.activePillar) {
-                    P0StageCanvasView(
-                        appState: appState,
-                        activeTab: appState.selectedTab,
-                        showsCompactWorldStrip: false
-                    )
-                }
-                .toolbar(.hidden, for: .navigationBar)
-                .navigationDestination(for: AppDestination.self) { destination in
-                    switch destination {
-                    case .worldOverview(let pillar):
-                        P0StageCanvasView(
+            NavigationStack(path: $bindableState[dynamicMember: \AppStateStore.[pathFor: activeTab]]) {
+                tabRootView(for: activeTab)
+                    .adaptiveNavigationBarHidden()
+                    .navigationDestination(for: AppDestination.self) { destination in
+                        AppDestinationRouterView(
+                            destination: destination,
                             appState: appState,
-                            activeTab: .pathMap,
                             showsCompactWorldStrip: false
                         )
-                        .onAppear {
-                            appState.selectPillar(pillar)
-                        }
-                    case .chapterPreview(let chapter):
-                        ChapterPreviewDetailView(chapter: chapter)
-                    case .customizationStudio:
-                        CraftSurfaceCardView {
-                            Text("组件与灵动岛工坊将在 P6 阶段完整解锁。")
-                                .font(SharedTypography.body)
-                                .foregroundStyle(SharedDesignTokens.inkPrimary)
-                        }
-                        .padding(SharedDesignTokens.Space.sm16)
                     }
-                }
             }
+            .id(activeTab)
+        }
+    }
+
+    @ViewBuilder
+    private func tabRootView(for tab: PrimaryTab) -> some View {
+        switch tab {
+        case .pathMap:
+            PathMapScreenView(appState: appState, showsCompactWorldStrip: false)
+        case .craftVault:
+            CraftVaultBrowserView(appState: appState)
+        case .practiceLab:
+            PracticeArenaHostView(appState: appState)
+        case .reviewClinic:
+            ReviewDeskPreviewView(appState: appState)
         }
     }
 
@@ -59,29 +51,10 @@ public struct RegularSplitShellView: View {
         List {
             Section("快捷工作台") {
                 ForEach(PrimaryTab.allCases) { tab in
-                    Button {
-                        appState.selectTab(tab)
-                    } label: {
-                        HStack(spacing: SharedDesignTokens.Space.compact12) {
-                            Image(systemName: tab.symbolName)
-                                .foregroundStyle(
-                                    appState.selectedTab == tab
-                                        ? SharedDesignTokens.spacePalette(for: appState.activePillar.rawValue).accent
-                                        : SharedDesignTokens.inkSecondary
-                                )
-                            Text(tab.title)
-                                .font(SharedTypography.cardTitle)
-                                .foregroundStyle(SharedDesignTokens.inkPrimary)
-                            Spacer()
-                            Text("⌘\(String(tab.shortcutDigit))")
-                                .font(SharedTypography.protocolBadge)
-                                .foregroundStyle(SharedDesignTokens.inkSecondary)
-                        }
-                        .frame(minHeight: SharedDesignTokens.minimumTapTarget)
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel(tab.accessibilityLabel)
+                    workspaceTabRow(for: tab)
                 }
+
+                commandPaletteSidebarRow
             }
 
             actSection(title: "第一幕 · 协议地基", pillars: [.mcp, .skills, .a2a])
@@ -94,38 +67,151 @@ public struct RegularSplitShellView: View {
         .listStyle(.sidebar)
     }
 
+    private func workspaceTabRow(for tab: PrimaryTab) -> some View {
+        let isSelected = appState.selectedTab == tab
+        let activeAccent = SharedDesignTokens.spacePalette(for: appState.activePillar.rawValue).accent
+        let shape = RoundedRectangle(cornerRadius: SharedDesignTokens.Radius.inset, style: .continuous)
+
+        return Button {
+            appState.selectTab(tab)
+        } label: {
+            HStack(spacing: SharedDesignTokens.Space.compact12) {
+                Image(systemName: AppDestinationRouterView.displaySymbolName(for: tab))
+                    .foregroundStyle(isSelected ? activeAccent : SharedDesignTokens.inkSecondary)
+                    .accessibilityHidden(true)
+
+                Text(AppDestinationRouterView.displayTitle(for: tab))
+                    .font(SharedTypography.cardTitle)
+                    .foregroundStyle(SharedDesignTokens.inkPrimary)
+
+                Spacer(minLength: SharedDesignTokens.Space.xs8)
+
+                Text("⌘\(String(tab.shortcutDigit))")
+                    .font(SharedTypography.protocolBadge)
+                    .foregroundStyle(isSelected ? SharedDesignTokens.inkPrimary : SharedDesignTokens.inkSecondary)
+
+                if isSelected {
+                    Image(systemName: "checkmark.circle.fill")
+                        .foregroundStyle(activeAccent)
+                        .accessibilityHidden(true)
+                }
+            }
+            .padding(.horizontal, SharedDesignTokens.Space.xs8)
+            .frame(minHeight: SharedDesignTokens.minimumTapTarget)
+            .background {
+                if isSelected {
+                    ZStack {
+                        shape.fill(SharedDesignTokens.surfaceCard)
+                        shape.fill(activeAccent.opacity(0.08))
+                    }
+                }
+            }
+            .overlay {
+                if isSelected && differentiateWithoutColor {
+                    shape.strokeBorder(activeAccent, lineWidth: 2)
+                }
+            }
+            .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(AppDestinationRouterView.displayAccessibilityLabel(for: tab))
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
+    }
+
+    private var commandPaletteSidebarRow: some View {
+        let activeAccent = SharedDesignTokens.spacePalette(for: appState.activePillar.rawValue).accent
+
+        return Button {
+            appState.openCommandPalette()
+        } label: {
+            HStack(spacing: SharedDesignTokens.Space.compact12) {
+                Image(systemName: "magnifyingglass")
+                    .foregroundStyle(activeAccent)
+                    .accessibilityHidden(true)
+
+                Text("全局指令面板")
+                    .font(SharedTypography.cardTitle)
+                    .foregroundStyle(SharedDesignTokens.inkPrimary)
+
+                Spacer(minLength: SharedDesignTokens.Space.xs8)
+
+                Text("⌘K")
+                    .font(SharedTypography.protocolBadge)
+                    .foregroundStyle(SharedDesignTokens.inkSecondary)
+            }
+            .padding(.horizontal, SharedDesignTokens.Space.xs8)
+            .frame(minHeight: SharedDesignTokens.minimumTapTarget)
+            .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("打开全局指令面板，快速检索全部微课、手账与复盘闪卡")
+    }
+
     private func actSection(title: String, pillars: [PillarID]) -> some View {
         Section(title) {
             ForEach(pillars) { pillar in
-                let palette = SharedDesignTokens.spacePalette(for: pillar.rawValue)
-                let isSelected = appState.activePillar == pillar
-
-                Button {
-                    appState.selectPillar(pillar)
-                } label: {
-                    HStack(spacing: SharedDesignTokens.Space.compact12) {
-                        RaycastSquircleIconView(symbolName: pillar.symbolName, palette: palette, size: 30)
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(pillar.shortTitle)
-                                .font(SharedTypography.cardTitle)
-                                .foregroundStyle(SharedDesignTokens.inkPrimary)
-                            Text(pillar.worldCode)
-                                .font(SharedTypography.protocolBadge)
-                                .foregroundStyle(isSelected ? palette.accent : SharedDesignTokens.inkSecondary)
-                        }
-                        Spacer()
-                        if isSelected {
-                            Image(systemName: "checkmark.circle.fill")
-                                .foregroundStyle(palette.accent)
-                                .accessibilityHidden(true)
-                        }
-                    }
-                    .frame(minHeight: SharedDesignTokens.minimumTapTarget)
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel("\(pillar.worldCode)，\(pillar.shortTitle)")
-                .accessibilityAddTraits(isSelected ? .isSelected : [])
+                worldSidebarRow(for: pillar)
             }
         }
+    }
+
+    private func worldSidebarRow(for pillar: PillarID) -> some View {
+        let palette = SharedDesignTokens.spacePalette(for: pillar.rawValue)
+        let isSelected = appState.activePillar == pillar
+        let completed = appState.completedCount(for: pillar)
+        let total = totalChapterCount(for: pillar)
+        let isWorldCompleted = total > 0 && completed >= total
+
+        return Button {
+            if appState.selectedTab == .pathMap,
+               appState.activePillar != pillar,
+               !appState.path(for: .pathMap).isEmpty {
+                appState.setPath([], for: .pathMap)
+            }
+            appState.selectPillar(pillar)
+        } label: {
+            HStack(spacing: SharedDesignTokens.Space.compact12) {
+                RaycastSquircleIconView(symbolName: pillar.symbolName, palette: palette, size: 30)
+
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(pillar.shortTitle)
+                        .font(SharedTypography.cardTitle)
+                        .foregroundStyle(SharedDesignTokens.inkPrimary)
+
+                    HStack(spacing: SharedDesignTokens.Space.xs8) {
+                        Text(pillar.worldCode)
+                            .font(SharedTypography.protocolBadge)
+                            .foregroundStyle(SharedDesignTokens.inkSecondary)
+
+                        Text("\(completed)/\(total)")
+                            .font(SharedTypography.protocolBadge)
+                            .monospacedDigit()
+                            .contentTransition(.numericText())
+                            .foregroundStyle(
+                                isWorldCompleted
+                                    ? SharedDesignTokens.statusVerified
+                                    : SharedDesignTokens.inkSecondary
+                            )
+                    }
+                }
+
+                Spacer(minLength: SharedDesignTokens.Space.xs8)
+
+                if isSelected {
+                    Image(systemName: "checkmark.circle.fill")
+                        .foregroundStyle(palette.accent)
+                        .accessibilityHidden(true)
+                }
+            }
+            .frame(minHeight: SharedDesignTokens.minimumTapTarget)
+            .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("\(pillar.worldCode)，\(pillar.shortTitle)，已完成 \(completed) / \(total) 节")
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
+    }
+
+    private func totalChapterCount(for pillar: PillarID) -> Int {
+        appState.manifest?.worlds.first(where: { $0.id == pillar })?.chapters.count ?? 7
     }
 }

@@ -15,7 +15,7 @@ public enum PrimaryTab: String, CaseIterable, Hashable, Identifiable, Sendable {
         case .pathMap: "星图"
         case .craftVault: "手账"
         case .practiceLab: "沙盒"
-        case .reviewClinic: "急诊"
+        case .reviewClinic: "复盘"
         }
     }
 
@@ -24,7 +24,7 @@ public enum PrimaryTab: String, CaseIterable, Hashable, Identifiable, Sendable {
         case .pathMap: "学习星图，浏览九大智能体知识世界"
         case .craftVault: "随身手账库，检索已解锁避坑卡片"
         case .practiceLab: "协议与外骨骼沙盒，交互演练核心机制"
-        case .reviewClinic: "闪卡急诊室，间隔复习与故障排障"
+        case .reviewClinic: "闪卡复盘台，间隔复习与故障复盘"
         }
     }
 
@@ -33,7 +33,7 @@ public enum PrimaryTab: String, CaseIterable, Hashable, Identifiable, Sendable {
         case .pathMap: "map.fill"
         case .craftVault: "books.vertical.fill"
         case .practiceLab: "slider.horizontal.3"
-        case .reviewClinic: "bolt.heart.fill"
+        case .reviewClinic: "arrow.counterclockwise.circle.fill"
         }
     }
 
@@ -50,6 +50,7 @@ public enum PrimaryTab: String, CaseIterable, Hashable, Identifiable, Sendable {
 /// Value-typed navigation destinations pushed onto `NavigationStack`.
 public enum AppDestination: Hashable, Sendable {
     case worldOverview(PillarID)
-    case chapterPreview(ChapterIndexEntry)
+    case microLesson(ChapterIndexEntry)
+    case vaultCardDetail(Int)
     case customizationStudio
 }

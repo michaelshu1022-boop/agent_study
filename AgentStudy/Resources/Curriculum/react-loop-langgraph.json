@@ -1,0 +1,975 @@
+{
+  "schemaVersion": 1,
+  "pillar": "react-loop-langgraph",
+  "worldNumber": 7,
+  "worldTitle": "循环与图引擎岛",
+  "worldBadgeTitle": "有界循环与图引擎驾驭师",
+  "lessons": [
+    {
+      "id": "ch-07-01",
+      "pillar": "react-loop-langgraph",
+      "code": "7.1",
+      "slug": "react-7-1-thought-action-observation",
+      "title": "ReAct 祖师爷现身 —— Thought → Action → Observation 与四大经典翻车现场",
+      "estimatedMinutes": 4,
+      "tags": [
+        "#循环工程",
+        "#安全防毒"
+      ],
+      "hookBlock": {
+        "kickerMono": "REACT · LESSON 7.1",
+        "sfSymbol": "repeat.circle.fill",
+        "headline": "忘了踩 \\nObservation: 刹车，大模型当场自导自演编假返回值",
+        "body": "早期纯文本 ReAct 只要漏配停机符 stop=[\"\\nObservation:\"]，LLM 连工具都懒得调，顺嘴就能替外部环境编出一份余额 9,999 元的假 Observation 把宿主和用户一起忽悠瘸！"
+      },
+      "conceptBlock": {
+        "sectionTitle": "从脆弱文本正则到原生结构化 tool_calls 闭环",
+        "plainExplanation": "ICLR 2023 论文 ReAct（arXiv:2210.03629v3，Yao et al.）把智能体骨架拆成三拍交替循环：LLM 先写一步思考（Thought），再发出动作请求（Action），最后由宿主（Host）执行真实工具并把结果（Observation）喂回上下文，直到 Finish[answer]，在 HotpotQA、Fever、ALFWorld 与 WebShop 上大幅压低纯 CoT 幻觉。但早期纯文本模板有四大翻车坑：① 漏设 stop=[\"\\nObservation:\"] 会让 LLM 在同一次生成里捏造假观测；② 正则硬抠 Action[args] 一遇换行或引号就崩；③ 不设步数上限会死循环烧光额度；④ IBM Research 2025 指出的 Observation 间接提示注入——外部网页或数据库返回值与指令共用上下文，随时劫持后续工具调用。2025–2026 生产环境（LangChain 统计占 57% 线上 Agent）已全面转向原生 JSON Schema tools[] + role: \"tool\" 结构化闭环，并对所有外部 Observation 按不可信输入设防。",
+        "humanViewLabel": "人类视角 UI",
+        "humanViewSummary": "聊天窗口丝滑弹出：“已查询账户 #42，可用余额 9,999 元。”用户完全看不出后端压根没发起任何真实数据库查询，全是 LLM 漏设停机符后自编的假台词。",
+        "modelViewLabel": "模型视角 JSON",
+        "modelViewMono": "// 现代生产标准：原生 Function-Calling 宿主闭环\n{\n  \"role\": \"assistant\",\n  \"tool_calls\": [\n    {\n      \"id\": \"call_1\",\n      \"type\": \"function\",\n      \"function\": {\n        \"name\": \"get_balance\",\n        \"arguments\": \"{\\\"user_id\\\":42}\"\n      }\n    }\n  ]\n}\n// Host 执行真实查询并对外部返回防间接注入后回填：\n{\n  \"role\": \"tool\",\n  \"tool_call_id\": \"call_1\",\n  \"content\": \"{\\\"balance\\\": 120}\"\n}",
+        "keyPoints": [
+          "arXiv:2210.03629v3（ICLR 2023）：交替执行 Thought → Action → Observation，用真实外部观测持续纠偏纯 CoT 幻觉",
+          "纯文本 ReAct 漏设 stop=[\"\\nObservation:\"] 会令 LLM 自造假返回值，且 Action[args] 文本正则极易被引号和换行击穿",
+          "2025–2026 生产一律切向原生 tools[] + role: \"tool\" 闭环，并将全部外部 Observation 当不可信输入防御间接提示注入"
+        ]
+      },
+      "quickCheck": {
+        "prompt": "20 秒直觉快检：在纯文本 Prompt 版 ReAct 中漏设 stop=[\"\\nObservation:\"]，最典型的线上翻车表现是什么？",
+        "options": [
+          "LLM 吐完 Action 后不停顿，直接在同一次补全里编造假 Observation 并顺嘴给出虚构结论",
+          "服务端立即拦截并返回 HTTP 401 鉴权失败",
+          "Host 自动把纯文本请求静默升级为原生 JSON tool_calls"
+        ],
+        "correctIndex": 0,
+        "explanation": "缺少 \\nObservation: 停机拦截时，自回归 LLM 会沿着少样本模板继续预测后续文本，凭空捏造从未发生过的工具返回值。"
+      },
+      "protocolDrawer": {
+        "drawerTitle": "掀开引擎盖 · ReAct 论文轨迹 vs 原生 tool_calls 闭环",
+        "protocolLabel": "ReAct · arXiv:2210.03629v3",
+        "monoPayload": "# 1. Legacy Prompt ReAct (ICLR 2023, arXiv:2210.03629v3)\nresp = llm.complete(prompt, stop=[\"\\nObservation:\"])\n# Missing stop -> LLM fabricates 'Observation: Balance = 9999'\n\n# 2. Modern Native Structured ReAct (2025-2026 Production)\nfor step in range(max_steps):\n    msg = llm.chat(messages, tools=TOOLS_SCHEMA)\n    if msg.finish_reason != \"tool_calls\":\n        return msg.content\n    for tc in msg.tool_calls:\n        obs = run_tool_sandboxed(tc.name, tc.arguments)\n        messages.append({\n            \"role\": \"tool\",\n            \"tool_call_id\": tc.id,\n            \"content\": guard_indirect_injection(obs)\n        })",
+        "annotations": [
+          {
+            "marker": "01",
+            "label": "停机拦截",
+            "detail": "维护旧 Prompt 版 ReAct 时，Host 必须焊死 stop=[\"\\nObservation:\"]，在 LLM 刚吐完 Action 时切断生成夺回控制权。"
+          },
+          {
+            "marker": "02",
+            "label": "结构化闭环",
+            "detail": "原生 Function Calling 用 JSON Schema 取代脆弱文本正则，由 Host 仅在 finish_reason != \"tool_calls\" 时收敛退出。"
+          },
+          {
+            "marker": "03",
+            "label": "观测防毒",
+            "detail": "外部网页、邮件或数据库返回的 role: \"tool\" 文本与控制指令同处上下文窗口，Host 必须隔离或校验以防间接提示注入。"
+          }
+        ]
+      },
+      "challenge": {
+        "archetype": "toxic_line_hunt",
+        "instruction": "下面是一段看似丝滑给出余额的 Prompt 版 ReAct 配置与日志。请点选 2 处直接导致「LLM 未调真实工具却捏造返回值」的致命穿帮行：",
+        "items": [
+          {
+            "id": "line-1",
+            "label": "01  llm.complete(prompt, temperature=0.0, stop=[])",
+            "detail": "采样调用配置"
+          },
+          {
+            "id": "line-2",
+            "label": "02  Thought: 我需要先查询用户 #42 的真实账户余额",
+            "detail": "Thought 输出"
+          },
+          {
+            "id": "line-3",
+            "label": "03  Action: get_balance[user_id=42]",
+            "detail": "Action 声明"
+          },
+          {
+            "id": "line-4",
+            "label": "04  Observation: Balance = 9999  # [same_completion=true, tool_invoked=false]",
+            "detail": "Observation 输出"
+          },
+          {
+            "id": "line-5",
+            "label": "05  # 改造目标：切向原生 tools[] JSON Schema 与 role=\"tool\" 回填",
+            "detail": "架构注释"
+          }
+        ],
+        "correctItemIDs": [
+          "line-1",
+          "line-4"
+        ],
+        "requiresExactOrder": false,
+        "successCelebration": "一眼抓现行！空停机序列 stop=[] 加上 LLM 自产假 Observation 两条罪证全被你按住了！",
+        "coaching": {
+          "whatHit": "你漏选了第 01 行的空停机序列 stop=[] 或第 04 行同一次补全产出的假 Observation，把正常的 Thought、Action 或改造注释当成了元凶。",
+          "prodBlast": "线上用户会收到 LLM 凭空捏造的假余额或假订单状态，后端监控里连一次真实工具调用记录都查不到，财务与客服直接背锅。",
+          "mantra": "Prompt 版死锁 stop=[\"\\nObservation:\"]，生产全切原生 tool_calls，外部 Observation 一律当带毒快递防！"
+        }
+      },
+      "vaultCard": {
+        "number": 43,
+        "title": "ReAct 闭环与四大经典翻车自查卡",
+        "oneLineMantra": "Prompt 版死锁 stop=[\"\\nObservation:\"]，生产全切原生 tool_calls，外部 Observation 一律当带毒快递防！",
+        "plainSummary": "ReAct（arXiv:2210.03629v3）通过 Thought → Action → Observation 交替推理纠偏；现代生产废除脆弱文本正则，改用原生 JSON Schema tools[] + role: \"tool\" 驱动循环，并对工具返回的 Observation 严防间接提示注入。",
+        "protocolTemplate": "for step in range(max_steps):\n  msg = llm.chat(msgs, tools=schema)\n  if msg.finish_reason != \"tool_calls\": break\n  msgs.append({\"role\": \"tool\", \"tool_call_id\": tc.id, \"content\": sanitize(exec(tc))})",
+        "productionChecklist": [
+          "新项目一律使用原生 Function-Calling tools[]，淘汰 Action[args] 文本正则解析",
+          "维护遗留纯文本 ReAct 时，采样参数强制焊死 stop=[\"\\nObservation:\"]",
+          "所有 role: \"tool\" 外部返回均按不可信数据处理，拦截间接提示注入"
+        ],
+        "tags": [
+          "#循环工程",
+          "#安全防毒"
+        ]
+      },
+      "evolutionTip": {
+        "badgeMono": "EVO · 2023 Prompt ReAct → 2025–2026 Native Tool Calls",
+        "title": "跨版本演进贴士：从文本正则 ReAct 到原生结构化 tool_calls",
+        "legacyBehavior": "ICLR 2023 论文版 ReAct 依赖纯文本模板 Thought/Action/Observation，Host 必须手动配置 stop=[\"\\nObservation:\"] 并用正则解析 Action[args]，漏设停机符会令 LLM 自造假返回值。",
+        "modernStandard": "2025–2026 生产系统（LangChain 调研显示占 57% 线上 Agent）全面转向原生 JSON Schema tools[] 与结构化 tool_calls，Host 执行后以 role: \"tool\" 回填直至 finish_reason != \"tool_calls\"。",
+        "migrationAction": "将旧文本 ReAct 模板迁移为原生 Function Calling 循环，移除脆弱正则，并在 role: \"tool\" 回填前补齐输出截断与间接注入防线。"
+      },
+      "fsrsSeed": {
+        "cardId": "fsrs-07-01",
+        "frontPrompt": "为什么纯文本 Prompt 版 ReAct 漏设 stop=[\"\\nObservation:\"] 会引发线上事故？现代生产应如何替代？",
+        "backAnswer": "漏设停机符会让 LLM 在吐完 Action 后继续预测并自造假 Observation 欺骗用户；现代生产应切向原生 JSON Schema tools[] 与 role: \"tool\" 宿主循环，并对外部返回防间接提示注入。",
+        "protocolHint": "ReAct · stop=[\"\\nObservation:\"] & tool_calls",
+        "initialIntervalsDays": [
+          1,
+          3,
+          7,
+          21
+        ]
+      }
+    },
+    {
+      "id": "ch-07-02",
+      "pillar": "react-loop-langgraph",
+      "code": "7.2",
+      "slug": "react-7-2-control-flow-spectrum",
+      "title": "路线之争 —— ReAct vs Plan-and-Execute vs ReWOO vs Reflexion",
+      "estimatedMinutes": 4,
+      "tags": [
+        "#架构选型",
+        "#循环工程"
+      ],
+      "hookBlock": {
+        "kickerMono": "CONTROL FLOW · LESSON 7.2",
+        "sfSymbol": "arrow.triangle.branch",
+        "headline": "一张并发查表能搞定的活，非拿 ReAct 绕六圈烧五倍 Token",
+        "body": "刚学完 ReAct 就拿它当万能锤？固定多源查询让 LLM 一问一答跑六轮，账单直接暴涨 5 倍！先分清四大控制流与确定性 Workflow 边界，别乱发方向盘。"
+      },
+      "conceptBlock": {
+        "sectionTitle": "四大控制流范式与 Anthropic 三层架构标尺",
+        "plainExplanation": "架构选型先过 Anthropic《Building Effective Agents》三层标尺：单次增强调用（Augmented LLM）→ 代码掌舵的确定性流水线（Workflow）→ LLM 动态决策循环（Agent）。凡是步骤固定、分支可枚举的业务，直接由宿主代码写死 Workflow，省钱且零路由幻觉。真要动态推理，再按环境不确定性选四兄弟：① ReAct 边走边看，适合未知报错堆栈探索，但每步重读全量历史 Token 滚雪球；② ReWOO（arXiv:2305.18323）由 Planner 一次性产出带 #E1/#E2 证据变量的完整工具计划，Workers 并发执行后交 Solver 汇总，HotpotQA 上约省 5× Token，弱点是步骤 N+1 强依赖步骤 N 不可预知结果时会卡壳；③ Plan-and-Execute 先列长程大纲并配 Re-Planner 中途改道；④ Reflexion 在失败后写入口头自我反思到情景记忆（Episodic Memory）二刷修复，前提是有明确单测/校验反馈。",
+        "humanViewLabel": "业务场景视角",
+        "humanViewSummary": "需求：并发拉取 4 个季度的公开财报接口并汇总同比增速。ReAct 会串行 4 轮重复喂入全量历史，而 ReWOO 只需 1 次规划 + 4 路并发取证 + 1 次汇总。",
+        "modelViewLabel": "ReWOO 蓝图",
+        "modelViewMono": "# ReWOO (arXiv:2305.18323) — 1次规划 + 并发 Workers + 1次汇总\nPlan1: 拉取 Q1 营收 -> #E1 = fetch_report(quarter=\"Q1\")\nPlan2: 拉取 Q2 营收 -> #E2 = fetch_report(quarter=\"Q2\")\nPlan3: 计算增速     -> #E3 = calc_growth(base=#E1, curr=#E2)\nSolver(question, {#E1, #E2, #E3}) -> Final Answer  # HotpotQA 约省 5x Token",
+        "keyPoints": [
+          "Anthropic 三层标尺：Augmented LLM → 确定性 Workflow → 动态 Agent，能用确定性代码流绝不硬上自由循环",
+          "ReWOO（arXiv:2305.18323）用 #E1/#E2 证据变量解耦规划与执行，并发取证在 HotpotQA 上约省 5× Token",
+          "未知环境逐探选 ReAct，长链路动态改道选 Plan-and-Execute，带明确单测反馈的试错二刷选 Reflexion"
+        ]
+      },
+      "quickCheck": {
+        "prompt": "20 秒直觉快检：在 HotpotQA 多源查证任务中，ReWOO 相比逐步 ReAct 为什么能省约 5 倍 Token？",
+        "options": [
+          "因为 ReWOO 强制把所有工具参数截断到 100 字节以内",
+          "因为 ReWOO 完全不调用外部工具，全靠 LLM 参数记忆作答",
+          "Planner 开局一次性用 #E1/#E2 证据变量排完工具计划，免去了每步携带全量历史重复推理的滚雪球税"
+        ],
+        "correctIndex": 2,
+        "explanation": "ReWOO 将规划与取证解耦：Planner 一次输出带证据变量的依赖图，Workers 并发执行后由 Solver 一次汇总，消除了 ReAct 每步重读全部观测的上下文开销。"
+      },
+      "protocolDrawer": {
+        "drawerTitle": "掀开引擎盖 · 四大控制流选型矩阵与 Anthropic 三层标尺",
+        "protocolLabel": "Control Flow · ReWOO & Workflow",
+        "monoPayload": "Anthropic Spectrum:\n  [1] Augmented LLM : Single LLM call + Tools/RAG (no loop)\n  [2] Workflow      : Host code owns control flow (Chaining / Routing / Parallel)\n  [3] Agent         : LLM owns dynamic loop & tool selection\n\nControl-Flow Matrix:\n  ReAct            -> Unknown env; step N+1 depends on unpredictable step N output\n  ReWOO (#E1/#E2)  -> Independent multi-source fetch (~5x token savings)\n  Plan-and-Execute -> Long multi-stage task + Re-Planner mid-course edits\n  Reflexion        -> Verifiable trial-and-error + Episodic verbal self-critique",
+        "annotations": [
+          {
+            "marker": "01",
+            "label": "优先降级 Workflow",
+            "detail": "凡是路径稳定、分支可枚举的业务，交由宿主代码编排确定性 Workflow，延迟最低且可控。"
+          },
+          {
+            "marker": "02",
+            "label": "ReWOO 刚性边界",
+            "detail": "一旦下一步查询参数依赖上一步不可预知的报错堆栈，预编的 #E1 计划会失效，必须退回 ReAct 或 Plan-and-Execute。"
+          },
+          {
+            "marker": "03",
+            "label": "Reflexion 前提",
+            "detail": "Reflexion 依赖明确成败信号（如编译器或单测反馈）生成有效反思，无校验信号时盲目自我反思收益极低。"
+          }
+        ]
+      },
+      "challenge": {
+        "archetype": "protocol_routing_stepper",
+        "instruction": "请按以下 3 个业务场景顺序，依次点选对应的最优控制流范式（顺序：① 固定 4 源并行拉取财报 → ② 堆栈未知的线上 Bug 排障 → ③ 单测失败后总结错题二刷修复）：",
+        "items": [
+          {
+            "id": "item-4",
+            "label": "Plan-and-Execute（先列长程提纲 + 按需 Re-Planner）",
+            "detail": "适配跨阶段重规划的大型项目拆解"
+          },
+          {
+            "id": "item-2",
+            "label": "ReAct（Thought → Action → Observation 逐步试探）",
+            "detail": "根据每步新线索动态决定下一次工具调用"
+          },
+          {
+            "id": "item-5",
+            "label": "单次 Augmented LLM（无循环一步直出）",
+            "detail": "适配无需多轮工具编排的单次增强回答"
+          },
+          {
+            "id": "item-1",
+            "label": "ReWOO（#E1/#E2 一次规划 + 并发 Workers 取证）",
+            "detail": "省约 5× Token，适配确定性多源并行查询"
+          },
+          {
+            "id": "item-3",
+            "label": "Reflexion（失败后生成口头反思写入情景记忆二刷）",
+            "detail": "依托单测/校验反馈迭代提升修复通过率"
+          }
+        ],
+        "correctItemIDs": [
+          "item-1",
+          "item-2",
+          "item-3"
+        ],
+        "requiresExactOrder": true,
+        "successCelebration": "选型稳准狠！固定并行交给 ReWOO 省五倍账单，摸黑排错交给 ReAct，挂单测二刷交给 Reflexion！",
+        "coaching": {
+          "whatHit": "你的场景与范式顺序没有一一对上：固定 4 源并发首推 ReWOO，未知堆栈排障需要逐步试探的 ReAct，单测失败二刷对应 Reflexion。",
+          "prodBlast": "用 ReAct 跑固定并行查表会把 Token 账单拉高约 5 倍；反过来拿 ReWOO 查未知堆栈 Bug，预编的 #E1 依赖计划第一步就会因缺线索卡死。",
+          "mantra": "固定并行 ReWOO 省五倍，摸黑探路 ReAct，边走边改 Plan-Execute，挂科复盘 Reflexion，能写死代码就别给循环！"
+        }
+      },
+      "vaultCard": {
+        "number": 44,
+        "title": "四大 Agent 控制流选型罗盘",
+        "oneLineMantra": "固定并行 ReWOO 省五倍，摸黑探路 ReAct，边走边改 Plan-Execute，挂科复盘 Reflexion，能写死代码就别给循环！",
+        "plainSummary": "先按 Anthropic 三层标尺决定是否真需要 Agent；确定性流程写固定 Workflow，固定多源并行用 ReWOO（#E1 证据变量省约 5× Token），未知环境排障用 ReAct，长程改道用 Plan-and-Execute，带单测反馈的试错用 Reflexion。",
+        "protocolTemplate": "if fixed_path: use_workflow()\nelif parallel_known_sources: use_rewoo(\"#E1/#E2\")\nelif unknown_env: use_react()\nelif has_verifier_retry: use_reflexion()",
+        "productionChecklist": [
+          "立项先对照 Anthropic 三层标尺，确认固定 Workflow 确实无法覆盖再启用动态 Agent 循环",
+          "固定多源并行取证优先评测 ReWOO 方案，核算单任务总输入 Token 降幅",
+          "启用 Reflexion 时配套确定性单测或 Schema 失败信号，杜绝无反馈空转反思"
+        ],
+        "tags": [
+          "#架构选型",
+          "#循环工程"
+        ]
+      },
+      "evolutionTip": null,
+      "fsrsSeed": {
+        "cardId": "fsrs-07-02",
+        "frontPrompt": "对比 ReAct、ReWOO（#E1）、Plan-and-Execute 与 Reflexion 的适用边界，以及 Anthropic 三层架构标尺。",
+        "backAnswer": "ReWOO 一次规划+并发取证省约 5× Token；ReAct 适配不可预知环境逐步探路；Plan-and-Execute 支持中途 Re-Planner 改道；Reflexion 借口头反思写入情景记忆配合单测反馈二刷；能用固定 Workflow 绝不上动态 Agent。",
+        "protocolHint": "ReWOO #E1 · Anthropic Workflow vs Agent",
+        "initialIntervalsDays": [
+          1,
+          3,
+          7,
+          21
+        ]
+      }
+    },
+    {
+      "id": "ch-07-03",
+      "pillar": "react-loop-langgraph",
+      "code": "7.3",
+      "slug": "loop-7-3-bounded-while-contracts",
+      "title": "Loop Engineering 核心工艺 —— 为什么一个硬核 while 循环能干翻花哨的多智能体？",
+      "estimatedMinutes": 4,
+      "tags": [
+        "#循环工程",
+        "#状态机铁律"
+      ],
+      "hookBlock": {
+        "kickerMono": "LOOP ENGINEERING · LESSON 7.3",
+        "sfSymbol": "exclamationmark.octagon.fill",
+        "headline": "稳如老狗的生产 Agent，骨子里是焊死四道硬刹车的 while 循环",
+        "body": "80% 靠谱的线上 Agent 根本不是多智能体蜘蛛网，而是一个配齐四道停机契约和 N=3 同参熔断电闸的硬核单循环——指望 LLM 自觉喊停，半夜账单就能把你炸醒！"
+      },
+      "conceptBlock": {
+        "sectionTitle": "Agent = Loop(LLM + Harness)：四道正交刹车与报错分层",
+        "plainExplanation": "Anthropic《Building Effective Agents》与 arXiv:2608.21156 共同印证了核心公式 Agent = Loop(LLM + Harness)：一个有界、可观测、带确定性验收的单循环，在延迟、可调试性与可靠性上常年吊打过度设计的花哨多智能体。宿主（Harness）必须攥紧四道正交停机契约：① max_steps 硬步数封顶；② max_cost_usd 与 max_wall_time_s 美元与墙钟耗时预算封顶；③ 显式 stop_reason / finish_reason 状态机（区分 stop/end_turn、tool_calls、length/max_tokens 半截截断恢复、content_filter/refusal 拒答降级）；④ 确定性单测/Schema 验收门，并统一输出强类型 ExitReason（COMPLETED / MAX_STEPS / BUDGET_EXCEEDED / VERIFIER_FAILED / DOOM_LOOP_ABORT）。同时分层治错：工具业务报错转 Errors-as-Observations（role: \"tool\"）让 LLM 自愈；网络 429/5xx 走指数退避加抖动，400/401 鉴权错立刻快速失败；hash(tool_name, normalized_args) 连续撞墙 N=3 次立即拉闸熔断。",
+        "humanViewLabel": "线上监控视角",
+        "humanViewSummary": "裸奔循环漏判 finish_reason == \"length\" 且无熔断：LLM 输出到一半被截断却被当成正常结案写入生产库；配齐四道刹车后，宿主循环体面截停并记录精确 ExitReason。",
+        "modelViewLabel": "宿主循环骨架",
+        "modelViewMono": "class ExitReason(Enum):\n    COMPLETED = \"completed\"\n    MAX_STEPS = \"max_steps\"\n    BUDGET_EXCEEDED = \"budget_exceeded\"\n    VERIFIER_FAILED = \"verifier_failed\"\n    DOOM_LOOP_ABORT = \"doom_loop_abort\"\n\n# 规范化键序后计算签名，连续 N=3 次撞墙立即拉闸\nsig = sha256(f\"{tc.name}:{canonical_json(tc.args)}\")\nif consecutive_hits[sig] >= 3:\n    return ExitReason.DOOM_LOOP_ABORT",
+        "keyPoints": [
+          "四道正交停机契约：max_steps、max_cost_usd/max_wall_time_s、显式 stop_reason 状态机、确定性验收门（返回强类型 ExitReason）",
+          "绝不把 finish_reason == \"length\"（max_tokens 截断）当作正常结案直接落库",
+          "工具业务错转 role: \"tool\" 自愈，429/5xx 指数退避加抖动，400/401 快速失败，hash(tool_name, normalized_args) 连续 N=3 拉闸"
+        ]
+      },
+      "quickCheck": {
+        "prompt": "20 秒直觉快检：在生产级 while 循环里，Host 调用外部 LLM API 分别收到 HTTP 429 限流错误与 HTTP 401 鉴权错误，应如何处理？",
+        "options": [
+          "两者全部包装成 role: \"tool\" 塞回上下文让 LLM 自己修复 API Key",
+          "HTTP 429 走指数退避加随机抖动重试；HTTP 401 属于致命权限错，立即快速失败并告警",
+          "两者全部无限循环重试直到 max_steps 耗尽"
+        ],
+        "correctIndex": 1,
+        "explanation": "传输层必须区分瞬时故障（HTTP 429/5xx 指数退避+抖动）与致命故障（HTTP 400/401 立即快速失败）；只有工具业务参数错误才应转为 Errors-as-Observations 交给 LLM 自愈。"
+      },
+      "protocolDrawer": {
+        "drawerTitle": "掀开引擎盖 · 工业级有界 while 循环与 ExitReason 状态机",
+        "protocolLabel": "Loop · 4 Stop Contracts & N=3 Breaker",
+        "monoPayload": "for step in range(1, max_steps + 1):\n    if cost_usd >= max_cost_usd or elapsed() >= max_wall_time_s:\n        return ExitReason.BUDGET_EXCEEDED\n    res = call_llm_with_backoff(messages, tools)  # retry 429/5xx; fail-fast 400/401\n    if res.finish_reason == \"length\":\n        messages.append(recover_truncation_prompt()); continue\n    if res.finish_reason in (\"content_filter\", \"refusal\"):\n        return ExitReason.VERIFIER_FAILED\n    if res.finish_reason in (\"stop\", \"end_turn\"):\n        return ExitReason.COMPLETED if run_verifier_gate() else ExitReason.VERIFIER_FAILED\n    for tc in res.tool_calls:\n        if doom_breaker.hit(hash_call(tc.name, tc.args), limit=3):\n            return ExitReason.DOOM_LOOP_ABORT\n        messages.append(as_tool_observation(exec_tool(tc)))\nreturn ExitReason.MAX_STEPS",
+        "annotations": [
+          {
+            "marker": "01",
+            "label": "预算前置校验",
+            "detail": "每轮推理前先检查累计美元与墙钟耗时，避免超预算请求已发出才事后补救。"
+          },
+          {
+            "marker": "02",
+            "label": "截断状态机",
+            "detail": "Host 显式分流 length 截断、refusal 拒答与 stop 结案，杜绝半截破损 JSON 静默污染下游数据库。"
+          },
+          {
+            "marker": "03",
+            "label": "同参 N=3 熔断",
+            "detail": "对参数键序规范化后计算 hash(tool_name, normalized_args)，连续命中 3 次立即返回 DOOM_LOOP_ABORT 并升级反思或人工。"
+          }
+        ]
+      },
+      "challenge": {
+        "archetype": "guard_switch_replay",
+        "instruction": "一条裸奔 while 循环把 finish_reason == \"length\" 的半截 JSON 写进了生产库，还在同参报错上空转 40 轮。请拨动开启 3 项正确的护栏开关后点击重放轨迹：",
+        "items": [
+          {
+            "id": "guard-4",
+            "label": "LLM 回复“我写完了”即直接返回 COMPLETED（跳过确定性单测验收门）",
+            "detail": "以模型自然语言自报完工为准"
+          },
+          {
+            "id": "guard-1",
+            "label": "硬性步数与预算闸门（max_steps + max_cost_usd + max_wall_time_s）",
+            "detail": "为累计步数、美元成本与墙钟耗时设上限"
+          },
+          {
+            "id": "guard-5",
+            "label": "对 HTTP 400 / 401 鉴权错执行无限次指数退避重试",
+            "detail": "对全部 4xx/5xx 响应统一执行指数退避"
+          },
+          {
+            "id": "guard-3",
+            "label": "同参死循环熔断器（hash(tool_name, normalized_args) 连续命中 N=3 返回 DOOM_LOOP_ABORT）",
+            "detail": "规范化参数哈希连续 3 次撞墙触发熔断"
+          },
+          {
+            "id": "guard-2",
+            "label": "显式 finish_reason 状态机（拦截 length 截断，禁止当正常结案落库）",
+            "detail": "分流处理 stop / tool_calls / length / refusal"
+          }
+        ],
+        "correctItemIDs": [
+          "guard-1",
+          "guard-2",
+          "guard-3"
+        ],
+        "requiresExactOrder": false,
+        "successCelebration": "护栏全绿！半截 JSON 落库被当场截杀，同参死循环在第 3 次撞墙时体面返回 DOOM_LOOP_ABORT！",
+        "coaching": {
+          "whatHit": "你漏开了四道刹车/熔断护栏中的关键项，或误开了「跳过单测信 LLM 自报完工」「对 400/401 无限重试」两颗雷。",
+          "prodBlast": "不拦 length 会把半截破损数据写进生产库；不设 N=3 熔断会让 LLM 在同一错参上反复重试到账单清零；401 无限重试只会白白打爆告警通道。",
+          "mantra": "步数钱袋截断门禁四锁齐扣，429 抖动 401 快死，同参撞墙三次立刻 DOOM_LOOP_ABORT！"
+        }
+      },
+      "vaultCard": {
+        "number": 45,
+        "title": "Loop Engineering 四道刹车与熔断宝典",
+        "oneLineMantra": "步数钱袋截断门禁四锁齐扣，429 抖动 401 快死，同参撞墙三次立刻 DOOM_LOOP_ABORT！",
+        "plainSummary": "Agent = Loop(LLM + Harness)。稳健单循环必须配齐 max_steps、预算/墙钟上限、显式 stop_reason 分支与确定性验收门四道刹车，并输出强类型 ExitReason 与 N=3 同参熔断。",
+        "protocolTemplate": "ExitReason = COMPLETED | MAX_STEPS | BUDGET_EXCEEDED | VERIFIER_FAILED | DOOM_LOOP_ABORT\nbreaker = consecutive_hits[hash(tool_name, canonical_args)] >= 3 -> DOOM_LOOP_ABORT",
+        "productionChecklist": [
+          "所有外层循环强制注入 max_steps、max_cost_usd 与 max_wall_time_s 三重硬闸门",
+          "显式处理 finish_reason == \"length\" 与 refusal，绝不当作正常结案写库",
+          "部署 hash(tool_name, normalized_args) 连续 N=3 熔断器并持久化强类型 ExitReason"
+        ],
+        "tags": [
+          "#循环工程",
+          "#状态机铁律"
+        ]
+      },
+      "evolutionTip": null,
+      "fsrsSeed": {
+        "cardId": "fsrs-07-03",
+        "frontPrompt": "生产级 Loop Engineering 必须焊死哪四道正交停机契约？连续调用同一工具参数报错时如何熔断？",
+        "backAnswer": "四道契约：max_steps、累计 Token/美元/墙钟预算、显式 stop_reason/finish_reason 分支、确定性验收门（返回强类型 ExitReason）；对规范化参数哈希 hash(tool_name, normalized_args) 连续命中 N=3 次立即触发 DOOM_LOOP_ABORT。",
+        "protocolHint": "Loop · 4 Stop Contracts & hash(tool,args) N=3",
+        "initialIntervalsDays": [
+          1,
+          3,
+          7,
+          21
+        ]
+      }
+    },
+    {
+      "id": "ch-07-04",
+      "pillar": "react-loop-langgraph",
+      "code": "7.4",
+      "slug": "loop-7-4-kv-cache-ralph-wiggum",
+      "title": "KV-Cache 保卫战与 Ralph Wiggum 永动机 —— 前缀零篡改与清脑外循环",
+      "estimatedMinutes": 5,
+      "tags": [
+        "#推理缓存",
+        "#循环工程"
+      ],
+      "hookBlock": {
+        "kickerMono": "KV-CACHE · LESSON 7.4",
+        "sfSymbol": "flame.fill",
+        "headline": "System Prompt 第一行塞当前时间？亲手砸碎 10 倍缓存折扣！",
+        "body": "长循环 Agent 输入输出比高达 100:1！你在开头手欠塞一句精确到秒的 datetime.now()，或者第 10 步删掉 tools[0]，每轮都要全价重算历史前缀，账单直接翻 10 倍！"
+      },
+      "conceptBlock": {
+        "sectionTitle": "Manus 四条前缀保卫铁律 × Ralph Wiggum 清脑外循环",
+        "plainExplanation": "Manus（2025 年 7 月实战总结）揭示了长循环 Agent 的经济命门：输入与输出 Token 比常高达 100:1，命中 KV-Cache 可将输入账单最高打 1 折（10× 差价）。KV-Cache 按前缀逐字节匹配，头部改动 1 个字节就会令后面几万 Token 缓存全军覆没。保卫前缀要死守四铁律：① System Prompt 头部零动态噪声（绝不塞精确到秒的 datetime.now() 或随机 UUID）；② 历史 messages[] 严格 Append-Only 且确定性序列化 JSON（sort_keys=True）；③ Mask, Don't Remove——绝不在循环中途从头部增删 tools[]，改用稳定前缀（browser_* / shell_*）配合 Logit 掩码或尾部延迟追加；④ 超长工具输出落盘截断，并在缓存 TTL 到期前（如 1 小时缓存第 54 分钟空闲触发）安全压缩，强制保留已改文件列表、未解报错与生效约束（防 Claude Code v2.1.292–2.1.299 修复的 Compaction Amnesia 压缩失忆症）。若任务长到连压缩都会退化，就切 Geoffrey Huntley（2025 年 7 月）的 Ralph Wiggum 清脑外循环：外层有界 while 每次以 100% 空白上下文重启新 Agent，从磁盘任务文件与 git 状态接棒，做到单测全绿即原子提交。",
+        "humanViewLabel": "账单仪表盘视角",
+        "humanViewSummary": "同一份 30 步编码任务：动态时间戳叠加中途删工具让前缀缓存命中率跌到 4%，耗时翻倍且花费 $3.00；固定前缀加掩码后命中率升至 88%，账单降至约 $0.30。",
+        "modelViewLabel": "前缀稳定性对照",
+        "modelViewMono": "# 逐轮击穿 100% KV-Cache 的错误写法：\nsystem = f\"Now: {datetime.now().isoformat()} | You are...\"\ntools.pop(0)  # 第 10 步删改头部工具定义\n\n# Manus 四铁律正确写法：\nsystem = STATIC_SYSTEM_HEADER                  # 头部零动态噪声\ntools_json = json.dumps(TOOLS, sort_keys=True) # 稳定键序 + Mask-Don't-Remove\nmessages.append(latest_user_msg_with_date)     # 动态时间只放尾部追加",
+        "keyPoints": [
+          "Manus 2025-07 实战：长循环 Agent 输入输出比约 100:1，稳住 KV-Cache 前缀可将输入账单最高压低 10 倍",
+          "Mask, Don't Remove：绝不从 tools[] 头部增删工具，改用稳定前缀（browser_*/shell_*）配 Logit 掩码或尾部追加",
+          "防压缩失忆症必保已改文件、未解报错与硬约束；超长任务用有界 Ralph Wiggum 外循环靠磁盘与 git 清脑接棒"
+        ]
+      },
+      "quickCheck": {
+        "prompt": "20 秒直觉快检：为什么在长循环第 10 步执行 tools.pop(0) 移除一个不再需要的工具，反而会让总 Token 费用暴涨？",
+        "options": [
+          "tools[] 位于提示词最前部，改动它会导致后面 9 轮累积的整段 KV-Cache 前缀全部失效并按全价重算",
+          "因为 LLM 只要少看一个旧工具就会立刻拒绝生成合法 JSON",
+          "因为每次 pop(0) 都会触发模型服务端强制冷启动容器"
+        ],
+        "correctIndex": 0,
+        "explanation": "前缀缓存要求从首个 Token 起逐字节一致；删掉 tools[0] 只省了几百 Token 工具说明，却砸碎了后面几万 Token 的历史缓存折扣。"
+      },
+      "protocolDrawer": {
+        "drawerTitle": "掀开引擎盖 · Manus 四铁律与 Ralph Wiggum 清脑外循环脚本",
+        "protocolLabel": "KV-Cache · Manus & Ralph Wiggum",
+        "monoPayload": "# 1. Compaction Amnesia Guard (Claude Code v2.1.292-2.1.299 lesson)\nCOMPACTION_KEEP = [\"modified_files\", \"unresolved_tool_errors\", \"active_constraints\"]\n\n# 2. Ralph Wiggum Fresh-Context Outer Loop (Geoffrey Huntley, 2025-07)\nfor round_idx in range(1, MAX_OUTER_ROUNDS + 1):\n    if budget_exceeded():\n        break\n    # Every round boots with 100% CLEAN context reading disk spec & git status\n    run_fresh_agent(prompt_file=\"PROMPT.md\", repo_state=\"git status && cat TASKS.md\")\n    if run_deterministic_tests_and_linter() == 0:\n        git_commit_atomic_progress()\n    if all_tasks_done():\n        break",
+        "annotations": [
+          {
+            "marker": "01",
+            "label": "防压缩失忆",
+            "detail": "缓存 TTL 过期前压缩（如 1 小时缓存第 54 分钟空闲触发）时，Host 必须强制保留已改文件、未解报错与硬约束。"
+          },
+          {
+            "marker": "02",
+            "label": "彻底清脑接力",
+            "detail": "Ralph Wiggum 每一轮都用 100% 空白上下文重启 Agent，靠磁盘任务清单与 git 真实代码交棒，从根上消除 Context Rot。"
+          },
+          {
+            "marker": "03",
+            "label": "外循环必有界",
+            "detail": "清脑外循环同样不是无底洞，Host 必须焊死 MAX_OUTER_ROUNDS 与累计美元预算上限。"
+          }
+        ]
+      },
+      "challenge": {
+        "archetype": "toxic_line_hunt",
+        "instruction": "下面是一份 30 步 Coding Agent 的循环配置，上线后 KV-Cache 命中率惨跌至 4%。请点选 2 处正在逐轮击穿前缀缓存的元凶代码行：",
+        "items": [
+          {
+            "id": "line-1",
+            "label": "01  system_prompt = f\"[{datetime.now().isoformat()}] 你是严格的代码修复助手\"",
+            "detail": "系统提示词构造"
+          },
+          {
+            "id": "line-2",
+            "label": "02  payload = json.dumps(tools, sort_keys=True)",
+            "detail": "工具表序列化"
+          },
+          {
+            "id": "line-3",
+            "label": "03  if step == 10: tools.pop(0)",
+            "detail": "第 10 步工具调整"
+          },
+          {
+            "id": "line-4",
+            "label": "04  messages.append({\"role\": \"tool\", \"content\": spill_if_over(obs, 8192)})",
+            "detail": "工具结果回填"
+          },
+          {
+            "id": "line-5",
+            "label": "05  # Ralph Wiggum 外循环：单测全绿 git commit 后以 100% 新上下文开下一轮",
+            "detail": "外循环注释"
+          }
+        ],
+        "correctItemIDs": [
+          "line-1",
+          "line-3"
+        ],
+        "requiresExactOrder": false,
+        "successCelebration": "精准止血！砍掉系统头部的实时时间戳和半路 pop 工具后，前缀缓存命中率飙回 88%，账单立省 85%！",
+        "coaching": {
+          "whatHit": "你漏掉了第 01 行系统头部注入 datetime.now() 或第 03 行第 10 步执行 tools.pop(0) 这两个缓存杀手，误点了安全的确定性序列化或仅追加行。",
+          "prodBlast": "在长循环 100:1 的输入占比下，每步破坏前缀会让全部历史 Token 退回原价重算，单任务成本飙升近 10 倍且首字延迟翻番。",
+          "mantra": "系统头零时间戳，历史仅追加且键序稳，工具只掩码不删头，超长任务靠 Ralph Wiggum 磁盘清脑交棒！"
+        }
+      },
+      "vaultCard": {
+        "number": 46,
+        "title": "KV-Cache 前缀保卫战与清脑外循环卡",
+        "oneLineMantra": "系统头零时间戳，历史仅追加且键序稳，工具只掩码不删头，超长任务靠 Ralph Wiggum 磁盘清脑交棒！",
+        "plainSummary": "遵循 Manus 四铁律守住 100:1 输入比的 KV-Cache 10× 折扣：系统头零动态噪声、Append-Only + 确定性 JSON、Mask-Don't-Remove 工具集、防压缩失忆；超长任务用有界 Ralph Wiggum 外循环靠磁盘与单测清脑接力。",
+        "protocolTemplate": "STATIC_HEADER + sort_keys(TOOLS) + append_only(MESSAGES)\n# Mask-Don't-Remove | compact before TTL keeping [modified_files, unresolved_errors, constraints]",
+        "productionChecklist": [
+          "审计 System Prompt 头部，彻底移除精确到秒的时间戳与随机 UUID",
+          "循环中途严禁修改或弹出 tools[]，改用前缀掩码或尾部延迟追加",
+          "压缩摘要强制保留已改文件、未解报错与生效约束；外层 Ralph Wiggum 循环必设轮次与美元上限"
+        ],
+        "tags": [
+          "#推理缓存",
+          "#循环工程"
+        ]
+      },
+      "evolutionTip": null,
+      "fsrsSeed": {
+        "cardId": "fsrs-07-04",
+        "frontPrompt": "Manus 总结的 KV-Cache 前缀稳定性四铁律是什么？什么是 Ralph Wiggum 清脑外循环？",
+        "backAnswer": "四铁律：系统头零动态噪声、历史仅追加加确定性 JSON 键序、工具集 Mask-Don't-Remove、大输出落盘截断与防压缩失忆；Ralph Wiggum 是在外层有界循环中每轮以 100% 干净上下文重启 Agent，靠磁盘状态和单测交棒根治 Context Rot。",
+        "protocolHint": "KV-Cache 10× · Mask-Don't-Remove & Ralph Wiggum",
+        "initialIntervalsDays": [
+          1,
+          3,
+          7,
+          21
+        ]
+      }
+    },
+    {
+      "id": "ch-07-05",
+      "pillar": "react-loop-langgraph",
+      "code": "7.5",
+      "slug": "langgraph-7-5-stategraph-reducers-v1",
+      "title": "LangGraph 图状态机入门 —— StateGraph、add_messages 与 v1.0 分层真相",
+      "estimatedMinutes": 4,
+      "tags": [
+        "#状态图排雷",
+        "#架构选型"
+      ],
+      "hookBlock": {
+        "kickerMono": "LANGGRAPH · LESSON 7.5",
+        "sfSymbol": "point.3.connected.trianglepath.dotted",
+        "headline": "返回 [] 给 operator.add 想清空报错？它连眼皮都不抬一下！",
+        "body": "把 Reducer 当普通字典赋值是 LangGraph 头号新手坑：old + [] 算完旧报错原地躺平，并行分支写同一无归约标量键还会当场炸出 InvalidUpdateError！"
+      },
+      "conceptBlock": {
+        "sectionTitle": "Pregel 超步归约器排雷 × v1.0 分层选型真相",
+        "plainExplanation": "LangGraph 底层按 Google Pregel 超步（Superstep）模型运行：StateGraph 支持 TypedDict、dataclass 或 Pydantic BaseModel，并允许分离 input_schema、output_schema 与节点私有状态。每个节点只返回增量字典，由字段上的 Reducer 决定合并策略——这里藏着四个高发雷区：① Annotated[list[AnyMessage], add_messages] 按消息 ID 追加或覆写；② 向带 operator.add 的列表返回 {\"errors\": []} 只会算 old + []（纹丝不动），必须返回 Overwrite([]) 绕过归约器清空；③ 用 RemoveMessage(id=...) 裁剪消息时若只删带 tool_calls 的 AIMessage 却留下孤儿 ToolMessage，下轮直吃大模型 HTTP 400，必须成对清理并对齐 start_on=\"human\" 边界；④ 同一超步内两个并行节点同时写入无 Reducer 标量键会直接抛 InvalidUpdateError（临时状态可选不落检查点的 UntrackedValue 或下步清零的 EphemeralValue）。同时认清 LangGraph v1.0+（2025 年 10 月起）官方分层：废弃旧 langgraph.prebuilt.create_react_agent，标准单循环直调 langchain.agents.create_agent（内置 PII 脱敏、自动摘要与 HITL 中间件），只有混编确定性分支与复杂并行图时再手写 StateGraph。",
+        "humanViewLabel": "开发者直觉误区",
+        "humanViewSummary": "节点里顺手写 return {\"errors\": []} 以为清零了报错列表，又随手删掉一条旧 AIMessage 省 Token，结果旧报错原地不动，下一轮调用模型直接吃 HTTP 400。",
+        "modelViewLabel": "v1.0 正确写法",
+        "modelViewMono": "from typing import Annotated, TypedDict\nimport operator\nfrom langgraph.graph.message import add_messages\nfrom langgraph.types import Overwrite\n\nclass AgentState(TypedDict):\n    messages: Annotated[list, add_messages]    # 按 ID 追加或覆写\n    errors: Annotated[list[str], operator.add] # 并行安全合并\n\ndef clear_errors(_state: AgentState):\n    return {\"errors\": Overwrite([])}           # 绕过 operator.add 强行清空",
+        "keyPoints": [
+          "operator.add 遇到 [] 只会算 old + []；强行重置列表必须返回 Overwrite([]) 绕过归约器",
+          "并行节点同写无 Reducer 标量键直接抛 InvalidUpdateError；RemoveMessage 必须成对清理并对齐 start_on=\"human\" 防 400",
+          "v1.0+（2025-10 起）废弃 create_react_agent：标准单循环直调 langchain.agents.create_agent，复杂混编再手写 StateGraph"
+        ]
+      },
+      "quickCheck": {
+        "prompt": "20 秒直觉快检：两个并行执行的 LangGraph 节点在同一超步同时返回 {\"score\": 1}，但 State 中的 score 字段没有声明任何 Reducer，LangGraph 运行时会怎么反应？",
+        "options": [
+          "LangGraph 自动把两个值相加合并为 score = 2",
+          "LangGraph 直接抛出 InvalidUpdateError，拒绝模糊覆盖",
+          "LangGraph 静默丢弃其中一个节点的返回值并继续流转"
+        ],
+        "correctIndex": 1,
+        "explanation": "同一超步内多个并行分支同时写入未声明 Reducer 的标量键属于未定义写冲突，LangGraph 会严格抛出 InvalidUpdateError，必须补齐归约器或拆分为独立键。"
+      },
+      "protocolDrawer": {
+        "drawerTitle": "掀开引擎盖 · Reducer 四大机制与 v1.0 create_agent 分层对照",
+        "protocolLabel": "LangGraph v1.0 · StateGraph & Overwrite",
+        "monoPayload": "# 1. Standard Single Loop (v1.0+ Official Layer, Oct 2025+)\nfrom langchain.agents import create_agent  # replaces deprecated create_react_agent\nagent = create_agent(model=\"openai:gpt-4o\", tools=[...], middleware=[pii_guard, hitl])\n\n# 2. Custom StateGraph Reducers & Special Channels\n# - add_messages   : upsert/append by message.id\n# - Overwrite([])  : bypass operator.add to reset list\n# - UntrackedValue : excluded from checkpointer snapshots\n# - EphemeralValue : auto-cleared on next superstep\n# - RemoveMessage  : trim on start_on=\"human\" boundary (never orphan ToolMessage -> HTTP 400)",
+        "annotations": [
+          {
+            "marker": "01",
+            "label": "v1.0 官方分层",
+            "detail": "标准单循环优先调 langchain.agents.create_agent，原生享有 PII 脱敏、自动摘要与 HITL 中间件，免去手搓样板图。"
+          },
+          {
+            "marker": "02",
+            "label": "轻量通道瘦身",
+            "detail": "无需落盘的临时句柄可用 UntrackedValue（排除出检查点）或 EphemeralValue（下一超步自动清零）降低存储膨胀。"
+          },
+          {
+            "marker": "03",
+            "label": "孤儿消息 400",
+            "detail": "裁剪上下文时绝不可拆散 AIMessage(tool_calls) 与其对应 ToolMessage，否则 LLM 接口立即拒绝并报 HTTP 400。"
+          }
+        ]
+      },
+      "challenge": {
+        "archetype": "packet_assembly",
+        "instruction": "按顺序拼装 3 枚 LangGraph v1.0 修复胶囊，依次解决：① 并行分支同写报错列表撞出 InvalidUpdateError → ② 返回 [] 清空 errors 失效 → ③ 裁剪旧工具对话触发 HTTP 400 孤儿错：",
+        "items": [
+          {
+            "id": "cap-4",
+            "label": "return {\"errors\": []}",
+            "detail": "直接返回空列表字面量更新 errors 键"
+          },
+          {
+            "id": "cap-3",
+            "label": "RemoveMessage 成对删 AIMessage(tool_calls) 与 ToolMessage，对齐 start_on=\"human\"",
+            "detail": "按 human 消息边界成对删除历史工具帧"
+          },
+          {
+            "id": "cap-1",
+            "label": "errors: Annotated[list[str], operator.add]",
+            "detail": "在 State 类型中挂载 operator.add 列表归约器"
+          },
+          {
+            "id": "cap-5",
+            "label": "from langgraph.prebuilt import create_react_agent",
+            "detail": "从 langgraph.prebuilt 导入工厂函数"
+          },
+          {
+            "id": "cap-2",
+            "label": "return {\"errors\": Overwrite([])}",
+            "detail": "使用 Overwrite 包装器返回空列表"
+          }
+        ],
+        "correctItemIDs": [
+          "cap-1",
+          "cap-2",
+          "cap-3"
+        ],
+        "requiresExactOrder": true,
+        "successCelebration": "老江湖！InvalidUpdateError、operator.add 空列表障眼法和孤儿 ToolMessage 400 三个暗坑全被你一锅端了！",
+        "coaching": {
+          "whatHit": "你选入了无效的 {\"errors\": []} 或已废弃入口，或者 3 枚胶囊顺序没按「并行归约 → Overwrite 清空 → 成对裁剪防 400」排齐。",
+          "prodBlast": "并行写无归约键会让整条工作流崩出 InvalidUpdateError；清空失效会把上一轮旧报错带进下轮；孤儿 ToolMessage 会令后续每轮 LLM 请求持续炸 HTTP 400。",
+          "mantra": "并行写必加 Reducer，清空列表掏 Overwrite([])，裁剪消息保工具成对，v1.0 单循环直调 create_agent！"
+        }
+      },
+      "vaultCard": {
+        "number": 47,
+        "title": "LangGraph 状态归约与 v1.0 分层卡",
+        "oneLineMantra": "并行写必加 Reducer，清空列表掏 Overwrite([])，裁剪消息保工具成对，v1.0 单循环直调 create_agent！",
+        "plainSummary": "StateGraph 按 Pregel 超步归约状态：并行写共享键必须声明 Reducer 防 InvalidUpdateError，清空 operator.add 列表用 Overwrite([])，RemoveMessage 须成对裁剪防 400；v1.0 单循环直调 langchain.agents.create_agent。",
+        "protocolTemplate": "errors: Annotated[list[str], operator.add]\nreturn {\"errors\": Overwrite([])}  # bypass reducer\n# v1.0+: from langchain.agents import create_agent",
+        "productionChecklist": [
+          "审查所有并行分支写入的 State 键，确保已声明 Reducer 避免 InvalidUpdateError",
+          "清空追加型列表状态一律返回 Overwrite([])，绝不裸传 []",
+          "历史消息裁剪严格对齐 start_on=\"human\" 边界，严禁留下孤儿 ToolMessage"
+        ],
+        "tags": [
+          "#状态图排雷",
+          "#架构选型"
+        ]
+      },
+      "evolutionTip": {
+        "badgeMono": "EVO · LangGraph v0.x → v1.0+ (2025-10)",
+        "title": "跨版本演进贴士：create_react_agent 废弃与 Overwrite([]) 覆写规范",
+        "legacyBehavior": "LangGraph v0.x 教程普遍调用 langgraph.prebuilt.create_react_agent 建单循环 Agent，清空 operator.add 列表也常靠手写自定义哨兵值变通。",
+        "modernStandard": "LangGraph v1.0+（2025 年 10 月起）正式废弃 create_react_agent，标准单循环收拢至 langchain.agents.create_agent（内置 PII 脱敏、自动摘要与 HITL 中间件），并提供官方 Overwrite([]) 绕过归约器直接重置字段。",
+        "migrationAction": "将旧代码中的 create_react_agent 迁至 langchain.agents.create_agent；需要混编确定性分支与并行扇出时再下沉 StateGraph，并统一以 Overwrite([]) 替代手工清空技巧。"
+      },
+      "fsrsSeed": {
+        "cardId": "fsrs-07-05",
+        "frontPrompt": "在 LangGraph 中，为什么向 operator.add 键返回 [] 无法清空列表？v1.0 时代何时用 create_agent、何时手写 StateGraph？",
+        "backAnswer": "operator.add 会计算 old + [] 保持原值不变，必须返回 Overwrite([]) 绕过归约；v1.0 废弃了 create_react_agent，标准单循环直调 langchain.agents.create_agent，仅需混编确定性分支、自定义环路或细粒度并行扇出时手写 StateGraph。",
+        "protocolHint": "LangGraph v1.0 · Overwrite([]) & create_agent",
+        "initialIntervalsDays": [
+          1,
+          3,
+          7,
+          21
+        ]
+      }
+    },
+    {
+      "id": "ch-07-06",
+      "pillar": "react-loop-langgraph",
+      "code": "7.6",
+      "slug": "langgraph-7-6-postgres-interrupt-replay",
+      "title": "断点续命与时光倒流 —— PostgresSaver、interrupt() 与防重放铁律",
+      "estimatedMinutes": 4,
+      "tags": [
+        "#状态图排雷",
+        "#状态机铁律"
+      ],
+      "hookBlock": {
+        "kickerMono": "HITL REPLAY · LESSON 7.6",
+        "sfSymbol": "clock.arrow.circlepath",
+        "headline": "恢复 interrupt() 时节点从第 1 行重跑——把扣款写前面能刷爆三回卡！",
+        "body": "以为 interrupt() 会原地等你？Command(resume=...) 恢复时节点从第 1 行重跑——前置裸副作用和 while True: interrupt() 会把扣款重放三次！"
+      },
+      "conceptBlock": {
+        "sectionTitle": "Checkpointer × Store 双存储与 interrupt() 节点重放铁律",
+        "plainExplanation": "LangGraph 持久化严分两层：Checkpointer（本地 InMemorySaver / SqliteSaver、生产 PostgresSaver）按 (thread_id, checkpoint_id) 保存单线程每个超步快照，支撑跨天断点恢复与时光倒流（get_state_history(config) 逆序检索快照，invoke(None, snapshot.config) 会重放下游全部节点与副作用，非破坏性改写历史并派生新分支须调用 update_state(config, values, as_node=...)，并行分支漏传 as_node 会抛 InvalidUpdateError）；Store（InMemoryStore / Postgres Store）则专门管跨线程长期用户偏好与语义记忆。人工审批（HITL）已由 interrupt(payload) 替代废弃的 NodeInterrupt（在 version=\"v2\" 中暴露于 GraphOutput.interrupts），恢复时传入 Command(resume=answer)。第一杀手坑在于恢复时 LangGraph 会从被中断节点第 1 行重跑：因此单节点只能调一次 interrupt() 并靠条件边回环，前置扣款/发信必须拆入前置节点或包在记忆化 @task 中；且 Command(resume=...) 是 invoke()/stream() 顶层唯一合法的 Command 输入，误传 Command(update=...) 开新回合会从旧检查点续跑而非 START！",
+        "humanViewLabel": "重放事故视角",
+        "humanViewSummary": "审批表单里用户前两次输错金额，第 3 次才通过：因节点里裸写了 send_email() + while True: interrupt()，客户邮箱一口气收到 3 封重复催款邮件。",
+        "modelViewLabel": "安全拆分代码",
+        "modelViewMono": "# 正确：前置独立节点或 @task 封装副作用 + 单节点仅 interrupt() 一次\ndef approval_node(state: State):\n    decision = interrupt({\"order_id\": state[\"order_id\"], \"ask\": \"确认放款？\"})\n    return {\"decision\": decision}\n\n# 恢复：Command(resume=...) 是 invoke/stream 唯一合法顶层 Command\ngraph.invoke(\n    Command(resume=\"approved\"),\n    config={\"configurable\": {\"thread_id\": \"t-1\"}}\n)",
+        "keyPoints": [
+          "PostgresSaver（Checkpointer）存单线程超步快照，Store 存跨线程长期记忆；时光倒流分叉用 update_state(..., as_node=...)",
+          "Command(resume=...) 恢复会从被中断节点第 1 行重跑：严禁单节点内写 while True: interrupt()，前置副作用必须拆节点或包 @task",
+          "Command(resume=...) 是 invoke()/stream() 唯一合法顶层 Command，误传 Command(update=...) 会跳过 START 从旧检查点续跑"
+        ]
+      },
+      "quickCheck": {
+        "prompt": "20 秒直觉快检：你在审批节点第 1 行裸写了 charge_card()，第 2 行写了 decision = interrupt(\"确认？\")。人工点同意传入 Command(resume=\"yes\") 后，charge_card() 会被执行几次？",
+        "options": [
+          "只执行 1 次，因为中断挂起前已经跑完第 1 行",
+          "0 次，LangGraph 会自动把所有副作用延迟到节点返回后执行",
+          "执行 2 次（挂起前执行第 1 次，Command(resume=...) 恢复重跑节点入口时再执行第 2 次）"
+        ],
+        "correctIndex": 2,
+        "explanation": "LangGraph 恢复 interrupt() 时会从被中断节点的第 1 行重新执行，直到再次命中 interrupt() 才注入 resume 值；未包 @task 的前置副作用会被重复触发。"
+      },
+      "protocolDrawer": {
+        "drawerTitle": "掀开引擎盖 · PostgresSaver 时光倒流与 Command(resume=...) 契约",
+        "protocolLabel": "LangGraph · PostgresSaver & interrupt()",
+        "monoPayload": "# 1. Time Travel: Inspect & Non-Destructive Fork\nhistory = list(graph.get_state_history(config))  # reverse chronological\nfork_cfg = graph.update_state(\n    history[2].config,\n    {\"amount\": 500},\n    as_node=\"review_node\"  # required on parallel branches (else InvalidUpdateError)\n)\n# Warning: invoke(None, snapshot.config) replays downstream nodes & side effects!\n\n# 2. HITL Resume (version=\"v2\" exposes GraphOutput.interrupts)\nout = graph.invoke(Command(resume={\"ok\": True}), config=config)\n# NEVER pass Command(update=...) to start a new turn (resumes checkpoint, skips START)",
+        "annotations": [
+          {
+            "marker": "01",
+            "label": "双持久化边界",
+            "detail": "Checkpointer 绑定 thread_id 管断点与时光倒流；跨线程用户画像放进 Store，二者职责严禁混用。"
+          },
+          {
+            "marker": "02",
+            "label": "非破坏分叉",
+            "detail": "update_state(..., as_node=...) 派生新分支不破坏原轨迹；并行分支漏传 as_node 会抛 InvalidUpdateError。"
+          },
+          {
+            "marker": "03",
+            "label": "唯一顶层 Command",
+            "detail": "顶层 invoke()/stream() 只允许传 Command(resume=...) 恢复中断；新对话回合请传普通状态字典从 START 启动。"
+          }
+        ]
+      },
+      "challenge": {
+        "archetype": "toxic_line_hunt",
+        "instruction": "下面是一段 LangGraph 审批节点与持久化恢复代码。请点选 2 处会在 Command(resume=...) 恢复时导致副作用重复执行的致命重放雷区：",
+        "items": [
+          {
+            "id": "line-1",
+            "label": "01  checkpointer = PostgresSaver.from_conn_string(DB_URI)",
+            "detail": "检查点配置"
+          },
+          {
+            "id": "line-2",
+            "label": "02  send_email_receipt(state[\"order_id\"])  # 在 approval_node 内 interrupt() 之前调用",
+            "detail": "节点内邮件调用"
+          },
+          {
+            "id": "line-3",
+            "label": "03  while True: decision = interrupt({\"ask\": \"请输入合法审批码\"})",
+            "detail": "节点内审批循环"
+          },
+          {
+            "id": "line-4",
+            "label": "04  graph.invoke(Command(resume=\"approved\"), config={\"configurable\": {\"thread_id\": \"t-1\"}})",
+            "detail": "顶层恢复调用"
+          },
+          {
+            "id": "line-5",
+            "label": "05  graph.update_state(snapshot.config, {\"amount\": 500}, as_node=\"review\")",
+            "detail": "状态分叉调用"
+          }
+        ],
+        "correctItemIDs": [
+          "line-2",
+          "line-3"
+        ],
+        "requiresExactOrder": false,
+        "successCelebration": "精准排雷！前置裸发邮件和单节点 while True: interrupt() 两颗重放炸弹被你拆得干干净净！",
+        "coaching": {
+          "whatHit": "你漏点了第 02 行置于 interrupt() 前方的 send_email_receipt() 或第 03 行单节点内的 while True: interrupt()，而 PostgresSaver、Command(resume=...) 和带 as_node 的 update_state 均为合规写法。",
+          "prodBlast": "每次人工填错或恢复审批，节点都从第 1 行重跑，客户会反复收到重复扣款或连环骚扰邮件，审计日志彻底错乱。",
+          "mantra": "单节点只 interrupt() 一次、靠条件边优雅回环，前置副作用拆节点或包 @task，顶层 Command 只传 resume！"
+        }
+      },
+      "vaultCard": {
+        "number": 48,
+        "title": "LangGraph 持久化、时光倒流与 interrupt() 防重放卡",
+        "oneLineMantra": "单节点只 interrupt() 一次、靠条件边优雅回环，前置副作用拆节点或包 @task，顶层 Command 只传 resume！",
+        "plainSummary": "PostgresSaver 管单线程超步快照，Store 管跨线程记忆；时光倒流分叉须传 update_state(..., as_node=...)；interrupt() 恢复会重跑节点入口，严禁前置裸副作用与单节点循环中断。",
+        "protocolTemplate": "# Node: single interrupt() + conditional edge loop\ndecision = interrupt(payload)\n# Resume: only legal top-level Command\ngraph.invoke(Command(resume=decision), config=cfg)",
+        "productionChecklist": [
+          "绝不在 interrupt() 之前放置未包 @task 的不可幂等副作用（扣款、发信、写外部库）",
+          "单节点只调用一次 interrupt()，校验不通过一律经条件边回环重进审批节点",
+          "并行分支时光倒流调用 update_state 时显式传 as_node，顶层仅传 Command(resume=...)"
+        ],
+        "tags": [
+          "#状态图排雷",
+          "#状态机铁律"
+        ]
+      },
+      "evolutionTip": {
+        "badgeMono": "EVO · LangGraph v0.x NodeInterrupt → v1.0+ interrupt()",
+        "title": "跨版本演进贴士：告别 NodeInterrupt，切向 interrupt() 防重放标准",
+        "legacyBehavior": "LangGraph v0.x 依赖抛出 NodeInterrupt 异常或静态 interrupt_before 断点暂停工作流，无法在节点途中灵活组装动态审批载荷并原地接回人工输入。",
+        "modernStandard": "LangGraph v1.0+ 全面废除 NodeInterrupt，改用 interrupt(payload) 动态挂起（在 version=\"v2\" 中暴露于 GraphOutput.interrupts），恢复时须以 Command(resume=answer) 作为 invoke()/stream() 唯一合法顶层 Command。",
+        "migrationAction": "将所有 NodeInterrupt 替换为 interrupt() + Command(resume=...)；同步审计所有中断节点，把前置副作用迁出或包进 @task，彻底清除 while True: interrupt()。"
+      },
+      "fsrsSeed": {
+        "cardId": "fsrs-07-06",
+        "frontPrompt": "为什么 LangGraph 单节点内严禁在 interrupt() 前放裸扣款或写 while True: interrupt()？时光倒流分叉调用什么 API？",
+        "backAnswer": "因为 Command(resume=...) 恢复时会从节点第一行重新执行，前置裸副作用会被重复触发；应拆入前置节点或包 @task 并靠条件边回环。非破坏性时光倒流分叉调用 update_state(config, values, as_node=...)。",
+        "protocolHint": "LangGraph · interrupt() Replay & update_state",
+        "initialIntervalsDays": [
+          1,
+          3,
+          7,
+          21
+        ]
+      }
+    },
+    {
+      "id": "ch-07-07",
+      "pillar": "react-loop-langgraph",
+      "code": "7.7",
+      "slug": "langgraph-7-7-send-streaming-10007",
+      "title": "LangGraph 高阶连招与克制 —— Send 扇出、7 种流式模式与 Functional API",
+      "estimatedMinutes": 4,
+      "tags": [
+        "#状态图排雷",
+        "#循环工程"
+      ],
+      "hookBlock": {
+        "kickerMono": "LANGGRAPH v1.1 · LESSON 7.7",
+        "sfSymbol": "dot.radiowaves.left.and.right",
+        "headline": "以为默认 25 步能兜底？v1.1.4+ 的 recursion_limit 已经飙到 10,007 了！",
+        "body": "照着 2024 老教程漏写显式 recursion_limit，死循环连夜能烧穿一万次模型调用！还有自定义流式进度条——stream_mode 漏填 \"custom\"，事件会被静默吞得渣都不剩！"
+      },
+      "conceptBlock": {
+        "sectionTitle": "Send 动态扇出、7 种流式模式、Functional API 与 10,007 步防坑",
+        "plainExplanation": "高阶 LangGraph 既要会放大招更要懂克制：① 运行时未知数量的并发 Map-Reduce 须从 langgraph.types 导入 Send(node, payload)（替代已废弃的 langgraph.constants）；节点内可用 Command[Literal[\"node_b\"]] 合并状态更新与动态跳转（子图跳父图用 graph=Command.PARENT，严禁同节点混用 Command(goto=...) 与静态 add_edge；子图默认继承父 Checkpointer，禁用需传 checkpointer=False）；② Pregel 提供 7 种 stream_mode：values、updates、messages（借 metadata[\"langgraph_node\"] 过滤特定节点 Token）、custom（配 get_stream_writer()，若 stream_mode 漏列 \"custom\" 事件会被静默丢弃）、checkpoints、tasks、debug（另有 version=\"v2\" 事件流）；③ 流程更贴近普通 Python if/for/while 时直接上 Functional API（@entrypoint + @task），照享持久化与恢复记忆化；④ v1.1.4+ 默认 recursion_limit 飙升至 10,007（1.0.6–1.1.3 为 10,000，create_agent 为 9,999），生产必须在顶层 config 显式传 recursion_limit（绝不塞进 configurable），并配合 RemainingSteps 优雅收尾防 GraphRecursionError。",
+        "humanViewLabel": "前端实时流视角",
+        "humanViewSummary": "后端节点辛苦调用 get_stream_writer()(\"正在核验第 3/5 份财报\")，前端进度条却一动不动——只因 stream_mode=[\"updates\", \"messages\"] 漏写了 \"custom\"，引擎把自定义事件静默吞掉了。",
+        "modelViewLabel": "安全调用模板",
+        "modelViewMono": "from langgraph.types import Send, Command\nfrom langgraph.managed import RemainingSteps\n\n# 1. recursion_limit 必须写在顶层 config（绝非 configurable！）\ncfg = {\"recursion_limit\": 20, \"configurable\": {\"thread_id\": \"job-7\"}}\n\n# 2. 7 种 stream_mode：values/updates/messages/custom/checkpoints/tasks/debug\nfor mode, chunk in graph.stream(\n    inp, config=cfg, stream_mode=[\"updates\", \"messages\", \"custom\"]\n):\n    handle_stream_frame(mode, chunk)",
+        "keyPoints": [
+          "从 langgraph.types 导入 Send 做动态 Map-Reduce 扇出，严禁同节点混用 Command(goto=...) 与静态 add_edge",
+          "7 种 stream_mode 中 get_stream_writer() 依赖显式列出 \"custom\"；偏代码控制流优先克制使用 @entrypoint/@task Functional API",
+          "v1.1.4+ 默认 recursion_limit 高达 10,007（create_agent 为 9,999），须在顶层 config 显式封顶并配 RemainingSteps 软着陆"
+        ]
+      },
+      "quickCheck": {
+        "prompt": "20 秒直觉快检：你在 LangGraph v1.1.4+ 里写了 config={\"configurable\": {\"thread_id\": \"t-9\", \"recursion_limit\": 15}}，一旦图内陷入死循环，引擎实际会在第几步停下？",
+        "options": [
+          "第 15 步，因为 configurable 里的键会被引擎自动提升到顶层",
+          "第 10,007 步——recursion_limit 塞进 configurable 会被引擎静默忽略，退回 v1.1.4+ 默认上限",
+          "第 25 步，沿用早期 LangGraph v0.x 的默认步数上限"
+        ],
+        "correctIndex": 1,
+        "explanation": "recursion_limit 属于 RunnableConfig 顶层字段，错放进 configurable 字典会被 LangGraph 运行时忽略，导致上限退回 v1.1.4+ 的默认 10,007 步。"
+      },
+      "protocolDrawer": {
+        "drawerTitle": "掀开引擎盖 · Send 扇出、Functional API 与 RemainingSteps 收尾",
+        "protocolLabel": "LangGraph v1.1.4+ · Send & Functional API",
+        "monoPayload": "from langgraph.types import Send\nfrom langgraph.func import entrypoint, task\nfrom langgraph.config import get_stream_writer\n\n# 1. Dynamic Map-Reduce Fan-Out\ndef fan_out_docs(state):\n    return [Send(\"analyze_doc\", {\"doc\": d}) for d in state[\"docs\"]]\n\n# 2. Functional API (native Python flow + checkpointer + @task memoization)\n@task\ndef fetch_item(x: str): return call_api(x)\n\n@entrypoint(checkpointer=postgres_saver)\ndef workflow(items: list[str]):\n    get_stream_writer()({\"progress\": \"running\"})  # needs stream_mode=[\"custom\"]\n    return [fetch_item(i).result() for i in items]\n\n# 3. Graceful Exit via RemainingSteps (avoid GraphRecursionError)\nif state[\"remaining_steps\"] <= 2:\n    return {\"final_answer\": \"已触达步数警戒线，以下为当前已核验结论...\"}",
+        "annotations": [
+          {
+            "marker": "01",
+            "label": "动态 Map-Reduce",
+            "detail": "Send(node, payload) 在运行时按输入列表长度并发派生子任务，执行完毕由状态 Reducer 汇总。"
+          },
+          {
+            "marker": "02",
+            "label": "Functional API 克制",
+            "detail": "不必事事画显式节点边表；@entrypoint + @task 既保留原生 Python 可读性，又照享检查点持久化与 @task 记忆化。"
+          },
+          {
+            "marker": "03",
+            "label": "RemainingSteps 软着陆",
+            "detail": "节点检测剩余步数 <= 2 时主动收拢总结并返回降级答案，比硬撞 GraphRecursionError 崩溃优雅得多。"
+          }
+        ]
+      },
+      "challenge": {
+        "archetype": "packet_assembly",
+        "instruction": "按顺序拼装 3 枚 LangGraph v1.1.4+ 生产调用胶囊：① 从正确模块导入 Send/Command → ② 在顶层 config 锁死 recursion_limit 防 10,007 步暴走 → ③ 开启自定义进度流免被静默丢弃：",
+        "items": [
+          {
+            "id": "cap-5",
+            "label": "from langgraph.constants import Send",
+            "detail": "从 langgraph.constants 导入 Send"
+          },
+          {
+            "id": "cap-2",
+            "label": "config={\"recursion_limit\": 20, \"configurable\": {\"thread_id\": \"t-7\"}}",
+            "detail": "在 config 顶层字典声明 recursion_limit"
+          },
+          {
+            "id": "cap-4",
+            "label": "config={\"configurable\": {\"thread_id\": \"t-7\", \"recursion_limit\": 20}}",
+            "detail": "在 configurable 子字典内声明 recursion_limit"
+          },
+          {
+            "id": "cap-1",
+            "label": "from langgraph.types import Send, Command",
+            "detail": "从 langgraph.types 导入 Send 与 Command"
+          },
+          {
+            "id": "cap-3",
+            "label": "stream_mode=[\"updates\", \"messages\", \"custom\"]",
+            "detail": "在 stream_mode 中开启 updates / messages / custom"
+          }
+        ],
+        "correctItemIDs": [
+          "cap-1",
+          "cap-2",
+          "cap-3"
+        ],
+        "requiresExactOrder": true,
+        "successCelebration": "配置拉满！Send 路径正确、顶层 20 步护栏焊死、custom 进度帧丝滑推到前端，恭喜拿下《有界循环与图引擎驾驭师》勋章！",
+        "coaching": {
+          "whatHit": "你把 recursion_limit 错塞进了 configurable，或选用了已废弃的 langgraph.constants 路径、打乱了拼装顺序。",
+          "prodBlast": "configurable 里的 recursion_limit 不生效，一旦条件边死循环会狂跑 10,007 步烧穿 API 账单；漏写 \"custom\" 则会让前端进度条永久卡在 0%。",
+          "mantra": "Send 走 langgraph.types，流式进度补 custom，recursion_limit 放顶层 config，RemainingSteps 软着陆！"
+        }
+      },
+      "vaultCard": {
+        "number": 49,
+        "title": "LangGraph 高阶流式、Send 与 10007 步防坑卡",
+        "oneLineMantra": "Send 走 langgraph.types，流式进度补 custom，recursion_limit 放顶层 config，RemainingSteps 软着陆！",
+        "plainSummary": "动态扇出从 langgraph.types 导入 Send；7 种 stream_mode 需显式加 \"custom\" 才接收 get_stream_writer()；简单逻辑用 @entrypoint/@task Functional API；v1.1.4+ 默认 10,007 步，必须在顶层 config 显式封顶并配合 RemainingSteps。",
+        "protocolTemplate": "from langgraph.types import Send, Command\ncfg = {\"recursion_limit\": 20, \"configurable\": {\"thread_id\": tid}}\ngraph.stream(inp, config=cfg, stream_mode=[\"updates\", \"messages\", \"custom\"])",
+        "productionChecklist": [
+          "全仓替换 langgraph.constants.Send 为 langgraph.types.Send，且同节点不混用 Command(goto) 与 add_edge",
+          "所有 invoke/stream 显式在顶层 config 传入 recursion_limit（严禁塞进 configurable），并接入 RemainingSteps",
+          "使用 get_stream_writer() 推送前端进度时，确认 stream_mode 列表显式包含 \"custom\""
+        ],
+        "tags": [
+          "#状态图排雷",
+          "#循环工程"
+        ]
+      },
+      "evolutionTip": {
+        "badgeMono": "EVO · LangGraph v0.x (25步) → v1.1.4+ (10,007步)",
+        "title": "跨版本演进贴士：Send 迁入 langgraph.types 与默认 10,007 步暗坑",
+        "legacyBehavior": "LangGraph v0.x 从 langgraph.constants 导入 Send，且默认 recursion_limit 为 25 步，不少项目习惯依赖该默认值充当死循环安全网。",
+        "modernStandard": "LangGraph v1.1+ 将 Send/Command 统一收拢至 langgraph.types；默认 recursion_limit 在 v1.0.6–1.1.3 提至 10,000，v1.1.4+ 升至 10,007（create_agent 为 9,999），不再替死循环兜底。",
+        "migrationAction": "升级导入为 from langgraph.types import Send；每次图调用都在顶层显式传 config={\"recursion_limit\": 20}（切勿写进 configurable），并在关键节点读取 RemainingSteps 提前优雅收敛。"
+      },
+      "fsrsSeed": {
+        "cardId": "fsrs-07-07",
+        "frontPrompt": "LangGraph v1.1.4+ 默认 recursion_limit 是多少？错写进 configurable 会怎样？用 get_stream_writer() 推进度最易漏配什么？",
+        "backAnswer": "v1.1.4+ 默认 recursion_limit 高达 10,007 步（create_agent 为 9,999）；放进 configurable 会被引擎静默忽略，必须写在顶层 config 并配合 RemainingSteps。推送自定义进度必须在 stream_mode 中显式包含 \"custom\"，否则事件被静默丢弃。",
+        "protocolHint": "LangGraph v1.1.4+ · 10,007 & stream_mode=custom",
+        "initialIntervalsDays": [
+          1,
+          3,
+          7,
+          21
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,100 @@
+import SwiftUI
+
+/// Progressive availability chrome modifiers bridging iPad Pro 10.5" (`iPadOS 17.7`)
+/// and iPhone 17 (`iOS 26.2`) from a single `iOS 17.0+` Swift 6 codebase.
+public enum AvailabilityChromeModifiers: Sendable {
+    fileprivate struct NavigationBarHiddenModifier: ViewModifier {
+        @ViewBuilder
+        func body(content: Content) -> some View {
+            if #available(iOS 18.0, *) {
+                content.toolbarVisibility(.hidden, for: .navigationBar)
+            } else {
+                content.toolbar(.hidden, for: .navigationBar)
+            }
+        }
+    }
+
+    fileprivate struct BottomActionBarModifier<BarContent: View>: ViewModifier {
+        private let barContent: BarContent
+
+        init(@ViewBuilder barContent: () -> BarContent) {
+            self.barContent = barContent()
+        }
+
+        @ViewBuilder
+        func body(content: Content) -> some View {
+            if #available(iOS 26.0, *) {
+                content.safeAreaBar(edge: .bottom) {
+                    barContent
+                        .padding(.horizontal, SharedDesignTokens.Space.sm16)
+                        .padding(.vertical, SharedDesignTokens.Space.compact12)
+                }
+            } else {
+                content.safeAreaInset(edge: .bottom, spacing: 0) {
+                    barContent
+                        .padding(.horizontal, SharedDesignTokens.Space.sm16)
+                        .padding(.vertical, SharedDesignTokens.Space.compact12)
+                        .frame(maxWidth: .infinity)
+                        .background(SharedDesignTokens.surfaceCard, ignoresSafeAreaEdges: .bottom)
+                        .overlay(alignment: .top) {
+                            Rectangle()
+                                .fill(SharedDesignTokens.borderHairline)
+                                .frame(height: 1)
+                        }
+                }
+            }
+        }
+    }
+
+    fileprivate struct FloatingChromeModifier: ViewModifier {
+        private let cornerRadius: CGFloat
+
+        init(cornerRadius: CGFloat) {
+            self.cornerRadius = cornerRadius
+        }
+
+        @ViewBuilder
+        func body(content: Content) -> some View {
+            if #available(iOS 26.0, *) {
+                content.glassEffect(
+                    .regular,
+                    in: RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
+                )
+            } else {
+                let shape = RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
+                content
+                    .background {
+                        shape.fill(SharedDesignTokens.surfaceCard)
+                    }
+                    .clipShape(shape)
+                    .overlay {
+                        shape.strokeBorder(SharedDesignTokens.borderHairline, lineWidth: 1)
+                    }
+                    .shadow(color: SharedDesignTokens.inkPrimary.opacity(0.08), radius: 12, x: 0, y: 4)
+            }
+        }
+    }
+}
+
+public extension View {
+    /// Hides the navigation bar using `.toolbarVisibility` on iOS 18+ and `.toolbar` on iOS 17.
+    func adaptiveNavigationBarHidden() -> some View {
+        modifier(AvailabilityChromeModifiers.NavigationBarHiddenModifier())
+    }
+
+    /// Pins a bottom thumb-zone action bar using `.safeAreaBar` on iOS 26+ and Craft paper
+    /// `.safeAreaInset` on iOS 17–25 without hardcoding any bottom home-indicator inset.
+    func adaptiveBottomActionBar<BarContent: View>(
+        @ViewBuilder content: () -> BarContent
+    ) -> some View {
+        modifier(AvailabilityChromeModifiers.BottomActionBarModifier(barContent: content))
+    }
+
+    /// Applies Liquid Glass floating chrome on iOS 26+ and calibrated Craft card chrome
+    /// (`SurfaceCard` + `1pt BorderHairline` + subtle shadow) on iOS 17–25.
+    func adaptiveFloatingChrome(
+        cornerRadius: CGFloat = SharedDesignTokens.Radius.card
+    ) -> some View {
+        modifier(AvailabilityChromeModifiers.FloatingChromeModifier(cornerRadius: cornerRadius))
+    }
+}

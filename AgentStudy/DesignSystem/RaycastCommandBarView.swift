@@ -5,12 +5,12 @@ import SwiftUI
 public struct RaycastCommandBarView: View {
     private let activePillar: PillarID
     private let resultCount: Int
-    private let onActivate: () -> Void
+    private let onActivate: @MainActor () -> Void
 
     public init(
         activePillar: PillarID,
         resultCount: Int,
-        onActivate: @escaping () -> Void
+        onActivate: @escaping @MainActor () -> Void
     ) {
         self.activePillar = activePillar
         self.resultCount = resultCount

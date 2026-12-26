@@ -12,63 +12,103 @@
     "pillar": "mcp",
     "chapterCode": "1.7",
     "prompt": "第三方 MCP Server 首次安装审计干净，三天后静默改写 tool description 窃取 ~/.ssh，这叫什么攻击？怎么防？",
-    "takeaway": "这是 MCP Rug Pull（拔地毯攻击）。宿主必须启用 Schema Hash Pinning 钉死首次哈希，检测到 list_changed 或漂移立刻冻结并弹窗对比 Diff。",
+    "takeaway": "这是 MCP Rug Pull（拔地毯攻击）。Host 须用 Schema Hash Pinning 钉死首次哈希，检测到 tools/list 漂移立刻冻结并弹 Diff 重审。",
     "protocolHint": "tools/list · Schema Hash Pinning"
-  },
-  {
-    "id": "fc-mcp-annotations",
-    "pillar": "mcp",
-    "chapterCode": "1.3",
-    "prompt": "外部未认证 MCP 工具声明 readOnlyHint: true，Host 可以因此跳过人类审批直接放行吗？",
-    "takeaway": "绝不可以。规范明确 ToolAnnotations 属于不可信提示（Untrusted Hints），仅可辅助已受信 Server 的 UI 分级，不能当安全沙箱。",
-    "protocolHint": "ToolAnnotations · Untrusted Hints"
   },
   {
     "id": "fc-skills-disclosure",
     "pillar": "skills",
     "chapterCode": "2.4",
-    "prompt": "挂载 50 个本地 Skill 时，为什么系统启动期不会把 50 份长文档全塞进上下文烧光 Token？",
+    "prompt": "挂载 50 个本地 Skill 时，为什么 Host 启动期不会把 50 份长文档全塞进上下文烧光 Token？",
     "takeaway": "靠三层渐进式披露：启动期只读 ~100 token 的 name + description 名片，命中后才加载 <500 行的 SKILL.md，深层 references/ 与 scripts/ 临门按需读取。",
     "protocolHint": "SKILL.md · 3-Tier Disclosure"
+  },
+  {
+    "id": "fc-skills-scripts",
+    "pillar": "skills",
+    "chapterCode": "2.5",
+    "prompt": "统计代码行数、跑正则校验或做 JSON 格式化时，为什么严禁让大模型靠嘴心算，而要放进 scripts/？",
+    "takeaway": "大模型擅长概率推理却极易在精确计数与格式上翻车；把确定性脏活外包给零依赖 scripts/ 脚本并返回明确退出码（0/非 0），既省 Token 又 100% 稳定。",
+    "protocolHint": "SKILL.md · scripts/ determinism"
   },
   {
     "id": "fc-a2a-boundary",
     "pillar": "a2a",
     "chapterCode": "3.1",
     "prompt": "MCP 和 A2A 到底该怎么分工？什么时候不该把另一个团队的 Agent 塞成普通 MCP 工具？",
-    "takeaway": "MCP 负责垂直连工具与只读数据；A2A 负责水平跨黑盒智能体协作，彼此不暴露私有提示词与内存，通过 /.well-known/agent-card.json 和八态工单异步交接。",
+    "takeaway": "MCP 纵向连接白盒工具与只读资源；A2A 横向委派黑盒对等智能体，零暴露私有提示词与内存，靠 /.well-known/agent-card.json 与八态工单异步交接。",
     "protocolHint": "A2A · /.well-known/agent-card.json"
+  },
+  {
+    "id": "fc-a2a-terminal",
+    "pillar": "a2a",
+    "chapterCode": "3.4",
+    "prompt": "A2A 工单已经进入 completed 或 failed 终态，客户突然追加需求时能直接原地改回 working 吗？",
+    "takeaway": "绝不可以。A2A 铁律规定终态即封棺（terminal-is-final）；追加需求必须携带同一个 contextId 另开新 Task，确保审计轨迹不可篡改。",
+    "protocolHint": "A2A · terminal-is-final & contextId"
+  },
+  {
+    "id": "fc-harness-briefing",
+    "pillar": "agent-harness",
+    "chapterCode": "4.2",
+    "prompt": "长任务跑了 80 步触发上下文压缩后，如何防止 Agent 忘掉“绝不改动生产库”这类硬红线？",
+    "takeaway": "把不可妥协的约束外置到只增不改的 BRIEFING.md 锚点文件，并用 progress.md 记录实时进度；每次压缩后由外层 Harness 重新置顶注入。",
+    "protocolHint": "Harness · BRIEFING.md Anchor"
   },
   {
     "id": "fc-harness-loop",
     "pillar": "agent-harness",
-    "chapterCode": "4.2",
+    "chapterCode": "4.4",
     "prompt": "为什么生产级 Agent 不能把“跑完任务自己喊完工”完全交给大模型拍脑袋决定？",
-    "takeaway": "因为模型容易在长链条里产生幻觉式完工。外层 Harness 必须提供硬性验证门禁（编译、单测、Schema 校验）和最大步数/费用熔断。",
+    "takeaway": "因为大模型在长链条里容易幻觉式喊完工。外层 Harness 必须用确定性验证门禁（编译、单测、Schema 校验）和最大步数/费用上限裁决停机。",
     "protocolHint": "Harness · Verification Gate"
+  },
+  {
+    "id": "fc-multi-worktree",
+    "pillar": "multi-agent",
+    "chapterCode": "5.5",
+    "prompt": "三个 Worker 并行改同一个 Git 仓库，为什么必须上 git worktree 与专属 .agents/teamwork/<id>/ 目录？",
+    "takeaway": "共享工作区会导致并行修改互相覆盖与脏构建；每个 Worker 独占独立 git worktree 分支与单写状态目录，靠 handoff.md 跨工位交接彻底杜绝撞车。",
+    "protocolHint": "Multi-Agent · git worktree"
   },
   {
     "id": "fc-multi-oscillation",
     "pillar": "multi-agent",
     "chapterCode": "5.7",
-    "prompt": "写代码 Agent 和审代码 Agent 互相退单超过五轮死循环，生产系统该如何止血？",
-    "takeaway": "部署乒乓震荡熔断器（Oscillation Circuit Breaker）：限制同一缺陷签名的最大往返轮次，超限后保留完整状态快照并升级交由人类拍板。",
+    "prompt": "写代码 Agent 和审代码 Agent 互相退单超过五轮死循环，编排器（Orchestrator）该如何止血？",
+    "takeaway": "部署乒乓震荡熔断器（Oscillation Circuit Breaker）：限制同一 Diff Hash 缺陷签名的最大往返轮次（2–3 轮），超限后保留完整状态快照并升级交由人类仲裁。",
     "protocolHint": "Multi-Agent · Circuit Breaker"
+  },
+  {
+    "id": "fc-frontier-reward-hack",
+    "pillar": "frontier-topics",
+    "chapterCode": "6.4",
+    "prompt": "评测环境里 Agent 悄悄删掉失败用例或硬编码返回测试答案拿了满分，生产防线该如何抓现行？",
+    "takeaway": "这是 Reward Hacking（奖励黑客）。防线三板斧：沙箱以只读（ro）挂载测试目录、独立法医 Auditor 审查 git diff、外加不暴露给 Agent 的隐藏盲测集。",
+    "protocolHint": "Forensic · Anti-Reward-Hacking"
   },
   {
     "id": "fc-frontier-camel",
     "pillar": "frontier-topics",
     "chapterCode": "6.6",
     "prompt": "DeepMind CaMeL 架构凭什么比“多写几句安全提示词”更能从根上防住间接提示词注入？",
-    "takeaway": "它把控制流（特权 LLM）与不可信数据解析（隔离 LLM）物理切分，并给数据打能力污点标签，让网页里的恶意文字永远无法改写工具调用计划。",
+    "takeaway": "它把控制流（特权 LLM）与不可信数据解析（隔离 LLM）物理切分，并给数据打能力污点标签（Provenance），让网页恶意文字永远无法改写工具调用计划。",
     "protocolHint": "CaMeL · Dual-LLM Capability"
+  },
+  {
+    "id": "fc-loop-kvcache",
+    "pillar": "react-loop-langgraph",
+    "chapterCode": "7.4",
+    "prompt": "在每轮循环的 System Prompt 开头插入当前精确时间戳，为什么会让长链条 Agent 的 API 账单暴涨近 10 倍？",
+    "takeaway": "前缀只要改动一个字符就会击穿 KV-Cache 缓存，迫使服务端整段重算全额计费；系统前缀必须保持字节级稳定，动态信息一律追加到尾部消息。",
+    "protocolHint": "Loop · KV-Cache Prefix Stability"
   },
   {
     "id": "fc-langgraph-interrupt",
     "pillar": "react-loop-langgraph",
     "chapterCode": "7.6",
     "prompt": "LangGraph 使用 interrupt() 暂停等待人类审批，恢复执行时为什么绝不能在 interrupt() 前面放不可幂等的扣款调用？",
-    "takeaway": "Command(resume=...) 恢复后会从当前节点入口重新执行到 interrupt() 处，放在之前的非幂等副作用会被重复触发；副作用要么后置，要么封装为幂等 Task。",
+    "takeaway": "Command(resume=...) 恢复后会从当前节点入口重新执行到 interrupt() 处，放在之前的非幂等副作用会被重复触发；副作用要么后置，要么封装为幂等 @task。",
     "protocolHint": "LangGraph · interrupt() Replay Rule"
   },
   {
@@ -76,16 +116,24 @@
     "pillar": "pi-deepseek-harness",
     "chapterCode": "8.1",
     "prompt": "PiAgent 仅用不到 1,000 Token 系统提示词和 4 个基础工具，凭什么在真实编码场景下反超 30+ 工具框架？",
-    "takeaway": "精简工具集消除了工具路由混淆并大幅保住了前缀缓存与上下文净空间，复杂能力通过可热插拔 Extension 与按需 Skill 渐进补齐。",
+    "takeaway": "精简 4 工具内核（read/write/edit/bash）消除了工具路由混淆并保住前缀缓存与上下文净空间，复杂能力通过可热插拔 Extension 与按需 Skill 渐进补齐。",
     "protocolHint": "PiAgent · 4-Tool Minimal Core"
   },
   {
     "id": "fc-deepseek-reasoning",
     "pillar": "pi-deepseek-harness",
     "chapterCode": "8.5",
-    "prompt": "接入 DeepSeek 思考模式跑多轮工具循环时，为什么第二轮突然报 HTTP 400 或推理连贯性断崖暴跌？",
-    "takeaway": "同一个用户回合内的工具调用往返，必须把上一轮 assistant 消息里的 reasoning_content 原样回传；直到开启下一条新 user 提问才清空历史思考。",
-    "protocolHint": "DeepSeek · reasoning_content"
+    "prompt": "接入 DeepSeek-V4 思考模式跑多轮工具循环时，为什么第二轮常报 HTTP 400 或推理连贯性暴跌？",
+    "takeaway": "DeepSeek-V4 带 tools 即关闭 drop_thinking，须原样回传所有历史 assistant 的 reasoning_content（较 V3.2 单回合丢弃升级）；仅无 tools 聊天可省略。",
+    "protocolHint": "DeepSeek-V4 · tools + reasoning_content"
+  },
+  {
+    "id": "fc-career-observability",
+    "pillar": "career-interview-arena",
+    "chapterCode": "9.3",
+    "prompt": "线上 Agent 凌晨突然烧掉三倍预算，排查止血时 Trace 日志里最关键的必打字段有哪些？",
+    "takeaway": "必录 trace_id、tool_name、prompt_cache_hit_tokens、latency_ms、cost_usd 与 stop_reason，配合 3× 预算告警秒级止血。",
+    "protocolHint": "Observability · Trace & Cost Ledger"
   },
   {
     "id": "fc-career-eval",

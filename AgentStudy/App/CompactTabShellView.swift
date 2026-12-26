@@ -26,8 +26,14 @@ public struct CompactTabShellView: View {
 
         return TabView(selection: $bindableState.selectedTab) {
             ForEach(PrimaryTab.allCases) { tab in
-                Tab(tab.title, systemImage: tab.symbolName, value: tab) {
+                Tab(value: tab) {
                     tabNavigationCanvas(for: tab)
+                } label: {
+                    Label(
+                        AppDestinationRouterView.displayTitle(for: tab),
+                        systemImage: AppDestinationRouterView.displaySymbolName(for: tab)
+                    )
+                    .accessibilityLabel(AppDestinationRouterView.displayAccessibilityLabel(for: tab))
                 }
             }
         }
@@ -40,7 +46,11 @@ public struct CompactTabShellView: View {
             ForEach(PrimaryTab.allCases) { tab in
                 tabNavigationCanvas(for: tab)
                     .tabItem {
-                        Label(tab.title, systemImage: tab.symbolName)
+                        Label(
+                            AppDestinationRouterView.displayTitle(for: tab),
+                            systemImage: AppDestinationRouterView.displaySymbolName(for: tab)
+                        )
+                        .accessibilityLabel(AppDestinationRouterView.displayAccessibilityLabel(for: tab))
                     }
                     .tag(tab)
             }
@@ -48,39 +58,32 @@ public struct CompactTabShellView: View {
     }
 
     private func tabNavigationCanvas(for tab: PrimaryTab) -> some View {
-        let pathBinding = Binding<[AppDestination]>(
-            get: { appState.path(for: tab) },
-            set: { appState.setPath($0, for: tab) }
-        )
+        @Bindable var bindableState = appState
 
-        return NavigationStack(path: pathBinding) {
-            ArcSpaceFrameView(activePillar: appState.activePillar) {
-                P0StageCanvasView(appState: appState, activeTab: tab, showsCompactWorldStrip: true)
-            }
-            .toolbar(.hidden, for: .navigationBar)
-            .navigationDestination(for: AppDestination.self) { destination in
-                destinationView(for: destination)
-            }
+        return NavigationStack(path: $bindableState[dynamicMember: \AppStateStore.[pathFor: tab]]) {
+            tabRootView(for: tab)
+                .adaptiveNavigationBarHidden()
+                .navigationDestination(for: AppDestination.self) { destination in
+                    AppDestinationRouterView(
+                        destination: destination,
+                        appState: appState,
+                        showsCompactWorldStrip: true
+                    )
+                }
         }
     }
 
     @ViewBuilder
-    private func destinationView(for destination: AppDestination) -> some View {
-        switch destination {
-        case .worldOverview(let pillar):
-            P0StageCanvasView(appState: appState, activeTab: .pathMap, showsCompactWorldStrip: true)
-                .onAppear {
-                    appState.selectPillar(pillar)
-                }
-        case .chapterPreview(let chapter):
-            ChapterPreviewDetailView(chapter: chapter)
-        case .customizationStudio:
-            CraftSurfaceCardView {
-                Text("组件与灵动岛工坊将在 P6 阶段完整解锁。")
-                    .font(SharedTypography.body)
-                    .foregroundStyle(SharedDesignTokens.inkPrimary)
-            }
-            .padding(SharedDesignTokens.Space.sm16)
+    private func tabRootView(for tab: PrimaryTab) -> some View {
+        switch tab {
+        case .pathMap:
+            PathMapScreenView(appState: appState, showsCompactWorldStrip: true)
+        case .craftVault:
+            CraftVaultBrowserView(appState: appState)
+        case .practiceLab:
+            PracticeArenaHostView(appState: appState)
+        case .reviewClinic:
+            ReviewDeskPreviewView(appState: appState)
         }
     }
 }
