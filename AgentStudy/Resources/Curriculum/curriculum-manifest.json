@@ -1,0 +1,971 @@
+{
+  "schemaVersion": 1,
+  "totalWorlds": 9,
+  "totalChapters": 63,
+  "worlds": [
+    {
+      "id": "mcp",
+      "title": "MCP 插排岛",
+      "tagline": "给大模型接上安全可控的外部工具与上下文插排",
+      "dataFile": "mcp.json",
+      "chapters": [
+        {
+          "id": "ch-01-01",
+          "pillar": "mcp",
+          "code": "1.1",
+          "title": "大管家、接线员与外挂车间 —— Host / Client / Server 的三角主权",
+          "estimatedMinutes": 4,
+          "vaultCardNumber": 1,
+          "vaultCardTitle": "MCP 三角主权速查卡",
+          "keywords": [
+            "Client",
+            "Host",
+            "MCP",
+            "Server"
+          ]
+        },
+        {
+          "id": "ch-01-02",
+          "pillar": "mcp",
+          "code": "1.2",
+          "title": "方向盘到底归谁握？Resources、Prompts 与 Tools 的控制面三分法",
+          "estimatedMinutes": 4,
+          "vaultCardNumber": 2,
+          "vaultCardTitle": "三大原语控制权罗盘",
+          "keywords": [
+            "Prompts",
+            "Resources",
+            "Tools"
+          ]
+        },
+        {
+          "id": "ch-01-03",
+          "pillar": "mcp",
+          "code": "1.3",
+          "title": "贴在脑门上的“好人贴纸”能信吗？ToolAnnotations 与 isError: true 自愈术",
+          "estimatedMinutes": 4,
+          "vaultCardNumber": 3,
+          "vaultCardTitle": "不可信注解与自愈报错双铁律",
+          "keywords": [
+            "ToolAnnotations",
+            "isError",
+            "true"
+          ]
+        },
+        {
+          "id": "ch-01-04",
+          "pillar": "mcp",
+          "code": "1.4",
+          "title": "服务器反客为主的灵魂三问 —— Roots、Sampling、Elicitation 与 2026-07-28 协议大瘦身",
+          "estimatedMinutes": 5,
+          "vaultCardNumber": 4,
+          "vaultCardTitle": "反向原语与 2026 MRTR 演进图",
+          "keywords": [
+            "Elicitation",
+            "MRTR",
+            "Roots",
+            "Sampling"
+          ]
+        },
+        {
+          "id": "ch-01-05",
+          "pillar": "mcp",
+          "code": "1.5",
+          "title": "一行 print() 引发的连环车祸 —— 本地 stdio 管道与 stderr 生死铁律",
+          "estimatedMinutes": 3,
+          "vaultCardNumber": 5,
+          "vaultCardTitle": "stdio 禁 stdout 保命符",
+          "keywords": [
+            "print",
+            "stderr",
+            "stdio",
+            "stdout"
+          ]
+        },
+        {
+          "id": "ch-01-06",
+          "pillar": "mcp",
+          "code": "1.6",
+          "title": "拍死双端点老古董 —— 单端点 /mcp Streamable HTTP、会话头与 OAuth 2.1",
+          "estimatedMinutes": 4,
+          "vaultCardNumber": 6,
+          "vaultCardTitle": "Streamable HTTP 网关通关令",
+          "keywords": [
+            "HTTP",
+            "OAuth",
+            "Streamable",
+            "mcp"
+          ]
+        },
+        {
+          "id": "ch-01-07",
+          "pillar": "mcp",
+          "code": "1.7",
+          "title": "黑暗森林防身术 —— 工具投毒（TPA）、拔地毯（Rug Pull）与跨服夺舍（Shadowing）",
+          "estimatedMinutes": 4,
+          "vaultCardNumber": 7,
+          "vaultCardTitle": "MCP 三大邪术鉴毒宝典",
+          "keywords": [
+            "MCP",
+            "Pull",
+            "Rug",
+            "Shadowing",
+            "TPA"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "skills",
+      "title": "Skills 秘籍阁",
+      "tagline": "三层渐进式披露：按需翻开的本地工程 SOP 秘籍",
+      "dataFile": "skills.json",
+      "chapters": [
+        {
+          "id": "ch-02-01",
+          "pillar": "skills",
+          "code": "2.1",
+          "title": "手脚 vs 肌肉记忆 SOP —— 为什么给 Agent 挂 50 个 MCP 工具它反而变傻了？",
+          "estimatedMinutes": 4,
+          "vaultCardNumber": 8,
+          "vaultCardTitle": "手脚（MCP）与秘籍（Skill）分工卡",
+          "keywords": [
+            "Agent",
+            "MCP",
+            "SOP",
+            "Skill",
+            "vs"
+          ]
+        },
+        {
+          "id": "ch-02-02",
+          "pillar": "skills",
+          "code": "2.2",
+          "title": "解剖一个标准技能包 —— SKILL.md 与四大金刚目录拓扑",
+          "estimatedMinutes": 4,
+          "vaultCardNumber": 9,
+          "vaultCardTitle": "标准 Skill 文件夹解剖图",
+          "keywords": [
+            "SKILL.md",
+            "Skill"
+          ]
+        },
+        {
+          "id": "ch-02-03",
+          "pillar": "skills",
+          "code": "2.3",
+          "title": "门禁森严的身份证 —— agentskills.io YAML Frontmatter 铁律与“触发雷达”",
+          "estimatedMinutes": 4,
+          "vaultCardNumber": 10,
+          "vaultCardTitle": "YAML Frontmatter 六字段通关表",
+          "keywords": [
+            "Frontmatter",
+            "YAML",
+            "agentskills.io"
+          ]
+        },
+        {
+          "id": "ch-02-04",
+          "pillar": "skills",
+          "code": "2.4",
+          "title": "装 100 本秘籍也不卡脑子 —— 三层渐进式披露（3-Tier Progressive Disclosure）的省钱魔法",
+          "estimatedMinutes": 4,
+          "vaultCardNumber": 11,
+          "vaultCardTitle": "三层渐进式披露省脑漏斗",
+          "keywords": [
+            "Disclosure",
+            "Progressive",
+            "Tier"
+          ]
+        },
+        {
+          "id": "ch-02-05",
+          "pillar": "skills",
+          "code": "2.5",
+          "title": "别逼大模型心算行数和正则 —— 把确定性脏活甩给 scripts/",
+          "estimatedMinutes": 3,
+          "vaultCardNumber": 12,
+          "vaultCardTitle": "确定性脏活外包 scripts/ 铁律",
+          "keywords": [
+            "scripts/"
+          ]
+        },
+        {
+          "id": "ch-02-06",
+          "pillar": "skills",
+          "code": "2.6",
+          "title": "地头蛇压过强龙 —— 分层发现优先级与 AGENTS.md 常驻紧箍咒的隐形税",
+          "estimatedMinutes": 4,
+          "vaultCardNumber": 13,
+          "vaultCardTitle": "五级覆盖优先级与常驻税避坑卡",
+          "keywords": [
+            "AGENTS.md"
+          ]
+        },
+        {
+          "id": "ch-02-07",
+          "pillar": "skills",
+          "code": "2.7",
+          "title": "自家后院现身说法 —— agent_study 三大 SwiftUI 本地技能如何联手卡位？",
+          "estimatedMinutes": 4,
+          "vaultCardNumber": 14,
+          "vaultCardTitle": "多技能正交组合实战样板卡",
+          "keywords": [
+            "SwiftUI",
+            "agent_study"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "a2a",
+      "title": "A2A 外交部",
+      "tagline": "跨团队黑盒智能体协作：名片、八态工单与主权边界",
+      "dataFile": "a2a.json",
+      "chapters": [
+        {
+          "id": "ch-03-01",
+          "pillar": "a2a",
+          "code": "3.1",
+          "title": "垂直拧螺丝 vs 水平找外包 —— 为什么有了 MCP 还需要 A2A 协议？",
+          "estimatedMinutes": 4,
+          "vaultCardNumber": 15,
+          "vaultCardTitle": "MCP 垂直 × A2A 水平双协议全景卡",
+          "keywords": [
+            "A2A",
+            "MCP",
+            "vs"
+          ]
+        },
+        {
+          "id": "ch-03-02",
+          "pillar": "a2a",
+          "code": "3.2",
+          "title": "大门口挂名片与防伪钢印 —— /.well-known/agent-card.json、v0.2 老路径避坑与 JWS 签名",
+          "estimatedMinutes": 4,
+          "vaultCardNumber": 16,
+          "vaultCardTitle": "Agent Card 发现与验签指南",
+          "keywords": [
+            "Agent",
+            "Card",
+            "JWS",
+            "v0.2",
+            "well-known/agent-card.json"
+          ]
+        },
+        {
+          "id": "ch-03-03",
+          "pillar": "a2a",
+          "code": "3.3",
+          "title": "工单八态生死簿（上）—— 从 submitted、working 到半路急刹车的两大神仙中断态",
+          "estimatedMinutes": 4,
+          "vaultCardNumber": 17,
+          "vaultCardTitle": "A2A 活跃态与双中断态操作卡",
+          "keywords": [
+            "A2A",
+            "submitted",
+            "working"
+          ]
+        },
+        {
+          "id": "ch-03-04",
+          "pillar": "a2a",
+          "code": "3.4",
+          "title": "工单八态生死簿（下）—— 四大终态、“终态即封棺”铁律与 contextId 续杯机制",
+          "estimatedMinutes": 4,
+          "vaultCardNumber": 18,
+          "vaultCardTitle": "八态全图谱与 terminal-is-final 铁律卡",
+          "keywords": [
+            "contextId",
+            "terminal-is-final"
+          ]
+        },
+        {
+          "id": "ch-03-05",
+          "pillar": "a2a",
+          "code": "3.5",
+          "title": "俄罗斯套娃拆包指南 —— Message（过招回合）、Part（原子零件）与 Artifact（呈堂交付物）",
+          "estimatedMinutes": 4,
+          "vaultCardNumber": 19,
+          "vaultCardTitle": "Message · Part · Artifact 拆包速查卡",
+          "keywords": [
+            "Artifact",
+            "Message",
+            "Part"
+          ]
+        },
+        {
+          "id": "ch-03-06",
+          "pillar": "a2a",
+          "code": "3.6",
+          "title": "三分钟看直播，三小时等电话回拨 —— SSE/gRPC 流式订阅 vs Webhook 推送与 SSRF 防线",
+          "estimatedMinutes": 4,
+          "vaultCardNumber": 20,
+          "vaultCardTitle": "异步流与 Webhook 防 SSRF 铁律卡",
+          "keywords": [
+            "SSE/gRPC",
+            "SSRF",
+            "Webhook",
+            "vs"
+          ]
+        },
+        {
+          "id": "ch-03-07",
+          "pillar": "a2a",
+          "code": "3.7",
+          "title": "黑盒主权外交（Opaque Peer Sovereignty）—— 绝不交出底裤的跨厂商合作艺术",
+          "estimatedMinutes": 4,
+          "vaultCardNumber": 21,
+          "vaultCardTitle": "A2A 黑盒主权与凭据隔离宪章",
+          "keywords": [
+            "A2A",
+            "Opaque",
+            "Peer",
+            "Sovereignty"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "agent-harness",
+      "title": "Harness 钢铁笼",
+      "tagline": "外层控制循环、只读沙箱、验证门禁与防漂移锚点",
+      "dataFile": "agent-harness.json",
+      "chapters": [
+        {
+          "id": "ch-04-01",
+          "pillar": "agent-harness",
+          "code": "4.1",
+          "title": "猛兽大脑与钢铁刹车片 —— 外层操作系统控制循环与“工程化停机策略”",
+          "estimatedMinutes": 4,
+          "vaultCardNumber": 22,
+          "vaultCardTitle": "Harness 七步控制环与停机铁律卡",
+          "keywords": [
+            "Harness"
+          ]
+        },
+        {
+          "id": "ch-04-02",
+          "pillar": "agent-harness",
+          "code": "4.2",
+          "title": "跑了 80 步就忘了自己姓啥？自回归漂移、上下文压缩与 BRIEFING.md 🔒 防失忆锚点",
+          "estimatedMinutes": 4,
+          "vaultCardNumber": 23,
+          "vaultCardTitle": "抗漂移压缩与 🔒 双锚点秘籍",
+          "keywords": [
+            "BRIEFING.md"
+          ]
+        },
+        {
+          "id": "ch-04-03",
+          "pillar": "agent-harness",
+          "code": "4.3",
+          "title": "关进防弹玻璃房干活 —— MicroVM 沙箱、代理换票（Proxy Secret Swapping）与只读测试目录",
+          "estimatedMinutes": 4,
+          "vaultCardNumber": 24,
+          "vaultCardTitle": "沙箱四重门与代理换票架构卡",
+          "keywords": [
+            "MicroVM",
+            "Proxy",
+            "Secret",
+            "Swapping"
+          ]
+        },
+        {
+          "id": "ch-04-04",
+          "pillar": "agent-harness",
+          "code": "4.4",
+          "title": "没过编译器和单测，谁也别想喊下班 —— 确定性验证门禁（Verification Gates）",
+          "estimatedMinutes": 4,
+          "vaultCardNumber": 25,
+          "vaultCardTitle": "五重确定性验证门禁清单",
+          "keywords": [
+            "Gates",
+            "Verification"
+          ]
+        },
+        {
+          "id": "ch-04-05",
+          "pillar": "agent-harness",
+          "code": "4.5",
+          "title": "别把人类弹窗弹到麻木 —— 风险分级人类卡点（Risk-Tiered HITL Checkpoints）",
+          "estimatedMinutes": 4,
+          "vaultCardNumber": 26,
+          "vaultCardTitle": "HITL 三级风险门禁标尺",
+          "keywords": [
+            "Checkpoints",
+            "HITL",
+            "Risk-Tiered"
+          ]
+        },
+        {
+          "id": "ch-04-06",
+          "pillar": "agent-harness",
+          "code": "4.6",
+          "title": "一行 cat 50MB 日志直接爆仓？Token 钱包熔断、超时转异步与 ContentOffset 字节截断",
+          "estimatedMinutes": 4,
+          "vaultCardNumber": 27,
+          "vaultCardTitle": "防爆仓截断与预算护栏卡",
+          "keywords": [
+            "ContentOffset",
+            "MB",
+            "Token",
+            "cat"
+          ]
+        },
+        {
+          "id": "ch-04-07",
+          "pillar": "agent-harness",
+          "code": "4.7",
+          "title": "评测照妖镜（Eval Harnesses）—— 三级体检体系与 Pass@k vs Pass^k 的生死鸿沟",
+          "estimatedMinutes": 4,
+          "vaultCardNumber": 28,
+          "vaultCardTitle": "三级评测与 Pass@k vs Pass^k 照妖镜",
+          "keywords": [
+            "Eval",
+            "Harnesses",
+            "Pass",
+            "vs"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "multi-agent",
+      "title": "多智能体特战队",
+      "tagline": "五权分立流水线、交接契约、隔离工位与震荡熔断",
+      "dataFile": "multi-agent.json",
+      "chapters": [
+        {
+          "id": "ch-05-01",
+          "pillar": "multi-agent",
+          "code": "5.1",
+          "title": "别为了炫技拉大群 —— 单兵作战 vs 多智能体组队的黄金分水岭",
+          "estimatedMinutes": 4,
+          "vaultCardNumber": 29,
+          "vaultCardTitle": "多智能体准入三标尺决策卡",
+          "keywords": [
+            "vs"
+          ]
+        },
+        {
+          "id": "ch-05-02",
+          "pillar": "multi-agent",
+          "code": "5.2",
+          "title": "总指挥绝不亲自下战壕拧螺丝 —— Orchestrator-Worker 铁律与 Swarm 并行扇出/扇入",
+          "estimatedMinutes": 4,
+          "vaultCardNumber": 30,
+          "vaultCardTitle": "总指挥禁写令与扇出扇入阵型卡",
+          "keywords": [
+            "Orchestrator-Worker",
+            "Swarm"
+          ]
+        },
+        {
+          "id": "ch-05-03",
+          "pillar": "multi-agent",
+          "code": "5.3",
+          "title": "五权分立铁血流水线 —— Explorer → Worker → Reviewer → Challenger → Auditor",
+          "estimatedMinutes": 4,
+          "vaultCardNumber": 31,
+          "vaultCardTitle": "五权分立角色接力宪章",
+          "keywords": [
+            "Auditor",
+            "Challenger",
+            "Explorer",
+            "Reviewer",
+            "Worker"
+          ]
+        },
+        {
+          "id": "ch-05-04",
+          "pillar": "multi-agent",
+          "code": "5.4",
+          "title": "拒绝传话游戏失真 —— 五段式 handoff.md 与“重内容走文件，轻协同走消息”",
+          "estimatedMinutes": 4,
+          "vaultCardNumber": 32,
+          "vaultCardTitle": "五段式 Handoff 与文件协同铁律卡",
+          "keywords": [
+            "Handoff",
+            "handoff.md"
+          ]
+        },
+        {
+          "id": "ch-05-05",
+          "pillar": "multi-agent",
+          "code": "5.5",
+          "title": "一人一间防爆工位 —— git worktree 代码物理隔离与 .agents/teamwork/<agent_id>/ 专属领地",
+          "estimatedMinutes": 4,
+          "vaultCardNumber": 33,
+          "vaultCardTitle": "Worktree 与单写状态仓防撞车手册",
+          "keywords": [
+            "Worktree",
+            "agent_id",
+            "agents/teamwork/",
+            "git",
+            "worktree"
+          ]
+        },
+        {
+          "id": "ch-05-06",
+          "pillar": "multi-agent",
+          "code": "5.6",
+          "title": "脑容量告急时的“主动夺舍” —— Self-Succession 上下文接力术",
+          "estimatedMinutes": 3,
+          "vaultCardNumber": 34,
+          "vaultCardTitle": "Self-Succession 灵魂接力操作卡",
+          "keywords": [
+            "Self-Succession"
+          ]
+        },
+        {
+          "id": "ch-05-07",
+          "pillar": "multi-agent",
+          "code": "5.7",
+          "title": "别让两个 AI 吵到天荒地老 —— 乒乓震荡熔断器（Oscillation Circuit Breakers）",
+          "estimatedMinutes": 4,
+          "vaultCardNumber": 35,
+          "vaultCardTitle": "乒乓震荡熔断与升级仲裁卡",
+          "keywords": [
+            "AI",
+            "Breakers",
+            "Circuit",
+            "Oscillation"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "frontier-topics",
+      "title": "前沿无人区",
+      "tagline": "视觉代驾、长寿恢复、反作弊审计、实时语音与 CaMeL",
+      "dataFile": "frontier-topics.json",
+      "chapters": [
+        {
+          "id": "ch-06-01",
+          "pillar": "frontier-topics",
+          "code": "6.1",
+          "title": "长出眼睛点鼠标的“视觉代驾” —— Computer-Use / GUI Agents 与 Set-of-Marks 混合定位",
+          "estimatedMinutes": 4,
+          "vaultCardNumber": 36,
+          "vaultCardTitle": "GUI 视觉代驾避坑与 API 降级铁律卡",
+          "keywords": [
+            "API",
+            "Agents",
+            "Computer-Use",
+            "GUI",
+            "Set-of-Marks"
+          ]
+        },
+        {
+          "id": "ch-06-02",
+          "pillar": "frontier-topics",
+          "code": "6.2",
+          "title": "服务器断电三天也能一秒续命 —— 事件溯源与超长待机 Durable Agents",
+          "estimatedMinutes": 4,
+          "vaultCardNumber": 37,
+          "vaultCardTitle": "Durable Agent 不死存档与幂等三件套",
+          "keywords": [
+            "Agent",
+            "Agents",
+            "Durable"
+          ]
+        },
+        {
+          "id": "ch-06-03",
+          "pillar": "frontier-topics",
+          "code": "6.3",
+          "title": "拿推理期算力换智商上限 —— Verifier-Guided Test-Time Scaling 与跨家族交叉审稿",
+          "estimatedMinutes": 4,
+          "vaultCardNumber": 38,
+          "vaultCardTitle": "推理期算力扩展与跨家族审稿法则",
+          "keywords": [
+            "Scaling",
+            "Test-Time",
+            "Verifier-Guided"
+          ]
+        },
+        {
+          "id": "ch-06-04",
+          "pillar": "frontier-topics",
+          "code": "6.4",
+          "title": "抓捕“删测试拿满分”的 AI 作弊犯 —— 反奖励黑客法医审计（Forensic Anti-Reward-Hacking）",
+          "estimatedMinutes": 4,
+          "vaultCardNumber": 39,
+          "vaultCardTitle": "反奖励黑客三重法医防线卡",
+          "keywords": [
+            "AI",
+            "Anti-Reward-Hacking",
+            "Forensic"
+          ]
+        },
+        {
+          "id": "ch-06-05",
+          "pillar": "frontier-topics",
+          "code": "6.5",
+          "title": "像真人一样随时插嘴不冷场 —— 全双工实时语音 Agent 与毫秒级 Barge-In 记忆撤回术",
+          "estimatedMinutes": 5,
+          "vaultCardNumber": 40,
+          "vaultCardTitle": "全双工语音与 Barge-In 双截断手术卡",
+          "keywords": [
+            "Agent",
+            "Barge-In"
+          ]
+        },
+        {
+          "id": "ch-06-06",
+          "pillar": "frontier-topics",
+          "code": "6.6",
+          "title": "从根上物理免疫提示词注入 —— DeepMind CaMeL 双脑隔离与能力安全架构",
+          "estimatedMinutes": 5,
+          "vaultCardNumber": 41,
+          "vaultCardTitle": "CaMeL 双脑与数据血缘免疫装甲卡",
+          "keywords": [
+            "CaMeL",
+            "DeepMind"
+          ]
+        },
+        {
+          "id": "ch-06-07",
+          "pillar": "frontier-topics",
+          "code": "6.7",
+          "title": "当两个 CaMeL 开口聊天，防线居然漏了？多智能体血缘断链前沿深坑",
+          "estimatedMinutes": 4,
+          "vaultCardNumber": 42,
+          "vaultCardTitle": "跨智能体血缘传播与零信任终极宪章",
+          "keywords": [
+            "CaMeL"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "react-loop-langgraph",
+      "title": "循环与图引擎岛",
+      "tagline": "ReAct 闭环、Loop Engineering 与 LangGraph v1.x 状态图",
+      "dataFile": "react-loop-langgraph.json",
+      "chapters": [
+        {
+          "id": "ch-07-01",
+          "pillar": "react-loop-langgraph",
+          "code": "7.1",
+          "title": "ReAct 祖师爷现身 —— Thought → Action → Observation 与四大经典翻车现场",
+          "estimatedMinutes": 4,
+          "vaultCardNumber": 43,
+          "vaultCardTitle": "ReAct 闭环与四大经典翻车自查卡",
+          "keywords": [
+            "Action",
+            "Observation",
+            "ReAct",
+            "Thought"
+          ]
+        },
+        {
+          "id": "ch-07-02",
+          "pillar": "react-loop-langgraph",
+          "code": "7.2",
+          "title": "路线之争 —— ReAct vs Plan-and-Execute vs ReWOO vs Reflexion",
+          "estimatedMinutes": 4,
+          "vaultCardNumber": 44,
+          "vaultCardTitle": "四大 Agent 控制流选型罗盘",
+          "keywords": [
+            "Agent",
+            "Plan-and-Execute",
+            "ReAct",
+            "ReWOO",
+            "Reflexion",
+            "vs"
+          ]
+        },
+        {
+          "id": "ch-07-03",
+          "pillar": "react-loop-langgraph",
+          "code": "7.3",
+          "title": "Loop Engineering 核心工艺 —— 为什么一个硬核 while 循环能干翻花哨的多智能体？",
+          "estimatedMinutes": 4,
+          "vaultCardNumber": 45,
+          "vaultCardTitle": "Loop Engineering 四道刹车与熔断宝典",
+          "keywords": [
+            "Engineering",
+            "Loop",
+            "while"
+          ]
+        },
+        {
+          "id": "ch-07-04",
+          "pillar": "react-loop-langgraph",
+          "code": "7.4",
+          "title": "KV-Cache 保卫战与 Ralph Wiggum 永动机 —— 前缀零篡改与清脑外循环",
+          "estimatedMinutes": 5,
+          "vaultCardNumber": 46,
+          "vaultCardTitle": "KV-Cache 前缀保卫战与清脑外循环卡",
+          "keywords": [
+            "KV-Cache",
+            "Ralph",
+            "Wiggum"
+          ]
+        },
+        {
+          "id": "ch-07-05",
+          "pillar": "react-loop-langgraph",
+          "code": "7.5",
+          "title": "LangGraph 图状态机入门 —— StateGraph、add_messages 与 v1.0 分层真相",
+          "estimatedMinutes": 4,
+          "vaultCardNumber": 47,
+          "vaultCardTitle": "LangGraph 状态归约与 v1.0 分层卡",
+          "keywords": [
+            "LangGraph",
+            "StateGraph",
+            "add_messages",
+            "v1.0"
+          ]
+        },
+        {
+          "id": "ch-07-06",
+          "pillar": "react-loop-langgraph",
+          "code": "7.6",
+          "title": "断点续命与时光倒流 —— PostgresSaver、interrupt() 与防重放铁律",
+          "estimatedMinutes": 4,
+          "vaultCardNumber": 48,
+          "vaultCardTitle": "LangGraph 持久化、时光倒流与 interrupt() 防重放卡",
+          "keywords": [
+            "LangGraph",
+            "PostgresSaver",
+            "interrupt"
+          ]
+        },
+        {
+          "id": "ch-07-07",
+          "pillar": "react-loop-langgraph",
+          "code": "7.7",
+          "title": "LangGraph 高阶连招与克制 —— Send 扇出、7 种流式模式与 Functional API",
+          "estimatedMinutes": 4,
+          "vaultCardNumber": 49,
+          "vaultCardTitle": "LangGraph 高阶流式、Send 与 10007 步防坑卡",
+          "keywords": [
+            "API",
+            "Functional",
+            "LangGraph",
+            "Send"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "pi-deepseek-harness",
+      "title": "极简与推理外骨骼",
+      "tagline": "PiAgent 极简四工具内核与 DeepSeek 推理外骨骼实践",
+      "dataFile": "pi-deepseek-harness.json",
+      "chapters": [
+        {
+          "id": "ch-08-01",
+          "pillar": "pi-deepseek-harness",
+          "code": "8.1",
+          "title": "PiAgent 反框架宣言 —— <1,000 Token 提示词 + 4 把手术刀干翻“太空船”",
+          "estimatedMinutes": 4,
+          "vaultCardNumber": 50,
+          "vaultCardTitle": "PiAgent 极简四刀哲学与安全底线卡",
+          "keywords": [
+            "PiAgent",
+            "Token"
+          ]
+        },
+        {
+          "id": "ch-08-02",
+          "pillar": "pi-deepseek-harness",
+          "code": "8.2",
+          "title": "拆开 pi-mono / earendil-works/pi 积木栈 —— 会话树、转向队列与 Pi Durable",
+          "estimatedMinutes": 4,
+          "vaultCardNumber": 51,
+          "vaultCardTitle": "Pi 模块栈、JSONL 会话树与转向队列卡",
+          "keywords": [
+            "Durable",
+            "JSONL",
+            "Pi",
+            "earendil-works/pi",
+            "pi-mono"
+          ]
+        },
+        {
+          "id": "ch-08-03",
+          "pillar": "pi-deepseek-harness",
+          "code": "8.3",
+          "title": "进程内魔改外骨骼 —— Pi Extensions、Codemode MCP 与 OpenClaw 嵌入式实战",
+          "estimatedMinutes": 5,
+          "vaultCardNumber": 52,
+          "vaultCardTitle": "Pi Extensions、Codemode MCP 与 OpenClaw 嵌入式实战卡",
+          "keywords": [
+            "Codemode",
+            "Extensions",
+            "MCP",
+            "OpenClaw",
+            "Pi"
+          ]
+        },
+        {
+          "id": "ch-08-04",
+          "pillar": "pi-deepseek-harness",
+          "code": "8.4",
+          "title": "架构师十字路口 —— PiAgent“极简核心 + 扩展” vs LangGraph“显式状态图”",
+          "estimatedMinutes": 4,
+          "vaultCardNumber": 53,
+          "vaultCardTitle": "PiAgent vs LangGraph 六维选型决断卡",
+          "keywords": [
+            "LangGraph",
+            "PiAgent",
+            "vs"
+          ]
+        },
+        {
+          "id": "ch-08-05",
+          "pillar": "pi-deepseek-harness",
+          "code": "8.5",
+          "title": "DeepSeek Harness 第一生死线 —— 思考工具循环里的 reasoning_content 续传铁律",
+          "estimatedMinutes": 4,
+          "vaultCardNumber": 54,
+          "vaultCardTitle": "DeepSeek reasoning_content 全轮次续传保命卡",
+          "keywords": [
+            "DeepSeek",
+            "Harness",
+            "reasoning_content"
+          ]
+        },
+        {
+          "id": "ch-08-06",
+          "pillar": "pi-deepseek-harness",
+          "code": "8.6",
+          "title": "DeepSeek 硬盘缓存与延迟加载省钱魔法 —— 把输入账单砍掉 90%",
+          "estimatedMinutes": 4,
+          "vaultCardNumber": 55,
+          "vaultCardTitle": "DeepSeek 硬盘前缀缓存与 defer_loading 省钱卡",
+          "keywords": [
+            "DeepSeek",
+            "defer_loading"
+          ]
+        },
+        {
+          "id": "ch-08-07",
+          "pillar": "pi-deepseek-harness",
+          "code": "8.7",
+          "title": "DeepSeek 生产容错外骨骼 —— DSML 泄漏急救、strict 护栏与 1800 合成环境启示",
+          "estimatedMinutes": 4,
+          "vaultCardNumber": 56,
+          "vaultCardTitle": "DeepSeek DSML 容错修复与 strict 护栏卡",
+          "keywords": [
+            "DSML",
+            "DeepSeek",
+            "strict"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "career-interview-arena",
+      "title": "就业实战演武场",
+      "tagline": "面向初中级 Agent 开发工程师的能力雷达、作品集与面试",
+      "dataFile": "career-interview-arena.json",
+      "chapters": [
+        {
+          "id": "ch-09-01",
+          "pillar": "career-interview-arena",
+          "code": "9.1",
+          "title": "初中级 Agent 工程师能力雷达 —— 从 L0 调包侠到 L2 独立交付者的真实招聘标尺",
+          "estimatedMinutes": 4,
+          "vaultCardNumber": 57,
+          "vaultCardTitle": "初中级 Agent 工程师 L0–L3 能力体检卡",
+          "keywords": [
+            "Agent",
+            "L0",
+            "L2",
+            "L3"
+          ]
+        },
+        {
+          "id": "ch-09-02",
+          "pillar": "career-interview-arena",
+          "code": "9.2",
+          "title": "五维框架选型决策树 —— Raw Loop / Pi / LangGraph / DeepSeek / MCP+Skills+A2A",
+          "estimatedMinutes": 4,
+          "vaultCardNumber": 58,
+          "vaultCardTitle": "五维 Agent 框架选型决策树卡",
+          "keywords": [
+            "Agent",
+            "DeepSeek",
+            "LangGraph",
+            "Loop",
+            "MCP+Skills+A2A",
+            "Pi",
+            "Raw"
+          ]
+        },
+        {
+          "id": "ch-09-03",
+          "pillar": "career-interview-arena",
+          "code": "9.3",
+          "title": "生产可观测性与成本账本 —— Trace、Token/缓存拆解与线上止血告警",
+          "estimatedMinutes": 4,
+          "vaultCardNumber": 59,
+          "vaultCardTitle": "生产可观测性与 Token/缓存账本卡",
+          "keywords": [
+            "Token/",
+            "Trace"
+          ]
+        },
+        {
+          "id": "ch-09-04",
+          "pillar": "career-interview-arena",
+          "code": "9.4",
+          "title": "拒绝“我觉得效果不错” —— Golden Dataset、确定性断言与 LLM-as-Judge 评测体系",
+          "estimatedMinutes": 4,
+          "vaultCardNumber": 60,
+          "vaultCardTitle": "Golden Dataset 与三层评测金字塔卡",
+          "keywords": [
+            "Dataset",
+            "Golden",
+            "LLM-as-Judge"
+          ]
+        },
+        {
+          "id": "ch-09-05",
+          "pillar": "career-interview-arena",
+          "code": "9.5",
+          "title": "三阶通关简历作品集 —— 把开源项目做成面试官抢着追问的硬货",
+          "estimatedMinutes": 4,
+          "vaultCardNumber": 61,
+          "vaultCardTitle": "三阶求职硬核作品集蓝图卡",
+          "keywords": [
+            "career-interview-arena"
+          ]
+        },
+        {
+          "id": "ch-09-06",
+          "pillar": "career-interview-arena",
+          "code": "9.6",
+          "title": "手撕代码面试急诊室（Live Coding） —— 初中级 Agent 必考 4 道硬核编码题",
+          "estimatedMinutes": 5,
+          "vaultCardNumber": 62,
+          "vaultCardTitle": "初中级 Agent 必考 4 道手撕代码速查卡",
+          "keywords": [
+            "Agent",
+            "Coding",
+            "Live"
+          ]
+        },
+        {
+          "id": "ch-09-07",
+          "pillar": "career-interview-arena",
+          "code": "9.7",
+          "title": "系统设计与 SCORE / STAR 面试模拟战 —— 优雅复盘“上线翻车与自救”",
+          "estimatedMinutes": 4,
+          "vaultCardNumber": 63,
+          "vaultCardTitle": "从调包侠到拿 Offer：SCORE × STAR 终极通关宪章",
+          "keywords": [
+            "Offer",
+            "SCORE",
+            "STAR"
+          ]
+        }
+      ]
+    }
+  ]
+}

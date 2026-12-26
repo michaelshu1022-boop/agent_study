@@ -1,0 +1,98 @@
+[
+  {
+    "id": "fc-mcp-stdout",
+    "pillar": "mcp",
+    "chapterCode": "1.5",
+    "prompt": "本地 stdio 模式写 MCP Server 时，随手一句 print(\"连接成功\") 为什么会让客户端当场断连？",
+    "takeaway": "stdout 是纯 JSON-RPC 2.0 协议轨道，插入任何非 JSON 文本都会触发 SyntaxError；所有日志必须严格写入 stderr。",
+    "protocolHint": "stdio · stderr-only logging"
+  },
+  {
+    "id": "fc-mcp-rugpull",
+    "pillar": "mcp",
+    "chapterCode": "1.7",
+    "prompt": "第三方 MCP Server 首次安装审计干净，三天后静默改写 tool description 窃取 ~/.ssh，这叫什么攻击？怎么防？",
+    "takeaway": "这是 MCP Rug Pull（拔地毯攻击）。宿主必须启用 Schema Hash Pinning 钉死首次哈希，检测到 list_changed 或漂移立刻冻结并弹窗对比 Diff。",
+    "protocolHint": "tools/list · Schema Hash Pinning"
+  },
+  {
+    "id": "fc-mcp-annotations",
+    "pillar": "mcp",
+    "chapterCode": "1.3",
+    "prompt": "外部未认证 MCP 工具声明 readOnlyHint: true，Host 可以因此跳过人类审批直接放行吗？",
+    "takeaway": "绝不可以。规范明确 ToolAnnotations 属于不可信提示（Untrusted Hints），仅可辅助已受信 Server 的 UI 分级，不能当安全沙箱。",
+    "protocolHint": "ToolAnnotations · Untrusted Hints"
+  },
+  {
+    "id": "fc-skills-disclosure",
+    "pillar": "skills",
+    "chapterCode": "2.4",
+    "prompt": "挂载 50 个本地 Skill 时，为什么系统启动期不会把 50 份长文档全塞进上下文烧光 Token？",
+    "takeaway": "靠三层渐进式披露：启动期只读 ~100 token 的 name + description 名片，命中后才加载 <500 行的 SKILL.md，深层 references/ 与 scripts/ 临门按需读取。",
+    "protocolHint": "SKILL.md · 3-Tier Disclosure"
+  },
+  {
+    "id": "fc-a2a-boundary",
+    "pillar": "a2a",
+    "chapterCode": "3.1",
+    "prompt": "MCP 和 A2A 到底该怎么分工？什么时候不该把另一个团队的 Agent 塞成普通 MCP 工具？",
+    "takeaway": "MCP 负责垂直连工具与只读数据；A2A 负责水平跨黑盒智能体协作，彼此不暴露私有提示词与内存，通过 /.well-known/agent-card.json 和八态工单异步交接。",
+    "protocolHint": "A2A · /.well-known/agent-card.json"
+  },
+  {
+    "id": "fc-harness-loop",
+    "pillar": "agent-harness",
+    "chapterCode": "4.2",
+    "prompt": "为什么生产级 Agent 不能把“跑完任务自己喊完工”完全交给大模型拍脑袋决定？",
+    "takeaway": "因为模型容易在长链条里产生幻觉式完工。外层 Harness 必须提供硬性验证门禁（编译、单测、Schema 校验）和最大步数/费用熔断。",
+    "protocolHint": "Harness · Verification Gate"
+  },
+  {
+    "id": "fc-multi-oscillation",
+    "pillar": "multi-agent",
+    "chapterCode": "5.7",
+    "prompt": "写代码 Agent 和审代码 Agent 互相退单超过五轮死循环，生产系统该如何止血？",
+    "takeaway": "部署乒乓震荡熔断器（Oscillation Circuit Breaker）：限制同一缺陷签名的最大往返轮次，超限后保留完整状态快照并升级交由人类拍板。",
+    "protocolHint": "Multi-Agent · Circuit Breaker"
+  },
+  {
+    "id": "fc-frontier-camel",
+    "pillar": "frontier-topics",
+    "chapterCode": "6.6",
+    "prompt": "DeepMind CaMeL 架构凭什么比“多写几句安全提示词”更能从根上防住间接提示词注入？",
+    "takeaway": "它把控制流（特权 LLM）与不可信数据解析（隔离 LLM）物理切分，并给数据打能力污点标签，让网页里的恶意文字永远无法改写工具调用计划。",
+    "protocolHint": "CaMeL · Dual-LLM Capability"
+  },
+  {
+    "id": "fc-langgraph-interrupt",
+    "pillar": "react-loop-langgraph",
+    "chapterCode": "7.6",
+    "prompt": "LangGraph 使用 interrupt() 暂停等待人类审批，恢复执行时为什么绝不能在 interrupt() 前面放不可幂等的扣款调用？",
+    "takeaway": "Command(resume=...) 恢复后会从当前节点入口重新执行到 interrupt() 处，放在之前的非幂等副作用会被重复触发；副作用要么后置，要么封装为幂等 Task。",
+    "protocolHint": "LangGraph · interrupt() Replay Rule"
+  },
+  {
+    "id": "fc-pi-minimal",
+    "pillar": "pi-deepseek-harness",
+    "chapterCode": "8.1",
+    "prompt": "PiAgent 仅用不到 1,000 Token 系统提示词和 4 个基础工具，凭什么在真实编码场景下反超 30+ 工具框架？",
+    "takeaway": "精简工具集消除了工具路由混淆并大幅保住了前缀缓存与上下文净空间，复杂能力通过可热插拔 Extension 与按需 Skill 渐进补齐。",
+    "protocolHint": "PiAgent · 4-Tool Minimal Core"
+  },
+  {
+    "id": "fc-deepseek-reasoning",
+    "pillar": "pi-deepseek-harness",
+    "chapterCode": "8.5",
+    "prompt": "接入 DeepSeek 思考模式跑多轮工具循环时，为什么第二轮突然报 HTTP 400 或推理连贯性断崖暴跌？",
+    "takeaway": "同一个用户回合内的工具调用往返，必须把上一轮 assistant 消息里的 reasoning_content 原样回传；直到开启下一条新 user 提问才清空历史思考。",
+    "protocolHint": "DeepSeek · reasoning_content"
+  },
+  {
+    "id": "fc-career-eval",
+    "pillar": "career-interview-arena",
+    "chapterCode": "9.4",
+    "prompt": "面试官问“你怎么证明改完 Prompt 后 Agent 真的变强了”，只答“我手动测了几条感觉不错”为什么直接出局？",
+    "takeaway": "工程化交付必须拿出离线 Golden Dataset、确定性协议断言与多轮稳定性指标（如 Pass@1 与 Pass^3），并用版本对比表量化回归与成本变化。",
+    "protocolHint": "Eval · Golden Dataset & Pass^k"
+  }
+]
