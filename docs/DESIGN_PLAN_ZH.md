@@ -3,15 +3,15 @@
 - **项目名称（Project Name）**：`agent_study`
 - **产品名称（Product Codename）**：**AgentStudy / 智能体研习社**
 - **专属隔离工作区（Workspace Root）**：`/home/antigravity/agent_study`
-- **目标平台与双端兼容基线**：原生 iOS / iPadOS **SwiftUI**（**`iOS 17.0 / iPadOS 17.0+`** 部署基线，`TARGETED_DEVICE_FAMILY = "1,2"`，Swift 6 严格并发），同一二进制完整适配 **老款 iPad Pro 10.5"（2017，A10X Fusion / 4GB RAM，封顶 `iPadOS 17.7.x`，实体 Touch ID `0pt` 安全区，无灵动岛）** 与 **现代 iPhone 17（2025，A19 / 8GB RAM，6.3" OLED `402×874 pt`，出厂 `iOS 26`，灵动岛 + Action Button）**，通过 **`#available(iOS 18.0, *)` 与 `#available(iOS 26.0, *)` 两级渐进增强阶梯** 以及 **诚实“一源双轨”架构** 实现定制页面 UI / Lottie 矢量动效、定制桌面与锁屏小组件及手机专属灵动岛体验。
+- **目标平台与双端兼容基线**：原生 iOS / iPadOS **SwiftUI**（**最低部署基线 `iOS 17.0 / iPadOS 17.0+`**，`TARGETED_DEVICE_FAMILY = "1,2"`，Swift 6 严格并发），同一二进制完整适配 **老设备实机标杆 iPad Pro 10.5"（2017，A10X Fusion / 4GB RAM，实机系统 `iPadOS 17.7`，实体 Touch ID `0pt` 底安全区，无灵动岛）** 与 **旗舰实机标杆 iPhone 17（A19 / 8GB RAM，6.3" OLED `402×874 pt`，实机系统 `iOS 26.2`，灵动岛 + Action Button）**。编译期通过 **`#available(iOS 18.0, *)` 与 `#available(iOS 26.0, *)` 两级 API 可用性门控** 实现渐进增强，并采用 **诚实“一源双轨”架构**（同一套设计 Token 资产源，主应用走 `LottieMotionKit` 定制页面动效，系统扩展端零 Lottie 走原生 SwiftUI 小组件与手机灵动岛）。
 - **最终拍板主视觉风格（Locked Primary UI Style）**：**新风格 A · `Arc 流体画框 × Raycast 极客命令台（空间换色 × 顶级开发者工具美学）`**（权威视觉基准：`design/style-arc-raycast.html` + `design/assets/style-arc-raycast.png`；以 9 大世界流体空间外框色包裹 Craft 温润悬浮卡片与 Raycast `⌘K` 命令面板，同步驱动 4 态灵动岛与 4×2 快捷搜手账桌面组件）
 - **交互与视觉基因**：**Duolingo（多巴胺微闯关 × 零焦虑日常火花 × 高频指尖主动提取） × Craft（温润宣纸/暖炭黑结构化积木块 × 渐进式协议抓包抽屉 × 可检索随身手账库） × Arc & Raycast（9 世界流体空间画框 × `⌘K` 全局命令台 × 精工圆角图标） × Adaptive Dual-Track（主应用 `LottieMotionKit` 定制页面动效 × 扩展零 Lottie 定制小组件与手机灵动岛）**
-- **配套深度工程治理宪章**：`/home/antigravity/agent_study/docs/SKILL_GOVERNANCE_AND_TOKENS_ZH.md`（相对路径：`docs/SKILL_GOVERNANCE_AND_TOKENS_ZH.md`）
+- **配套深度工程治理宪章与开发路线图**：`/home/antigravity/agent_study/docs/SKILL_GOVERNANCE_AND_TOKENS_ZH.md`（工程治理）与 `/home/antigravity/agent_study/docs/DEV_EXECUTION_PLAN_ZH.md`（P0→P7 实施路线）
 
 > [!IMPORTANT]
-> **纯设计与本地技能基建阶段声明（Design, Skill Governance & External Prototypes Only）**
-> 本阶段交付严格限定为 **产品/课程/UI/UX 总体设计规划、三大项目本地 SwiftUI 技能安装与演进、以及外部参考交互原型与风格定版图**（已按用户指示将纯设计阶段方案与资产归档提交至独立 GitHub 仓库 `agent_study`）：
-> 1. **零应用源码实现**：当前工作区严禁创建任何 `.swift` 源文件、`*.xcodeproj`、`*.xcworkspace` 或 `Package.swift`（本文中出现的 SwiftUI 类型签名、API 门控与架构契约均为指导后续实现阶段的工程蓝图）。
+> **设计定稿与工程实施衔接说明（Design Baseline Locked → P0 Implementation Ready）**
+> 本文档已完成产品、课程（9 大支柱 × 63 节微课）、视觉风格（`Arc 流体画框 × Raycast 极客命令台`）与外部原型定稿，并归档至独立 GitHub 仓库 `michaelshu1022-boop/agent_study`：
+> 1. **质量标杆**：所有后续 `P0 → P7` 实现均以 **Apple Design Award 世界级工作室标准** 验收——严格把关稳定性（Swift 6 零并发告警、100% 离线容错）、流畅性（120Hz ProMotion 满帧、静止态 0% CPU）、高定 UI 质感（零 AI 廉价模板感）与丝滑 UX 物理动效。
 > 2. **100% 物理隔离**：一切工作仅在专属新项目 `agent_study` 内完成，绝不触碰或修改 `haskell-learning`、`haskell-learning-iphone`、`agent-harness-learning`、`agent-orchestration-lab` 或任何其他外部项目。
 
 ---
