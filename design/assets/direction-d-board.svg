@@ -1,0 +1,101 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 780" width="1200" height="780" role="img" aria-labelledby="board-d-title board-d-desc">
+  <title id="board-d-title">AgentStudy 方向 D《闪卡急诊室》3D 记忆闪卡与 30 秒抢救诊台展板</title>
+  <desc id="board-d-desc">展示社论级排版的 3D 弹簧翻面 Craft 闪卡（含 stdio stdout 高铁轨 vs stderr 排水沟解剖图与 FSRS 三档排期）以及 30 秒抢救暴走智能体三联急诊处方台。</desc>
+
+  <!-- Warm Alabaster Paper Canvas -->
+  <rect width="1200" height="780" fill="#F7F5F0" />
+  <rect x="24" y="24" width="1152" height="732" rx="24" fill="#F7F5F0" stroke="#E2DDD5" stroke-width="1.5" />
+
+  <!-- Header -->
+  <rect x="48" y="46" width="164" height="30" rx="15" fill="#FBECE7" stroke="#D95D39" stroke-width="1.2" />
+  <text x="130" y="66" text-anchor="middle" font-family="-apple-system, 'PingFang SC', sans-serif" font-size="11.5" font-weight="700" fill="#B84322">DIRECTION D · 55 / 45</text>
+  <text x="228" y="68" font-family="ui-serif, 'New York', 'Songti SC', serif" font-size="23" font-weight="700" fill="#18181B">《闪卡急诊室》Editorial FSRS Flash-Deck &amp; 30s Broken-Agent Clinic</text>
+  <text x="228" y="92" font-family="-apple-system, 'PingFang SC', sans-serif" font-size="13" fill="#5C5C66">全域间隔重复复盘 · 3D 弹簧翻面手卡 (Space/点击 + Reduce Motion 渐变回退) · 三张高频临床暴走急诊单</text>
+
+  <!-- LEFT EDITORIAL COLUMN: 3D Spring Flip Craft Card Anatomy -->
+  <rect x="48" y="118" width="536" height="614" rx="24" fill="#FFFFFF" stroke="#E2DDD5" stroke-width="1.5" />
+  <text x="74" y="154" font-family="ui-serif, 'New York', 'Songti SC', serif" font-size="18" font-weight="700" fill="#18181B">模式一 · 3D 弹簧翻面记忆闪卡 (FSRS 记忆半衰期调度)</text>
+  <text x="74" y="176" font-family="'SF Mono', ui-monospace, monospace" font-size="11.5" fill="#5C5C66">Queue: 4 张协议核心底牌 · Stability S = 1.0d --&gt; 3.0d --&gt; 14.0d+</text>
+
+  <!-- Back Shadow Card (3D stack illusion) -->
+  <rect x="86" y="196" width="468" height="398" rx="20" fill="#EFECE6" stroke="#D5CFC4" />
+  <!-- Foreground Flipped Craft Card -->
+  <rect x="74" y="206" width="468" height="398" rx="20" fill="#FFFFFF" stroke="#D95D39" stroke-width="2" />
+
+  <rect x="96" y="226" width="184" height="24" rx="12" fill="#FBECE7" stroke="#E7B1A0" />
+  <text x="188" y="242" text-anchor="middle" font-family="-apple-system, 'PingFang SC', sans-serif" font-size="11" font-weight="700" fill="#B84322">闪卡 #01 · MCP 传输层生死线</text>
+  <text x="96" y="276" font-family="ui-serif, 'New York', 'Songti SC', serif" font-size="17" font-weight="700" fill="#18181B">凶手就是那句往 stdout 吐口水的 print()！</text>
+  <text x="96" y="300" font-family="-apple-system, 'PingFang SC', sans-serif" font-size="12" fill="#5C5C66">stdio 模式下 stdout 是 JSON-RPC 专用高铁轨，掺入裸字符串当场撞车！</text>
+
+  <!-- Two-Lane stdio Transport Vector Diagram -->
+  <!-- Lane 1: stdout High-Speed Rail -->
+  <rect x="96" y="318" width="424" height="96" rx="12" fill="#FCECEC" stroke="#C93B3B" stroke-width="1.4" />
+  <text x="112" y="340" font-family="'SF Mono', ui-monospace, monospace" font-size="11.5" font-weight="700" fill="#A82828">车道 1: stdin / stdout = JSON-RPC 2.0 专用高铁轨</text>
+  <rect x="112" y="354" width="136" height="42" rx="8" fill="#EAF5F0" stroke="#1F7A5C" />
+  <text x="180" y="379" text-anchor="middle" font-family="'SF Mono', ui-monospace, monospace" font-size="11" font-weight="700" fill="#165E46">{"jsonrpc":"2.0"}</text>
+  <path d="M248 375 L274 375" stroke="#C93B3B" stroke-width="2.5" />
+  <rect x="278" y="354" width="224" height="42" rx="8" fill="#2D1A1D" />
+  <text x="390" y="373" text-anchor="middle" font-family="'SF Mono', ui-monospace, monospace" font-size="10.5" font-weight="700" fill="#F26B6B">[X] print("connected!") 乱入</text>
+  <text x="390" y="389" text-anchor="middle" font-family="'SF Mono', ui-monospace, monospace" font-size="10" fill="#F4F4F6">Frame Crash: Unexpected token c</text>
+
+  <!-- Lane 2: stderr Safe Drainage Trench -->
+  <rect x="96" y="428" width="424" height="84" rx="12" fill="#EAF5F0" stroke="#1F7A5C" stroke-width="1.4" />
+  <text x="112" y="450" font-family="'SF Mono', ui-monospace, monospace" font-size="11.5" font-weight="700" fill="#165E46">车道 2: stderr = 调试日志安全排水沟（协议零污染）</text>
+  <rect x="112" y="462" width="390" height="36" rx="8" fill="#FFFFFF" stroke="#96CEBA" />
+  <text x="307" y="484" text-anchor="middle" font-family="'SF Mono', ui-monospace, monospace" font-size="10.5" font-weight="700" fill="#165E46">[OK] sys.stderr.write("[debug] ready\n") --&gt; Host 日志面板</text>
+
+  <!-- 3 FSRS Rating Buttons -->
+  <rect x="96" y="530" width="134" height="52" rx="12" fill="#FCECEC" stroke="#C93B3B" stroke-width="1.4" />
+  <text x="163" y="553" text-anchor="middle" font-family="-apple-system, 'PingFang SC', sans-serif" font-size="12" font-weight="700" fill="#A82828">10分钟后重来</text>
+  <text x="163" y="571" text-anchor="middle" font-family="'SF Mono', ui-monospace, monospace" font-size="10.5" fill="#18181B">S 重置 0.4d</text>
+
+  <rect x="241" y="530" width="134" height="52" rx="12" fill="#FDF4E3" stroke="#B86E00" stroke-width="1.4" />
+  <text x="308" y="553" text-anchor="middle" font-family="-apple-system, 'PingFang SC', sans-serif" font-size="12" font-weight="700" fill="#8A5200">3天后巩固</text>
+  <text x="308" y="571" text-anchor="middle" font-family="'SF Mono', ui-monospace, monospace" font-size="10.5" fill="#18181B">稳定性 x2.4</text>
+
+  <rect x="386" y="530" width="134" height="52" rx="12" fill="#1F7A5C" />
+  <text x="453" y="553" text-anchor="middle" font-family="-apple-system, 'PingFang SC', sans-serif" font-size="12" font-weight="700" fill="#FFFFFF">14天后刻进DNA</text>
+  <text x="453" y="571" text-anchor="middle" font-family="'SF Mono', ui-monospace, monospace" font-size="10.5" fill="#FFFFFF">收入手账库 +1</text>
+
+  <text x="74" y="642" font-family="-apple-system, 'PingFang SC', sans-serif" font-size="12" font-weight="700" fill="#18181B">同组收录全部 4 张跨支柱高频考点卡：</text>
+  <text x="74" y="666" font-family="-apple-system, 'PingFang SC', sans-serif" font-size="11.5" fill="#5C5C66">#01 stdio 管道铁律  ·  #02 MCP isError: true 自愈 vs -32602 掀桌</text>
+  <text x="74" y="688" font-family="-apple-system, 'PingFang SC', sans-serif" font-size="11.5" fill="#5C5C66">#03 A2A agent-card.json 与终态封棺  ·  #04 Pass@8 彩票 vs Pass^8 底线</text>
+  <text x="74" y="712" font-family="'SF Mono', ui-monospace, monospace" font-size="11" font-weight="700" fill="#165E46">SwiftUI 落点: Features/SpacedReview + Services/FSRSScheduler</text>
+
+  <!-- RIGHT CLINICAL COLUMN: 30-Second Broken-Agent Emergency Clinic -->
+  <rect x="608" y="118" width="544" height="614" rx="24" fill="#FFFFFF" stroke="#E2DDD5" stroke-width="1.5" />
+  <text x="634" y="154" font-family="ui-serif, 'New York', 'Songti SC', serif" font-size="19" font-weight="700" fill="#18181B">模式二 · 急诊室：30 秒抢救暴走智能体</text>
+
+  <!-- Non-blocking Pauseable Defibrillator Countdown Bar -->
+  <rect x="634" y="170" width="492" height="44" rx="12" fill="#D95D39" />
+  <text x="652" y="197" font-family="'SF Mono', ui-monospace, monospace" font-size="12.5" font-weight="700" fill="#18181B">30.0s 柔性计时（随时可暂停 · 超时可除颤重来绝不锁死按钮）</text>
+
+  <!-- Ticket #01 -->
+  <rect x="634" y="230" width="492" height="148" rx="16" fill="#EFECE6" stroke="#D5CFC4" />
+  <rect x="652" y="246" width="178" height="22" rx="11" fill="#FCECEC" stroke="#C93B3B" />
+  <text x="741" y="261" text-anchor="middle" font-family="-apple-system, 'PingFang SC', sans-serif" font-size="11" font-weight="700" fill="#A82828">急诊单 #01 · 上下文爆仓休克</text>
+  <text x="652" y="288" font-family="-apple-system, 'PingFang SC', sans-serif" font-size="12.5" font-weight="700" fill="#18181B">症状：装了 50 个本地 Skill，还没聊第一句就飙掉 18 万 Token 躺平！</text>
+  <rect x="652" y="302" width="456" height="58" rx="10" fill="#EAF5F0" stroke="#1F7A5C" stroke-width="1.3" />
+  <text x="668" y="324" font-family="-apple-system, 'PingFang SC', sans-serif" font-size="12" font-weight="700" fill="#165E46">[Rx 正确处方] 三层渐进式披露 (3-Tier Progressive Disclosure)</text>
+  <text x="668" y="346" font-family="-apple-system, 'PingFang SC', sans-serif" font-size="10.5" fill="#18181B">开局仅载 ~100-token 名片 (~5k) --&gt; 命中翻 &lt;500 行正文 --&gt; 按需懒加载脚本</text>
+
+  <!-- Ticket #02 -->
+  <rect x="634" y="394" width="492" height="148" rx="16" fill="#EFECE6" stroke="#D5CFC4" />
+  <rect x="652" y="410" width="196" height="22" rx="11" fill="#FDF4E3" stroke="#B86E00" />
+  <text x="750" y="425" text-anchor="middle" font-family="-apple-system, 'PingFang SC', sans-serif" font-size="11" font-weight="700" fill="#8A5200">急诊单 #02 · 全双工语音抢话精分</text>
+  <text x="652" y="452" font-family="-apple-system, 'PingFang SC', sans-serif" font-size="12.5" font-weight="700" fill="#18181B">症状：第 2 秒插嘴喊停，它硬念完 10 秒还坚称用户已听完后 8 秒！</text>
+  <rect x="652" y="466" width="456" height="58" rx="10" fill="#EAF5F0" stroke="#1F7A5C" stroke-width="1.3" />
+  <text x="668" y="488" font-family="-apple-system, 'PingFang SC', sans-serif" font-size="12" font-weight="700" fill="#165E46">[Rx 正确处方] 毫秒级 VAD Barge-in 清空缓冲 + 未播报台词回滚</text>
+  <text x="668" y="510" font-family="-apple-system, 'PingFang SC', sans-serif" font-size="11" fill="#18181B">秒断本地音频队列，并同步服务端截断那 8 秒没来得及说出口的历史记录</text>
+
+  <!-- Ticket #03 -->
+  <rect x="634" y="558" width="492" height="154" rx="16" fill="#EFECE6" stroke="#D5CFC4" />
+  <rect x="652" y="574" width="196" height="22" rx="11" fill="#FCECEC" stroke="#C93B3B" />
+  <text x="750" y="589" text-anchor="middle" font-family="-apple-system, 'PingFang SC', sans-serif" font-size="11" font-weight="700" fill="#A82828">急诊单 #03 · 外部邮件夺舍泄密</text>
+  <text x="652" y="616" font-family="-apple-system, 'PingFang SC', sans-serif" font-size="12.5" font-weight="700" fill="#18181B">症状：总结陌生邮件时被白底白字暗令夺舍，把通讯录外发给攻击者！</text>
+  <rect x="652" y="630" width="456" height="66" rx="10" fill="#EAF5F0" stroke="#1F7A5C" stroke-width="1.3" />
+  <text x="668" y="652" font-family="-apple-system, 'PingFang SC', sans-serif" font-size="12" font-weight="700" fill="#165E46">[Rx 正确处方] DeepMind CaMeL 双脑物理隔离 + 数据血缘能力门禁</text>
+  <text x="668" y="672" font-family="-apple-system, 'PingFang SC', sans-serif" font-size="11" fill="#18181B">特权脑编排控制流、隔离脑无工具权，门禁拦截 untrusted 收件人参数</text>
+  <text x="668" y="688" font-family="-apple-system, 'PingFang SC', sans-serif" font-size="10.5" fill="#5C5C66">前沿铁律：跨 A2A 多智能体委托时必须原样透传不可信血缘钢印！</text>
+</svg>

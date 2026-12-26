@@ -1,0 +1,161 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 780" width="1200" height="780" role="img" aria-labelledby="board-b-title board-b-desc">
+  <title id="board-b-title">AgentStudy 方向 B《闯关星图与协议模拟器》视觉架构展板</title>
+  <desc id="board-b-desc">展示 Duolingo 70% x Craft 30% 六大世界蜿蜒踏脚石技能树、零焦虑免死护盾、A2A 八大 Task 状态机以及终态即封棺与 contextId 续聊铁律。</desc>
+
+  <!-- Warm Alabaster Paper Canvas -->
+  <rect width="1200" height="780" fill="#F7F5F0" />
+  <rect x="24" y="24" width="1152" height="732" rx="24" fill="#F7F5F0" stroke="#E2DDD5" stroke-width="1.5" />
+
+  <!-- Header -->
+  <rect x="48" y="46" width="164" height="30" rx="15" fill="#FBECE7" stroke="#D95D39" stroke-width="1.2" />
+  <text x="130" y="66" text-anchor="middle" font-family="-apple-system, 'PingFang SC', sans-serif" font-size="11.5" font-weight="700" fill="#B84322">DIRECTION B · 70 / 30</text>
+  <text x="228" y="68" font-family="ui-serif, 'New York', 'Songti SC', serif" font-size="23" font-weight="700" fill="#18181B">《闯关星图与协议模拟器》Duolingo Quest Path + A2A 八态接线台</text>
+  <text x="228" y="92" font-family="-apple-system, 'PingFang SC', sans-serif" font-size="13" fill="#5C5C66">六大世界 x 36 节精细微课 · 零焦虑周末免死护盾 · A2A v1.0 全八态流转与 contextId 续聊验证</text>
+
+  <!-- PANEL 1 (LEFT): 6-World Winding Stepping-Stone Skill Tree -->
+  <rect x="48" y="118" width="368" height="614" rx="24" fill="#FFFFFF" stroke="#E2DDD5" stroke-width="1.5" />
+
+  <!-- Streak Freeze Shield Pill -->
+  <rect x="72" y="140" width="320" height="40" rx="20" fill="#FBECE7" stroke="#E7B1A0" />
+  <polygon points="94,149 104,154 104,165 94,171 84,165 84,154" fill="#D95D39" />
+  <text x="114" y="165" font-family="-apple-system, 'PingFang SC', sans-serif" font-size="12.5" font-weight="700" fill="#18181B">研习火花 12 天 · 周末免死护盾 x2</text>
+
+  <!-- Winding S-Curve Path -->
+  <path d="M136 226 C260 246, 290 290, 266 312 C236 340, 118 358, 136 398 C154 438, 286 446, 266 484 C246 522, 122 536, 136 572 C150 608, 240 634, 232 666" fill="none" stroke="#E2DDD5" stroke-width="8" stroke-linecap="round" />
+  <path d="M136 226 C260 246, 290 290, 266 312 C236 340, 118 358, 136 398" fill="none" stroke="#1F7A5C" stroke-width="4" stroke-dasharray="7 6" stroke-linecap="round" />
+
+  <!-- World 01 -->
+  <circle cx="118" cy="226" r="24" fill="#1F7A5C" />
+  <text x="118" y="231" text-anchor="middle" font-family="'SF Mono', ui-monospace, monospace" font-size="13" font-weight="700" fill="#FFFFFF">01</text>
+  <rect x="154" y="204" width="214" height="44" rx="12" fill="#EAF5F0" stroke="#1F7A5C" />
+  <text x="168" y="224" font-family="-apple-system, 'PingFang SC', sans-serif" font-size="13" font-weight="700" fill="#165E46">世界 01 · MCP 插排岛</text>
+  <text x="168" y="240" font-family="-apple-system, 'PingFang SC', sans-serif" font-size="11" fill="#5C5C66">6/6 已通关 · 印章已盖</text>
+
+  <!-- World 02 -->
+  <circle cx="294" cy="312" r="24" fill="#1F7A5C" />
+  <text x="294" y="317" text-anchor="middle" font-family="'SF Mono', ui-monospace, monospace" font-size="13" font-weight="700" fill="#FFFFFF">02</text>
+  <rect x="76" y="290" width="204" height="44" rx="12" fill="#EAF5F0" stroke="#1F7A5C" />
+  <text x="90" y="310" font-family="-apple-system, 'PingFang SC', sans-serif" font-size="13" font-weight="700" fill="#165E46">世界 02 · Skills 秘籍阁</text>
+  <text x="90" y="326" font-family="-apple-system, 'PingFang SC', sans-serif" font-size="11" fill="#5C5C66">6/6 已通关 · 三层省流徽章</text>
+
+  <!-- World 03 (Active Pulsing — dark charcoal ink #18181B on #D95D39 passes WCAG AA 4.70:1) -->
+  <circle cx="118" cy="398" r="30" fill="#FBECE7" stroke="#D95D39" stroke-width="2" />
+  <circle cx="118" cy="398" r="22" fill="#D95D39" />
+  <text x="118" y="403" text-anchor="middle" font-family="'SF Mono', ui-monospace, monospace" font-size="13" font-weight="700" fill="#18181B">03</text>
+  <rect x="158" y="372" width="228" height="54" rx="14" fill="#FBECE7" stroke="#D95D39" stroke-width="2" />
+  <text x="172" y="394" font-family="-apple-system, 'PingFang SC', sans-serif" font-size="13.5" font-weight="700" fill="#B84322">世界 03 · A2A 外交部</text>
+  <text x="172" y="414" font-family="-apple-system, 'PingFang SC', sans-serif" font-size="11.5" font-weight="600" fill="#18181B">[当前主线] 第 3 关 · 3 分钟开搞</text>
+
+  <!-- World 04 -->
+  <circle cx="294" cy="484" r="23" fill="#EFECE6" stroke="#B86E00" stroke-width="1.5" />
+  <text x="294" y="489" text-anchor="middle" font-family="'SF Mono', ui-monospace, monospace" font-size="13" font-weight="700" fill="#8A5200">04</text>
+  <rect x="76" y="462" width="204" height="44" rx="12" fill="#EFECE6" stroke="#D5CFC4" />
+  <text x="90" y="482" font-family="-apple-system, 'PingFang SC', sans-serif" font-size="13" font-weight="700" fill="#18181B">世界 04 · Harness 钢铁笼</text>
+  <text x="90" y="498" font-family="-apple-system, 'PingFang SC', sans-serif" font-size="11" fill="#5C5C66">可预览大纲 · 6 节微课</text>
+
+  <!-- World 05 -->
+  <circle cx="118" cy="572" r="23" fill="#EFECE6" stroke="#7D7972" stroke-width="1.5" />
+  <text x="118" y="577" text-anchor="middle" font-family="'SF Mono', ui-monospace, monospace" font-size="13" font-weight="700" fill="#5C5C66">05</text>
+  <rect x="154" y="550" width="214" height="44" rx="12" fill="#F7F5F0" stroke="#E2DDD5" />
+  <text x="168" y="570" font-family="-apple-system, 'PingFang SC', sans-serif" font-size="13" font-weight="700" fill="#5C5C66">世界 05 · 多智能体特战队</text>
+  <text x="168" y="586" font-family="-apple-system, 'PingFang SC', sans-serif" font-size="11" fill="#5C5C66">磨砂锁定 · 五权分立流水线</text>
+
+  <!-- World 06 -->
+  <circle cx="232" cy="666" r="25" fill="#1F1F24" stroke="#D95D39" stroke-width="1.5" />
+  <text x="232" y="671" text-anchor="middle" font-family="'SF Mono', ui-monospace, monospace" font-size="13" font-weight="700" fill="#E87452">06</text>
+  <rect x="268" y="644" width="132" height="46" rx="12" fill="#1F1F24" />
+  <text x="280" y="664" font-family="-apple-system, 'PingFang SC', sans-serif" font-size="12.5" font-weight="700" fill="#F4F4F6">世界 06 · 无人区</text>
+  <text x="280" y="680" font-family="-apple-system, 'PingFang SC', sans-serif" font-size="10.5" fill="#A1A1AA">CUA / 语音 / CaMeL</text>
+
+  <!-- PANEL 2 (TOP RIGHT): A2A 8-State Task Lifecycle Wire Machine -->
+  <rect x="440" y="118" width="712" height="404" rx="24" fill="#FFFFFF" stroke="#E2DDD5" stroke-width="1.5" />
+  <text x="468" y="154" font-family="ui-serif, 'New York', 'Songti SC', serif" font-size="20" font-weight="700" fill="#18181B">A2A 协议八态工单接线机（对比 MCP 拧螺丝 vs A2A 黑盒派单）</text>
+  <text x="468" y="176" font-family="-apple-system, 'PingFang SC', sans-serif" font-size="12.5" fill="#5C5C66">taskId: task_904 · contextId: ctx_legal_77 · 对方法务智能体保有黑盒主权（不暴露私有提示词与工具）</text>
+
+  <!-- Discovery Node -->
+  <rect x="468" y="198" width="222" height="72" rx="14" fill="#EFECE6" stroke="#D5CFC4" />
+  <text x="480" y="220" font-family="'SF Mono', ui-monospace, monospace" font-size="10.5" font-weight="700" fill="#B84322">/.well-known/agent-card.json</text>
+  <text x="480" y="240" font-family="-apple-system, 'PingFang SC', sans-serif" font-size="11" fill="#18181B">RFC 8785 JWS 验签防冒牌货</text>
+  <text x="480" y="257" font-family="-apple-system, 'PingFang SC', sans-serif" font-size="9.5" fill="#5C5C66">(兼容 v0.2 /.well-known/agent.json)</text>
+
+  <!-- Arrow Discovery -> submitted -->
+  <path d="M690 234 L718 234" stroke="#D95D39" stroke-width="2.5" />
+  <path d="M712 228 L720 234 L712 240" fill="none" stroke="#D95D39" stroke-width="2.5" />
+
+  <!-- Active States: submitted -> working -->
+  <rect x="724" y="198" width="144" height="72" rx="14" fill="#FBECE7" stroke="#D95D39" stroke-width="1.5" />
+  <text x="796" y="224" text-anchor="middle" font-family="'SF Mono', ui-monospace, monospace" font-size="14" font-weight="700" fill="#B84322">1. submitted</text>
+  <text x="796" y="246" text-anchor="middle" font-family="-apple-system, 'PingFang SC', sans-serif" font-size="11.5" fill="#18181B">进行态 · 收单挂号</text>
+
+  <path d="M868 234 L906 234" stroke="#D95D39" stroke-width="2.5" />
+  <path d="M900 228 L908 234 L900 240" fill="none" stroke="#D95D39" stroke-width="2.5" />
+
+  <rect x="912" y="198" width="212" height="72" rx="14" fill="#D95D39" />
+  <text x="1018" y="224" text-anchor="middle" font-family="'SF Mono', ui-monospace, monospace" font-size="14" font-weight="700" fill="#18181B">2. working</text>
+  <text x="1018" y="246" text-anchor="middle" font-family="-apple-system, 'PingFang SC', sans-serif" font-size="11.5" font-weight="600" fill="#18181B">进行态 · 黑盒审查 + 产 Artifact</text>
+
+  <!-- Paused States (2): input-required & auth-required -->
+  <rect x="468" y="298" width="204" height="82" rx="14" fill="#FDF4E3" stroke="#B86E00" stroke-width="1.5" />
+  <text x="570" y="324" text-anchor="middle" font-family="'SF Mono', ui-monospace, monospace" font-size="13.5" font-weight="700" fill="#8A5200">3. input-required</text>
+  <text x="570" y="346" text-anchor="middle" font-family="-apple-system, 'PingFang SC', sans-serif" font-size="11.5" fill="#18181B">中断态 · 追问缺失业务参数</text>
+  <text x="570" y="366" text-anchor="middle" font-family="-apple-system, 'PingFang SC', sans-serif" font-size="10.5" fill="#5C5C66">补发 Message/Part 后回 working</text>
+
+  <rect x="690" y="298" width="204" height="82" rx="14" fill="#FDF4E3" stroke="#B86E00" stroke-width="1.5" />
+  <text x="792" y="324" text-anchor="middle" font-family="'SF Mono', ui-monospace, monospace" font-size="13.5" font-weight="700" fill="#8A5200">4. auth-required</text>
+  <text x="792" y="346" text-anchor="middle" font-family="-apple-system, 'PingFang SC', sans-serif" font-size="11.5" fill="#18181B">中断态 · 二次扫码 OAuth 授权</text>
+  <text x="792" y="366" text-anchor="middle" font-family="-apple-system, 'PingFang SC', sans-serif" font-size="10.5" fill="#5C5C66">凭证走 HTTP Header 绝不入正文</text>
+
+  <!-- Artifact Box -->
+  <rect x="912" y="298" width="212" height="82" rx="14" fill="#EAF5F0" stroke="#1F7A5C" stroke-width="1.5" />
+  <text x="1018" y="324" text-anchor="middle" font-family="'SF Mono', ui-monospace, monospace" font-size="13.5" font-weight="700" fill="#165E46">Artifact 成品交付</text>
+  <text x="1018" y="346" text-anchor="middle" font-family="-apple-system, 'PingFang SC', sans-serif" font-size="11.5" fill="#18181B">区分扯皮回合 Message/Part</text>
+  <text x="1018" y="366" text-anchor="middle" font-family="-apple-system, 'PingFang SC', sans-serif" font-size="10.5" fill="#5C5C66">art_nda_compliance_01 落盘</text>
+
+  <!-- Bidirectional connectors -->
+  <path d="M956 270 L832 298" stroke="#B86E00" stroke-width="2" stroke-dasharray="4 3" />
+  <path d="M932 270 L620 298" stroke="#B86E00" stroke-width="2" stroke-dasharray="4 3" />
+  <path d="M1018 270 L1018 298" stroke="#1F7A5C" stroke-width="2.5" />
+
+  <!-- 4 Immutable Terminal States Row -->
+  <rect x="468" y="404" width="656" height="98" rx="16" fill="#161618" />
+  <text x="488" y="428" font-family="-apple-system, 'PingFang SC', sans-serif" font-size="12.5" font-weight="700" fill="#F4F4F6">四大不可变终态（Immutable Terminal States · final: true · 终态即封棺，严禁原地诈尸）：</text>
+
+  <rect x="488" y="442" width="146" height="44" rx="10" fill="#162923" stroke="#3CC495" stroke-width="1.5" />
+  <text x="561" y="463" text-anchor="middle" font-family="'SF Mono', ui-monospace, monospace" font-size="12.5" font-weight="700" fill="#3CC495">5. completed</text>
+  <text x="561" y="479" text-anchor="middle" font-family="-apple-system, 'PingFang SC', sans-serif" font-size="10.5" fill="#F4F4F6">圆满交付封单</text>
+
+  <rect x="646" y="442" width="146" height="44" rx="10" fill="#2D1A1D" stroke="#F26B6B" stroke-width="1.5" />
+  <text x="719" y="463" text-anchor="middle" font-family="'SF Mono', ui-monospace, monospace" font-size="12.5" font-weight="700" fill="#F26B6B">6. failed</text>
+  <text x="719" y="479" text-anchor="middle" font-family="-apple-system, 'PingFang SC', sans-serif" font-size="10.5" fill="#F4F4F6">故障报错封单</text>
+
+  <rect x="804" y="442" width="146" height="44" rx="10" fill="#2A2A32" stroke="#A1A1AA" stroke-width="1.5" />
+  <text x="877" y="463" text-anchor="middle" font-family="'SF Mono', ui-monospace, monospace" font-size="12.5" font-weight="700" fill="#F4F4F6">7. canceled</text>
+  <text x="877" y="479" text-anchor="middle" font-family="-apple-system, 'PingFang SC', sans-serif" font-size="10.5" fill="#A1A1AA">主动撤单封单</text>
+
+  <rect x="962" y="442" width="144" height="44" rx="10" fill="#2B2214" stroke="#F0A432" stroke-width="1.5" />
+  <text x="1034" y="463" text-anchor="middle" font-family="'SF Mono', ui-monospace, monospace" font-size="12.5" font-weight="700" fill="#F0A432">8. rejected</text>
+  <text x="1034" y="479" text-anchor="middle" font-family="-apple-system, 'PingFang SC', sans-serif" font-size="10.5" fill="#F4F4F6">接单前当场拒单</text>
+
+  <!-- PANEL 3 (BOTTOM RIGHT): Post-Terminal Illegal Probe & contextId Continuation Rule -->
+  <rect x="440" y="542" width="712" height="190" rx="24" fill="#FFFFFF" stroke="#E2DDD5" stroke-width="1.5" />
+  <text x="468" y="576" font-family="ui-serif, 'New York', 'Songti SC', serif" font-size="18" font-weight="700" fill="#18181B">标志性防踩坑微交互：试探禁区 vs 复用 contextId 另开新工单</text>
+
+  <!-- Forbidden Path -->
+  <rect x="468" y="594" width="316" height="114" rx="14" fill="#FCECEC" stroke="#C93B3B" stroke-width="1.5" />
+  <text x="480" y="620" font-family="-apple-system, 'PingFang SC', sans-serif" font-size="11" font-weight="700" fill="#A82828">[X] 禁区：往已 completed 的 task_904 强塞消息</text>
+  <text x="480" y="644" font-family="'SF Mono', ui-monospace, monospace" font-size="10" fill="#18181B">SendMessage(taskId: "task_904") --&gt; -32004 报错</text>
+  <text x="480" y="668" font-family="-apple-system, 'PingFang SC', sans-serif" font-size="11" font-weight="700" fill="#A82828">“终态即封棺！续聊请带同一个 contextId 开新单！”</text>
+  <text x="480" y="690" font-family="-apple-system, 'PingFang SC', sans-serif" font-size="10" fill="#5C5C66">底部陪练抽屉 (aria-live="polite") 即时弹出人话纠偏</text>
+
+  <!-- Arrow Right -->
+  <path d="M784 651 L816 651" stroke="#1F7A5C" stroke-width="3" />
+  <path d="M808 644 L818 651 L808 658" fill="none" stroke="#1F7A5C" stroke-width="3" />
+
+  <!-- Correct Continuation Path -->
+  <rect x="822" y="594" width="314" height="114" rx="14" fill="#EAF5F0" stroke="#1F7A5C" stroke-width="1.5" />
+  <text x="836" y="620" font-family="-apple-system, 'PingFang SC', sans-serif" font-size="11" font-weight="700" fill="#165E46">[OK] 正道：共享 contextId: ctx_legal_77 开新单</text>
+  <text x="836" y="644" font-family="'SF Mono', ui-monospace, monospace" font-size="11" font-weight="700" fill="#18181B">taskId: "task_905" (state: "submitted")</text>
+  <text x="836" y="666" font-family="'SF Mono', ui-monospace, monospace" font-size="11" font-weight="700" fill="#165E46">contextId: "ctx_legal_77"</text>
+  <text x="836" y="688" font-family="'SF Mono', ui-monospace, monospace" font-size="11" fill="#5C5C66">referenceTaskIds: ["task_904"] · 无缝续聊</text>
+</svg>
