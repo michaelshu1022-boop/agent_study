@@ -26,7 +26,8 @@ public struct FlipDailyCardIntent: AppIntent {
             isFlashcardFlipped: !current.isFlashcardFlipped,
             nextChapterCode: current.nextChapterCode,
             nextChapterTitle: current.nextChapterTitle,
-            totalFlashcards: current.totalFlashcards
+            totalFlashcards: current.totalFlashcards,
+            studioPreference: current.studioPreference
         )
         SharedWidgetSnapshotStore.save(updated)
         #if canImport(WidgetKit)
@@ -58,7 +59,8 @@ public struct NextFlashcardIntent: AppIntent {
             isFlashcardFlipped: false,
             nextChapterCode: current.nextChapterCode,
             nextChapterTitle: current.nextChapterTitle,
-            totalFlashcards: flashcardCount
+            totalFlashcards: flashcardCount,
+            studioPreference: current.studioPreference
         )
         SharedWidgetSnapshotStore.save(updated)
         #if canImport(WidgetKit)

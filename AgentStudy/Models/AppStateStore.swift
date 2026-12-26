@@ -270,21 +270,49 @@ public final class AppStateStore {
         else { .unseen }
     }
 
+    @discardableResult
+    public func handleDeepLink(_ url: URL) -> Bool {
+        guard let link = AppDeepLink.parse(url) else { return false }
+        switch link {
+        case .resumeNextLesson:
+            selectTab(.pathMap)
+            if let next = resolveNextUncompletedChapterEntry() {
+                selectPillar(next.pillar)
+                push(.microLesson(next), on: .pathMap)
+            }
+        case .microLesson(let chapterID):
+            selectTab(.pathMap)
+            if let chapter = manifest?.worlds.flatMap(\.chapters).first(where: { $0.id == chapterID || $0.code == chapterID }) {
+                selectPillar(chapter.pillar)
+                push(.microLesson(chapter), on: .pathMap)
+            }
+        case .reviewDesk, .quickReviewDrill:
+            setPath([], for: .reviewClinic); selectTab(.reviewClinic)
+        case .craftVault:
+            setPath([], for: .craftVault); selectTab(.craftVault)
+        case .vaultCard(let number):
+            selectTab(.craftVault); push(.vaultCardDetail(number), on: .craftVault)
+        case .practiceLab(let labID):
+            requestPracticeLab(labID, pillar: activePillar)
+        case .customizationStudio:
+            push(.customizationStudio, on: selectedTab)
+        case .careerArena:
+            push(.careerArena, on: selectedTab)
+        case .commandPalette:
+            openCommandPalette()
+        }
+        return true
+    }
+
     public func makeWidgetSnapshot(now: Date = .now) -> WidgetStudySnapshot {
         let nextChapter = resolveNextUncompletedChapter()
+        let savedPreference = SharedWidgetSnapshotStore.load().studioPreference
         return WidgetStudySnapshot(
-            updatedAt: now,
-            activePillar: activePillar,
-            streakDays: streakDays,
-            freezeShields: freezeShields,
-            completedChapters: completedChapterIDs.count,
-            totalChapters: manifest?.totalChapters ?? 63,
-            dueReviewCount: resolvedWidgetDueCount(now: now),
-            activeFlashcardIndex: 0,
-            isFlashcardFlipped: false,
-            nextChapterCode: nextChapter.code,
-            nextChapterTitle: nextChapter.title,
-            totalFlashcards: max(1, flashcards.count)
+            updatedAt: now, activePillar: activePillar, streakDays: streakDays, freezeShields: freezeShields,
+            completedChapters: completedChapterIDs.count, totalChapters: manifest?.totalChapters ?? 63,
+            dueReviewCount: resolvedWidgetDueCount(now: now), activeFlashcardIndex: 0, isFlashcardFlipped: false,
+            nextChapterCode: nextChapter.code, nextChapterTitle: nextChapter.title,
+            totalFlashcards: max(1, flashcards.count), studioPreference: savedPreference
         )
     }
 
@@ -349,17 +377,18 @@ public final class AppStateStore {
         if let snapshotBridge { await snapshotBridge.publish(makeWidgetSnapshot(now: now), forceReload: forceWidgetReload) }
     }
 
-    private func resolveNextUncompletedChapter() -> (code: String, title: String) {
-        guard let manifest else { return ("1.1", "大管家、接线员与外挂车间") }
+    private func resolveNextUncompletedChapterEntry() -> ChapterIndexEntry? {
+        guard let manifest else { return nil }
         if let activeWorld = manifest.worlds.first(where: { $0.id == activePillar }),
            let nextInWorld = activeWorld.chapters.first(where: { !completedChapterIDs.contains($0.id) }) {
-            return (nextInWorld.code, nextInWorld.title)
+            return nextInWorld
         }
-        for world in manifest.worlds {
-            if let nextChapter = world.chapters.first(where: { !completedChapterIDs.contains($0.id) }) {
-                return (nextChapter.code, nextChapter.title)
-            }
-        }
+        return manifest.worlds.lazy.flatMap(\.chapters).first { !completedChapterIDs.contains($0.id) }
+    }
+
+    private func resolveNextUncompletedChapter() -> (code: String, title: String) {
+        guard let manifest else { return ("1.1", "大管家、接线员与外挂车间") }
+        if let next = resolveNextUncompletedChapterEntry() { return (next.code, next.title) }
         return ("\(manifest.totalChapters)/\(manifest.totalChapters)", "全部九大世界已通关")
     }
 }

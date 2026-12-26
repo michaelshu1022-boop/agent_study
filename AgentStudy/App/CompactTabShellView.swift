@@ -4,9 +4,11 @@ import SwiftUI
 /// Progressively adopts iOS 18 `Tab` API and iOS 26 scroll-down tab bar minimization.
 public struct CompactTabShellView: View {
     private let appState: AppStateStore
+    private let studioStore: CustomizationStudioStore?
 
-    public init(appState: AppStateStore) {
+    public init(appState: AppStateStore, studioStore: CustomizationStudioStore? = nil) {
         self.appState = appState
+        self.studioStore = studioStore
     }
 
     public var body: some View {
@@ -67,7 +69,8 @@ public struct CompactTabShellView: View {
                     AppDestinationRouterView(
                         destination: destination,
                         appState: appState,
-                        showsCompactWorldStrip: true
+                        showsCompactWorldStrip: true,
+                        studioStore: studioStore
                     )
                 }
         }

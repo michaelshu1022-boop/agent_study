@@ -18,6 +18,7 @@ public struct WidgetStudySnapshot: Codable, Hashable, Sendable {
     public let nextChapterCode: String
     public let nextChapterTitle: String
     public let totalFlashcards: Int
+    public let studioPreference: StudioPreference
 
     public init(
         updatedAt: Date = .now,
@@ -31,7 +32,8 @@ public struct WidgetStudySnapshot: Codable, Hashable, Sendable {
         isFlashcardFlipped: Bool = false,
         nextChapterCode: String = "1.1",
         nextChapterTitle: String = "大管家、接线员与外挂车间",
-        totalFlashcards: Int = 18
+        totalFlashcards: Int = 18,
+        studioPreference: StudioPreference = .default
     ) {
         self.updatedAt = updatedAt
         self.activePillar = activePillar
@@ -45,6 +47,15 @@ public struct WidgetStudySnapshot: Codable, Hashable, Sendable {
         self.nextChapterCode = nextChapterCode
         self.nextChapterTitle = nextChapterTitle
         self.totalFlashcards = max(1, totalFlashcards)
+        self.studioPreference = studioPreference
+    }
+
+    public var effectiveThemeKey: String {
+        studioPreference.accentWorldKey ?? activePillar.rawValue
+    }
+
+    public var primaryDeepLinkURL: URL? {
+        URL(string: studioPreference.focusMode.deepLinkPath)
     }
 
     private enum CodingKeys: String, CodingKey {
@@ -60,6 +71,7 @@ public struct WidgetStudySnapshot: Codable, Hashable, Sendable {
         case nextChapterCode
         case nextChapterTitle
         case totalFlashcards
+        case studioPreference
     }
 
     public init(from decoder: Decoder) throws {
@@ -76,6 +88,7 @@ public struct WidgetStudySnapshot: Codable, Hashable, Sendable {
         let nextChapterCode = try container.decode(String.self, forKey: .nextChapterCode)
         let nextChapterTitle = try container.decode(String.self, forKey: .nextChapterTitle)
         let decodedFlashcards = try container.decodeIfPresent(Int.self, forKey: .totalFlashcards) ?? 12
+        let decodedPreference = try container.decodeIfPresent(StudioPreference.self, forKey: .studioPreference) ?? .default
 
         self.init(
             updatedAt: updatedAt,
@@ -89,15 +102,116 @@ public struct WidgetStudySnapshot: Codable, Hashable, Sendable {
             isFlashcardFlipped: isFlashcardFlipped,
             nextChapterCode: nextChapterCode,
             nextChapterTitle: nextChapterTitle,
-            totalFlashcards: decodedFlashcards
+            totalFlashcards: decodedFlashcards,
+            studioPreference: decodedPreference
         )
     }
 
     public static let fallback = WidgetStudySnapshot(updatedAt: .distantPast)
 }
 
+public extension WidgetStudySnapshot {
+    /// First-principles primary 2-second action presented on Home Screen & Lock Screen widgets.
+    enum FocusActionMode: String, CaseIterable, Codable, Hashable, Identifiable, Sendable {
+        case flashcardFlip = "flashcard-flip"
+        case nextLesson = "next-lesson"
+        case quickReview30s = "quick-review-30s"
+
+        public var id: String { rawValue }
+
+        public var displayTitle: String {
+            switch self {
+            case .flashcardFlip: "今日避坑闪卡"
+            case .nextLesson: "断点续学微课"
+            case .quickReview30s: "30 秒闪卡复盘"
+            }
+        }
+
+        public var conciseActionLabel: String {
+            switch self {
+            case .flashcardFlip: "翻看答案"
+            case .nextLesson: "继续微课"
+            case .quickReview30s: "开始复盘"
+            }
+        }
+
+        public var symbolName: String {
+            switch self {
+            case .flashcardFlip: "rectangle.portrait.and.arrow.right"
+            case .nextLesson: "play.circle.fill"
+            case .quickReview30s: "bolt.circle.fill"
+            }
+        }
+
+        public var deepLinkPath: String {
+            switch self {
+            case .flashcardFlip: "agentstudy://review"
+            case .nextLesson: "agentstudy://resume"
+            case .quickReview30s: "agentstudy://review/drill"
+            }
+        }
+    }
+
+    /// Calibrated widget surface material preference with iOS 17–26 progressive adaptation.
+    enum SurfaceFinish: String, CaseIterable, Codable, Hashable, Identifiable, Sendable {
+        case atelierPaper = "atelier-paper"
+        case worldTinted = "world-tinted"
+        case liquidGlass = "liquid-glass"
+
+        public var id: String { rawValue }
+
+        public var displayTitle: String {
+            switch self {
+            case .atelierPaper: "研习纸感"
+            case .worldTinted: "世界空间染色"
+            case .liquidGlass: "液态玻璃"
+            }
+        }
+    }
+
+    /// Lightweight customization payload shared atomically across Track A (main app) and Track B (extension).
+    struct StudioPreference: Codable, Hashable, Sendable {
+        public var focusMode: FocusActionMode
+        public var surfaceFinish: SurfaceFinish
+        public var accentWorldKey: String?
+        public var preferredWorkflow: StudyActivityWorkflow
+        public var showFloatingCapsuleOnPad: Bool
+        public var showTimerInIsland: Bool
+
+        public static let `default` = StudioPreference()
+
+        public init(
+            focusMode: FocusActionMode = .flashcardFlip,
+            surfaceFinish: SurfaceFinish = .atelierPaper,
+            accentWorldKey: String? = nil,
+            preferredWorkflow: StudyActivityWorkflow = .microLessonPomodoro,
+            showFloatingCapsuleOnPad: Bool = true,
+            showTimerInIsland: Bool = true
+        ) {
+            self.focusMode = focusMode
+            self.surfaceFinish = surfaceFinish
+            self.accentWorldKey = accentWorldKey
+            self.preferredWorkflow = preferredWorkflow
+            self.showFloatingCapsuleOnPad = showFloatingCapsuleOnPad
+            self.showTimerInIsland = showTimerInIsland
+        }
+    }
+
+    /// Hard performance, memory, and first-principles signal budgets for Track B extensions.
+    enum Budget: Sendable {
+        public static let maxSnapshotBytes = 16_384
+        public static let maxActivityPayloadBytes = 2_560
+        public static let maxLockScreenHeightPoints: Double = 160.0
+        public static let maxExtensionRAMMegabytes = 24
+        public static let maxPrimarySignalsPerSmallWidget = 1
+        public static let maxPrimaryActionsPerWidget = 2
+    }
+}
+
 /// Pure Foundation file helper usable inside both main app and WidgetKit extension.
 public enum SharedWidgetSnapshotStore: Sendable {
+    public static let maxPayloadBytes = 16_384
+
     public static func load() -> WidgetStudySnapshot {
         guard
             let container = FileManager.default.containerURL(
@@ -118,12 +232,13 @@ public enum SharedWidgetSnapshotStore: Sendable {
 
     @discardableResult
     public static func save(_ snapshot: WidgetStudySnapshot) -> Bool {
+        let byteCap = min(maxPayloadBytes, WidgetStudySnapshot.Budget.maxSnapshotBytes)
         guard
             let container = FileManager.default.containerURL(
                 forSecurityApplicationGroupIdentifier: WidgetStudySnapshot.appGroupIdentifier
             ),
             let data = try? JSONEncoder().encode(snapshot),
-            data.count <= 16_384
+            data.count <= byteCap
         else {
             return false
         }

@@ -26,6 +26,11 @@ public struct AgentStudyApp: App {
                 }
                 .keyboardShortcut("k", modifiers: .command)
 
+                Button("打开组件与灵动岛工坊") {
+                    appState.push(.customizationStudio, on: appState.selectedTab)
+                }
+                .keyboardShortcut(",", modifiers: .command)
+
                 Divider()
 
                 ForEach(PrimaryTab.allCases) { tab in

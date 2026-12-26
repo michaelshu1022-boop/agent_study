@@ -3,8 +3,9 @@ import SwiftUI
 /// Raycast-inspired `⌘K` Command Palette querying the off-main-thread `CurriculumRepository`
 /// across all 9 worlds, 63 micro-lessons, 63 Craft Vault cards, and bundled review flashcards.
 public struct CommandPaletteSheetView: View {
-    private static let quickQueries = ["MCP", "A2A", "LangGraph", "DeepSeek", "Swarm", "Copilot", "#01", "CaMeL", "面试"]
+    private static let quickQueries = ["MCP", "A2A", "LangGraph", "DeepSeek", "Swarm", "Copilot", "#01", "CaMeL", "面试", "组件工坊"]
     private static let careerArenaTriggerTerms = ["面试", "演武场", "雷达", "Swarm", "Copilot"]
+    private static let customizationStudioTriggerTerms = ["组件", "灵动岛", "工坊", "动效", "Lottie", "皮肤", "锁屏", "胶囊"]
 
     @Environment(\.dismiss) private var dismiss
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -34,12 +35,21 @@ public struct CommandPaletteSheetView: View {
         }
     }
 
+    private var matchesCustomizationStudioAction: Bool {
+        let current = trimmedQuery
+        guard !current.isEmpty else { return false }
+        return Self.customizationStudioTriggerTerms.contains { term in
+            current.localizedStandardContains(term) || term.localizedStandardContains(current)
+        }
+    }
+
     public var body: some View {
         NavigationStack {
             VStack(spacing: SharedDesignTokens.Space.compact12) {
                 searchInputField
                 if trimmedQuery.isEmpty { quickQueryStrip }
                 if matchesCareerArenaAction { careerArenaDirectActionButton }
+                if matchesCustomizationStudioAction { customizationStudioDirectActionButton }
                 resultsSummaryHeader
                 resultsContent
             }
@@ -149,32 +159,60 @@ public struct CommandPaletteSheetView: View {
 
     private var careerArenaDirectActionButton: some View {
         let palette = SharedDesignTokens.spacePalette(for: PillarID.careerInterviewArena.rawValue)
-        let clampedIconSize = min(max(rowIconSize, 32), 44)
+        return directActionButton(
+            symbolName: "briefcase.fill",
+            palette: palette,
+            title: "进入就业实战演武场",
+            subtitle: "L0–L3 九维能力雷达 · Swarm / Copilot 范式选型 · 面试复盘",
+            a11yLabel: "进入就业实战演武场，查看能力雷达、范式选型决策树与面试复盘",
+            a11yHint: "轻点立即进入就业实战演武场",
+            destination: .careerArena
+        )
+    }
 
+    private var customizationStudioDirectActionButton: some View {
+        let palette = SharedDesignTokens.spacePalette(for: appState.activePillar.rawValue)
+        return directActionButton(
+            symbolName: "sparkles.rectangle.stack.fill",
+            palette: palette,
+            title: "进入组件与灵动岛工坊",
+            subtitle: "小中大与锁屏组件 · iPhone 17 灵动岛四态 · Lottie 微动效预览",
+            a11yLabel: "进入组件与灵动岛工坊，定制小组件、灵动岛与悬浮胶囊",
+            a11yHint: "轻点立即进入组件与灵动岛工坊",
+            destination: .customizationStudio
+        )
+    }
+
+    private func directActionButton(
+        symbolName: String,
+        palette: SharedDesignTokens.WorldSpacePalette,
+        title: String,
+        subtitle: String,
+        a11yLabel: String,
+        a11yHint: String,
+        destination: AppDestination
+    ) -> some View {
+        let clampedIconSize = min(max(rowIconSize, 32), 44)
         return Button {
-            appState.push(.careerArena, on: appState.selectedTab)
+            appState.push(destination, on: appState.selectedTab)
             dismiss()
         } label: {
             CraftSurfaceCardView(isInset: true) {
                 HStack(spacing: SharedDesignTokens.Space.compact12) {
-                    RaycastSquircleIconView(symbolName: "briefcase.fill", palette: palette, size: clampedIconSize)
-
+                    RaycastSquircleIconView(symbolName: symbolName, palette: palette, size: clampedIconSize)
                     VStack(alignment: .leading, spacing: SharedDesignTokens.Space.xxs4) {
-                        Text("进入就业实战演武场")
+                        Text(title)
                             .font(SharedTypography.cardTitle)
                             .foregroundStyle(SharedDesignTokens.inkPrimary)
                             .multilineTextAlignment(.leading)
                             .fixedSize(horizontal: false, vertical: true)
-
-                        Text("L0–L3 九维能力雷达 · Swarm / Copilot 范式选型 · 面试复盘")
+                        Text(subtitle)
                             .font(SharedTypography.footnote)
                             .foregroundStyle(SharedDesignTokens.inkSecondary)
                             .multilineTextAlignment(.leading)
                             .fixedSize(horizontal: false, vertical: true)
                     }
-
                     Spacer(minLength: SharedDesignTokens.Space.xs8)
-
                     Image(systemName: "chevron.right")
                         .font(SharedTypography.footnote.weight(.semibold))
                         .foregroundStyle(palette.accent)
@@ -186,8 +224,8 @@ public struct CommandPaletteSheetView: View {
         }
         .buttonStyle(TactilePressButtonStyle())
         .accessibilityElement(children: .combine)
-        .accessibilityLabel("进入就业实战演武场，查看能力雷达、范式选型决策树与面试复盘")
-        .accessibilityHint("轻点立即进入就业实战演武场")
+        .accessibilityLabel(a11yLabel)
+        .accessibilityHint(a11yHint)
     }
 
     private var resultsSummaryHeader: some View {

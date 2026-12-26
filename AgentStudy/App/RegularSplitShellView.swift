@@ -5,9 +5,11 @@ import SwiftUI
 public struct RegularSplitShellView: View {
     @Environment(\.accessibilityDifferentiateWithoutColor) private var differentiateWithoutColor
     private let appState: AppStateStore
+    private let studioStore: CustomizationStudioStore?
 
-    public init(appState: AppStateStore) {
+    public init(appState: AppStateStore, studioStore: CustomizationStudioStore? = nil) {
         self.appState = appState
+        self.studioStore = studioStore
     }
 
     public var body: some View {
@@ -25,7 +27,8 @@ public struct RegularSplitShellView: View {
                         AppDestinationRouterView(
                             destination: destination,
                             appState: appState,
-                            showsCompactWorldStrip: false
+                            showsCompactWorldStrip: false,
+                            studioStore: studioStore
                         )
                     }
             }
@@ -63,6 +66,7 @@ public struct RegularSplitShellView: View {
                 }
 
                 careerArenaSidebarRow
+                customizationStudioSidebarRow
                 commandPaletteSidebarRow
             }
 
@@ -154,6 +158,35 @@ public struct RegularSplitShellView: View {
         }
         .buttonStyle(.plain)
         .accessibilityLabel("打开就业实战演武场，查看 L0 至 L3 能力雷达、五维选型树与面试复盘")
+    }
+
+    private var customizationStudioSidebarRow: some View {
+        let activeAccent = SharedDesignTokens.spacePalette(for: appState.activePillar.rawValue).accent
+
+        return Button {
+            appState.push(.customizationStudio, on: appState.selectedTab)
+        } label: {
+            HStack(spacing: SharedDesignTokens.Space.compact12) {
+                Image(systemName: "sparkles.rectangle.stack.fill")
+                    .foregroundStyle(activeAccent)
+                    .accessibilityHidden(true)
+
+                Text("组件与灵动岛工坊")
+                    .font(SharedTypography.cardTitle)
+                    .foregroundStyle(SharedDesignTokens.inkPrimary)
+
+                Spacer(minLength: SharedDesignTokens.Space.xs8)
+
+                Text("⌘,")
+                    .font(SharedTypography.protocolBadge)
+                    .foregroundStyle(SharedDesignTokens.inkSecondary)
+            }
+            .padding(.horizontal, SharedDesignTokens.Space.xs8)
+            .frame(minHeight: SharedDesignTokens.minimumTapTarget)
+            .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("打开组件与灵动岛工坊，实时定制桌面小组件、灵动岛与悬浮学习胶囊")
     }
 
     private var commandPaletteSidebarRow: some View {

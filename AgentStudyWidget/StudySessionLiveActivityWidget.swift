@@ -1,25 +1,29 @@
 #if canImport(ActivityKit)
 import ActivityKit
+import AppIntents
 import SwiftUI
 import WidgetKit
 
-/// Pure SwiftUI Live Activity and Dynamic Island widget (`zero UIKit`,
-/// `<= 160pt` Lock Screen card height, Always-On luminance-aware).
+/// Pure SwiftUI Live Activity and iPhone 17 4-State Dynamic Island
+/// (`<= 160pt` Lock Screen / StandBy height cap, Always-On luminance-aware).
 struct StudySessionLiveActivityWidget: Widget {
     var body: some WidgetConfiguration {
         ActivityConfiguration(for: StudySessionAttributes.self) { context in
             StudySessionLockScreenCardView(context: context)
         } dynamicIsland: { context in
             let palette = SharedDesignTokens.spacePalette(for: context.state.worldSpaceThemeID)
+            let resumeURL = URL(string: "agentstudy://resume")
 
             return DynamicIsland {
                 DynamicIslandExpandedRegion(.leading) {
-                    HStack(spacing: 6) {
+                    HStack(spacing: SharedDesignTokens.Space.xxs4) {
                         Image(systemName: context.attributes.payload.pillar.symbolName)
                             .foregroundStyle(palette.accent)
+                            .accessibilityHidden(true)
                         Text(context.attributes.payload.chapterCode)
                             .font(SharedTypography.protocolBadge)
                             .foregroundStyle(Color.white)
+                            .lineLimit(1)
                     }
                 }
 
@@ -27,7 +31,8 @@ struct StudySessionLiveActivityWidget: Widget {
                     StudyTimerLabelView(
                         endDate: context.state.endDate,
                         isPaused: context.state.isPaused,
-                        accent: palette.accent
+                        accent: palette.accent,
+                        pausedLabel: "暂停中"
                     )
                 }
 
@@ -39,35 +44,73 @@ struct StudySessionLiveActivityWidget: Widget {
                 }
 
                 DynamicIslandExpandedRegion(.bottom) {
-                    VStack(alignment: .leading, spacing: 6) {
-                        ProgressView(value: context.state.progressFraction)
-                            .tint(palette.accent)
-                        HStack {
-                            Text(context.state.statusCaption)
-                                .font(SharedTypography.footnote)
-                                .foregroundStyle(Color.white.opacity(0.82))
-                                .lineLimit(1)
-                            Spacer()
-                            Text("\(context.state.currentStep)/\(context.state.totalSteps)")
-                                .font(SharedTypography.protocolBadge)
-                                .foregroundStyle(palette.accent)
-                        }
-                    }
-                    .padding(.top, 4)
+                    StudyIslandExpandedBottomView(
+                        state: context.state,
+                        accent: palette.accent
+                    )
                 }
             } compactLeading: {
                 Image(systemName: context.attributes.payload.pillar.symbolName)
                     .foregroundStyle(palette.accent)
+                    .accessibilityLabel(context.attributes.payload.pillar.shortTitle)
             } compactTrailing: {
                 Text("\(context.state.currentStep)/\(context.state.totalSteps)")
                     .font(SharedTypography.protocolBadge)
+                    .monospacedDigit()
+                    .contentTransition(.numericText())
                     .foregroundStyle(palette.accent)
             } minimal: {
                 Image(systemName: context.attributes.payload.pillar.symbolName)
                     .foregroundStyle(palette.accent)
+                    .accessibilityLabel(context.attributes.payload.pillar.shortTitle)
             }
             .keylineTint(palette.accent)
+            .widgetURL(resumeURL)
         }
+    }
+}
+
+private struct StudyIslandExpandedBottomView: View {
+    private let state: StudySessionProgressState
+    private let accent: Color
+
+    init(state: StudySessionProgressState, accent: Color) {
+        self.state = state
+        self.accent = accent
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: SharedDesignTokens.Space.xs8) {
+            ProgressView(value: state.progressFraction)
+                .tint(accent)
+
+            HStack(spacing: SharedDesignTokens.Space.xs8) {
+                Text(state.statusCaption)
+                    .font(SharedTypography.footnote)
+                    .foregroundStyle(Color.white.opacity(0.84))
+                    .lineLimit(1)
+
+                Spacer(minLength: SharedDesignTokens.Space.xs8)
+
+                Button(intent: ToggleStudyPauseControlIntent()) {
+                    HStack(spacing: SharedDesignTokens.Space.xxs4) {
+                        Image(systemName: state.isPaused ? "play.fill" : "pause.fill")
+                            .font(SharedTypography.footnote)
+                            .accessibilityHidden(true)
+                        Text(state.isPaused ? "继续" : "暂停")
+                            .font(SharedTypography.protocolBadge)
+                    }
+                    .foregroundStyle(Color.white)
+                    .padding(.horizontal, SharedDesignTokens.Space.compact12)
+                    .padding(.vertical, 6)
+                    .background(Capsule().fill(accent.opacity(0.28)))
+                    .overlay(Capsule().strokeBorder(accent, lineWidth: 1))
+                }
+                .buttonStyle(.plain)
+                .invalidatableContent()
+            }
+        }
+        .padding(.top, SharedDesignTokens.Space.xxs4)
     }
 }
 
@@ -86,17 +129,20 @@ private struct StudySessionLockScreenCardView: View {
             HStack(spacing: SharedDesignTokens.Space.xs8) {
                 Image(systemName: context.attributes.payload.pillar.symbolName)
                     .foregroundStyle(palette.accent)
+                    .accessibilityHidden(true)
 
                 Text("\(context.attributes.payload.workflow.compactTag) · 第 \(context.attributes.payload.chapterCode) 节")
                     .font(SharedTypography.protocolBadge)
                     .foregroundStyle(SharedDesignTokens.inkPrimary)
+                    .lineLimit(1)
 
-                Spacer()
+                Spacer(minLength: SharedDesignTokens.Space.xs8)
 
                 StudyTimerLabelView(
                     endDate: context.state.endDate,
                     isPaused: context.state.isPaused,
-                    accent: SharedDesignTokens.inkPrimary
+                    accent: SharedDesignTokens.inkPrimary,
+                    pausedLabel: "已暂停"
                 )
             }
 
@@ -108,21 +154,27 @@ private struct StudySessionLockScreenCardView: View {
             ProgressView(value: context.state.progressFraction)
                 .tint(palette.accent)
 
-            HStack {
+            HStack(spacing: SharedDesignTokens.Space.xs8) {
                 Text(context.state.statusCaption)
                     .font(SharedTypography.footnote)
                     .foregroundStyle(SharedDesignTokens.inkSecondary)
                     .lineLimit(1)
-                Spacer()
+
+                Spacer(minLength: SharedDesignTokens.Space.xs8)
+
                 Text("进度 \(context.state.currentStep)/\(context.state.totalSteps)")
                     .font(SharedTypography.protocolBadge)
+                    .monospacedDigit()
+                    .contentTransition(.numericText())
                     .foregroundStyle(SharedDesignTokens.inkPrimary)
             }
         }
         .padding(SharedDesignTokens.Space.sm16)
+        .frame(maxHeight: CGFloat(WidgetStudySnapshot.Budget.maxLockScreenHeightPoints))
         .opacity(isLuminanceReduced ? 0.72 : 1.0)
         .activityBackgroundTint(SharedDesignTokens.canvasPrimary)
         .activitySystemActionForegroundColor(palette.accent)
+        .widgetURL(URL(string: "agentstudy://resume"))
     }
 }
 
@@ -130,20 +182,28 @@ private struct StudyTimerLabelView: View {
     private let endDate: Date
     private let isPaused: Bool
     private let accent: Color
+    private let pausedLabel: String
 
-    init(endDate: Date, isPaused: Bool, accent: Color) {
+    init(
+        endDate: Date,
+        isPaused: Bool,
+        accent: Color,
+        pausedLabel: String = "已暂停"
+    ) {
         self.endDate = endDate
         self.isPaused = isPaused
         self.accent = accent
+        self.pausedLabel = pausedLabel
     }
 
     var body: some View {
+        let now = Date.now
         if isPaused {
-            Text("已暂停")
+            Text(pausedLabel)
                 .font(SharedTypography.protocolBadge)
                 .foregroundStyle(accent)
-        } else if endDate > Date.now {
-            Text(timerInterval: Date.now...endDate, countsDown: true)
+        } else if endDate > now {
+            Text(timerInterval: now...max(now, endDate), countsDown: true)
                 .font(SharedTypography.protocolBadge)
                 .foregroundStyle(accent)
                 .monospacedDigit()

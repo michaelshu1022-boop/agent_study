@@ -46,6 +46,9 @@ targets:
       - path: AgentStudy/Resources/Curriculum
         type: folder
         buildPhase: resources
+      - path: AgentStudy/Resources/Lottie
+        buildPhase: resources
+      - path: AgentStudyWidget/WidgetControlIntents.swift
     dependencies:
       - target: AgentStudyWidgetExtension
         embed: true

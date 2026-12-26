@@ -1,0 +1,238 @@
+import SwiftUI
+
+/// Single-Visual-Focus Widget & Dynamic Island Customization Studio (`组件与灵动岛工坊`).
+/// Strict 4-step hierarchy:
+/// 1. Compact 3-segment mode switcher (`小组件` / `灵动岛` / `悬浮胶囊`)
+/// 2. Live WYSIWYG preview stage (`StudioPreviewStageView` + `LottieMotionView` preview chip)
+/// 3. First-principles 3-option focus picker (`闪卡` / `续学` / `复盘`) + 1 secondary `"展开细节定制"` sheet trigger
+/// 4. Sticky `.adaptiveBottomActionBar` with exactly one Primary CTA (`"同步到桌面与灵动岛"`).
+public struct CustomizationStudioScreenView: View {
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
+    @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Namespace private var modeSegmentNamespace
+
+    private let appState: AppStateStore
+    @State private var store: CustomizationStudioStore
+
+    @MainActor
+    public init(appState: AppStateStore, studioStore: CustomizationStudioStore? = nil) {
+        self.appState = appState
+        self._store = State(initialValue: studioStore ?? CustomizationStudioStore(appState: appState))
+    }
+
+    private var palette: SharedDesignTokens.WorldSpacePalette {
+        SharedDesignTokens.spacePalette(for: store.effectiveThemeKey)
+    }
+
+    private var onTerracottaInk: Color {
+        colorScheme == .dark ? SharedDesignTokens.canvasPrimary : SharedDesignTokens.inkPrimary
+    }
+
+    public var body: some View {
+        @Bindable var bindableStore = store
+
+        ArcSpaceFrameView(activePillar: store.effectivePillar) {
+            ScrollView {
+                VStack(alignment: .leading, spacing: SharedDesignTokens.Space.sm16) {
+                    compactModeSwitcher
+                    StudioPreviewStageView(
+                        store: store,
+                        onOpenCapsuleDestination: {
+                            appState.selectTab(.pathMap)
+                        }
+                    )
+                    firstPrinciplesFocusCard
+                }
+                .frame(maxWidth: horizontalSizeClass == .regular ? 720 : .infinity, alignment: .leading)
+                .frame(maxWidth: .infinity)
+                .padding(.horizontal, SharedDesignTokens.Space.sm16)
+                .padding(.top, SharedDesignTokens.Space.sm16)
+                .padding(.bottom, SharedDesignTokens.Space.lg32)
+            }
+            .scrollIndicators(.hidden)
+            .adaptiveBottomActionBar { primarySyncActionBar }
+        }
+        .navigationTitle("组件与灵动岛工坊")
+        .navigationBarTitleDisplayMode(.inline)
+        .sensoryFeedback(.selection, trigger: store.selectionFeedbackTick)
+        .sensoryFeedback(.success, trigger: store.syncFeedbackTick)
+        .task {
+            await appState.loadInitialDataIfNeeded()
+        }
+        .sheet(isPresented: $bindableStore.isAdvancedSheetPresented) {
+            StudioAdvancedConfigSheetView(store: store)
+                .presentationDetents([.medium, .large])
+                .presentationDragIndicator(.visible)
+        }
+    }
+
+    private var compactModeSwitcher: some View {
+        HStack(spacing: SharedDesignTokens.Space.xxs4) {
+            ForEach(CustomizationStudioStore.TopLevelStudioMode.allCases) { mode in
+                let isSelected = store.topLevelMode == mode
+                Button {
+                    withAnimation(SharedDesignTokens.standardSpring(reduceMotion: reduceMotion)) {
+                        store.selectTopLevelMode(mode)
+                    }
+                } label: {
+                    HStack(spacing: SharedDesignTokens.Space.xs8) {
+                        Image(systemName: mode.symbolName)
+                            .font(SharedTypography.footnote)
+                            .accessibilityHidden(true)
+                        Text(mode.displayTitle)
+                            .font(SharedTypography.subheadline.weight(.semibold))
+                    }
+                    .foregroundStyle(isSelected ? SharedDesignTokens.inkPrimary : SharedDesignTokens.inkSecondary)
+                    .frame(maxWidth: .infinity, minHeight: SharedDesignTokens.minimumTapTarget)
+                    .background {
+                        if isSelected {
+                            RoundedRectangle(cornerRadius: SharedDesignTokens.Radius.inset, style: .continuous)
+                                .fill(SharedDesignTokens.surfaceCard)
+                                .overlay(
+                                    RoundedRectangle(cornerRadius: SharedDesignTokens.Radius.inset, style: .continuous)
+                                        .strokeBorder(palette.accent.opacity(0.45), lineWidth: 1)
+                                )
+                                .matchedGeometryEffect(id: "studioTopModeSegment", in: modeSegmentNamespace)
+                        }
+                    }
+                }
+                .buttonStyle(TactilePressButtonStyle())
+                .accessibilityLabel("切换预览模式：\(mode.displayTitle)")
+            }
+        }
+        .padding(SharedDesignTokens.Space.xxs4)
+        .background(
+            RoundedRectangle(cornerRadius: SharedDesignTokens.Radius.card, style: .continuous)
+                .fill(SharedDesignTokens.surfaceInset)
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: SharedDesignTokens.Radius.card, style: .continuous)
+                .strokeBorder(SharedDesignTokens.borderHairline, lineWidth: 1)
+        )
+    }
+
+    private var firstPrinciplesFocusCard: some View {
+        CraftSurfaceCardView {
+            VStack(alignment: .leading, spacing: SharedDesignTokens.Space.compact12) {
+                HStack(alignment: .firstTextBaseline) {
+                    Text("抬眼 2 秒首要动作")
+                        .font(SharedTypography.cardTitle)
+                        .foregroundStyle(SharedDesignTokens.inkPrimary)
+                    Spacer(minLength: SharedDesignTokens.Space.xs8)
+                    Text(store.draftPreference.surfaceFinish.displayTitle)
+                        .font(SharedTypography.protocolBadge)
+                        .foregroundStyle(SharedDesignTokens.inkSecondary)
+                }
+
+                HStack(spacing: SharedDesignTokens.Space.xs8) {
+                    ForEach(WidgetStudySnapshot.FocusActionMode.allCases) { mode in
+                        focusOptionButton(for: mode)
+                    }
+                }
+
+                Button {
+                    store.isAdvancedSheetPresented = true
+                } label: {
+                    HStack(spacing: SharedDesignTokens.Space.xs8) {
+                        Image(systemName: "slider.horizontal.3")
+                            .font(SharedTypography.subheadline)
+                            .foregroundStyle(palette.accent)
+                            .accessibilityHidden(true)
+                        Text("展开细节定制")
+                            .font(SharedTypography.subheadline.weight(.semibold))
+                            .foregroundStyle(SharedDesignTokens.inkPrimary)
+                        Spacer()
+                        Text("配色 · 材质 · 设备开关")
+                            .font(SharedTypography.footnote)
+                            .foregroundStyle(SharedDesignTokens.inkSecondary)
+                        Image(systemName: "chevron.right")
+                            .font(SharedTypography.footnote)
+                            .foregroundStyle(SharedDesignTokens.inkSecondary)
+                            .accessibilityHidden(true)
+                    }
+                    .padding(.horizontal, SharedDesignTokens.Space.compact12)
+                    .frame(maxWidth: .infinity, minHeight: SharedDesignTokens.minimumTapTarget)
+                    .background(
+                        RoundedRectangle(cornerRadius: SharedDesignTokens.Radius.inset, style: .continuous)
+                            .fill(SharedDesignTokens.surfaceInset)
+                    )
+                }
+                .buttonStyle(TactilePressButtonStyle())
+            }
+        }
+    }
+
+    private func focusOptionButton(for mode: WidgetStudySnapshot.FocusActionMode) -> some View {
+        let isSelected = store.draftPreference.focusMode == mode
+        return Button {
+            withAnimation(SharedDesignTokens.snappySpring(reduceMotion: reduceMotion)) {
+                store.selectFocusMode(mode)
+            }
+        } label: {
+            VStack(spacing: SharedDesignTokens.Space.xxs4) {
+                Image(systemName: mode.symbolName)
+                    .font(SharedTypography.subheadline)
+                    .foregroundStyle(isSelected ? palette.accent : SharedDesignTokens.inkSecondary)
+                    .accessibilityHidden(true)
+                Text(shortFocusLabel(for: mode))
+                    .font(SharedTypography.subheadline.weight(.semibold))
+                    .foregroundStyle(isSelected ? SharedDesignTokens.inkPrimary : SharedDesignTokens.inkSecondary)
+            }
+            .frame(maxWidth: .infinity, minHeight: SharedDesignTokens.minimumTapTarget + 8)
+            .background(
+                RoundedRectangle(cornerRadius: SharedDesignTokens.Radius.inset, style: .continuous)
+                    .fill(isSelected ? SharedDesignTokens.surfaceCard : SharedDesignTokens.surfaceInset)
+            )
+            .overlay(
+                RoundedRectangle(cornerRadius: SharedDesignTokens.Radius.inset, style: .continuous)
+                    .strokeBorder(
+                        isSelected ? palette.accent : SharedDesignTokens.borderHairline,
+                        lineWidth: isSelected ? 1.5 : 1
+                    )
+            )
+        }
+        .buttonStyle(TactilePressButtonStyle())
+        .accessibilityLabel("设置桌面首屏动作为\(mode.displayTitle)")
+    }
+
+    private var primarySyncActionBar: some View {
+        VStack(alignment: .leading, spacing: SharedDesignTokens.Space.xs8) {
+            Text(store.saveStatusCaption)
+                .font(SharedTypography.footnote)
+                .foregroundStyle(SharedDesignTokens.inkSecondary)
+                .lineLimit(1)
+
+            Button {
+                Task {
+                    await store.applyAndSyncNow()
+                }
+            } label: {
+                HStack(spacing: SharedDesignTokens.Space.xs8) {
+                    Image(systemName: store.isSyncing ? "arrow.triangle.2.circlepath" : "checkmark.circle.fill")
+                        .font(SharedTypography.cardTitle)
+                        .accessibilityHidden(true)
+                    Text(store.isSyncing ? "正在同步..." : "同步到桌面与灵动岛")
+                        .font(SharedTypography.cardTitle)
+                }
+                .foregroundStyle(onTerracottaInk)
+                .frame(maxWidth: .infinity, minHeight: SharedDesignTokens.minimumTapTarget + 4)
+                .background(
+                    RoundedRectangle(cornerRadius: SharedDesignTokens.Radius.inset, style: .continuous)
+                        .fill(SharedDesignTokens.accentTerracotta)
+                )
+            }
+            .buttonStyle(TactilePressButtonStyle())
+            .disabled(store.isSyncing)
+        }
+        .frame(maxWidth: horizontalSizeClass == .regular ? 720 : .infinity)
+    }
+
+    private func shortFocusLabel(for mode: WidgetStudySnapshot.FocusActionMode) -> String {
+        switch mode {
+        case .flashcardFlip: "闪卡"
+        case .nextLesson: "续学"
+        case .quickReview30s: "复盘"
+        }
+    }
+}

@@ -63,7 +63,6 @@ struct DailyFlashcardProvider: TimelineProvider {
 
 struct DailyFlashcardWidgetView: View {
     @Environment(\.widgetFamily) private var family
-    @Environment(\.widgetRenderingMode) private var renderingMode
     private let entry: DailyFlashcardEntry
 
     init(entry: DailyFlashcardEntry) {
@@ -71,101 +70,23 @@ struct DailyFlashcardWidgetView: View {
     }
 
     var body: some View {
-        let palette = SharedDesignTokens.spacePalette(for: entry.card.pillar.rawValue)
+        let palette = SharedDesignTokens.spacePalette(for: entry.snapshot.effectiveThemeKey)
 
-        VStack(alignment: .leading, spacing: SharedDesignTokens.Space.xs8) {
-            headerBar(palette: palette)
-
-            Text(entry.snapshot.isFlashcardFlipped ? entry.card.takeaway : entry.card.prompt)
-                .font(family == .systemSmall ? SharedTypography.footnote.weight(.semibold) : SharedTypography.subheadline.weight(.semibold))
-                .foregroundStyle(SharedDesignTokens.inkPrimary)
-                .lineLimit(family == .systemSmall ? 4 : 3)
-                .minimumScaleFactor(0.9)
-
-            Spacer(minLength: 0)
-
-            footerControls(palette: palette)
+        Group {
+            switch family {
+            case .systemSmall:
+                DailyFlashcardSmallView(entry: entry, palette: palette)
+            case .systemLarge:
+                DailyFlashcardLargeView(entry: entry, palette: palette)
+            default:
+                DailyFlashcardMediumView(entry: entry, palette: palette)
+            }
         }
         .containerBackground(for: .widget) {
-            ZStack {
-                SharedDesignTokens.canvasPrimary
-                if renderingMode == .fullColor {
-                    palette.bezelGradient.opacity(0.22)
-                }
-            }
-        }
-    }
-
-    private func headerBar(palette: SharedDesignTokens.WorldSpacePalette) -> some View {
-        HStack(spacing: SharedDesignTokens.Space.xxs4) {
-            Image(systemName: entry.card.pillar.symbolName)
-                .font(SharedTypography.footnote)
-                .foregroundStyle(palette.accent)
-
-            Text(entry.snapshot.isFlashcardFlipped ? "破局口诀 · \(entry.card.chapterCode)" : entry.card.protocolHint)
-                .font(SharedTypography.protocolBadge)
-                .foregroundStyle(SharedDesignTokens.inkPrimary)
-                .lineLimit(1)
-
-            Spacer(minLength: 0)
-
-            if family != .systemSmall {
-                HStack(spacing: 3) {
-                    Image(systemName: "flame.fill")
-                        .font(SharedTypography.footnote)
-                        .foregroundStyle(SharedDesignTokens.accentTerracotta)
-                        .accessibilityHidden(true)
-                    Text("\(entry.snapshot.streakDays)天")
-                        .font(SharedTypography.protocolBadge)
-                        .monospacedDigit()
-                        .foregroundStyle(SharedDesignTokens.inkPrimary)
-                }
-            }
-        }
-    }
-
-    private func footerControls(palette: SharedDesignTokens.WorldSpacePalette) -> some View {
-        HStack(spacing: SharedDesignTokens.Space.xs8) {
-            Button(intent: FlipDailyCardIntent()) {
-                HStack(spacing: SharedDesignTokens.Space.xxs4) {
-                    Image(systemName: "arrow.triangle.2.circlepath")
-                        .font(SharedTypography.footnote)
-                        .foregroundStyle(palette.accent)
-                        .accessibilityHidden(true)
-                    Text(entry.snapshot.isFlashcardFlipped ? "看题面" : "翻面解惑")
-                        .font(SharedTypography.protocolBadge)
-                        .foregroundStyle(SharedDesignTokens.inkPrimary)
-                }
-                .padding(.horizontal, SharedDesignTokens.Space.compact12)
-                .padding(.vertical, 6)
-                .background {
-                    ZStack {
-                        Capsule().fill(SharedDesignTokens.surfaceCard)
-                        Capsule().fill(palette.accent.opacity(0.08))
-                    }
-                }
-                .overlay {
-                    Capsule().strokeBorder(palette.accent, lineWidth: 1.5)
-                }
-            }
-            .buttonStyle(.plain)
-
-            if family != .systemSmall {
-                Button(intent: NextFlashcardIntent()) {
-                    Label("下一张", systemImage: "forward.fill")
-                        .font(SharedTypography.protocolBadge)
-                        .foregroundStyle(SharedDesignTokens.inkPrimary)
-                        .padding(.horizontal, SharedDesignTokens.Space.compact12)
-                        .padding(.vertical, 6)
-                        .background(
-                            Capsule().fill(SharedDesignTokens.surfaceCard)
-                        )
-                        .overlay(
-                            Capsule().strokeBorder(SharedDesignTokens.borderHairline, lineWidth: 1)
-                        )
-                }
-                .buttonStyle(.plain)
-            }
+            WidgetContainerBackdrop(
+                surfaceFinish: entry.snapshot.studioPreference.surfaceFinish,
+                palette: palette
+            )
         }
     }
 }
@@ -178,7 +99,7 @@ struct DailyFlashcardWidget: Widget {
             DailyFlashcardWidgetView(entry: entry)
         }
         .configurationDisplayName("今日避坑闪卡")
-        .description("免打开主应用，在桌面直接翻转并切换智能体协议与框架避坑闪卡。")
-        .supportedFamilies([.systemSmall, .systemMedium])
+        .description("抬眼 2 秒看清今日唯一待翻避坑卡，支持桌面直接翻面与一键续学。")
+        .supportedFamilies([.systemSmall, .systemMedium, .systemLarge])
     }
 }
