@@ -1,7 +1,7 @@
 import Foundation
 import SwiftUI
 #if canImport(Lottie)
-import Lottie
+@preconcurrency import Lottie
 #endif
 
 /// Runtime policy and memory guardrails for main-app Lottie playback.

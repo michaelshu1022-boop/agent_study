@@ -12,6 +12,7 @@ public struct CompactTabShellView: View {
     }
 
     public var body: some View {
+        #if compiler(>=6.2)
         if #available(iOS 26.0, *) {
             modernTabView
                 .tabBarMinimizeBehavior(.onScrollDown)
@@ -20,6 +21,13 @@ public struct CompactTabShellView: View {
         } else {
             legacyTabView
         }
+        #else
+        if #available(iOS 18.0, *) {
+            modernTabView
+        } else {
+            legacyTabView
+        }
+        #endif
     }
 
     @available(iOS 18.0, *)

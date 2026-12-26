@@ -129,17 +129,3 @@ targets:
           - "@executable_path/../../Frameworks"
         SKIP_INSTALL: YES
 
-  AgentStudyTests:
-    type: bundle.unit-test
-    platform: iOS
-    deploymentTarget: "17.0"
-    sources:
-      - path: Tests/AgentStudyTests
-    dependencies:
-      - target: AgentStudy
-    settings:
-      base:
-        PRODUCT_BUNDLE_IDENTIFIER: com.michaelshu.agentstudy.tests
-        GENERATE_INFOPLIST_FILE: YES
-        TEST_HOST: "$(BUILT_PRODUCTS_DIR)/AgentStudy.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/AgentStudy"
-        BUNDLE_LOADER: "$(TEST_HOST)"

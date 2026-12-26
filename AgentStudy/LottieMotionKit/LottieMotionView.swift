@@ -1,7 +1,7 @@
 import Foundation
 import SwiftUI
 #if canImport(Lottie)
-import Lottie
+@preconcurrency import Lottie
 #endif
 
 /// Main-app-only SwiftUI view rendering a CoreAnimation-backed Lottie micro-animation

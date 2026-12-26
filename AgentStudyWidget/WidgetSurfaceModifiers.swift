@@ -60,6 +60,7 @@ struct WidgetAdaptiveCardChrome<Content: View>: View {
 
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
+        #if compiler(>=6.2)
         if surfaceFinish == .liquidGlass {
             if #available(iOS 26.0, *) {
                 content
@@ -70,6 +71,9 @@ struct WidgetAdaptiveCardChrome<Content: View>: View {
         } else {
             fallbackChrome(shape: shape)
         }
+        #else
+        fallbackChrome(shape: shape)
+        #endif
     }
 
     private func fallbackChrome(shape: RoundedRectangle) -> some View {

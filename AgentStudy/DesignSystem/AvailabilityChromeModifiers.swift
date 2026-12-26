@@ -23,6 +23,7 @@ public enum AvailabilityChromeModifiers: Sendable {
 
         @ViewBuilder
         func body(content: Content) -> some View {
+            #if compiler(>=6.2)
             if #available(iOS 26.0, *) {
                 content.safeAreaBar(edge: .bottom) {
                     barContent
@@ -30,18 +31,25 @@ public enum AvailabilityChromeModifiers: Sendable {
                         .padding(.vertical, SharedDesignTokens.Space.compact12)
                 }
             } else {
-                content.safeAreaInset(edge: .bottom, spacing: 0) {
-                    barContent
-                        .padding(.horizontal, SharedDesignTokens.Space.sm16)
-                        .padding(.vertical, SharedDesignTokens.Space.compact12)
-                        .frame(maxWidth: .infinity)
-                        .background(SharedDesignTokens.surfaceCard, ignoresSafeAreaEdges: .bottom)
-                        .overlay(alignment: .top) {
-                            Rectangle()
-                                .fill(SharedDesignTokens.borderHairline)
-                                .frame(height: 1)
-                        }
-                }
+                legacyBottomBar(content: content)
+            }
+            #else
+            legacyBottomBar(content: content)
+            #endif
+        }
+
+        private func legacyBottomBar(content: Content) -> some View {
+            content.safeAreaInset(edge: .bottom, spacing: 0) {
+                barContent
+                    .padding(.horizontal, SharedDesignTokens.Space.sm16)
+                    .padding(.vertical, SharedDesignTokens.Space.compact12)
+                    .frame(maxWidth: .infinity)
+                    .background(SharedDesignTokens.surfaceCard, ignoresSafeAreaEdges: .bottom)
+                    .overlay(alignment: .top) {
+                        Rectangle()
+                            .fill(SharedDesignTokens.borderHairline)
+                            .frame(height: 1)
+                    }
             }
         }
     }
@@ -55,23 +63,31 @@ public enum AvailabilityChromeModifiers: Sendable {
 
         @ViewBuilder
         func body(content: Content) -> some View {
+            #if compiler(>=6.2)
             if #available(iOS 26.0, *) {
                 content.glassEffect(
                     .regular,
                     in: RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
                 )
             } else {
-                let shape = RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
-                content
-                    .background {
-                        shape.fill(SharedDesignTokens.surfaceCard)
-                    }
-                    .clipShape(shape)
-                    .overlay {
-                        shape.strokeBorder(SharedDesignTokens.borderHairline, lineWidth: 1)
-                    }
-                    .shadow(color: SharedDesignTokens.inkPrimary.opacity(0.08), radius: 12, x: 0, y: 4)
+                legacyFloatingChrome(content: content)
             }
+            #else
+            legacyFloatingChrome(content: content)
+            #endif
+        }
+
+        private func legacyFloatingChrome(content: Content) -> some View {
+            let shape = RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
+            return content
+                .background {
+                    shape.fill(SharedDesignTokens.surfaceCard)
+                }
+                .clipShape(shape)
+                .overlay {
+                    shape.strokeBorder(SharedDesignTokens.borderHairline, lineWidth: 1)
+                }
+                .shadow(color: SharedDesignTokens.inkPrimary.opacity(0.08), radius: 12, x: 0, y: 4)
         }
     }
 }
