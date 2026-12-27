@@ -178,6 +178,15 @@ public struct ProfileOverviewScreenView: View {
         let accent = PathUnitVisualPalette.palette(for: summary.pillar)
             .readableForeground(for: colorScheme)
         let scoreFraction = min(1, max(0, summary.averageMasteryScore))
+        let unitOrdinal = summary.pillar.learningOrderIndex + 1
+        let examScore = appState.unitExamScores[summary.pillar]
+        let statusMetric: String = if summary.isSkipped {
+            "已跳级 · \(summary.masteryPercentage)%"
+        } else if summary.examPassed, let examScore {
+            "测验 \(examScore)% · \(summary.completedLessons)/\(summary.totalLessons) 课"
+        } else {
+            "\(summary.completedLessons)/\(summary.totalLessons) 课 · \(summary.masteryPercentage)%"
+        }
 
         return Button {
             appState.selectPillar(summary.pillar)
@@ -191,17 +200,21 @@ public struct ProfileOverviewScreenView: View {
                         .frame(width: 18)
                         .accessibilityHidden(true)
 
-                    Text("\(summary.pillar.worldNumber). \(summary.pillar.shortTitle)")
+                    Text("\(unitOrdinal). \(summary.pillar.shortTitle)")
                         .font(.system(.subheadline, design: .rounded).weight(.semibold))
                         .foregroundStyle(SharedDesignTokens.inkPrimary)
                         .lineLimit(1)
 
                     Spacer(minLength: SharedDesignTokens.Space.xs8)
 
-                    Text("\(summary.completedLessons)/\(summary.totalLessons) 课 · \(summary.masteryPercentage)%")
+                    Text(statusMetric)
                         .font(SharedTypography.protocolBadge)
                         .monospacedDigit()
-                        .foregroundStyle(SharedDesignTokens.inkSecondary)
+                        .foregroundStyle(
+                            (summary.isSkipped || summary.examPassed)
+                                ? SharedDesignTokens.statusVerified
+                                : SharedDesignTokens.inkSecondary
+                        )
                 }
 
                 GeometryReader { proxy in
@@ -221,7 +234,7 @@ public struct ProfileOverviewScreenView: View {
         }
         .buttonStyle(TactilePressButtonStyle(pressedScale: 0.99))
         .accessibilityLabel(
-            "\(summary.pillar.worldCode)，\(summary.pillar.shortTitle)，已完成 \(summary.completedLessons) 课共 \(summary.totalLessons) 课，掌握度 \(summary.masteryPercentage)%"
+            "\(summary.pillar.learningUnitLabel)，\(summary.pillar.shortTitle)，\(statusMetric)"
         )
         .accessibilityHint("轻点前往该单元继续学习")
     }

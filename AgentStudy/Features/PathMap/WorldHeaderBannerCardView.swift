@@ -23,21 +23,13 @@ internal struct PathUnitVisualPalette: Sendable, Equatable {
     internal static let completedGoldInk = Color(red: 0.353, green: 0.231, blue: 0.000)
 
     internal static func completedProgressTint(for colorScheme: ColorScheme) -> Color {
-        colorScheme == .dark
-            ? completedGoldFace
-            : Color(red: 0.620, green: 0.435, blue: 0.000)
+        colorScheme == .dark ? completedGoldFace : Color(red: 0.620, green: 0.435, blue: 0.000)
     }
-
     internal static func streakForeground(for colorScheme: ColorScheme) -> Color {
-        colorScheme == .dark
-            ? Color(red: 1.000, green: 0.690, blue: 0.302)
-            : Color(red: 0.710, green: 0.314, blue: 0.000)
+        colorScheme == .dark ? Color(red: 1.000, green: 0.690, blue: 0.302) : Color(red: 0.710, green: 0.314, blue: 0.000)
     }
-
     internal static func progressBoltForeground(for colorScheme: ColorScheme) -> Color {
-        colorScheme == .dark
-            ? Color(red: 0.302, green: 0.710, blue: 1.000)
-            : Color(red: 0.043, green: 0.424, blue: 0.722)
+        colorScheme == .dark ? Color(red: 0.302, green: 0.710, blue: 1.000) : Color(red: 0.043, green: 0.424, blue: 0.722)
     }
 
     private static func rgb(_ r: Double, _ g: Double, _ b: Double) -> Color {
@@ -68,13 +60,19 @@ internal struct PathUnitVisualPalette: Sendable, Equatable {
     }
 
     internal static func stageNumber(for pillar: PillarID) -> Int {
-        ((pillar.worldNumber - 1) / 3) + 1
+        pillar.learningStageIndex
     }
 
     internal static func nextPillar(after pillar: PillarID) -> PillarID? {
-        let all = PillarID.allCases
-        guard let index = all.firstIndex(of: pillar), index + 1 < all.count else { return nil }
-        return all[index + 1]
+        let ordered = PillarID.learningOrder
+        guard let index = ordered.firstIndex(of: pillar), index + 1 < ordered.count else { return nil }
+        return ordered[index + 1]
+    }
+
+    internal static func previousPillar(before pillar: PillarID) -> PillarID? {
+        let ordered = PillarID.learningOrder
+        guard let index = ordered.firstIndex(of: pillar), index > 0 else { return nil }
+        return ordered[index - 1]
     }
 
     internal static func masteryBadgeTitle(for pillar: PillarID) -> String {
@@ -97,6 +95,9 @@ internal struct PathUnitVisualPalette: Sendable, Equatable {
 internal struct WorldHeaderBannerCardView: View {
     private let world: WorldSummary
     private let completedCount: Int
+    private let isUnlocked: Bool
+    private let isSkipped: Bool
+    private let examScore: Int?
     private let onOpenUnitSwitcher: @MainActor () -> Void
     private let onOpenGuidebook: @MainActor () -> Void
 
@@ -105,11 +106,17 @@ internal struct WorldHeaderBannerCardView: View {
     internal init(
         world: WorldSummary,
         completedCount: Int,
+        isUnlocked: Bool = true,
+        isSkipped: Bool = false,
+        examScore: Int? = nil,
         onOpenUnitSwitcher: @escaping @MainActor () -> Void,
         onOpenGuidebook: @escaping @MainActor () -> Void
     ) {
         self.world = world
         self.completedCount = max(0, completedCount)
+        self.isUnlocked = isUnlocked
+        self.isSkipped = isSkipped
+        self.examScore = examScore
         self.onOpenUnitSwitcher = onOpenUnitSwitcher
         self.onOpenGuidebook = onOpenGuidebook
     }
@@ -143,16 +150,20 @@ internal struct WorldHeaderBannerCardView: View {
     }
 
     private var switcherZoneButton: some View {
-        let stage = PathUnitVisualPalette.stageNumber(for: world.id)
-        let eyebrow = "第 \(stage) 阶段，第 \(world.id.worldNumber) 单元"
+        let eyebrow = "第 \(world.id.learningStageIndex) 阶段 · \(world.id.learningUnitLabel)"
 
         return Button(action: onOpenUnitSwitcher) {
-            VStack(alignment: .leading, spacing: 3) {
-                Text(eyebrow)
-                    .font(.system(.footnote, design: .rounded).weight(.bold))
-                    .foregroundStyle(Color.white.opacity(0.92))
-                    .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 1)
-                    .fixedSize(horizontal: false, vertical: true)
+            VStack(alignment: .leading, spacing: 4) {
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: SharedDesignTokens.Space.xs8) {
+                        eyebrowText(eyebrow)
+                        if let statusBadgeText { statusBadgePill(statusBadgeText) }
+                    }
+                    VStack(alignment: .leading, spacing: 4) {
+                        eyebrowText(eyebrow)
+                        if let statusBadgeText { statusBadgePill(statusBadgeText) }
+                    }
+                }
 
                 Text(world.title)
                     .font(.system(.headline, design: .rounded).weight(.bold))
@@ -167,8 +178,37 @@ internal struct WorldHeaderBannerCardView: View {
             .contentShape(.rect)
         }
         .buttonStyle(TactilePressButtonStyle(pressedScale: 0.99))
-        .accessibilityLabel("\(eyebrow)，\(world.title)，已完成 \(completedCount) 课，共 \(world.chapters.count) 课")
+        .accessibilityLabel(switcherAccessibilityLabel(eyebrow: eyebrow))
         .accessibilityHint("轻点打开课程目录切换学习单元")
+    }
+
+    private var statusBadgeText: String? {
+        if isSkipped { return "已跳级通过" }
+        if let examScore { return "掌握度 \(examScore)%" }
+        return isUnlocked ? nil : "待解锁"
+    }
+
+    private func eyebrowText(_ text: String) -> some View {
+        Text(text)
+            .font(.system(.footnote, design: .rounded).weight(.bold))
+            .foregroundStyle(Color.white.opacity(0.92))
+            .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 1)
+            .fixedSize(horizontal: false, vertical: true)
+    }
+
+    private func statusBadgePill(_ text: String) -> some View {
+        Text(text)
+            .font(.system(.caption2, design: .rounded).weight(.bold))
+            .foregroundStyle(Color.white)
+            .padding(.horizontal, 7)
+            .padding(.vertical, 2)
+            .background { Capsule().fill(Color.black.opacity(0.22)) }
+            .lineLimit(1)
+    }
+
+    private func switcherAccessibilityLabel(eyebrow: String) -> String {
+        let suffix = statusBadgeText.map { "，\($0)" } ?? ""
+        return "\(eyebrow)，\(world.title)\(suffix)，已完成 \(completedCount) 课，共 \(world.chapters.count) 课"
     }
 
     private var dividerHairline: some View {
@@ -197,19 +237,21 @@ internal struct WorldHeaderBannerCardView: View {
 internal struct UnitGuidebookSheetView: View {
     private let world: WorldSummary
     private let completedChapterIDs: Set<String>
+    private let isUnitUnlocked: Bool
     private let onLaunchChapter: @MainActor (ChapterIndexEntry) -> Void
+    private let onStartSkipExam: (@MainActor () -> Void)?
 
     @Environment(\.dismiss) private var dismiss
     @Environment(\.colorScheme) private var colorScheme
 
     internal init(
-        world: WorldSummary,
-        completedChapterIDs: Set<String>,
-        onLaunchChapter: @escaping @MainActor (ChapterIndexEntry) -> Void
+        world: WorldSummary, completedChapterIDs: Set<String>, isUnitUnlocked: Bool = true,
+        onLaunchChapter: @escaping @MainActor (ChapterIndexEntry) -> Void,
+        onStartSkipExam: (@MainActor () -> Void)? = nil
     ) {
-        self.world = world
-        self.completedChapterIDs = completedChapterIDs
-        self.onLaunchChapter = onLaunchChapter
+        self.world = world; self.completedChapterIDs = completedChapterIDs
+        self.isUnitUnlocked = isUnitUnlocked; self.onLaunchChapter = onLaunchChapter
+        self.onStartSkipExam = onStartSkipExam
     }
 
     internal var body: some View {
@@ -217,6 +259,7 @@ internal struct UnitGuidebookSheetView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: SharedDesignTokens.Space.sm16) {
                     unitGoalHeaderCard
+                    if !isUnitUnlocked { lockedUnitUnlockCard }
                     syllabusSection
                 }
                 .padding(SharedDesignTokens.Space.sm16)
@@ -227,10 +270,8 @@ internal struct UnitGuidebookSheetView: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
-                    Button("完成") {
-                        dismiss()
-                    }
-                    .font(.system(.subheadline, design: .rounded).weight(.semibold))
+                    Button("完成") { dismiss() }
+                        .font(.system(.subheadline, design: .rounded).weight(.semibold))
                 }
             }
         }
@@ -241,7 +282,6 @@ internal struct UnitGuidebookSheetView: View {
     private var unitGoalHeaderCard: some View {
         let unitPalette = PathUnitVisualPalette.palette(for: world.id)
         let adaptiveAccent = unitPalette.readableForeground(for: colorScheme)
-        let stage = PathUnitVisualPalette.stageNumber(for: world.id)
         let completedInUnit = world.chapters.filter { completedChapterIDs.contains($0.id) }.count
         let totalMinutes = world.chapters.reduce(0) { $0 + $1.estimatedMinutes }
         let badgeTitle = PathUnitVisualPalette.masteryBadgeTitle(for: world.id)
@@ -260,7 +300,7 @@ internal struct UnitGuidebookSheetView: View {
                     .accessibilityHidden(true)
 
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("第 \(stage) 阶段 · 第 \(world.id.worldNumber) 单元")
+                    Text("第 \(world.id.learningStageIndex) 阶段 · \(world.id.learningUnitLabel)")
                         .font(.system(.footnote, design: .rounded).weight(.semibold))
                         .foregroundStyle(SharedDesignTokens.inkSecondary)
 
@@ -320,74 +360,94 @@ internal struct UnitGuidebookSheetView: View {
                 .accessibilityAddTraits(.isHeader)
 
             ForEach(Array(world.chapters.enumerated()), id: \.element.id) { index, chapter in
-                guidebookLessonRow(
-                    chapter: chapter,
-                    index: index,
-                    adaptiveAccent: adaptiveAccent
-                )
+                guidebookLessonRow(chapter: chapter, index: index, adaptiveAccent: adaptiveAccent)
             }
         }
     }
 
-    private func guidebookLessonRow(
-        chapter: ChapterIndexEntry,
-        index: Int,
-        adaptiveAccent: Color
-    ) -> some View {
-        let isCompleted = completedChapterIDs.contains(chapter.id)
-        let rowShape = RoundedRectangle(cornerRadius: 14, style: .continuous)
+    private var lockedUnitUnlockCard: some View {
+        let unitPalette = PathUnitVisualPalette.palette(for: world.id)
+        let cardShape = RoundedRectangle(cornerRadius: 16, style: .continuous)
+        let buttonShape = RoundedRectangle(cornerRadius: 12, style: .continuous)
 
-        return Button {
-            dismiss()
-            onLaunchChapter(chapter)
-        } label: {
-            HStack(spacing: SharedDesignTokens.Space.compact12) {
-                ZStack {
-                    Circle()
-                        .fill(isCompleted ? PathUnitVisualPalette.completedGoldFace : SharedDesignTokens.surfaceInset)
-                        .frame(width: 32, height: 32)
-                    if isCompleted {
-                        Image(systemName: "checkmark")
-                            .font(.system(.footnote, design: .rounded).weight(.bold))
-                            .foregroundStyle(PathUnitVisualPalette.completedGoldInk)
-                    } else {
-                        Text("\(index + 1)")
-                            .font(.system(.footnote, design: .rounded).weight(.bold))
-                            .monospacedDigit()
-                            .foregroundStyle(SharedDesignTokens.inkSecondary)
-                    }
-                }
-                .accessibilityHidden(true)
-
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(chapter.title)
-                        .font(.system(.subheadline, design: .rounded).weight(.semibold))
-                        .foregroundStyle(SharedDesignTokens.inkPrimary)
-                        .multilineTextAlignment(.leading)
-                        .fixedSize(horizontal: false, vertical: true)
-
-                    Text("第 \(index + 1)/\(world.chapters.count) 课 · 约 \(chapter.estimatedMinutes) 分钟")
-                        .font(SharedTypography.footnote)
-                        .monospacedDigit()
-                        .foregroundStyle(SharedDesignTokens.inkSecondary)
-                }
-
-                Spacer(minLength: SharedDesignTokens.Space.xs8)
-
-                Image(systemName: "chevron.right")
+        return VStack(alignment: .leading, spacing: SharedDesignTokens.Space.compact12) {
+            HStack(spacing: SharedDesignTokens.Space.xs8) {
+                Image(systemName: "lock.fill")
                     .font(SharedTypography.footnote.weight(.semibold))
-                    .foregroundStyle(isCompleted ? adaptiveAccent : SharedDesignTokens.inkSecondary)
-                    .accessibilityHidden(true)
+                    .foregroundStyle(SharedDesignTokens.inkSecondary).accessibilityHidden(true)
+                Text("当前单元处于预览状态，完成前置单元或通过跳级测验即可开启学习。")
+                    .font(SharedTypography.footnote).foregroundStyle(SharedDesignTokens.inkSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
             }
-            .padding(.horizontal, SharedDesignTokens.Space.compact12)
-            .padding(.vertical, SharedDesignTokens.Space.compact12)
-            .frame(maxWidth: .infinity, minHeight: SharedDesignTokens.minimumTapTarget, alignment: .leading)
-            .background { rowShape.fill(SharedDesignTokens.surfaceCard) }
-            .overlay { rowShape.strokeBorder(SharedDesignTokens.borderHairline, lineWidth: 1.5) }
-            .contentShape(.rect)
+            Button {
+                if let onStartSkipExam { onStartSkipExam() } else { dismiss() }
+            } label: {
+                Label("跳级测验解锁", systemImage: "bolt.shield.fill")
+                    .font(.system(.subheadline, design: .rounded).weight(.bold)).foregroundStyle(Color.white)
+                    .frame(maxWidth: .infinity, minHeight: SharedDesignTokens.minimumTapTarget)
+                    .background { ZStack { buttonShape.fill(unitPalette.lip).offset(y: 3); buttonShape.fill(unitPalette.face) } }
+                    .padding(.bottom, 3).contentShape(.rect)
+            }
+            .buttonStyle(TactilePressButtonStyle(pressedScale: 0.985))
+            .accessibilityLabel("参加跳级测验解锁\(world.id.learningUnitLabel)")
+            .accessibilityHint("通过跳级测验即可立即解锁本单元全部课程")
         }
-        .buttonStyle(TactilePressButtonStyle())
-        .accessibilityLabel("第 \(index + 1) 课，\(chapter.title)，\(isCompleted ? "已完成" : "未完成")，约 \(chapter.estimatedMinutes) 分钟")
-        .accessibilityHint("轻点开始学习本课")
+        .padding(SharedDesignTokens.Space.sm16)
+        .background { cardShape.fill(SharedDesignTokens.surfaceInset) }
+        .overlay { cardShape.strokeBorder(SharedDesignTokens.borderHairline, lineWidth: 1.5) }
+    }
+
+    @ViewBuilder
+    private func guidebookLessonRow(chapter: ChapterIndexEntry, index: Int, adaptiveAccent: Color) -> some View {
+        let isCompleted = completedChapterIDs.contains(chapter.id)
+        let rowContent = guidebookLessonRowContent(chapter: chapter, index: index, isCompleted: isCompleted, adaptiveAccent: adaptiveAccent)
+
+        if isUnitUnlocked {
+            Button {
+                dismiss(); onLaunchChapter(chapter)
+            } label: { rowContent }
+            .buttonStyle(TactilePressButtonStyle())
+            .accessibilityLabel("第 \(index + 1) 课，\(chapter.title)，\(isCompleted ? "已完成" : "未完成")，约 \(chapter.estimatedMinutes) 分钟")
+            .accessibilityHint("轻点开始学习本课")
+        } else {
+            rowContent
+                .accessibilityElement(children: .combine)
+                .accessibilityLabel("第 \(index + 1) 课，\(chapter.title)，待解锁，约 \(chapter.estimatedMinutes) 分钟")
+                .accessibilityHint("通过跳级测验或完成前置单元后可学习本课")
+        }
+    }
+
+    private func guidebookLessonRowContent(chapter: ChapterIndexEntry, index: Int, isCompleted: Bool, adaptiveAccent: Color) -> some View {
+        let rowShape = RoundedRectangle(cornerRadius: 14, style: .continuous)
+        return HStack(spacing: SharedDesignTokens.Space.compact12) {
+            ZStack {
+                Circle().fill(isCompleted ? PathUnitVisualPalette.completedGoldFace : SharedDesignTokens.surfaceInset).frame(width: 32, height: 32)
+                if isCompleted {
+                    Image(systemName: "checkmark").font(.system(.footnote, design: .rounded).weight(.bold)).foregroundStyle(PathUnitVisualPalette.completedGoldInk)
+                } else {
+                    Text("\(index + 1)").font(.system(.footnote, design: .rounded).weight(.bold)).monospacedDigit().foregroundStyle(SharedDesignTokens.inkSecondary)
+                }
+            }
+            .accessibilityHidden(true)
+
+            VStack(alignment: .leading, spacing: 2) {
+                Text(chapter.title)
+                    .font(.system(.subheadline, design: .rounded).weight(.semibold))
+                    .foregroundStyle(isUnitUnlocked ? SharedDesignTokens.inkPrimary : SharedDesignTokens.inkSecondary)
+                    .multilineTextAlignment(.leading).fixedSize(horizontal: false, vertical: true)
+                Text("第 \(index + 1)/\(world.chapters.count) 课 · 约 \(chapter.estimatedMinutes) 分钟")
+                    .font(SharedTypography.footnote).monospacedDigit().foregroundStyle(SharedDesignTokens.inkSecondary)
+            }
+            Spacer(minLength: SharedDesignTokens.Space.xs8)
+            Image(systemName: isUnitUnlocked ? "chevron.right" : "lock.fill")
+                .font(SharedTypography.footnote.weight(.semibold))
+                .foregroundStyle(isUnitUnlocked && isCompleted ? adaptiveAccent : SharedDesignTokens.inkSecondary)
+                .accessibilityHidden(true)
+        }
+        .padding(.horizontal, SharedDesignTokens.Space.compact12).padding(.vertical, SharedDesignTokens.Space.compact12)
+        .frame(maxWidth: .infinity, minHeight: SharedDesignTokens.minimumTapTarget, alignment: .leading)
+        .background { rowShape.fill(SharedDesignTokens.surfaceCard) }
+        .overlay { rowShape.strokeBorder(SharedDesignTokens.borderHairline, lineWidth: 1.5) }
+        .contentShape(.rect)
     }
 }

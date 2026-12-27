@@ -8,6 +8,7 @@ internal struct SteppingStoneNodeView: View {
         case completed
         case active
         case upcoming
+        case locked
     }
 
     private let chapter: ChapterIndexEntry
@@ -68,9 +69,14 @@ internal struct SteppingStoneNodeView: View {
                 )
             )
             .accessibilityLabel(accessibilityTitle)
-            .accessibilityHint("轻点选中第 \(stepNumber) 课并查看开始学习按钮")
+            .accessibilityHint(
+                state == .locked
+                    ? "该单元尚未解锁，可通过跳级测验解锁"
+                    : "轻点选中第 \(stepNumber) 课并查看开始学习按钮"
+            )
             .accessibilityAddTraits(isSelected ? .isSelected : [])
         }
+        .opacity(state == .locked ? 0.72 : 1.0)
         .frame(width: 96, height: 92)
     }
 
@@ -115,6 +121,8 @@ internal struct SteppingStoneNodeView: View {
             return colorScheme == .dark
                 ? Color(red: 0.169, green: 0.231, blue: 0.267)
                 : Color(red: 0.898, green: 0.898, blue: 0.898)
+        case .locked:
+            return SharedDesignTokens.surfaceInset
         }
     }
 
@@ -128,6 +136,8 @@ internal struct SteppingStoneNodeView: View {
             return colorScheme == .dark
                 ? Color(red: 0.118, green: 0.169, blue: 0.196)
                 : Color(red: 0.784, green: 0.784, blue: 0.784)
+        case .locked:
+            return SharedDesignTokens.borderHairline
         }
     }
 
@@ -141,6 +151,8 @@ internal struct SteppingStoneNodeView: View {
             return colorScheme == .dark
                 ? Color(red: 0.796, green: 0.835, blue: 0.882)
                 : Color(red: 0.322, green: 0.322, blue: 0.357)
+        case .locked:
+            return SharedDesignTokens.inkSecondary
         }
     }
 
@@ -161,6 +173,8 @@ internal struct SteppingStoneNodeView: View {
                 "flag.checkered"
             ]
             return symbols[(max(1, stepNumber) - 1) % symbols.count]
+        case .locked:
+            return "lock.fill"
         }
     }
 
@@ -170,6 +184,7 @@ internal struct SteppingStoneNodeView: View {
         case .completed: statusText = "已完成"
         case .active: statusText = "推荐学习"
         case .upcoming: statusText = "可学习"
+        case .locked: statusText = "待解锁"
         }
         return "第 \(stepNumber) 课，共 \(totalSteps) 课，\(statusText)，\(chapter.title)，约 \(chapter.estimatedMinutes) 分钟"
     }
@@ -320,6 +335,8 @@ internal struct LessonNodePopoverCardView: View {
             return isFirstUnstartedLesson ? "开始学习" : "继续学习"
         case .upcoming:
             return "开始学习"
+        case .locked:
+            return "跳级测验解锁"
         }
     }
 }

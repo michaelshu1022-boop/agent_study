@@ -41,7 +41,7 @@ public struct AppDestinationRouterView: View {
                 showsCompactWorldStrip: showsCompactWorldStrip,
                 hidesNavigationBar: false
             )
-            .navigationTitle("\(pillar.worldCode) · \(pillar.shortTitle)")
+            .navigationTitle("\(pillar.learningUnitLabel) · \(pillar.shortTitle)")
             .navigationBarTitleDisplayMode(.inline)
             .task(id: pillar) {
                 appState.selectPillar(pillar)

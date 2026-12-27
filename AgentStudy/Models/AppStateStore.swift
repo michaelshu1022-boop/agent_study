@@ -10,7 +10,7 @@ public final class AppStateStore {
     private static let logger = Logger(subsystem: "com.michaelshu.agentstudy", category: "AppStatePersistence")
 
     public var selectedTab: PrimaryTab = .today
-    public var activePillar: PillarID = .mcp
+    public var activePillar: PillarID = PillarID.learningOrder.first ?? .reactLoopLangGraph
     public var tabPaths: [PrimaryTab: [AppDestination]] = [:]
     public var selectedPracticeSegment: PracticeHubSegment = .flashcardReview
     public var isCommandPalettePresented = false
@@ -46,7 +46,7 @@ public final class AppStateStore {
     public private(set) var isLoadingCurriculum = false
     public private(set) var curriculumLoadMessage: String?
 
-    private let dataService: any CurriculumDataServing
+    internal let dataService: any CurriculumDataServing
     private let progressService: (any ProgressPersistenceServing)?
     private let snapshotBridge: (any WidgetSnapshotPublishing)?
     @ObservationIgnored private var hasLoadedPersistedProgress = false
@@ -312,7 +312,9 @@ public final class AppStateStore {
         case .microLesson(let chapterID):
             selectTab(.pathMap)
             if let chapter = manifest?.worlds.flatMap(\.chapters).first(where: { $0.id == chapterID || $0.code == chapterID }) {
-                selectPillar(chapter.pillar); push(.microLesson(chapter), on: .pathMap)
+                selectPillar(chapter.pillar)
+                if isPillarUnlocked(chapter.pillar) { push(.microLesson(chapter), on: .pathMap) }
+                else { setPath([], for: .pathMap) }
             }
         case .reviewDesk, .quickReviewDrill:
             openFlashcardReview()
@@ -379,7 +381,13 @@ public final class AppStateStore {
         masteredCardNumbers = snapshot.masteredCardNumbers
         streakDays = snapshot.streakDays
         freezeShields = snapshot.freezeShields
-        activePillar = snapshot.activePillar
+        let isUntouchedInitial = snapshot.activePillar == .mcp
+            && snapshot.completedChapterIDs.isEmpty && snapshot.lastStudiedChapterID == nil
+            && snapshot.attemptRecords.isEmpty && snapshot.fsrsCardStates.isEmpty
+            && snapshot.skippedUnitPillars.isEmpty && snapshot.unitExamScores.isEmpty
+            && !snapshot.learnerProfile.hasCompletedOnboardingDiagnostic
+            && snapshot.learnerProfile.preferredFocusPillar == nil
+        activePillar = isUntouchedInitial ? (PillarID.learningOrder.first ?? .reactLoopLangGraph) : snapshot.activePillar
         lastStudiedChapterID = snapshot.lastStudiedChapterID
         lastStudyDayKey = snapshot.lastStudyDayKey
         fsrsCardStates = snapshot.fsrsCardStates
@@ -430,7 +438,9 @@ public final class AppStateStore {
             if let state = fsrsCardStates[card.id] { return count + (state.dueAt <= now ? 1 : 0) }
             return count + 1
         }
-        return min(ledger.remainingFlashcardQuota, dueEligible)
+        let dailyCap = effectiveDailyReviewCap(overdueCount: dueEligible)
+        let remainingQuota = max(0, dailyCap - ledger.completedFlashcardIDs.count)
+        return min(remainingQuota, dueEligible)
     }
 
     internal func persistAndSync(now: Date, forceWidgetReload: Bool) async {
@@ -456,15 +466,24 @@ public final class AppStateStore {
 
     private func resolveNextUncompletedChapterEntry() -> ChapterIndexEntry? {
         guard let manifest else { return nil }
-        if let activeWorld = manifest.worlds.first(where: { $0.id == activePillar }),
-           let nextInWorld = activeWorld.chapters.first(where: { !completedChapterIDs.contains($0.id) }) {
+        let worldsByPillar = Dictionary(uniqueKeysWithValues: manifest.worlds.map { ($0.id, $0) })
+        let engine = LearningRecommendationEngine()
+        let planInput = dailyLearningPlanInput
+        if engine.isPillarUnlocked(activePillar, input: planInput), !skippedUnitPillars.contains(activePillar),
+           let nextInWorld = worldsByPillar[activePillar]?.chapters.first(where: { !completedChapterIDs.contains($0.id) }) {
             return nextInWorld
         }
-        return manifest.worlds.lazy.flatMap(\.chapters).first { !completedChapterIDs.contains($0.id) }
+        for pillar in PillarID.learningOrder where engine.isPillarUnlocked(pillar, input: planInput) && !skippedUnitPillars.contains(pillar) {
+            if let next = worldsByPillar[pillar]?.chapters.first(where: { !completedChapterIDs.contains($0.id) }) { return next }
+        }
+        for pillar in PillarID.learningOrder where engine.isPillarUnlocked(pillar, input: planInput) {
+            if let next = worldsByPillar[pillar]?.chapters.first(where: { !completedChapterIDs.contains($0.id) }) { return next }
+        }
+        return nil
     }
 
     private func resolveNextUncompletedChapter() -> (code: String, title: String) {
-        guard let manifest else { return ("1.1", "Host、Client 与 Server 架构") }
+        guard let manifest else { return ("7.1", "ReAct 推理循环与常见失效模式") }
         if let next = resolveNextUncompletedChapterEntry() { return (next.code, next.title) }
         return ("\(manifest.totalChapters)/\(manifest.totalChapters)", "全部 9 个单元已完成")
     }

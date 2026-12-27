@@ -183,7 +183,7 @@ public struct Flashcard3DStageView: View {
                 size: min(max(squircleSize, 34), 44)
             )
             VStack(alignment: .leading, spacing: SharedDesignTokens.Space.xxs4) {
-                Text("\(card.pillar.worldCode) · \(card.pillar.shortTitle)")
+                Text("\(card.pillar.learningUnitLabel) · \(card.pillar.shortTitle)")
                     .font(SharedTypography.cardTitle)
                     .foregroundStyle(SharedDesignTokens.inkPrimary)
                     .fixedSize(horizontal: false, vertical: true)

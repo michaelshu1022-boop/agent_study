@@ -159,6 +159,76 @@ extension AppStateStore {
         await persistAndSync(now: now, forceWidgetReload: true)
     }
 
+    public var dailyReviewCap: Int {
+        DailyReviewLedger.maxDailyFlashcards
+    }
+
+    public func effectiveDailyReviewCap(overdueCount: Int) -> Int {
+        FSRSSchedulerService.adaptiveDailyCap(
+            baseCap: dailyReviewCap,
+            dailyPaceMinutes: learnerProfile.dailyPace.rawValue,
+            overdueCount: overdueCount
+        )
+    }
+
+    public func isPillarUnlocked(_ pillar: PillarID) -> Bool {
+        LearningRecommendationEngine().isPillarUnlocked(pillar, input: dailyLearningPlanInput)
+    }
+
+    public func loadWorldDocument(for pillar: PillarID) async throws -> WorldCurriculumDocument {
+        try await dataService.loadWorld(pillar)
+    }
+
+    public func recordUnitExamOutcome(_ outcome: UnitExamOutcome, now: Date = .now) async {
+        let clampedScore = min(100, max(0, outcome.scorePercentage))
+        if outcome.mode == .unitMastery || outcome.passed {
+            unitExamScores[outcome.pillar] = max(unitExamScores[outcome.pillar] ?? 0, clampedScore)
+        }
+
+        let unitChapters = manifest?.worlds.first(where: { $0.id == outcome.pillar })?.chapters ?? []
+        let missedChapterSet = Set(outcome.missedChapterIDs)
+
+        if !unitChapters.isEmpty && outcome.totalCount > 0 {
+            for chapter in unitChapters {
+                let isMissed = missedChapterSet.contains(chapter.id)
+                let objectiveID = LearningObjectiveCatalogBuilder.objectiveID(forChapterID: chapter.id)
+                let chapterAttempt = LearningAttemptRecord(
+                    id: "exam-\(outcome.pillar.rawValue)-\(chapter.id)-\(UUID().uuidString)",
+                    timestamp: now, pillar: outcome.pillar, chapterID: chapter.id, objectiveID: objectiveID,
+                    source: .unitExam, isCorrect: !isMissed,
+                    matchedCount: isMissed ? 0 : 1, expectedCount: 1,
+                    mistakeTag: isMissed ? "unit-exam-missed" : nil
+                )
+                skillMasteryStates[objectiveID] = SkillMasteryState.evolved(
+                    current: skillMasteryStates[objectiveID], attempt: chapterAttempt
+                )
+            }
+        }
+
+        let summaryAttempt = LearningAttemptRecord(
+            id: "unit-exam-\(outcome.pillar.rawValue)-\(outcome.mode.rawValue)-\(UUID().uuidString)",
+            timestamp: now, pillar: outcome.pillar, chapterID: nil,
+            objectiveID: "obj-unit-\(outcome.pillar.rawValue)", source: .unitExam,
+            isCorrect: outcome.passed, matchedCount: outcome.correctCount,
+            expectedCount: max(1, outcome.totalCount),
+            mistakeTag: outcome.passed ? nil : "unit-exam-below-threshold"
+        )
+        attemptRecords.append(summaryAttempt)
+        if attemptRecords.count > Self.maxAttemptRecordCount {
+            attemptRecords.removeFirst(attemptRecords.count - Self.maxAttemptRecordCount)
+        }
+
+        if outcome.mode == .skipPlacement && outcome.passed {
+            skippedUnitPillars.insert(outcome.pillar)
+            if activePillar == outcome.pillar,
+               let nextPillar = nextUnlockedPillar(after: outcome.pillar) {
+                selectPillar(nextPillar)
+            }
+        }
+        if outcome.passed { advanceStreak(completedAt: now, calendar: .current) }
+        await persistAndSync(now: now, forceWidgetReload: true)
+    }
+
     public func openFlashcardReview() {
         selectedPracticeSegment = .flashcardReview
         setPath([], for: .practiceLab)
@@ -166,9 +236,27 @@ extension AppStateStore {
     }
 
     public func openChapterFromToday(_ chapter: ChapterIndexEntry) {
+        guard isPillarUnlocked(chapter.pillar) else {
+            selectPillar(chapter.pillar)
+            setPath([], for: .pathMap)
+            selectTab(.pathMap)
+            return
+        }
         selectPillar(chapter.pillar)
         setPath([.microLesson(chapter)], for: .pathMap)
         selectTab(.pathMap)
+    }
+
+    private func nextUnlockedPillar(after pillar: PillarID) -> PillarID? {
+        let nextIndex = pillar.learningOrderIndex + 1
+        guard nextIndex < PillarID.learningOrder.count else { return nil }
+        for index in nextIndex..<PillarID.learningOrder.count {
+            let candidate = PillarID.learningOrder[index]
+            if isPillarUnlocked(candidate) {
+                return candidate
+            }
+        }
+        return nil
     }
 
     internal func applyLearningAttempt(_ attempt: LearningAttemptRecord) {

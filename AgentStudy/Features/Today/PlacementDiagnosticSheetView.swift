@@ -106,7 +106,7 @@ public struct PlacementDiagnosticSheetView: View {
         return VStack(alignment: .leading, spacing: SharedDesignTokens.Space.sm16) {
             HStack(spacing: SharedDesignTokens.Space.xs8) {
                 SemanticStatusBadgeView(
-                    label: "\(question.pillar.worldCode) · \(question.pillar.shortTitle)",
+                    label: "\(question.pillar.learningUnitLabel) · \(question.pillar.shortTitle)",
                     tone: .accent(accent),
                     systemImage: question.pillar.symbolName
                 )
@@ -189,7 +189,7 @@ public struct PlacementDiagnosticSheetView: View {
                         tone: .verified,
                         systemImage: "checkmark.seal.fill"
                     )
-                    Text("建议起点：\(outcome.recommendedPillar.worldCode) · \(outcome.recommendedPillar.shortTitle)")
+                    Text("建议起点：\(outcome.recommendedPillar.learningUnitLabel) · \(outcome.recommendedPillar.shortTitle)")
                         .font(.system(.title3, design: .rounded).weight(.bold))
                         .foregroundStyle(SharedDesignTokens.inkPrimary)
                         .fixedSize(horizontal: false, vertical: true)
@@ -274,6 +274,7 @@ public struct PlacementDiagnosticSheetView: View {
     private func startFromFirstUnit(appState: AppStateStore) {
         guard !isSubmitting else { return }
         isSubmitting = true
-        Task { await appState.skipOnboardingDiagnostic(); appState.selectPillar(.mcp); dismiss() }
+        let firstUnit = PillarID.learningOrder.first ?? .reactLoopLangGraph
+        Task { await appState.skipOnboardingDiagnostic(); appState.selectPillar(firstUnit); dismiss() }
     }
 }

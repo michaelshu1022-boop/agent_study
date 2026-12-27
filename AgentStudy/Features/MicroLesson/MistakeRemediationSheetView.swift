@@ -69,7 +69,7 @@ public struct MistakeRemediationSheetView: View {
         CraftSurfaceCardView(isInset: true) {
             VStack(alignment: .leading, spacing: SharedDesignTokens.Space.xs8) {
                 stageHeader(code: "01", title: "① 定位知识点", tone: .warning, symbol: "scope")
-                SemanticStatusBadgeView(label: "\(remediationCase.pillar.worldCode) · 第 \(remediationCase.chapterCode) 课", tone: .neutral, systemImage: remediationCase.pillar.symbolName)
+                SemanticStatusBadgeView(label: "\(remediationCase.pillar.learningUnitLabel) · 第 \(remediationCase.chapterCode) 课", tone: .neutral, systemImage: remediationCase.pillar.symbolName)
                 Text(remediationCase.knowledgePointTitle).font(SharedTypography.sectionTitle).foregroundStyle(SharedDesignTokens.inkPrimary).fixedSize(horizontal: false, vertical: true)
                 Text("答错不扣分，完成下方补救步骤即可巩固薄弱点并立刻重做本题。").font(SharedTypography.footnote).foregroundStyle(SharedDesignTokens.inkSecondary).fixedSize(horizontal: false, vertical: true)
             }

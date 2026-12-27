@@ -22,12 +22,8 @@ public struct LearningRecommendation: Hashable, Identifiable, Sendable {
         chapterID: String? = nil, title: String, reason: String,
         estimatedMinutes: Int, confidence: Double
     ) {
-        self.id = id
-        self.kind = kind
-        self.pillar = pillar
-        self.chapterID = chapterID
-        self.title = title
-        self.reason = reason
+        self.id = id; self.kind = kind; self.pillar = pillar; self.chapterID = chapterID
+        self.title = title; self.reason = reason
         self.estimatedMinutes = max(1, estimatedMinutes)
         self.confidence = confidence.isFinite ? min(1.0, max(0.0, confidence)) : 0.5
     }
@@ -57,19 +53,17 @@ public struct PillarMasterySummary: Hashable, Identifiable, Sendable {
         averageMasteryScore: Double, accuracyRate: Double, weakChapterIDs: [String],
         isSkipped: Bool = false, examPassed: Bool = false
     ) {
-        self.pillar = pillar
-        self.completedLessons = max(0, completedLessons)
-        self.totalLessons = max(0, totalLessons)
+        self.pillar = pillar; self.completedLessons = max(0, completedLessons); self.totalLessons = max(0, totalLessons)
         self.averageMasteryScore = averageMasteryScore.isFinite ? min(1.0, max(0.0, averageMasteryScore)) : 0.0
         self.accuracyRate = accuracyRate.isFinite ? min(1.0, max(0.0, accuracyRate)) : 0.0
-        self.weakChapterIDs = weakChapterIDs
-        self.isSkipped = isSkipped
-        self.examPassed = examPassed
+        self.weakChapterIDs = weakChapterIDs; self.isSkipped = isSkipped; self.examPassed = examPassed
     }
 }
 
 /// Stateless recommendation and mastery aggregation engine backing Today, PathMap, and Profile.
 public struct LearningRecommendationEngine: Sendable {
+    private static let examPassThreshold = 70
+
     public init() {}
 
     public func recommendNextActions(from input: DailyLearningPlanInput, limit: Int = 3) -> [LearningRecommendation] {
@@ -78,11 +72,14 @@ public struct LearningRecommendationEngine: Sendable {
         let chaptersByID = Dictionary(uniqueKeysWithValues: (input.manifest?.worlds ?? []).flatMap(\.chapters).map { ($0.id, $0) })
         var candidates: [LearningRecommendation] = []
 
-        if let next = findNextRecommendedChapter(input: input, worldsByPillar: worldsByPillar) {
+        let nextLesson = findNextRecommendedChapter(input: input, worldsByPillar: worldsByPillar)
+        let focusPillar = nextLesson?.pillar ?? resolvedDefaultPillar(input: input, worldsByPillar: worldsByPillar)
+
+        if let next = nextLesson {
             candidates.append(LearningRecommendation(
                 id: "rec-next-\(next.id)", kind: .nextLesson, pillar: next.pillar, chapterID: next.id,
                 title: "继续 \(next.code) \(next.title)",
-                reason: "顺着当前「\(next.pillar.shortTitle)」路线推进，保持连贯理解。",
+                reason: "沿「\(next.pillar.learningUnitLabel) · \(next.pillar.shortTitle)」循序推进，保持连贯理解。",
                 estimatedMinutes: next.estimatedMinutes, confidence: 0.94
             ))
         }
@@ -101,37 +98,32 @@ public struct LearningRecommendationEngine: Sendable {
         let overdue = countOverdueFlashcards(input: input)
         if overdue > 0 {
             candidates.append(LearningRecommendation(
-                id: "rec-due-flashcards", kind: .dueFlashcardBurst, pillar: input.activePillar,
+                id: "rec-due-flashcards", kind: .dueFlashcardBurst, pillar: focusPillar,
                 title: "完成 \(overdue) 张到期闪卡复习",
                 reason: "卡片已到达间隔复习时间点，花几分钟回忆能显著稳固记忆。",
                 estimatedMinutes: max(2, min(8, (overdue + 1) / 2)), confidence: 0.88
             ))
         }
         let summaries = summarizePillarMastery(from: input)
-        if let examReady = summaries.first(where: { $0.completedLessons >= 5 && !$0.examPassed && !$0.isSkipped }) {
+        if let examReady = summaries.first(where: {
+            isPillarUnlocked($0.pillar, input: input) && !$0.examPassed && !$0.isSkipped
+                && ($0.completedLessons >= 5 || ($0.totalLessons > 0 && $0.completedLessons >= $0.totalLessons))
+        }) {
             candidates.append(LearningRecommendation(
                 id: "rec-exam-\(examReady.pillar.rawValue)", kind: .unitMasteryExam, pillar: examReady.pillar,
                 title: "挑战「\(examReady.pillar.shortTitle)」单元测验",
-                reason: "该单元已完成 \(examReady.completedLessons)/\(examReady.totalLessons) 课，适合检验整体掌握度。",
-                estimatedMinutes: 5, confidence: 0.85
+                reason: "该单元已完成 \(examReady.completedLessons)/\(examReady.totalLessons) 课，通过测验即可检验掌握度并解锁下一单元。",
+                estimatedMinutes: 5, confidence: 0.86
             ))
         }
-        if let skip = PillarID.allCases.first(where: { p in
-            let done = (worldsByPillar[p]?.chapters ?? []).filter { input.completedChapterIDs.contains($0.id) }.count
-            return (input.profile.diagnosticScoreByPillar[p] ?? 0) >= 0.8 && done == 0 && !input.skippedUnitPillars.contains(p)
-        }) {
-            candidates.append(LearningRecommendation(
-                id: "rec-skip-\(skip.rawValue)", kind: .skipUnitChallenge, pillar: skip,
-                title: "跳过已熟悉单元：\(skip.shortTitle)",
-                reason: "诊断显示你对这部分基础较稳，可直接通过跳级测验解锁后续内容。",
-                estimatedMinutes: 4, confidence: 0.80
-            ))
+        if let skipRec = makeSkipUnitRecommendation(input: input, worldsByPillar: worldsByPillar) {
+            candidates.append(skipRec)
         }
-        let activeDone = (worldsByPillar[input.activePillar]?.chapters ?? []).filter { input.completedChapterIDs.contains($0.id) }.count
-        if activeDone >= 2 {
+        let focusDone = (worldsByPillar[focusPillar]?.chapters ?? []).filter { input.completedChapterIDs.contains($0.id) }.count
+        if focusDone >= 2 {
             candidates.append(LearningRecommendation(
-                id: "rec-lab-\(input.activePillar.rawValue)", kind: .practiceLabDrill, pillar: input.activePillar,
-                title: "进入「\(input.activePillar.shortTitle)」互动实验",
+                id: "rec-lab-\(focusPillar.rawValue)", kind: .practiceLabDrill, pillar: focusPillar,
+                title: "进入「\(focusPillar.shortTitle)」互动实验",
                 reason: "结合刚学完的课程动手演练，把协议规则转化为实际排查能力。",
                 estimatedMinutes: 4, confidence: 0.76
             ))
@@ -142,12 +134,13 @@ public struct LearningRecommendationEngine: Sendable {
 
     public func summarizePillarMastery(from input: DailyLearningPlanInput) -> [PillarMasterySummary] {
         let worldsByPillar = Dictionary(uniqueKeysWithValues: (input.manifest?.worlds ?? []).map { ($0.id, $0) })
-        return PillarID.allCases.map { pillar in
+        return PillarID.learningOrder.map { pillar in
             let chapters = worldsByPillar[pillar]?.chapters ?? []
             let totalLessons = chapters.isEmpty ? 7 : chapters.count
             let completedCount = chapters.filter { input.completedChapterIDs.contains($0.id) }.count
             let isSkipped = input.skippedUnitPillars.contains(pillar)
-            let examPassed = (input.unitExamScores[pillar] ?? 0) >= 80
+            let examScore = input.unitExamScores[pillar] ?? 0
+            let examPassed = examScore >= Self.examPassThreshold
             let diagScore = input.profile.diagnosticScoreByPillar[pillar]
 
             var scores: [Double] = []
@@ -171,8 +164,8 @@ public struct LearningRecommendationEngine: Sendable {
             }
             let rawAvg = !scores.isEmpty
                 ? scores.reduce(0, +) / Double(scores.count)
-                : (examPassed ? 0.85 : (isSkipped ? 0.75 : (diagScore ?? 0) * 0.45))
-            let finalMastery = examPassed ? max(0.80, rawAvg) : rawAvg
+                : (examPassed ? Double(examScore) / 100.0 : (isSkipped ? 0.75 : (diagScore ?? 0) * 0.45))
+            let finalMastery = examPassed ? max(Double(examScore) / 100.0, rawAvg) : rawAvg
 
             let attempts = input.attemptRecords.filter { $0.pillar == pillar }
             let accuracy: Double
@@ -195,46 +188,82 @@ public struct LearningRecommendationEngine: Sendable {
     public func weakestObjectives(from input: DailyLearningPlanInput, limit: Int = 5) -> [SkillMasteryState] {
         guard limit > 0 else { return [] }
         let sorted = input.masteryStates.values
-            .filter { $0.needsRemediation || $0.attemptCount > 0 }
+            .filter { isPillarUnlocked($0.pillar, input: input) && ($0.needsRemediation || $0.attemptCount > 0) }
             .sorted { lhs, rhs in
                 if lhs.needsRemediation != rhs.needsRemediation { return lhs.needsRemediation }
                 if lhs.consecutiveMisses != rhs.consecutiveMisses { return lhs.consecutiveMisses > rhs.consecutiveMisses }
                 if lhs.masteryScore != rhs.masteryScore { return lhs.masteryScore < rhs.masteryScore }
+                if lhs.pillar.learningOrderIndex != rhs.pillar.learningOrderIndex { return lhs.pillar.learningOrderIndex < rhs.pillar.learningOrderIndex }
                 return lhs.objectiveID < rhs.objectiveID
             }
         return Array(sorted.prefix(limit))
     }
 
-    /// Forward-compatible P8 Fog-of-War unlock contract:
-    /// Unit 1 (.mcp) is always unlocked; subsequent units unlock when prior unit has >= 4 completed lessons,
-    /// OR prior unit was skipped/passed exam, OR current unit already has >= 1 completed lesson or diagnostic >= 0.7.
+    /// Bottom-up P8 Fog-of-War unlock contract along `PillarID.learningOrder`:
+    /// Index 0 (`.reactLoopLangGraph`) is always unlocked; any unit with >= 1 completed chapter, skipped, or exam >= 70
+    /// is always unlocked; otherwise unlocks when predecessor `learningOrder[idx - 1]` is mastered.
     public func isPillarUnlocked(_ pillar: PillarID, input: DailyLearningPlanInput) -> Bool {
-        if pillar == .mcp || input.skippedUnitPillars.contains(pillar) { return true }
-        if (input.unitExamScores[pillar] ?? 0) >= 80 || (input.profile.diagnosticScoreByPillar[pillar] ?? 0) >= 0.7 { return true }
+        let idx = pillar.learningOrderIndex
+        if idx == 0 || input.skippedUnitPillars.contains(pillar) || (input.unitExamScores[pillar] ?? 0) >= Self.examPassThreshold { return true }
         let worldsByPillar = Dictionary(uniqueKeysWithValues: (input.manifest?.worlds ?? []).map { ($0.id, $0) })
-        let currentDone = (worldsByPillar[pillar]?.chapters ?? []).filter { input.completedChapterIDs.contains($0.id) }.count
-        if currentDone >= 1 { return true }
-
-        guard let prev = PillarID.allCases.first(where: { $0.worldNumber == pillar.worldNumber - 1 }) else { return true }
-        if input.skippedUnitPillars.contains(prev) || (input.unitExamScores[prev] ?? 0) >= 80 { return true }
-        let prevDone = (worldsByPillar[prev]?.chapters ?? []).filter { input.completedChapterIDs.contains($0.id) }.count
-        return prevDone >= 4
+        if (worldsByPillar[pillar]?.chapters ?? []).contains(where: { input.completedChapterIDs.contains($0.id) }) { return true }
+        guard idx > 0, idx < PillarID.learningOrder.count else { return true }
+        let prev = PillarID.learningOrder[idx - 1]
+        if input.skippedUnitPillars.contains(prev) || (input.unitExamScores[prev] ?? 0) >= Self.examPassThreshold { return true }
+        let prevChapters = worldsByPillar[prev]?.chapters ?? []
+        return !prevChapters.isEmpty && prevChapters.allSatisfy { input.completedChapterIDs.contains($0.id) }
     }
 
-    private func findNextRecommendedChapter(
-        input: DailyLearningPlanInput, worldsByPillar: [PillarID: WorldSummary]
-    ) -> ChapterIndexEntry? {
-        var order: [PillarID] = []
-        if let preferred = input.profile.preferredFocusPillar { order.append(preferred) }
-        if !order.contains(input.activePillar) { order.append(input.activePillar) }
-        for p in PillarID.allCases where !order.contains(p) { order.append(p) }
-
-        for pillar in order where isPillarUnlocked(pillar, input: input) && !input.skippedUnitPillars.contains(pillar) {
-            if let ch = worldsByPillar[pillar]?.chapters.first(where: { !input.completedChapterIDs.contains($0.id) }) {
-                return ch
+    private func makeSkipUnitRecommendation(input: DailyLearningPlanInput, worldsByPillar: [PillarID: WorldSummary]) -> LearningRecommendation? {
+        let strongAccuracy = input.attemptRecords.count >= 4
+            && Double(input.attemptRecords.filter(\.isCorrect).count) / Double(input.attemptRecords.count) >= 0.85
+        for pillar in PillarID.learningOrder {
+            let done = (worldsByPillar[pillar]?.chapters ?? []).filter { input.completedChapterIDs.contains($0.id) }.count
+            let cleared = input.skippedUnitPillars.contains(pillar) || (input.unitExamScores[pillar] ?? 0) >= Self.examPassThreshold
+            guard done == 0 && !cleared else { continue }
+            if (input.profile.diagnosticScoreByPillar[pillar] ?? 0) >= 0.8 {
+                return LearningRecommendation(
+                    id: "rec-skip-\(pillar.rawValue)", kind: .skipUnitChallenge, pillar: pillar,
+                    title: "跳过已熟悉单元：\(pillar.shortTitle)",
+                    reason: "诊断显示你对这部分基础较稳，可直接通过跳级测验解锁后续内容。",
+                    estimatedMinutes: 4, confidence: 0.82
+                )
+            }
+            if strongAccuracy && !isPillarUnlocked(pillar, input: input) {
+                return LearningRecommendation(
+                    id: "rec-skip-\(pillar.rawValue)", kind: .skipUnitChallenge, pillar: pillar,
+                    title: "跳级解锁：\(pillar.shortTitle)",
+                    reason: "近期答题准确率较高，如已熟悉该主题，可通过跳级测验直接开启。",
+                    estimatedMinutes: 4, confidence: 0.79
+                )
             }
         }
         return nil
+    }
+
+    private func findNextRecommendedChapter(input: DailyLearningPlanInput, worldsByPillar: [PillarID: WorldSummary]) -> ChapterIndexEntry? {
+        var order: [PillarID] = []
+        if let preferred = input.profile.preferredFocusPillar { order.append(preferred) }
+        if shouldUseActivePillar(input: input, worldsByPillar: worldsByPillar), !order.contains(input.activePillar) {
+            order.append(input.activePillar)
+        }
+        for pillar in PillarID.learningOrder where !order.contains(pillar) { order.append(pillar) }
+        for pillar in order where isPillarUnlocked(pillar, input: input) && !input.skippedUnitPillars.contains(pillar) {
+            if let ch = worldsByPillar[pillar]?.chapters.first(where: { !input.completedChapterIDs.contains($0.id) }) { return ch }
+        }
+        return nil
+    }
+
+    private func resolvedDefaultPillar(input: DailyLearningPlanInput, worldsByPillar: [PillarID: WorldSummary]) -> PillarID {
+        if let preferred = input.profile.preferredFocusPillar { return preferred }
+        return shouldUseActivePillar(input: input, worldsByPillar: worldsByPillar)
+            ? input.activePillar
+            : (PillarID.learningOrder.first ?? input.activePillar)
+    }
+
+    private func shouldUseActivePillar(input: DailyLearningPlanInput, worldsByPillar: [PillarID: WorldSummary]) -> Bool {
+        let activeDone = (worldsByPillar[input.activePillar]?.chapters ?? []).contains { input.completedChapterIDs.contains($0.id) }
+        return activeDone || input.activePillar != .mcp || !input.completedChapterIDs.isEmpty
     }
 
     private func countOverdueFlashcards(input: DailyLearningPlanInput) -> Int {

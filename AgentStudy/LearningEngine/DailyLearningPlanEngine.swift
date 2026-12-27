@@ -106,15 +106,15 @@ public struct DailyLearningPlanEngine: Sendable {
             uniqueKeysWithValues: (input.manifest?.worlds ?? []).flatMap(\.chapters).map { ($0.id, $0) }
         )
         let dueReviewCount = computeDueReviewCount(input: input, dayKey: dayKey)
-        let weakStates = sortedWeakStates(from: input.masteryStates)
+        let weakStates = sortedWeakStates(from: input)
         let completedMinutes = computeCompletedMinutesToday(input: input, dayKey: dayKey, chaptersByID: chaptersByID)
         let nextLesson = selectNextChapter(from: input)
 
-        let focusPillar = input.profile.preferredFocusPillar ?? input.activePillar
+        let focusPillar = resolveFocusPillar(from: input, nextLesson: nextLesson)
         let reviewTask = makeDueReviewTask(dueReviewCount: dueReviewCount, pillar: focusPillar)
         let weakTask = makeWeakPointTask(
             weakest: weakStates.first, chaptersByID: chaptersByID,
-            fallbackPillar: nextLesson?.pillar ?? input.activePillar
+            fallbackPillar: focusPillar
         )
 
         let primaryTask: DailyPlanTask?
@@ -136,11 +136,11 @@ public struct DailyLearningPlanEngine: Sendable {
             )
             secondaryTasks = [weakTask]
         } else if let weakest = weakStates.first {
-            primaryTask = makeWeakPointTask(weakest: weakest, chaptersByID: chaptersByID, fallbackPillar: input.activePillar)
+            primaryTask = makeWeakPointTask(weakest: weakest, chaptersByID: chaptersByID, fallbackPillar: focusPillar)
             secondaryTasks = [reviewTask]
         } else {
             primaryTask = DailyPlanTask(
-                id: "primary-all-clear-\(dayKey)", kind: .dueReview, pillar: input.activePillar,
+                id: "primary-all-clear-\(dayKey)", kind: .dueReview, pillar: focusPillar,
                 title: "今日主线任务已全部完成",
                 subtitle: input.profile.isGoalPaused ? pausedCopy : "可进入练习巩固闪卡，或在笔记中整理要点",
                 badgeLabel: "已达成", estimatedMinutes: 3, isCompleted: true, priorityScore: 60
@@ -159,15 +159,55 @@ public struct DailyLearningPlanEngine: Sendable {
     private func selectNextChapter(from input: DailyLearningPlanInput) -> ChapterIndexEntry? {
         guard let manifest = input.manifest else { return nil }
         let worldsByPillar = Dictionary(uniqueKeysWithValues: manifest.worlds.map { ($0.id, $0) })
+        let recommendationEngine = LearningRecommendationEngine()
         var order: [PillarID] = []
-        if let pref = input.profile.preferredFocusPillar, !input.skippedUnitPillars.contains(pref) { order.append(pref) }
-        if !order.contains(input.activePillar), !input.skippedUnitPillars.contains(input.activePillar) { order.append(input.activePillar) }
-        for p in PillarID.allCases where !order.contains(p) && !input.skippedUnitPillars.contains(p) { order.append(p) }
-        for p in PillarID.allCases where !order.contains(p) { order.append(p) }
+        if let pref = input.profile.preferredFocusPillar,
+           recommendationEngine.isPillarUnlocked(pref, input: input),
+           !input.skippedUnitPillars.contains(pref) {
+            order.append(pref)
+        }
+        if shouldPrioritizeActivePillar(input: input, worldsByPillar: worldsByPillar),
+           recommendationEngine.isPillarUnlocked(input.activePillar, input: input),
+           !order.contains(input.activePillar), !input.skippedUnitPillars.contains(input.activePillar) {
+            order.append(input.activePillar)
+        }
+        for pillar in PillarID.learningOrder where !order.contains(pillar) && recommendationEngine.isPillarUnlocked(pillar, input: input) && !input.skippedUnitPillars.contains(pillar) {
+            order.append(pillar)
+        }
+        for pillar in PillarID.learningOrder where !order.contains(pillar) && recommendationEngine.isPillarUnlocked(pillar, input: input) {
+            order.append(pillar)
+        }
         for pillar in order {
             if let ch = worldsByPillar[pillar]?.chapters.first(where: { !input.completedChapterIDs.contains($0.id) }) { return ch }
         }
         return nil
+    }
+
+    private func shouldPrioritizeActivePillar(input: DailyLearningPlanInput, worldsByPillar: [PillarID: WorldSummary]) -> Bool {
+        let activeChapters = worldsByPillar[input.activePillar]?.chapters ?? []
+        if activeChapters.contains(where: { input.completedChapterIDs.contains($0.id) }) { return true }
+        return input.activePillar != .mcp || !input.completedChapterIDs.isEmpty || input.profile.hasCompletedOnboardingDiagnostic
+    }
+
+    private func resolveFocusPillar(from input: DailyLearningPlanInput, nextLesson: ChapterIndexEntry?) -> PillarID {
+        if let nextLesson { return nextLesson.pillar }
+        let recommendationEngine = LearningRecommendationEngine()
+        if let pref = input.profile.preferredFocusPillar,
+           recommendationEngine.isPillarUnlocked(pref, input: input),
+           !input.skippedUnitPillars.contains(pref) {
+            return pref
+        }
+        if recommendationEngine.isPillarUnlocked(input.activePillar, input: input),
+           !input.skippedUnitPillars.contains(input.activePillar),
+           (!input.completedChapterIDs.isEmpty || input.activePillar != .mcp) {
+            return input.activePillar
+        }
+        if let firstUnlocked = PillarID.learningOrder.first(where: {
+            recommendationEngine.isPillarUnlocked($0, input: input) && !input.skippedUnitPillars.contains($0)
+        }) {
+            return firstUnlocked
+        }
+        return PillarID.learningOrder.first ?? input.activePillar
     }
 
     private func computeDueReviewCount(input: DailyLearningPlanInput, dayKey: String) -> Int {
@@ -189,13 +229,19 @@ public struct DailyLearningPlanEngine: Sendable {
         return scheduledDue > 0 ? scheduledDue : min(unreviewedCount, remainingQuota)
     }
 
-    private func sortedWeakStates(from states: [String: SkillMasteryState]) -> [SkillMasteryState] {
-        states.values
-            .filter { $0.needsRemediation || $0.consecutiveMisses > 0 || ($0.attemptCount > 0 && $0.masteryScore < 0.70) }
+    private func sortedWeakStates(from input: DailyLearningPlanInput) -> [SkillMasteryState] {
+        let recommendationEngine = LearningRecommendationEngine()
+        return input.masteryStates.values
+            .filter {
+                recommendationEngine.isPillarUnlocked($0.pillar, input: input)
+                    && ($0.needsRemediation || $0.consecutiveMisses > 0 || ($0.attemptCount > 0 && $0.masteryScore < 0.70))
+            }
             .sorted { lhs, rhs in
                 if lhs.needsRemediation != rhs.needsRemediation { return lhs.needsRemediation }
                 if lhs.consecutiveMisses != rhs.consecutiveMisses { return lhs.consecutiveMisses > rhs.consecutiveMisses }
-                return lhs.masteryScore != rhs.masteryScore ? lhs.masteryScore < rhs.masteryScore : lhs.objectiveID < rhs.objectiveID
+                if lhs.masteryScore != rhs.masteryScore { return lhs.masteryScore < rhs.masteryScore }
+                if lhs.pillar.learningOrderIndex != rhs.pillar.learningOrderIndex { return lhs.pillar.learningOrderIndex < rhs.pillar.learningOrderIndex }
+                return lhs.objectiveID < rhs.objectiveID
             }
     }
 
@@ -225,7 +271,7 @@ public struct DailyLearningPlanEngine: Sendable {
             chapterID: chapter.id, chapterCode: chapter.code,
             title: "\(hasStarted ? "继续学习" : "开始学习")：\(chapter.code) \(chapter.title)",
             subtitle: isPaused ? "已暂停每日目标 · 随时按自己节奏学" : "\(chapter.pillar.shortTitle) · 约 \(chapter.estimatedMinutes) 分钟",
-            badgeLabel: isPaused ? "自由节奏" : "\(chapter.pillar.worldCode) · 今日核心",
+            badgeLabel: isPaused ? "自由节奏" : "\(chapter.pillar.learningUnitLabel) · 今日核心",
             estimatedMinutes: chapter.estimatedMinutes, isCompleted: false, priorityScore: 100
         )
     }

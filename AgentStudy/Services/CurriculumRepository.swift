@@ -160,11 +160,11 @@ public actor CurriculumRepository: CurriculumDataServing {
                     id: "world-\(world.id.rawValue)",
                     kind: .world,
                     pillar: world.id,
-                    title: "\(world.id.worldCode) · \(world.title)",
+                    title: "\(world.id.learningUnitLabel) · \(world.title)",
                     subtitle: world.tagline,
-                    badge: world.id.actLabel
+                    badge: "第 \(world.id.learningStageIndex) 阶段 · \(world.id.learningStageTitle)"
                 )
-                let worldHaystack = "\(world.id.worldCode) \(world.title) \(world.tagline) \(world.id.rawValue)"
+                let worldHaystack = "\(world.id.learningUnitLabel) \(world.id.worldCode) \(world.title) \(world.tagline) \(world.id.rawValue)"
                 entries.append((result: worldResult, haystack: worldHaystack))
 
                 for chapter in world.chapters {

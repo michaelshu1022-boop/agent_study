@@ -1,14 +1,14 @@
 import Foundation
 
-/// Pure-Foundation FSRS review scheduler implementing the `1 -> 3 -> 7 -> 21 -> 60` day
-/// interval ladder, daily anti-backlog (`5` cards + `1` drill) queue capping, and
-/// automatic freeze-shield / weekend-snooze streak protection.
+/// Pure-Foundation adaptive FSRS review scheduler implementing the `1 -> 3 -> 7 -> 21 -> 60` day
+/// interval ladder, accuracy-modulated spacing, consecutive-miss prioritization, pace-scaled anti-backlog
+/// daily capping, and automatic freeze-shield / weekend-snooze streak protection.
 public struct FSRSSchedulerService: Sendable {
     public static let intervalLadderDays: [Int] = [1, 3, 7, 21, 60]
 
     public init() {}
 
-    /// Evolves a single card's FSRS memory state deterministically with zero NaN or overflow risk.
+    /// Evolves a single card's adaptive FSRS memory state deterministically with zero NaN or overflow risk.
     public func schedule(
         cardID: String,
         current: FSRSCardState?,
@@ -23,19 +23,56 @@ public struct FSRSSchedulerService: Sendable {
         )
     }
 
+    /// Convenience overload evolving an existing `FSRSCardState` directly using its `cardID`.
+    public func schedule(
+        current: FSRSCardState,
+        rating: FSRSReviewRating,
+        now: Date = .now
+    ) -> FSRSCardState {
+        schedule(cardID: current.cardID, current: current, rating: rating, now: now)
+    }
+
+    /// Computes a pace-scaled daily review cap that prevents overwhelm after long absences.
+    /// - 5 min pace: gentle cap (`3` cards max)
+    /// - 15 min pace: standard cap (`baseCap`, gently buffered by at most `+1` under heavy backlog)
+    /// - 30 min pace: expanded cap (`baseCap + 3`, gently buffered up to `10` under heavy backlog)
+    public static func adaptiveDailyCap(
+        baseCap: Int,
+        dailyPaceMinutes: Int,
+        overdueCount: Int
+    ) -> Int {
+        let safeBase = max(1, baseCap)
+        let safeOverdue = max(0, overdueCount)
+        let heavyBacklog = safeOverdue >= 12
+
+        if dailyPaceMinutes <= 5 {
+            return max(2, min(safeBase, 3))
+        }
+        if dailyPaceMinutes <= 15 {
+            let backlogBump = heavyBacklog ? 1 : 0
+            return min(max(safeBase, safeBase + backlogBump), max(safeBase, 6))
+        }
+        let expandedBase = max(safeBase, min(10, safeBase + 3))
+        let backlogBump = heavyBacklog ? 1 : 0
+        return min(10, expandedBase + backlogBump)
+    }
+
     /// Builds today's capped anti-backlog flashcard queue:
-    /// due & lapsed first -> most overdue -> unreviewed -> stable `id` tiebreaker.
+    /// high consecutive-miss & lapsed remediation (`bucket = 0`, `consecutiveMisses` desc -> `dueAt` asc)
+    /// -> overdue scheduled (`bucket = 1`) -> unreviewed (`bucket = 2`) -> stable `id` tiebreaker.
     public func buildDailyQueue(
         cards: [FlashcardItem],
         states: [String: FSRSCardState],
         ledger: DailyReviewLedger?,
         now: Date = .now,
-        calendar: Calendar = .current
+        calendar: Calendar = .current,
+        dailyCapOverride: Int? = nil
     ) -> [FlashcardItem] {
         let todayKey = Self.dayKey(for: now, calendar: calendar)
         let activeLedger = (ledger?.dayKey == todayKey) ? ledger : nil
         let completedToday = activeLedger?.completedFlashcardIDs ?? []
-        let remainingQuota = activeLedger?.remainingFlashcardQuota ?? DailyReviewLedger.maxDailyFlashcards
+        let effectiveCap = dailyCapOverride.map { max(1, $0) } ?? DailyReviewLedger.maxDailyFlashcards
+        let remainingQuota = max(0, effectiveCap - completedToday.count)
 
         guard remainingQuota > 0, !cards.isEmpty else { return [] }
 
@@ -46,11 +83,13 @@ public struct FSRSSchedulerService: Sendable {
             guard !completedToday.contains(card.id) else { continue }
             if let state = states[card.id] {
                 guard state.dueAt <= now else { continue }
-                let bucket = (state.needsLessonReview || state.lapses > 0) ? 0 : 1
+                let isRemediation = state.consecutiveMisses >= 2 || state.needsLessonReview || state.lapses > 0
+                let bucket = isRemediation ? 0 : 1
                 candidates.append(
                     QueueCandidate(
                         card: card,
                         bucket: bucket,
+                        consecutiveMisses: state.consecutiveMisses,
                         dueAt: state.dueAt,
                         lapses: state.lapses
                     )
@@ -60,6 +99,7 @@ public struct FSRSSchedulerService: Sendable {
                     QueueCandidate(
                         card: card,
                         bucket: 2,
+                        consecutiveMisses: 0,
                         dueAt: .distantFuture,
                         lapses: 0
                     )
@@ -117,6 +157,7 @@ public struct FSRSSchedulerService: Sendable {
     private struct QueueCandidate {
         let card: FlashcardItem
         let bucket: Int
+        let consecutiveMisses: Int
         let dueAt: Date
         let lapses: Int
     }
@@ -124,6 +165,9 @@ public struct FSRSSchedulerService: Sendable {
     private static func isHigherPriority(_ lhs: QueueCandidate, _ rhs: QueueCandidate) -> Bool {
         if lhs.bucket != rhs.bucket {
             return lhs.bucket < rhs.bucket
+        }
+        if lhs.bucket == 0, lhs.consecutiveMisses != rhs.consecutiveMisses {
+            return lhs.consecutiveMisses > rhs.consecutiveMisses
         }
         if lhs.dueAt != rhs.dueAt {
             return lhs.dueAt < rhs.dueAt

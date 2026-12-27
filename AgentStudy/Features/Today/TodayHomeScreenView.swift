@@ -171,7 +171,7 @@ public struct TodayHomeScreenView: View {
                 VStack(alignment: .leading, spacing: SharedDesignTokens.Space.sm16) {
                     HStack(spacing: SharedDesignTokens.Space.xs8) {
                         SemanticStatusBadgeView(
-                            label: primaryTask?.badgeLabel ?? "\(planPillar.worldCode) · 今日重点",
+                            label: primaryTask?.badgeLabel ?? "\(planPillar.learningUnitLabel) · 今日重点",
                             tone: .accent(adaptiveAccent),
                             systemImage: planPillar.symbolName
                         )

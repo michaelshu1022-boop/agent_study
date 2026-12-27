@@ -12,17 +12,17 @@ internal struct WorldActSwitcherBarView: View {
 
         var title: String {
             switch self {
-            case .stage1: "第 1 阶段 · 核心协议基础"
-            case .stage2: "第 2 阶段 · 系统工程与前沿"
-            case .stage3: "第 3 阶段 · 生产框架与求职"
+            case .stage1: "第 1 阶段 · 核心循环与协议"
+            case .stage2: "第 2 阶段 · 运行控制与协作"
+            case .stage3: "第 3 阶段 · 进阶实践与工程交付"
             }
         }
 
         var pillars: [PillarID] {
             switch self {
-            case .stage1: [.mcp, .skills, .a2a]
-            case .stage2: [.agentHarness, .multiAgent, .frontierTopics]
-            case .stage3: [.reactLoopLangGraph, .piDeepSeekHarness, .careerInterviewArena]
+            case .stage1: [.reactLoopLangGraph, .mcp, .skills]
+            case .stage2: [.agentHarness, .a2a, .multiAgent]
+            case .stage3: [.piDeepSeekHarness, .frontierTopics, .careerInterviewArena]
             }
         }
     }
@@ -31,6 +31,9 @@ internal struct WorldActSwitcherBarView: View {
     private let worlds: [WorldSummary]
     private let completedCountByPillar: [PillarID: Int]
     private let totalCountByPillar: [PillarID: Int]
+    private let unlockedPillars: Set<PillarID>
+    private let skippedPillars: Set<PillarID>
+    private let unitExamScores: [PillarID: Int]
     private let onSelectPillar: @MainActor (PillarID) -> Void
 
     @Environment(\.dismiss) private var dismiss
@@ -42,12 +45,18 @@ internal struct WorldActSwitcherBarView: View {
         worlds: [WorldSummary],
         completedCountByPillar: [PillarID: Int],
         totalCountByPillar: [PillarID: Int],
+        unlockedPillars: Set<PillarID> = Set(PillarID.learningOrder),
+        skippedPillars: Set<PillarID> = [],
+        unitExamScores: [PillarID: Int] = [:],
         onSelectPillar: @escaping @MainActor (PillarID) -> Void
     ) {
         self.activePillar = activePillar
         self.worlds = worlds
         self.completedCountByPillar = completedCountByPillar
         self.totalCountByPillar = totalCountByPillar
+        self.unlockedPillars = unlockedPillars
+        self.skippedPillars = skippedPillars
+        self.unitExamScores = unitExamScores
         self.onSelectPillar = onSelectPillar
     }
 
@@ -113,6 +122,9 @@ internal struct WorldActSwitcherBarView: View {
         let unitPalette = PathUnitVisualPalette.palette(for: pillar)
         let adaptiveAccent = unitPalette.readableForeground(for: colorScheme)
         let isSelected = pillar == activePillar
+        let isUnlocked = unlockedPillars.contains(pillar)
+        let isSkipped = skippedPillars.contains(pillar)
+        let examScore = unitExamScores[pillar]
         let done = completedCountByPillar[pillar] ?? 0
         let total = max(1, totalCountByPillar[pillar] ?? 7)
         let isCompleted = done >= total
@@ -132,7 +144,9 @@ internal struct WorldActSwitcherBarView: View {
                     unitPalette: unitPalette,
                     adaptiveAccent: adaptiveAccent,
                     isSelected: isSelected,
-                    isCompleted: isCompleted
+                    isCompleted: isCompleted,
+                    isUnlocked: isUnlocked,
+                    isSkipped: isSkipped
                 )
 
                 Text(unitDescription)
@@ -145,6 +159,8 @@ internal struct WorldActSwitcherBarView: View {
                     done: done,
                     total: total,
                     ratio: ratio,
+                    examScore: examScore,
+                    isUnlocked: isUnlocked,
                     tint: isCompleted ? PathUnitVisualPalette.completedProgressTint(for: colorScheme) : adaptiveAccent
                 )
             }
@@ -160,9 +176,11 @@ internal struct WorldActSwitcherBarView: View {
             .contentShape(.rect)
         }
         .buttonStyle(TactilePressButtonStyle())
-        .accessibilityLabel("第 \(pillar.worldNumber) 单元，\(unitTitle)，\(unitDescription)，已完成 \(done) 课，共 \(total) 课")
+        .accessibilityLabel(
+            "\(pillar.learningUnitLabel)，\(unitTitle)，\(isUnlocked ? "已解锁" : "待解锁")，已完成 \(done) 课，共 \(total) 课"
+        )
         .accessibilityAddTraits(isSelected ? .isSelected : [])
-        .accessibilityHint("轻点切换到该单元学习路径")
+        .accessibilityHint(isUnlocked ? "轻点切换到该单元学习路径" : "轻点预览该单元并可参加跳级测验解锁")
     }
 
     private func unitHeaderRow(
@@ -171,29 +189,31 @@ internal struct WorldActSwitcherBarView: View {
         unitPalette: PathUnitVisualPalette,
         adaptiveAccent: Color,
         isSelected: Bool,
-        isCompleted: Bool
+        isCompleted: Bool,
+        isUnlocked: Bool,
+        isSkipped: Bool
     ) -> some View {
         let iconShape = RoundedRectangle(cornerRadius: 11, style: .continuous)
 
         return HStack(spacing: SharedDesignTokens.Space.compact12) {
             ZStack {
                 iconShape
-                    .fill(unitPalette.lip)
+                    .fill(isUnlocked ? unitPalette.lip : SharedDesignTokens.borderHairline)
                     .offset(y: 2)
                 iconShape
-                    .fill(unitPalette.face)
-                Image(systemName: pillar.symbolName)
+                    .fill(isUnlocked ? unitPalette.face : SharedDesignTokens.surfaceInset)
+                Image(systemName: isUnlocked ? pillar.symbolName : "lock.fill")
                     .font(.system(.subheadline, design: .rounded).weight(.bold))
-                    .foregroundStyle(Color.white)
+                    .foregroundStyle(isUnlocked ? Color.white : SharedDesignTokens.inkSecondary)
             }
             .frame(width: 38, height: 38)
             .padding(.bottom, 2)
             .accessibilityHidden(true)
 
             VStack(alignment: .leading, spacing: 2) {
-                Text("第 \(pillar.worldNumber) 单元")
+                Text(pillar.learningUnitLabel)
                     .font(.system(.caption, design: .rounded).weight(.bold))
-                    .foregroundStyle(adaptiveAccent)
+                    .foregroundStyle(isUnlocked ? adaptiveAccent : SharedDesignTokens.inkSecondary)
 
                 Text(unitTitle)
                     .font(.system(.headline, design: .rounded).weight(.bold))
@@ -207,6 +227,8 @@ internal struct WorldActSwitcherBarView: View {
             statusBadge(
                 isSelected: isSelected,
                 isCompleted: isCompleted,
+                isUnlocked: isUnlocked,
+                isSkipped: isSkipped,
                 unitPalette: unitPalette
             )
         }
@@ -216,6 +238,8 @@ internal struct WorldActSwitcherBarView: View {
     private func statusBadge(
         isSelected: Bool,
         isCompleted: Bool,
+        isUnlocked: Bool,
+        isSkipped: Bool,
         unitPalette: PathUnitVisualPalette
     ) -> some View {
         if isCompleted {
@@ -224,18 +248,28 @@ internal struct WorldActSwitcherBarView: View {
                 .foregroundStyle(PathUnitVisualPalette.completedGoldInk)
                 .padding(.horizontal, 8)
                 .padding(.vertical, 4)
-                .background {
-                    Capsule().fill(PathUnitVisualPalette.completedGoldFace)
-                }
+                .background { Capsule().fill(PathUnitVisualPalette.completedGoldFace) }
+        } else if isSkipped {
+            Label("已跳级", systemImage: "bolt.shield.fill")
+                .font(.system(.caption, design: .rounded).weight(.bold))
+                .foregroundStyle(SharedDesignTokens.statusVerified)
+                .padding(.horizontal, 8)
+                .padding(.vertical, 4)
+                .background { Capsule().fill(SharedDesignTokens.statusVerified.opacity(0.08)) }
         } else if isSelected {
             Text("当前单元")
                 .font(.system(.caption, design: .rounded).weight(.bold))
                 .foregroundStyle(Color.white)
                 .padding(.horizontal, 8)
                 .padding(.vertical, 4)
-                .background {
-                    Capsule().fill(unitPalette.face)
-                }
+                .background { Capsule().fill(unitPalette.face) }
+        } else if !isUnlocked {
+            Label("待解锁", systemImage: "lock.fill")
+                .font(.system(.caption, design: .rounded).weight(.semibold))
+                .foregroundStyle(SharedDesignTokens.inkSecondary)
+                .padding(.horizontal, 8)
+                .padding(.vertical, 4)
+                .background { Capsule().fill(SharedDesignTokens.surfaceInset) }
         } else {
             Image(systemName: "chevron.right")
                 .font(SharedTypography.footnote.weight(.semibold))
@@ -248,23 +282,46 @@ internal struct WorldActSwitcherBarView: View {
         done: Int,
         total: Int,
         ratio: CGFloat,
+        examScore: Int?,
+        isUnlocked: Bool,
         tint: Color
     ) -> some View {
         let trackShape = Capsule()
 
         return VStack(alignment: .leading, spacing: 6) {
             HStack {
-                Text("已完成 \(done) / \(total) 课")
+                Text(isUnlocked ? "已完成 \(done) / \(total) 课" : "支持跳级测验解锁")
                     .font(.system(.caption, design: .rounded).weight(.semibold))
                     .monospacedDigit()
                     .foregroundStyle(SharedDesignTokens.inkSecondary)
 
                 Spacer()
 
-                Text("\(Int((ratio * 100).rounded()))%")
-                    .font(.system(.caption, design: .rounded).weight(.bold))
-                    .monospacedDigit()
-                    .foregroundStyle(SharedDesignTokens.inkPrimary)
+                if let examScore {
+                    let passed = examScore >= UnitExamMode.unitMastery.passingPercentage
+                    if passed {
+                        Text("掌握度 \(examScore)%")
+                            .font(.system(.caption, design: .rounded).weight(.bold))
+                            .monospacedDigit()
+                            .foregroundStyle(SharedDesignTokens.statusVerified)
+                    } else {
+                        HStack(spacing: 4) {
+                            Image(systemName: "arrow.clockwise")
+                                .font(.system(.caption2, design: .rounded).weight(.bold))
+                                .foregroundStyle(SharedDesignTokens.statusWarning)
+                                .accessibilityHidden(true)
+                            Text("测验 \(examScore)%")
+                                .font(.system(.caption, design: .rounded).weight(.bold))
+                                .monospacedDigit()
+                                .foregroundStyle(colorScheme == .dark ? SharedDesignTokens.statusWarning : SharedDesignTokens.inkPrimary)
+                        }
+                    }
+                } else {
+                    Text("\(Int((ratio * 100).rounded()))%")
+                        .font(.system(.caption, design: .rounded).weight(.bold))
+                        .monospacedDigit()
+                        .foregroundStyle(SharedDesignTokens.inkPrimary)
+                }
             }
 
             ZStack(alignment: .leading) {

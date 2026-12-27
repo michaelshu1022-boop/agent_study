@@ -31,6 +31,7 @@ public final class ReviewDeskStore {
     public private(set) var todayCompletedFlashcards = 0
     public private(set) var todayCompletedDrills = 0
     public private(set) var totalDueCount = 0
+    public private(set) var adaptiveDailyCap = DailyReviewLedger.maxDailyFlashcards
     public private(set) var lastFeedbackMessage: String?
     public private(set) var hasLoadedInitialDeck = false
     public private(set) var isSubmittingRating = false
@@ -49,7 +50,7 @@ public final class ReviewDeskStore {
     }
 
     public var dailyFlashcardQuota: Int {
-        DailyReviewLedger.maxDailyFlashcards
+        adaptiveDailyCap
     }
 
     public var dailyDrillQuota: Int {
@@ -94,17 +95,25 @@ public final class ReviewDeskStore {
         untimedAccessibilityMode = appState.untimedFaultDrillMode
         todayCompletedFlashcards = activeLedger.completedFlashcardIDs.count
         todayCompletedDrills = activeLedger.completedDrillCount
-        totalDueCount = scheduler.dueCount(
+        let dueCount = scheduler.dueCount(
             cards: deck,
             states: appState.fsrsCardStates,
             now: now
         )
+        totalDueCount = dueCount
+        let resolvedCap = FSRSSchedulerService.adaptiveDailyCap(
+            baseCap: appState.dailyReviewCap,
+            dailyPaceMinutes: appState.learnerProfile.dailyPace.rawValue,
+            overdueCount: dueCount
+        )
+        adaptiveDailyCap = resolvedCap
         dailyQueue = scheduler.buildDailyQueue(
             cards: deck,
             states: appState.fsrsCardStates,
             ledger: appState.dailyReviewLedger,
             now: now,
-            calendar: calendar
+            calendar: calendar,
+            dailyCapOverride: resolvedCap
         )
 
         if !dailyQueue.isEmpty && !isExtraPracticeRound {
@@ -192,7 +201,7 @@ public final class ReviewDeskStore {
         case .good3d:
             lastFeedbackMessage = "已设为 \(max(1, updatedInterval)) 天后复习，记忆间隔稳步拉长。"
         case .easy14d:
-            lastFeedbackMessage = "已设为 \(max(14, updatedInterval)) 天后复习，该知识点掌握牢固。"
+            lastFeedbackMessage = "已设为 \(max(1, updatedInterval)) 天后复习，该知识点掌握牢固。"
         }
 
         if isExtraPracticeRound {

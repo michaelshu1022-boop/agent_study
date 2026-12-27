@@ -2,8 +2,20 @@ import SwiftUI
 
 /// Full-bleed Duolingo-style Home Learning Path screen.
 /// Pinned top status bar + sticky vibrant Unit Banner sit above an immediate sinusoidal
-/// stepping-stone learning path filling 70%+ of the viewport above the fold.
+/// stepping-stone learning path with Fog-of-War locked units and Skip/Mastery exams.
 public struct PathMapScreenView: View {
+    private struct ActiveUnitExamRequest: Identifiable {
+        let pillar: PillarID
+        let mode: UnitExamMode
+
+        var id: String {
+            switch mode {
+            case .skipPlacement: "\(pillar.rawValue)-skip"
+            case .unitMastery: "\(pillar.rawValue)-mastery"
+            }
+        }
+    }
+
     private let appState: AppStateStore
     private let showsCompactWorldStrip: Bool
     private let hidesNavigationBar: Bool
@@ -11,6 +23,8 @@ public struct PathMapScreenView: View {
     @State private var selectedChapterID: String?
     @State private var isUnitSwitcherPresented = false
     @State private var isGuidebookPresented = false
+    @State private var pendingSkipExamPillar: PillarID?
+    @State private var activeExamRequest: ActiveUnitExamRequest?
 
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -32,32 +46,42 @@ public struct PathMapScreenView: View {
                 mainHomeColumn
             }
         }
-        .task {
-            await appState.loadInitialDataIfNeeded()
-        }
-        .onChange(of: appState.activePillar) { _, _ in
-            selectedChapterID = nil
-        }
-        .onChange(of: appState.completedChapterIDs) { _, _ in
-            selectedChapterID = nil
-        }
+        .task { await appState.loadInitialDataIfNeeded() }
+        .onChange(of: appState.activePillar) { _, _ in selectedChapterID = nil }
+        .onChange(of: appState.completedChapterIDs) { _, _ in selectedChapterID = nil }
         .sheet(isPresented: $isUnitSwitcherPresented) {
             WorldActSwitcherBarView(
                 activePillar: appState.activePillar,
                 worlds: appState.manifest?.worlds ?? [],
                 completedCountByPillar: completedCountMap,
                 totalCountByPillar: totalCountMap,
+                unlockedPillars: unlockedPillarSet,
+                skippedPillars: appState.skippedUnitPillars,
+                unitExamScores: appState.unitExamScores,
                 onSelectPillar: handleSelectPillar
             )
         }
-        .sheet(isPresented: $isGuidebookPresented) {
+        .sheet(isPresented: $isGuidebookPresented, onDismiss: handleGuidebookDismiss) {
             if let world = appState.activeWorldSummary {
                 UnitGuidebookSheetView(
                     world: world,
                     completedChapterIDs: appState.completedChapterIDs,
-                    onLaunchChapter: handleOpenChapter
+                    isUnitUnlocked: appState.isPillarUnlocked(world.id),
+                    onLaunchChapter: handleOpenChapter,
+                    onStartSkipExam: {
+                        pendingSkipExamPillar = world.id
+                        isGuidebookPresented = false
+                    }
                 )
             }
+        }
+        .sheet(item: $activeExamRequest) { request in
+            UnitMasteryExamSheetView(
+                appState: appState,
+                pillar: request.pillar,
+                mode: request.mode,
+                onComplete: handleExamCompleted
+            )
         }
     }
 
@@ -93,6 +117,9 @@ public struct PathMapScreenView: View {
                 WorldHeaderBannerCardView(
                     world: world,
                     completedCount: appState.completedCount(for: world.id),
+                    isUnlocked: appState.isPillarUnlocked(world.id),
+                    isSkipped: appState.skippedUnitPillars.contains(world.id),
+                    examScore: appState.unitExamScores[world.id],
                     onOpenUnitSwitcher: openUnitSwitcher,
                     onOpenGuidebook: openGuidebook
                 )
@@ -117,7 +144,7 @@ public struct PathMapScreenView: View {
         }
         .scrollIndicators(.hidden)
         .onChange(of: appState.activePillar) { _, _ in
-            if let targetID = activeFocusChapterID {
+            if appState.isPillarUnlocked(appState.activePillar), let targetID = activeFocusChapterID {
                 scrollToChapter(targetID, using: scrollProxy)
             }
         }
@@ -135,10 +162,17 @@ public struct PathMapScreenView: View {
                 activeChapterID: resolveActiveChapter(in: world)?.id,
                 selectedChapterID: selectedChapterID,
                 nextPillar: PathUnitVisualPalette.nextPillar(after: world.id),
+                isUnitUnlocked: appState.isPillarUnlocked(world.id),
+                isUnitSkipped: appState.skippedUnitPillars.contains(world.id),
+                unitExamScore: appState.unitExamScores[world.id],
+                prerequisitePillar: PathUnitVisualPalette.previousPillar(before: world.id),
                 onTapNode: handleSelectNode,
                 onStartChapter: handleOpenChapter,
                 onSwitchToNextPillar: handleSelectPillar,
-                onOpenCareerArena: openCareerArena
+                onOpenCareerArena: openCareerArena,
+                onOpenMasteryExam: openMasteryExam,
+                onOpenSkipExam: openSkipExam,
+                onOpenGuidebook: openGuidebook
             )
         } else if appState.manifest != nil {
             unavailableStageCard(message: "未找到当前单元的课程数据，请尝试重新载入。")
@@ -213,16 +247,11 @@ public struct PathMapScreenView: View {
                 .frame(width: 44, height: 44)
                 .background {
                     ZStack {
-                        shape
-                            .fill(SharedDesignTokens.borderHairline)
-                            .offset(y: 2)
-                        shape
-                            .fill(SharedDesignTokens.surfaceCard)
+                        shape.fill(SharedDesignTokens.borderHairline).offset(y: 2)
+                        shape.fill(SharedDesignTokens.surfaceCard)
                     }
                 }
-                .overlay {
-                    shape.strokeBorder(SharedDesignTokens.borderHairline, lineWidth: 1.5)
-                }
+                .overlay { shape.strokeBorder(SharedDesignTokens.borderHairline, lineWidth: 1.5) }
                 .padding(.bottom, 2)
         }
         .buttonStyle(TactilePressButtonStyle())
@@ -253,15 +282,21 @@ public struct PathMapScreenView: View {
     }
 
     private var shouldShowQuickJumpButton: Bool {
-        guard let selected = selectedChapterID, let active = activeFocusChapterID else {
+        guard appState.isPillarUnlocked(appState.activePillar),
+              let selected = selectedChapterID,
+              let active = activeFocusChapterID else {
             return false
         }
         return selected != active
     }
 
+    private var unlockedPillarSet: Set<PillarID> {
+        Set(PillarID.learningOrder.filter { appState.isPillarUnlocked($0) })
+    }
+
     private var completedCountMap: [PillarID: Int] {
         var counts: [PillarID: Int] = [:]
-        for pillar in PillarID.allCases {
+        for pillar in PillarID.learningOrder {
             counts[pillar] = appState.completedCount(for: pillar)
         }
         return counts
@@ -269,7 +304,7 @@ public struct PathMapScreenView: View {
 
     private var totalCountMap: [PillarID: Int] {
         var totals: [PillarID: Int] = [:]
-        for pillar in PillarID.allCases {
+        for pillar in PillarID.learningOrder {
             let world = appState.manifest?.worlds.first { $0.id == pillar }
             totals[pillar] = world?.chapters.count ?? 7
         }
@@ -294,6 +329,10 @@ public struct PathMapScreenView: View {
     }
 
     private func handleOpenChapter(_ chapter: ChapterIndexEntry) {
+        guard appState.isPillarUnlocked(chapter.pillar) else {
+            openSkipExam(for: chapter.pillar)
+            return
+        }
         appState.push(.microLesson(chapter), on: .pathMap)
     }
 
@@ -305,8 +344,29 @@ public struct PathMapScreenView: View {
         isGuidebookPresented = true
     }
 
+    private func handleGuidebookDismiss() {
+        guard let pillar = pendingSkipExamPillar else { return }
+        pendingSkipExamPillar = nil
+        openSkipExam(for: pillar)
+    }
+
     private func openCareerArena() {
         appState.push(.careerArena, on: .pathMap)
+    }
+
+    private func openMasteryExam(for pillar: PillarID) {
+        activeExamRequest = ActiveUnitExamRequest(pillar: pillar, mode: .unitMastery)
+    }
+
+    private func openSkipExam(for pillar: PillarID) {
+        activeExamRequest = ActiveUnitExamRequest(pillar: pillar, mode: .skipPlacement)
+    }
+
+    private func handleExamCompleted(_ outcome: UnitExamOutcome) {
+        guard outcome.passed else { return }
+        withAnimation(SharedDesignTokens.standardSpring(reduceMotion: reduceMotion)) {
+            selectedChapterID = nil
+        }
     }
 
     private func scrollToChapter(_ chapterID: String, using proxy: ScrollViewProxy) {
@@ -316,8 +376,6 @@ public struct PathMapScreenView: View {
     }
 
     private func retryCurriculumLoad() {
-        Task {
-            await appState.loadInitialDataIfNeeded()
-        }
+        Task { await appState.loadInitialDataIfNeeded() }
     }
 }

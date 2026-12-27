@@ -146,7 +146,7 @@ public struct VaultCardDetailView: View {
                             .font(SharedTypography.footnote.weight(.semibold))
                             .foregroundStyle(palette.accent)
                             .accessibilityHidden(true)
-                        Text("\(entry.pillar.worldCode) · \(entry.pillar.shortTitle) · 第 \(entry.chapterCode) 课")
+                        Text("\(entry.pillar.learningUnitLabel) · \(entry.pillar.shortTitle) · 第 \(entry.chapterCode) 课")
                             .font(SharedTypography.footnote.weight(.medium))
                             .foregroundStyle(SharedDesignTokens.inkSecondary)
                             .fixedSize(horizontal: false, vertical: true)
@@ -365,14 +365,22 @@ public struct VaultCardDetailView: View {
     }
 
     private func lessonDeepLinkBar(for entry: VaultCardCatalogEntry) -> some View {
-        let ctaTitle = appState.isChapterCompleted(entry.chapterID)
+        let isUnlocked = appState.isPillarUnlocked(entry.pillar)
+        let unlockedTitle = appState.isChapterCompleted(entry.chapterID)
             ? "复习第 \(entry.chapterCode) 课" : "学习第 \(entry.chapterCode) 课"
+        let ctaTitle = isUnlocked ? unlockedTitle : "前往解锁第 \(entry.pillar.learningOrderIndex + 1) 单元"
+        let symbolName = isUnlocked ? "arrow.up.right.square.fill" : "lock.fill"
         return terracottaActionButton(
-            title: ctaTitle, symbolName: "arrow.up.right.square.fill", font: SharedTypography.cardTitle, maxWidth: 720
+            title: ctaTitle, symbolName: symbolName, font: SharedTypography.cardTitle, maxWidth: 720
         ) {
-            let chapter = CraftVaultStore.resolveChapterEntry(for: entry, in: appState.manifest)
             appState.selectPillar(entry.pillar)
-            appState.push(.microLesson(chapter), on: appState.selectedTab)
+            if appState.isPillarUnlocked(entry.pillar) {
+                let chapter = CraftVaultStore.resolveChapterEntry(for: entry, in: appState.manifest)
+                appState.push(.microLesson(chapter), on: appState.selectedTab)
+            } else {
+                appState.setPath([], for: .pathMap)
+                appState.selectTab(.pathMap)
+            }
         }
         .frame(maxWidth: .infinity)
     }

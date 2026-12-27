@@ -178,7 +178,7 @@ public struct CraftVaultBrowserView: View {
     private var activeFilterBanner: some View {
         let pillShape = RoundedRectangle(cornerRadius: SharedDesignTokens.Radius.pill, style: .continuous)
         var labels: [String] = []
-        if let pillar = vaultStore.selectedPillar { labels.append("\(pillar.worldCode) · \(pillar.shortTitle)") }
+        if let pillar = vaultStore.selectedPillar { labels.append("\(pillar.learningUnitLabel) · \(pillar.shortTitle)") }
         if let tag = vaultStore.selectedTag { labels.append(tag) }
         if vaultStore.selectedStatus == .mastered || vaultStore.selectedStatus == .withEvolutionTip { labels.append(vaultStore.selectedStatus.title) }
         return HStack(spacing: SharedDesignTokens.Space.xs8) {
@@ -235,9 +235,9 @@ public struct CraftVaultBrowserView: View {
                 sheetOptionChip(title: "全部单元", isSelected: vaultStore.selectedPillar == nil, accent: SharedDesignTokens.accentTerracotta) {
                     animateFilter { vaultStore.selectPillar(nil) }
                 }
-                ForEach(PillarID.allCases) { pillar in
+                ForEach(PillarID.learningOrder) { pillar in
                     sheetOptionChip(
-                        title: "\(pillar.worldCode) · \(pillar.shortTitle)",
+                        title: "\(pillar.learningUnitLabel) · \(pillar.shortTitle)",
                         isSelected: vaultStore.selectedPillar == pillar,
                         accent: SharedDesignTokens.spacePalette(for: pillar.rawValue).accent
                     ) { animateFilter { vaultStore.selectPillar(pillar) } }

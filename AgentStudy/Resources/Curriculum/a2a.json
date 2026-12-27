@@ -23,16 +23,16 @@
         "body": "A2A 并不是要取代 MCP。MCP 用于纵向连接可控的外部工具和数据源，A2A 则用于横向协作跨团队或跨公司的黑盒对等智能体，两者在架构上正交互补。"
       },
       "conceptBlock": {
-        "sectionTitle": "正交双协议：纵向白盒工具 vs 横向黑盒智能体协作",
-        "plainExplanation": "MCP 与 A2A（Agent-to-Agent，由 Linux Foundation 托管于 a2a-protocol.org）并非竞争关系，而是分工明确的互补协议。纵轴 MCP（Agent -> Tool）面向无状态、白盒的确定性工具与数据源（数据库、文件系统、SaaS API）：调用方能看到完整 JSON Schema，通常在毫秒到数秒内拿到响应，并完全掌控调用流程与重试逻辑。横轴 A2A（Agent <-> Peer Agent）面向拥有独立模型、私有记忆、多步推理能力乃至跨组织商业边界的黑盒对等智能体：调用方只派发高阶任务目标（Goal），对方以有状态 Task(id, contextId) 接单，在黑盒内部自行规划（并可内部调用其私有 MCP 工具），途中支持挂起澄清或二次授权，最终交付标准 Artifact 成果。",
+        "sectionTitle": "AAIF 统一格局与 MCP / A2A / AG-UI 三协议分工",
+        "plainExplanation": "2025 至 2026 年，智能体开放协议完成了关键收敛：Linux Foundation 成立 Agentic AI Foundation（AAIF）统一治理 MCP、A2A 与 Agent Skills / AGENTS.md，原先由 IBM 主导的 ACP（Agent Communication Protocol）也已正式并入 A2A，终结了跨智能体协议的分裂。在此基础上，生产级系统形成了清晰的三协议分工（外加 Skills 经验封装）：① 纵轴 MCP（Agent → Tool）负责连接无状态、白盒的确定性工具与数据源，调用方掌握完整 JSON Schema 与重试控制权；② 横轴 A2A v1.0（Agent ↔ Peer Agent）负责跨团队、跨组织的黑盒对等智能体协作，对方不暴露私有提示词和内部记忆，通过有状态 Task 接单并交付 Artifact 成果（远端智能体内部可继续调用自己的私有 MCP 工具）；③ 前端交互轴 AG-UI（Agent-User Interaction Protocol，由 CopilotKit 发起，已获 LangGraph、Google ADK、PydanticAI、Mastra 与 CrewAI 支持）负责打通 Agent 后端与 Web/iOS 前端 UI，通过 SSE/WebSocket 推送 5 大类 17 种标准事件（如 RUN_STARTED、TEXT_MESSAGE_CONTENT、TOOL_CALL_START、STATE_SNAPSHOT 与基于 RFC 6902 JSON Patch 的 STATE_DELTA），实现低延迟双向共享状态与前端确认卡片（HITL），避免每个前端都为不同后端框架重写流式解析器。",
         "humanViewLabel": "人类视角 UI",
-        "humanViewSummary": "差旅助手工作台：本地查询公司差旅数据库走 MCP 纵轴（50ms 返回）；向合作航司退改签智能体发起跨公司改签任务走 A2A 横轴（异步协商并交付方案）。",
+        "humanViewSummary": "把完整 Agent 产品看作三层连线：向下接数据库和 API 用 MCP，横向委托外部合作团队的智能体用 A2A，面向用户界面实时同步草稿状态与确认按钮用 AG-UI，三者各司其职互不替代。",
         "modelViewLabel": "模型视角 JSON",
-        "modelViewMono": "// 纵轴 MCP：白盒确定性工具调用\n{\"method\":\"tools/call\",\"params\":{\"name\":\"query_users\",\"arguments\":{\"limit\":10}}}\n\n// 横轴 A2A：向黑盒对等 Agent 委派高阶目标\n{\"method\":\"SendMessage\",\"params\":{\"message\":{\"role\":\"user\",\"parts\":[{\"text\":\"评估联程改签方案并交付可执行改签报告\"}]}}}",
+        "modelViewMono": "// 1. 纵轴 MCP 2026-07-28：白盒工具调用\n{\"method\":\"tools/call\",\"params\":{\"name\":\"query_users\",\"arguments\":{\"limit\":10}}}\n\n// 2. 横轴 A2A v1.0 (AAIF，已并入 IBM ACP)：黑盒对等任务委派\n{\"method\":\"SendMessage\",\"params\":{\"message\":{\"role\":\"user\",\"parts\":[{\"text\":\"评估联程改签并交付报告\"}]}}}\n\n// 3. 前端轴 AG-UI (CopilotKit)：RFC 6902 增量状态同步\ndata: {\"type\":\"STATE_DELTA\",\"delta\":[{\"op\":\"replace\",\"path\":\"/plan/0/status\",\"value\":\"done\"}]}",
         "keyPoints": [
-          "MCP 负责纵轴（Agent ↓ Tool）：白盒 JSON Schema、毫秒至秒级响应、控制流与重试由调用方完全掌控",
-          "A2A 负责横轴（Agent ↔ Peer Agent · a2a-protocol.org）：黑盒对等协作、高阶目标委派、支持多轮追问与长耗时异步交付",
-          "两者正交互补：远端 A2A 智能体在黑盒内部照样可以通过私有 MCP 访问自己的数据库与业务工具"
+          "Linux Foundation AAIF 统一治理 MCP、A2A v1.0 与 Agent Skills，IBM ACP 已正式并入 A2A，技术选型无需再在 ACP 与 A2A 间摇摆",
+          "三协议正交分工：MCP 纵向连白盒工具，A2A 横向联跨组织黑盒智能体，AG-UI（CopilotKit）打通后端 Agent 与前端 UI 共享状态",
+          "AG-UI 通过 17 种标准事件与 RFC 6902 STATE_DELTA 实现流式状态同步与前端 HITL 工具审批，适配多框架后端"
         ]
       },
       "quickCheck": {
@@ -107,20 +107,27 @@
       "vaultCard": {
         "number": 15,
         "title": "MCP 与 A2A 选型对照",
-        "oneLineMantra": "纵向调用白盒工具用 MCP，横向委派黑盒智能体用 A2A，两者正交互补、各守边界。",
-        "plainSummary": "MCP 专注 Agent 向下连接白盒工具与只读上下文，A2A 专注 Agent 横向委派跨系统的黑盒对等智能体，二者在协议架构上正交互补。",
-        "protocolTemplate": "Vertical MCP   : Host -> Client -> tools/call (white-box, ms-s)\nHorizontal A2A : ClientAgent -> SendMessage -> PeerAgent Task (opaque, multi-turn, Artifact)",
+        "oneLineMantra": "Linux Foundation AAIF 统一 MCP 与 A2A（已并入 IBM ACP），加上前后端共享状态协议 AG-UI，组成纵向接工具、横向联智能体、面向人机交互的三协议分工。",
+        "plainSummary": "AAIF 统一治理 MCP、A2A v1.0（已吸收 IBM ACP）与 Agent Skills；生产架构按 MCP（纵向工具）+ A2A（横向黑盒智能体）+ AG-UI（CopilotKit 前后端事件与 RFC 6902 共享状态）三协议正交分工。",
+        "protocolTemplate": "Agent -> Tool:  MCP 2026-07-28 (Stateless HTTP + SEP-2243)\nAgent <-> Peer: A2A v1.0 (AAIF, IBM ACP merged)\nAgent <-> UI:   AG-UI (SSE + STATE_SNAPSHOT / RFC 6902 STATE_DELTA)",
         "productionChecklist": [
-          "查询数据库、读写文件、调用确定性 SaaS API 优先使用 MCP，保持细粒度白盒控制",
-          "跨部门或跨公司、耗时较长且不暴露内部实现的协作统一使用 A2A 有状态 Task",
-          "不要求外部合作伙伴将私有 System Prompt 或内部表结构直接暴露为 MCP 工具参数"
+          "工具与数据源集成走 MCP，跨组织黑盒协作走 A2A v1.0（无需再评估已并入 A2A 的 IBM ACP）",
+          "需要实时流式 UI、共享计划画布与前端审批卡片时，接入 AG-UI 标准事件流与 RFC 6902 STATE_DELTA",
+          "不要求外部合作伙伴将私有 System Prompt 或内部数据库表暴露为白盒 MCP 工具"
         ],
         "tags": [
+          "#协议规范",
           "#架构选型",
-          "#协议规范"
+          "#多智能体"
         ]
       },
-      "evolutionTip": null,
+      "evolutionTip": {
+        "badgeMono": "生态收敛 · AAIF 统一治理 + AG-UI 补齐前端环",
+        "title": "2026 生态变化：IBM ACP 去哪了？为什么还需要 AG-UI 协议？",
+        "legacyBehavior": "2025 上半年跨智能体存在 A2A 与 IBM ACP 并行分裂，且 Agent 后端与前端 UI 之间缺乏统一事件协议，每个团队都要手写私有 SSE 流与状态同步代码。",
+        "modernStandard": "IBM ACP 已正式并入 A2A，并随 MCP、Agent Skills 纳入 Linux Foundation AAIF 统一治理；CopilotKit 发起的 AG-UI 则补齐前后端事件流与 RFC 6902 STATE_DELTA 共享状态标准，形成 MCP + A2A + AG-UI 三协议分工。",
+        "migrationAction": "新项目统一采用 MCP 接工具、A2A v1.0 做跨系统协作、AG-UI 对接交互式 Copilot 前端，不再基于旧 IBM ACP 单独建设协议栈。"
+      },
       "fsrsSeed": {
         "cardId": "fsrs-03-01",
         "frontPrompt": "MCP 与 A2A 在协议定位上如何划分边界？哪类业务不适合封装成普通同步 MCP 工具？",
@@ -153,15 +160,15 @@
       },
       "conceptBlock": {
         "sectionTitle": "Agent Card 结构、JCS+JWS 验签与扩展能力隔离",
-        "plainExplanation": "A2A 的服务发现从标准路径开始：v0.3+ 及 2026 正式版 v1.0 统一采用 IANA RFC 8615 标准路径 https://<domain>/.well-known/agent-card.json（早期 v0.1–v0.2 草案曾使用 /.well-known/agent.json，迁移期客户端可优先请求新路径并在 404 时做带告警的受控回退）。公开 Agent Card 包含四类核心信息：提供方与传输端点（支持 JSON-RPC 2.0 over HTTPS、gRPC、REST）、skills（技能 ID、MIME 输入输出格式与示例）、capabilities（streaming、pushNotifications、extendedAgentCard）以及 securitySchemes（OAuth 2.0 / OIDC、API Key、mTLS）。为防止中间人篡改服务端点或授权 URL，名片必须先按 RFC 8785（JCS，JSON Canonicalization Scheme）消除键序与空白符差异，再用 JWS 公钥验签。涉及内部或 VIP 专属能力时，不应暴露在公开名片中，而是等调用方认证通过后通过 GetExtendedAgentCard 接口获取。",
+        "plainExplanation": "A2A 的服务发现从标准路径开始：v0.3+ 及 2026 正式版 A2A v1.0 统一采用 IANA RFC 8615 标准路径 https://<domain>/.well-known/agent-card.json（早期 v0.1–v0.2 草案曾使用 /.well-known/agent.json，迁移期客户端可优先请求新路径并在 404 时做带告警的受控回退）。A2A v1.0 在名片结构上的一项关键升级是用有序列表 supportedInterfaces（逐项声明 url、protocolBinding 如 JSONRPC/gRPC/REST 与 protocolVersion）取代了 v0.3 的单一顶层 url，从而原生支持多协议绑定与平滑版本升级。公开 Agent Card 还包括 skills（高层业务能力、MIME 输入输出与示例）、capabilities（streaming、pushNotifications、extendedAgentCard）以及 securitySchemes（OAuth 2.0 / OIDC、API Key、mTLS）。为防止中间人篡改服务端点或授权 URL，名片必须先按 RFC 8785（JCS）消除键序与空白符差异，再用 JWS 公钥验签；内部或 VIP 专属能力不放在公开名片中，而是等认证通过后通过 GetExtendedAgentCard 接口获取。",
         "humanViewLabel": "人类视角 UI",
         "humanViewSummary": "远端法务智能体的公开信息页展示 HTTPS 端点、流式能力、OAuth 2.0 鉴权与 RFC 8785 JWS 验签通过状态；完成企业鉴权后才会解锁 3 项内部专属技能。",
         "modelViewLabel": "模型视角 JSON",
-        "modelViewMono": "{\n  \"name\": \"PartnerLegalAgent\",\n  \"url\": \"https://legal.partner.ai/a2a\",\n  \"capabilities\": { \"streaming\": true, \"pushNotifications\": true, \"extendedAgentCard\": true },\n  \"securitySchemes\": { \"oauth2\": { \"type\": \"oauth2\" } },\n  \"skills\": [{ \"id\": \"contract-audit\", \"inputModes\": [\"application/pdf\"], \"outputModes\": [\"text/markdown\"] }],\n  \"signatures\": [{ \"protected\": \"eyJhbGciOiJFUzI1NiJ9\", \"signature\": \"<RFC8785-JCS-JWS>\" }]\n}",
+        "modelViewMono": "{\n  \"name\": \"PartnerLegalAgent\",\n  \"version\": \"1.0.0\",\n  \"supportedInterfaces\": [\n    {\n      \"url\": \"https://legal.partner.ai/a2a/v1\",\n      \"protocolBinding\": \"JSONRPC\",\n      \"protocolVersion\": \"1.0\"\n    }\n  ],\n  \"capabilities\": { \"streaming\": true, \"pushNotifications\": true, \"extendedAgentCard\": true },\n  \"securitySchemes\": { \"oauth2\": { \"type\": \"oauth2\" } },\n  \"skills\": [{ \"id\": \"contract-audit\", \"inputModes\": [\"application/pdf\"], \"outputModes\": [\"text/markdown\"] }],\n  \"signatures\": [{ \"protected\": \"eyJhbGciOiJFUzI1NiJ9\", \"signature\": \"<RFC8785-JCS-JWS>\" }]\n}",
         "keyPoints": [
-          "v0.3+/v1.0 标准发现路径为 /.well-known/agent-card.json（RFC 8615），仅对存量 v0.2 旧服务在 404 时受控回退 /.well-known/agent.json",
-          "名片验签必须强制 HTTPS，并先经 RFC 8785（JCS）规范化再校 JWS 签名，防止篡改 endpoint 或授权 URL",
-          "公开名片仅暴露脱敏基础能力，内部或 VIP 专属技能通过认证后的 GetExtendedAgentCard 接口隔离提供"
+          "A2A v1.0 标准发现路径为 /.well-known/agent-card.json，并以有序列表 supportedInterfaces（url / protocolBinding / protocolVersion）取代 v0.3 的顶层 url",
+          "名片验签必须强制 HTTPS，并先经 RFC 8785（JCS）规范化再校验 JWS 签名，防止篡改 endpoint 或授权地址",
+          "公开名片仅暴露脱敏基础能力，企业内部或 VIP 专属技能通过认证后的 GetExtendedAgentCard 隔离提供"
         ]
       },
       "quickCheck": {
@@ -237,8 +244,8 @@
         "number": 16,
         "title": "Agent Card 发现与验签",
         "oneLineMantra": "优先访问 /.well-known/agent-card.json，严格校验 HTTPS 与 RFC 8785 JWS 签名，认证后再调用 GetExtendedAgentCard。",
-        "plainSummary": "A2A v0.3+/v1.0 通过 /.well-known/agent-card.json 发布公开 Agent Card，强制 HTTPS 与 RFC 8785 JCS+JWS 验签防篡改，内部专属能力经认证后的 GetExtendedAgentCard 获取。",
-        "protocolTemplate": "GET https://<domain>/.well-known/agent-card.json  // v0.2 fallback: /.well-known/agent.json\nverify_jws(rfc8785_jcs(card)) -> auth -> GetExtendedAgentCard",
+        "plainSummary": "A2A v1.0 通过 /.well-known/agent-card.json 发布 Agent Card，以 supportedInterfaces 声明协议绑定与版本，强制 HTTPS 与 RFC 8785 JCS+JWS 验签防篡改，内部能力经 GetExtendedAgentCard 获取。",
+        "protocolTemplate": "GET https://<domain>/.well-known/agent-card.json\nsupportedInterfaces: [{ url, protocolBinding: \"JSONRPC\", protocolVersion: \"1.0\" }]\nVerify: RFC 8785 (JCS) + JWS signatures | Private skills: GetExtendedAgentCard",
         "productionChecklist": [
           "客户端优先请求 /.well-known/agent-card.json，仅对存量 v0.2 旧服务做带告警的 404 回退",
           "强制检查名片中所有传输端点均为 HTTPS，且 RFC 8785 JCS + JWS 签名与可信公钥匹配",
@@ -253,7 +260,7 @@
         "badgeMono": "版本更新 · A2A v0.2 → v0.3 / v1.0",
         "title": "跨版本变更：为什么旧教程里的 /.well-known/agent.json 返回 404？",
         "legacyBehavior": "A2A 早期 v0.1–v0.2 草案将公开名片放在 /.well-known/agent.json，尚未完成 IANA RFC 8615 正式路径注册，也缺少统一的 JCS+JWS 签名规范。",
-        "modernStandard": "A2A v0.3+ 及 2026 正式版 v1.0 统一定标为 /.well-known/agent-card.json，推荐 HTTPS + RFC 8785（JCS）JWS 验签，并用 GetExtendedAgentCard 隔离认证后的扩展技能。",
+        "modernStandard": "A2A v1.0 统一定标为 /.well-known/agent-card.json，使用有序列表 supportedInterfaces 声明多协议绑定与版本（取代旧版顶层 url），强制 HTTPS + RFC 8785（JCS）JWS 验签，并用 GetExtendedAgentCard 隔离扩展技能。",
         "migrationAction": "客户端优先请求 /.well-known/agent-card.json；仅在对存量 v0.2 旧服务过渡兼容时，收到 404 后受控回退 /.well-known/agent.json 并记录告警。"
       },
       "fsrsSeed": {
@@ -288,15 +295,15 @@
       },
       "conceptBlock": {
         "sectionTitle": "有状态 Task 对象与前半程四态：活跃态与双中断态",
-        "plainExplanation": "A2A 的每一次任务委派都围绕带有全局唯一 id 和会话分组 contextId 的有状态 Task 对象展开，内部维护 status、history 与 artifacts。生命周期前半程由两个活跃态和两个可恢复中断态组成：服务端接收请求排队时处于 submitted，开始推理或调用内部工具后进入 working。当执行中途遇到阻塞但完全可恢复时，远端智能体不应凭空猜测，也不该直接报错终止，而是切入中断态（对应事件的 final 字段为 false）：若缺少业务参数或存在歧义，切入 input-required，调用方只需携带同一 taskId 补发业务 Message 即可恢复 working；若涉及高敏感权限升级（如锁座扣款、绑定外部账户），则必须切入 auth-required，由客户端引导用户走带外 Step-up OAuth 完成二次授权，严禁借 input-required 让用户在对话文本中输入密码。",
+        "plainExplanation": "A2A 的每一次任务委派都围绕带有全局唯一 id 和会话分组 contextId 的有状态 Task 对象展开，内部维护 status、history 与 artifacts。注意 A2A v1.0 已将线协议状态枚举规范化为全大写 TASK_STATE_* 命名（兼容 v0.3 的小写等价态）。生命周期前半程由两个活跃态和两个可恢复中断态组成：服务端接收请求排队时处于 TASK_STATE_SUBMITTED（v0.3: submitted），开始推理或调用内部工具后进入 TASK_STATE_WORKING（working）。当执行中途遇到阻塞但完全可恢复时，远端智能体不应凭空猜测，也不该直接报错终止，而是切入中断态（事件 final 字段为 false）：若缺少业务参数或存在歧义，切入 TASK_STATE_INPUT_REQUIRED（input-required），调用方携带同一 taskId 补发业务 Message 即可恢复运行；若涉及高敏感权限升级（如锁座扣款、绑定外部账户），则必须切入 TASK_STATE_AUTH_REQUIRED（auth-required），由客户端引导用户走带外 Step-up OAuth 完成二次授权，严禁借输入态让用户在对话文本中输入密码。",
         "humanViewLabel": "人类视角 UI",
         "humanViewSummary": "任务进度停在琥珀色状态【需二次授权 · auth-required】：界面提示“航班已锁定，请前往航司官方 OAuth 页面完成会员授权，完成后自动继续出票”。",
         "modelViewLabel": "模型视角 JSON",
-        "modelViewMono": "{\n  \"taskId\": \"task_701\",\n  \"contextId\": \"ctx_trip_09\",\n  \"status\": {\n    \"state\": \"auth-required\",\n    \"message\": {\n      \"role\": \"agent\",\n      \"parts\": [{ \"text\": \"请完成航司会员 Step-up OAuth 带外授权以锁座出票\" }]\n    }\n  },\n  \"final\": false\n}",
+        "modelViewMono": "{\n  \"taskId\": \"task_701\",\n  \"contextId\": \"ctx_trip_09\",\n  \"status\": {\n    \"state\": \"TASK_STATE_AUTH_REQUIRED\",\n    \"message\": {\n      \"role\": \"agent\",\n      \"parts\": [{ \"text\": \"请完成航司会员 Step-up OAuth 带外授权以锁座出票\" }]\n    }\n  },\n  \"final\": false\n}",
         "keyPoints": [
-          "每次 A2A 委派围绕带有唯一 id 与会话归组 contextId 的有状态 Task 运转，完整保留 history 与 artifacts",
-          "活跃态包括 submitted（已接收排队）与 working（正在推理与执行）",
-          "双中断态（非终态，final: false）：缺业务信息用 input-required 补发 Message；缺权限用 auth-required 走带外 Step-up OAuth，完成后沿同一 taskId 恢复 working"
+          "A2A v1.0 统一线协议枚举为全大写 TASK_STATE_*（兼容 v0.3 小写态），围绕唯一 taskId 与会话归组 contextId 维护 history 与 artifacts",
+          "前半程活跃态包括 TASK_STATE_SUBMITTED（已接收排队）与 TASK_STATE_WORKING（正在推理执行）",
+          "双中断态（final: false）：缺业务信息走 TASK_STATE_INPUT_REQUIRED 补发 Message；缺权限走 TASK_STATE_AUTH_REQUIRED 触发带外 Step-up OAuth"
         ]
       },
       "quickCheck": {
@@ -373,7 +380,7 @@
         "number": 17,
         "title": "A2A 活跃态与中断态处理",
         "oneLineMantra": "缺业务信息挂起 input-required，缺二次授权挂起 auth-required，补齐后沿原 taskId 无缝恢复 working。",
-        "plainSummary": "A2A 任务前半程由两个活跃态（submitted / working）和两个可恢复中断态（input-required / auth-required）构成，暂停时保留进度，补齐信息或完成带外授权后沿同一 taskId 续跑。",
+        "plainSummary": "A2A v1.0 任务前半程由两个活跃态（TASK_STATE_SUBMITTED / TASK_STATE_WORKING）和两个可恢复中断态（TASK_STATE_INPUT_REQUIRED / TASK_STATE_AUTH_REQUIRED）构成，补齐信息或完成带外授权后沿同一 taskId 续跑。",
         "protocolTemplate": "submitted -> working <-> {\n  input-required (same taskId + follow-up Message),\n  auth-required  (out-of-band Step-up OAuth -> resume same taskId)\n}",
         "productionChecklist": [
           "严格区分 input-required（业务澄清）与 auth-required（权限升级），禁止借 input-required 收集密码或密钥",
@@ -385,7 +392,13 @@
           "#协议规范"
         ]
       },
-      "evolutionTip": null,
+      "evolutionTip": {
+        "badgeMono": "版本更新 · A2A v0.3 → v1.0 (TASK_STATE_* 枚举)",
+        "title": "跨版本变更：A2A v1.0 的状态字段为什么改成全大写 TASK_STATE_*？",
+        "legacyBehavior": "A2A v0.3 使用短横线小写字符串（submitted / working / input-required / auth-required / completed 等），在 Protobuf/gRPC 与 JSON-RPC 多协议绑定映射时容易出现命名不一致。",
+        "modernStandard": "A2A v1.0 统一将 8 个任务状态规范为全大写枚举 TASK_STATE_SUBMITTED、TASK_STATE_WORKING、TASK_STATE_INPUT_REQUIRED、TASK_STATE_AUTH_REQUIRED 及四大终态 TASK_STATE_COMPLETED / FAILED / CANCELED / REJECTED。",
+        "migrationAction": "新接入 A2A v1.0 统一解析并输出 TASK_STATE_* 枚举；跨版本过渡期在反序列化层做大小写兼容映射即可。"
+      },
       "fsrsSeed": {
         "cardId": "fsrs-03-03",
         "frontPrompt": "A2A Task 的两个活跃态和两个中断态分别是什么？input-required 与 auth-required 各自该如何恢复执行？",
@@ -418,7 +431,7 @@
       },
       "conceptBlock": {
         "sectionTitle": "四大不可变终态、terminal-is-final 原则与 contextId 续建",
-        "plainExplanation": "加上后半程的四大不可变终态，A2A 完整的 8 种任务状态就全部齐备：completed（任务达成，Artifact 已交付）、failed（执行过程中遇到不可恢复错误）、canceled（调用方主动发送 CancelTask 取消成功）、rejected（远端智能体在启动前评估后直接拒绝接单，如超出能力范围、违反安全策略或配额不足——注意区分 rejected 未开工与 failed 运行中失败）。A2A 状态机有一条核心约束 terminal-is-final（终态不可变）：一旦 Task 进入上述任意终态，其 taskId 即永久只读，向终态 taskId 继续发送 SendMessage 或 CancelTask 都会被合规服务端拒绝。当用户查看报告后提出“把第三节改成对比表格再出一版”时，正确做法是不传旧的 taskId，而是携带同一个 contextId 发送新 SendMessage，创建全新的 taskId 继续协作，既能延续会话上下文，又能保证每笔历史结案任务的审计记录完整不可篡改。",
+        "plainExplanation": "加上后半程的四大不可变终态，A2A 完整的 8 种任务状态就全部齐备：completed（任务达成，Artifact 已交付）、failed（执行过程中遇到不可恢复错误）、canceled（调用方主动发送 CancelTask 取消成功）、rejected（远端智能体在启动前评估后直接拒绝接单，如超出能力范围、违反安全策略或配额不足——注意区分 rejected 未开工与 failed 运行中失败）。A2A 状态机有一条核心约束 terminal-is-final（终态不可变）：一旦 Task 进入上述任意终态，其 taskId 即永久只读，向终态 taskId 继续发送 SendMessage 或 CancelTask 都会被合规服务端拒绝。当用户查看报告后提出“把第三节改成对比表格再出一版”时，正确做法是不传旧的 taskId，而是携带同一个 contextId 发送新 SendMessage，创建全新的 taskId 继续协作，既能延续会话上下文，又能保证每笔历史结案任务的审计记录完整不可篡改。 在 A2A v1.0 线协议中，四大不可变终态对应全大写枚举 TASK_STATE_COMPLETED、TASK_STATE_FAILED、TASK_STATE_CANCELED 与 TASK_STATE_REJECTED（兼容 v0.3 小写命名），进入任一终态即永久只读。",
         "humanViewLabel": "人类视角 UI",
         "humanViewSummary": "任务 #task_88 显示为绿色终态【completed · 已归档】；用户点击“基于结果继续修改”后，界面自动创建新任务 #task_89 并沿用同一会话标识 ctx_99。",
         "modelViewLabel": "模型视角 JSON",
@@ -501,7 +514,7 @@
         "number": 18,
         "title": "终态不可变与 contextId 续建",
         "oneLineMantra": "终态任务永久只读不可复活，后续追问应省略旧 taskId、携带同一 contextId 创建新 Task。",
-        "plainSummary": "A2A 八态由 2 活跃态、2 中断态和 4 个不可变终态（completed / failed / canceled / rejected）构成；进入终态即永久只读，后续追问必须复用同一 contextId 开启新 Task。",
+        "plainSummary": "A2A v1.0 八态由 2 活跃态、2 中断态和 4 个不可变终态（TASK_STATE_COMPLETED / TASK_STATE_FAILED / TASK_STATE_CANCELED / TASK_STATE_REJECTED）构成；进入终态即永久只读，后续追问必须复用同一 contextId 开启新 Task。",
         "protocolTemplate": "8 States: {submitted, working} | {input-required, auth-required} | Terminal{completed, failed, canceled, rejected}\nFollow-up: SendMessage(contextId = prev.contextId) -> new Task(id = new_task_id)",
         "productionChecklist": [
           "在客户端状态机中禁止向四大终态 taskId 再次发送 SendMessage 或 CancelTask",

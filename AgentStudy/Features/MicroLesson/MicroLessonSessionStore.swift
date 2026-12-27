@@ -402,7 +402,7 @@ public final class MicroLessonSessionStore {
     }
 
     public func openNextChapterIfAvailable() {
-        guard let next = nextChapter(in: appState) else { return }
+        guard let next = nextChapter(in: appState), appState.isPillarUnlocked(next.pillar) else { return }
         isTakeawaySheetPresented = false
         appState.selectPillar(next.pillar)
         let tab = appState.selectedTab

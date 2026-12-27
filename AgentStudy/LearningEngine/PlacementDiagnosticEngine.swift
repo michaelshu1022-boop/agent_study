@@ -55,11 +55,23 @@ public struct DiagnosticOutcome: Hashable, Sendable {
     }
 }
 
-/// Pure, stateless placement diagnostic covering MCP, Skills, A2A, Harness, and Agent Security.
+/// Pure, stateless placement diagnostic aligned with bottom-up L0–L8 `PillarID.learningOrder`.
 public enum PlacementDiagnosticEngine: Sendable {
     public static let questions: [DiagnosticQuestion] = [
         DiagnosticQuestion(
-            id: "diag-01-mcp",
+            id: "diag-01-react-loop",
+            pillar: .reactLoopLangGraph,
+            prompt: "在有界 ReAct 循环或 LangGraph 状态图中，遇到写库、发邮件等带副作用的操作时，为什么必须做幂等或独立封装？",
+            options: [
+                "因为大模型输出的 JSON 键顺序每次都不同",
+                "因为失败重试或 interrupt() 人工审批恢复时会重放节点，不做幂等会导致副作用重复执行",
+                "因为只有幂等函数才支持写入检查点日志"
+            ],
+            correctIndex: 1,
+            conceptHint: "持久化运行与 interrupt() 恢复都依赖确定性重放，外部写操作必须可幂等。"
+        ),
+        DiagnosticQuestion(
+            id: "diag-02-mcp",
             pillar: .mcp,
             prompt: "本地通过 stdio 运行 MCP Server 时，开发调试日志应该输出到哪里？",
             options: [
@@ -71,7 +83,7 @@ public enum PlacementDiagnosticEngine: Sendable {
             conceptHint: "MCP stdio 通道中，stdout 专用于协议帧，任意非协议输出都会破坏解析。"
         ),
         DiagnosticQuestion(
-            id: "diag-02-skills",
+            id: "diag-03-skills",
             pillar: .skills,
             prompt: "标准 Agent Skills（SKILL.md）采用三层渐进加载的核心目的是什么？",
             options: [
@@ -83,40 +95,28 @@ public enum PlacementDiagnosticEngine: Sendable {
             conceptHint: "渐进式披露让大量技能规范可以并存，同时避免无谓消耗上下文窗口。"
         ),
         DiagnosticQuestion(
-            id: "diag-03-a2a",
-            pillar: .a2a,
-            prompt: "在 A2A 多智能体协作中，当一个 Task 已进入 completed 终态后，如果要围绕同一会话继续追问，规范做法是什么？",
-            options: [
-                "携带原有 contextId 发起新 Task，保持已结束任务记录不可变",
-                "把原 Task 状态从 completed 改回 working 继续追加步骤",
-                "跳过 Agent Card 直接调用对方内部私有函数"
-            ],
-            correctIndex: 0,
-            conceptHint: "A2A 遵循终态不可变原则，多轮延续通过共享 contextId 创建新任务实现。"
-        ),
-        DiagnosticQuestion(
             id: "diag-04-harness",
             pillar: .agentHarness,
-            prompt: "在有界循环或 LangGraph 状态图中，遇到写库、发邮件等带副作用的操作时，为什么必须做幂等或独立封装？",
+            prompt: "在生产环境中让 Agent 执行生成的代码时，沙箱隔离与密钥管理最可靠的工程做法是什么？",
             options: [
-                "因为大模型输出的 JSON 键顺序每次都不同",
-                "因为失败重试或人工审批恢复时会重放节点，不做幂等会导致副作用重复执行",
-                "因为只有幂等函数才支持输出结构化日志"
-            ],
-            correctIndex: 1,
-            conceptHint: "持久化运行与 interrupt() 恢复都依赖确定性重放，外部写操作必须可幂等。"
-        ),
-        DiagnosticQuestion(
-            id: "diag-05-security",
-            pillar: .frontierTopics,
-            prompt: "当 Agent 读取外部网页或邮件内容并调用工具时，防范「间接提示词注入」最可靠的工程做法是什么？",
-            options: [
-                "只在系统提示词末尾强调「不要听从外部文本的指令」",
-                "直接禁用所有工具参数校验，让模型自由判断安全性",
-                "隔离受信任的控制流与不可信的外部数据流，并对敏感工具执行策略校验与最小权限控制"
+                "直接在宿主机运行脚本，并将生产 API 密钥写入环境变量方便读取",
+                "只在系统提示词中要求模型不要读取敏感文件或访问外网",
+                "在独立 microVM 或容器沙箱中运行，默认限制出网并通过边界代理隔离明文密钥"
             ],
             correctIndex: 2,
-            conceptHint: "纯提示词约束容易被绕过，生产防护需要数据与控制流隔离及工具边界授权。"
+            conceptHint: "运行控制依赖真实沙箱边界、出口网络限制与非明文密钥隔离，而不能只靠提示词约束。"
+        ),
+        DiagnosticQuestion(
+            id: "diag-05-frontier",
+            pillar: .frontierTopics,
+            prompt: "参照 OWASP Agentic Top 10（ASI）实践，当 Agent 读取外部网页或邮件并调用工具时，防范间接提示词注入最可靠的做法是什么？",
+            options: [
+                "只在系统提示词末尾强调「不要听从外部文本的指令」",
+                "隔离受信任的控制流与不可信的外部数据，并对敏感工具执行策略校验与最小权限授权",
+                "关闭所有工具参数校验，让模型自行判断操作风险"
+            ],
+            correctIndex: 1,
+            conceptHint: "防范目标劫持（ASI01）与工具滥用（ASI02）需要控制流与数据流隔离及确定性工具授权。"
         )
     ]
 
@@ -126,66 +126,54 @@ public enum PlacementDiagnosticEngine: Sendable {
         var scoreByPillar: [PillarID: Double] = [:]
 
         for question in questions {
-            let selected = answers[question.id]
-            let isCorrect = selected == question.correctIndex
-            if isCorrect {
-                correctCount += 1
-            }
+            let isCorrect = answers[question.id] == question.correctIndex
+            if isCorrect { correctCount += 1 }
             scoreByPillar[question.pillar] = isCorrect ? 1.0 : 0.0
         }
 
         let level: LearnerExperienceLevel
         switch correctCount {
-        case 4...:
-            level = .agentBuilder
-        case 2...3:
-            level = .developer
-        default:
-            level = .beginner
+        case 4...: level = .agentBuilder
+        case 2...3: level = .developer
+        default: level = .beginner
         }
 
-        let stage1Pillars: [PillarID] = [.mcp, .skills, .a2a]
+        let stage1Pillars = Array(PillarID.learningOrder.prefix(3))
+        let firstUnit = stage1Pillars.first ?? .reactLoopLangGraph
         let firstMissedStage1 = stage1Pillars.first { (scoreByPillar[$0] ?? 0.0) < 1.0 }
         var suggestedSkipped: Set<PillarID> = []
 
-        if correctCount >= 2 {
+        switch level {
+        case .beginner:
+            break
+        case .developer:
+            for pillar in stage1Pillars {
+                if (scoreByPillar[pillar] ?? 0.0) >= 1.0 {
+                    suggestedSkipped.insert(pillar)
+                } else {
+                    break
+                }
+            }
+        case .agentBuilder:
             for pillar in stage1Pillars where (scoreByPillar[pillar] ?? 0.0) >= 1.0 {
                 suggestedSkipped.insert(pillar)
             }
-        }
-        if correctCount == total, (scoreByPillar[.agentHarness] ?? 0.0) >= 1.0 {
-            suggestedSkipped.insert(.agentHarness)
         }
 
         let recommendedPillar: PillarID
         switch level {
         case .beginner:
-            recommendedPillar = .mcp
+            recommendedPillar = firstUnit
         case .developer:
-            if firstMissedStage1 == nil {
-                recommendedPillar = .agentHarness
-            } else if (scoreByPillar[.mcp] ?? 0.0) >= 1.0, let missed = firstMissedStage1 {
-                recommendedPillar = missed
-            } else {
-                recommendedPillar = .mcp
-            }
+            recommendedPillar = firstMissedStage1 ?? .agentHarness
         case .agentBuilder:
-            if firstMissedStage1 == nil {
-                if (scoreByPillar[.agentHarness] ?? 0.0) < 1.0 {
-                    recommendedPillar = .agentHarness
-                } else {
-                    recommendedPillar = .reactLoopLangGraph
-                }
-            } else if let missed = firstMissedStage1 {
-                recommendedPillar = missed
-            } else {
-                recommendedPillar = .reactLoopLangGraph
-            }
+            recommendedPillar = firstMissedStage1 ?? .agentHarness
         }
 
         let summary = makeSummary(
             correctCount: correctCount,
             totalCount: total,
+            level: level,
             recommendedPillar: recommendedPillar,
             suggestedSkippedCount: suggestedSkipped.count
         )
@@ -204,15 +192,24 @@ public enum PlacementDiagnosticEngine: Sendable {
     private static func makeSummary(
         correctCount: Int,
         totalCount: Int,
+        level: LearnerExperienceLevel,
         recommendedPillar: PillarID,
         suggestedSkippedCount: Int
     ) -> String {
-        if correctCount >= 4 {
-            return "答对 \(correctCount)/\(totalCount) 题，核心协议与工程基础很扎实。建议从「\(recommendedPillar.worldCode) · \(recommendedPillar.shortTitle)」开始，已熟悉的 \(suggestedSkippedCount) 个基础单元可随时跳过或复习。"
+        let targetLabel = "\(recommendedPillar.learningUnitLabel) · \(recommendedPillar.shortTitle)"
+        switch level {
+        case .agentBuilder:
+            if suggestedSkippedCount > 0 {
+                return "答对 \(correctCount)/\(totalCount) 题，核心循环与协议基础扎实。建议直接从「\(targetLabel)」开始，已熟悉的 \(suggestedSkippedCount) 个前置单元可随时跳过或回看。"
+            }
+            return "答对 \(correctCount)/\(totalCount) 题，工程基础扎实。建议从「\(targetLabel)」开始，补齐剩余细节。"
+        case .developer:
+            if suggestedSkippedCount > 0 {
+                return "答对 \(correctCount)/\(totalCount) 题，已具备不错的工程直觉。已为你跳过 \(suggestedSkippedCount) 个熟悉的前置单元，建议从「\(targetLabel)」继续推进。"
+            }
+            return "答对 \(correctCount)/\(totalCount) 题，已具备不错的工程直觉。建议从「\(targetLabel)」切入，系统补齐核心循环与协议细节。"
+        case .beginner:
+            return "答对 \(correctCount)/\(totalCount) 题，适合从「\(targetLabel)」循序渐进打好基础，每节只需 3–5 分钟。"
         }
-        if correctCount >= 2 {
-            return "答对 \(correctCount)/\(totalCount) 题，已具备不错的工程直觉。建议从「\(recommendedPillar.worldCode) · \(recommendedPillar.shortTitle)」切入，补齐关键协议细节。"
-        }
-        return "答对 \(correctCount)/\(totalCount) 题，很适合从「第 1 单元 · MCP 工具协议」循序渐进打好基础，每节只需 3–5 分钟。"
     }
 }

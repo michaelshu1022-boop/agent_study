@@ -64,7 +64,12 @@
             "Elicitation",
             "MRTR",
             "Roots",
-            "Sampling"
+            "Sampling",
+            "2026-07-28",
+            "SEP-2322",
+            "SEP-2577",
+            "requestState",
+            "inputRequests"
           ]
         },
         {
@@ -94,7 +99,14 @@
             "Streamable HTTP",
             "/mcp",
             "Mcp-Session-Id",
-            "OAuth 2.1"
+            "OAuth 2.1",
+            "2026-07-28",
+            "SEP-2243",
+            "Mcp-Method",
+            "Mcp-Name",
+            "CIMD",
+            "SEP-991",
+            "无状态核心"
           ]
         },
         {
@@ -110,7 +122,10 @@
             "Rug Pull",
             "Tool Poisoning",
             "Shadowing",
-            "TPA"
+            "TPA",
+            "OWASP",
+            "ASI02",
+            "ASI04"
           ]
         }
       ]
@@ -240,7 +255,12 @@
             "A2A",
             "MCP",
             "垂直工具",
-            "水平协作"
+            "水平协作",
+            "AAIF",
+            "IBM ACP",
+            "AG-UI",
+            "CopilotKit",
+            "STATE_DELTA"
           ]
         },
         {
@@ -258,7 +278,9 @@
             "JWS",
             "RFC 8785",
             "GetExtendedAgentCard",
-            "v0.2"
+            "v0.2",
+            "A2A v1.0",
+            "supportedInterfaces"
           ]
         },
         {
@@ -274,7 +296,11 @@
             "submitted",
             "working",
             "input-required",
-            "auth-required"
+            "auth-required",
+            "TASK_STATE_SUBMITTED",
+            "TASK_STATE_WORKING",
+            "TASK_STATE_INPUT_REQUIRED",
+            "TASK_STATE_AUTH_REQUIRED"
           ]
         },
         {
@@ -291,7 +317,9 @@
             "completed",
             "failed",
             "canceled",
-            "rejected"
+            "rejected",
+            "TASK_STATE_COMPLETED",
+            "TASK_STATE_FAILED"
           ]
         },
         {
@@ -371,7 +399,14 @@
           "keywords": [
             "BRIEFING.md",
             "progress.md",
-            "上下文压缩"
+            "上下文压缩",
+            "四层记忆",
+            "Mem0",
+            "Letta",
+            "Zep",
+            "LangMem",
+            "AGENTS.md",
+            "SKILL.md"
           ]
         },
         {
@@ -385,7 +420,16 @@
           "keywords": [
             "MicroVM",
             "Proxy Secret Swapping",
-            "只读沙箱"
+            "只读沙箱",
+            "Firecracker",
+            "gVisor",
+            "E2B",
+            "Vercel Sandbox",
+            "Modal",
+            "Daytona",
+            "Durable Execution",
+            "Temporal",
+            "Restate"
           ]
         },
         {
@@ -441,7 +485,12 @@
           "keywords": [
             "Eval Harnesses",
             "Pass@k",
-            "Pass^k"
+            "Pass^k",
+            "SWE-bench Pro",
+            "Terminal-Bench 4.1",
+            "OSWorld 2.0",
+            "τ-bench",
+            "BFCL"
           ]
         }
       ]
@@ -480,7 +529,15 @@
           "keywords": [
             "Orchestrator-Worker",
             "Swarm",
-            "Swarm Handoff"
+            "Swarm Handoff",
+            "OpenAI Agents SDK",
+            "Claude Agent SDK",
+            "Google ADK",
+            "PydanticAI",
+            "Mastra",
+            "Vercel AI SDK",
+            "CrewAI",
+            "LangGraph v1.x"
           ]
         },
         {
@@ -590,7 +647,11 @@
           "keywords": [
             "Durable Agents",
             "Event Sourcing",
-            "Idempotency Key"
+            "Idempotency Key",
+            "Temporal",
+            "Restate",
+            "LangGraph Checkpointer",
+            "Vercel Workflow"
           ]
         },
         {
@@ -633,7 +694,12 @@
           "keywords": [
             "Barge-In",
             "全双工语音",
-            "conversation.item.truncate"
+            "conversation.item.truncate",
+            "WebRTC",
+            "<200ms",
+            "VAD",
+            "Endpointing",
+            "5步打断"
           ]
         },
         {
@@ -646,7 +712,11 @@
           "vaultCardTitle": "CaMeL 控制流与数据流隔离",
           "keywords": [
             "CaMeL",
-            "DeepMind"
+            "DeepMind",
+            "OWASP",
+            "ASI01",
+            "ASI01-ASI10",
+            "污点追踪"
           ]
         },
         {
@@ -660,7 +730,13 @@
           "keywords": [
             "CaMeL",
             "血缘断链",
-            "Confused Deputy"
+            "Confused Deputy",
+            "OWASP",
+            "ASI06",
+            "ASI07",
+            "ASI08",
+            "ASI09",
+            "ASI10"
           ]
         }
       ]
@@ -922,7 +998,15 @@
             "Router",
             "Copilot",
             "Autopilot",
-            "Swarm Handoff"
+            "Swarm Handoff",
+            "OpenAI Agents SDK",
+            "Claude Agent SDK",
+            "Google ADK",
+            "PydanticAI",
+            "Mastra",
+            "Vercel AI SDK",
+            "CrewAI",
+            "AG-UI"
           ]
         },
         {
@@ -937,7 +1021,11 @@
             "Trace",
             "Token",
             "prompt_cache_hit_tokens",
-            "成本账本"
+            "成本账本",
+            "OpenTelemetry",
+            "gen_ai.provider.name",
+            "gen_ai.usage.cache_read.input_tokens",
+            "gen_ai.client.inference.operation.details"
           ]
         },
         {
@@ -951,7 +1039,13 @@
           "keywords": [
             "Golden Dataset",
             "LLM-as-Judge",
-            "Pass^k"
+            "Pass^k",
+            "SWE-bench Pro",
+            "Terminal-Bench 4.1",
+            "OSWorld 2.0",
+            "τ-bench",
+            "BFCL",
+            "防奖励黑客"
           ]
         },
         {

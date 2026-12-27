@@ -95,7 +95,7 @@ public struct MicroLessonTakeawaySheetView: View {
                 .foregroundStyle(SharedDesignTokens.inkPrimary)
                 .multilineTextAlignment(.center)
 
-            Text("\(lesson.pillar.worldCode) · 第 \(lesson.code) 课 · 已保存知识卡 \(lesson.vaultCard.formattedNumber)")
+            Text("\(lesson.pillar.learningUnitLabel) · 第 \(lesson.code) 课 · 已保存知识卡 \(lesson.vaultCard.formattedNumber)")
                 .font(SharedTypography.subheadline)
                 .foregroundStyle(SharedDesignTokens.inkSecondary)
                 .multilineTextAlignment(.center)

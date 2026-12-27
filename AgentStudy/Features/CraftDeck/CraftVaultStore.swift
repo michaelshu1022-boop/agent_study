@@ -261,7 +261,7 @@ public final class CraftVaultStore {
     ) -> String {
         var lines: [String] = [
             "# \(entry.card.formattedNumber) \(entry.card.title)", "",
-            "- **所属单元**：\(entry.pillar.worldCode) · \(entry.pillar.shortTitle)",
+            "- **所属单元**：\(entry.pillar.learningUnitLabel) · \(entry.pillar.shortTitle)",
             "- **来源课程**：第 \(entry.chapterCode) 课 \(entry.chapterTitle)（约 \(entry.estimatedMinutes) 分钟）",
             "- **掌握状态**：\(masteryLevel.displayTitle)\(isFavorited ? " · 已收藏" : "")"
         ]
@@ -322,7 +322,7 @@ public final class CraftVaultStore {
     public static func buildSearchHaystack(for entry: VaultCardCatalogEntry) -> String {
         var parts: [String] = [
             entry.card.formattedNumber, entry.chapterCode, entry.chapterTitle,
-            entry.pillar.worldCode, entry.pillar.shortTitle, entry.pillar.rawValue,
+            entry.pillar.learningUnitLabel, entry.pillar.worldCode, entry.pillar.shortTitle, entry.pillar.rawValue,
             entry.card.title, entry.card.oneLineMantra, entry.card.plainSummary, entry.card.protocolTemplate
         ]
         parts.append(contentsOf: entry.card.productionChecklist)

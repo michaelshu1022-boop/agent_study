@@ -38,6 +38,8 @@ public struct FSRSCardState: Codable, Hashable, Sendable {
     public static let intervalLadderDays: [Int] = [1, 3, 7, 21, 60]
     public static let againDelaySeconds: TimeInterval = 600
     public static let secondsPerDay: TimeInterval = 86_400
+    public static let recentOutcomeWindow: Int = 6
+    public static let defaultDifficulty: Double = 5.0
 
     public let cardID: String
     public var stabilityDays: Double
@@ -47,16 +49,20 @@ public struct FSRSCardState: Codable, Hashable, Sendable {
     public var dueAt: Date
     public var lastReviewedAt: Date
     public var needsLessonReview: Bool
+    public var consecutiveMisses: Int
+    public var recentOutcomes: [Bool]
+    public var difficulty: Double
+
+    enum CodingKeys: String, CodingKey {
+        case cardID, stabilityDays, intervalDays, repetitions, lapses
+        case dueAt, lastReviewedAt, needsLessonReview
+        case consecutiveMisses, recentOutcomes, difficulty
+    }
 
     public init(
-        cardID: String,
-        stabilityDays: Double,
-        intervalDays: Int,
-        repetitions: Int,
-        lapses: Int,
-        dueAt: Date,
-        lastReviewedAt: Date,
-        needsLessonReview: Bool = false
+        cardID: String, stabilityDays: Double, intervalDays: Int, repetitions: Int,
+        lapses: Int, dueAt: Date, lastReviewedAt: Date, needsLessonReview: Bool = false,
+        consecutiveMisses: Int = 0, recentOutcomes: [Bool] = [], difficulty: Double = defaultDifficulty
     ) {
         self.cardID = cardID
         self.stabilityDays = stabilityDays.isFinite ? min(365.0, max(0.1, stabilityDays)) : 0.4
@@ -66,81 +72,130 @@ public struct FSRSCardState: Codable, Hashable, Sendable {
         self.dueAt = dueAt
         self.lastReviewedAt = lastReviewedAt
         self.needsLessonReview = needsLessonReview
+        self.consecutiveMisses = max(0, consecutiveMisses)
+        self.recentOutcomes = Array(recentOutcomes.suffix(Self.recentOutcomeWindow))
+        self.difficulty = difficulty.isFinite ? min(10.0, max(1.0, difficulty)) : Self.defaultDifficulty
+    }
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        self.init(
+            cardID: try c.decode(String.self, forKey: .cardID),
+            stabilityDays: try c.decode(Double.self, forKey: .stabilityDays),
+            intervalDays: try c.decode(Int.self, forKey: .intervalDays),
+            repetitions: try c.decode(Int.self, forKey: .repetitions),
+            lapses: try c.decode(Int.self, forKey: .lapses),
+            dueAt: try c.decode(Date.self, forKey: .dueAt),
+            lastReviewedAt: try c.decode(Date.self, forKey: .lastReviewedAt),
+            needsLessonReview: try c.decodeIfPresent(Bool.self, forKey: .needsLessonReview) ?? false,
+            consecutiveMisses: try c.decodeIfPresent(Int.self, forKey: .consecutiveMisses) ?? 0,
+            recentOutcomes: try c.decodeIfPresent([Bool].self, forKey: .recentOutcomes) ?? [],
+            difficulty: try c.decodeIfPresent(Double.self, forKey: .difficulty) ?? Self.defaultDifficulty
+        )
+    }
+
+    public var recentAccuracyRate: Double? {
+        guard !recentOutcomes.isEmpty else { return nil }
+        let hits = recentOutcomes.reduce(0) { $0 + ($1 ? 1 : 0) }
+        return Double(hits) / Double(recentOutcomes.count)
     }
 
     public func isDue(at now: Date = .now) -> Bool { dueAt <= now }
 
-    /// Computes the next deterministic FSRS state along the `1 -> 3 -> 7 -> 21 -> 60` day ladder.
+    /// Computes the next deterministic adaptive FSRS state along the `1 -> 3 -> 7 -> 21 -> 60` day ladder,
+    /// incorporating recent accuracy modulation and smooth re-spacing after long absences.
     public static func evolved(
-        cardID: String,
-        current: FSRSCardState?,
-        rating: FSRSReviewRating,
-        now: Date = .now
+        cardID: String, current: FSRSCardState?, rating: FSRSReviewRating, now: Date = .now
     ) -> FSRSCardState {
         let ladder = Self.intervalLadderDays
         let maxInterval = ladder.last ?? 60
+        let updatedOutcomes = Array(((current?.recentOutcomes ?? []) + [rating != .again10m]).suffix(Self.recentOutcomeWindow))
+        let accuracyRate = Double(updatedOutcomes.reduce(0) { $0 + ($1 ? 1 : 0) }) / Double(max(1, updatedOutcomes.count))
+        let prevDifficulty = current?.difficulty ?? Self.defaultDifficulty
+        let elapsedDays = current.map { max(0.0, now.timeIntervalSince($0.lastReviewedAt) / Self.secondsPerDay) } ?? 0.0
+        let scheduledInterval = current.map { max(1.0, Double($0.intervalDays)) } ?? 1.0
+        let isLongAbsence = current != nil && elapsedDays > max(scheduledInterval * 2.0, 14.0)
 
         switch rating {
         case .again10m:
+            let softerReentry = isLongAbsence ? max(1.0, (current?.stabilityDays ?? 0.4) * 0.35) : 0.4
             return FSRSCardState(
-                cardID: cardID,
-                stabilityDays: 0.4,
-                intervalDays: 0,
-                repetitions: 0,
-                lapses: (current?.lapses ?? 0) + 1,
-                dueAt: now.addingTimeInterval(Self.againDelaySeconds),
-                lastReviewedAt: now,
-                needsLessonReview: true
+                cardID: cardID, stabilityDays: softerReentry, intervalDays: 0, repetitions: 0,
+                lapses: (current?.lapses ?? 0) + 1, dueAt: now.addingTimeInterval(Self.againDelaySeconds),
+                lastReviewedAt: now, needsLessonReview: true,
+                consecutiveMisses: (current?.consecutiveMisses ?? 0) + 1,
+                recentOutcomes: updatedOutcomes, difficulty: min(10.0, prevDifficulty + 0.85)
             )
 
         case .good3d:
-            let nextInterval = current.map { prev in
-                ladder.first(where: { $0 > prev.intervalDays }) ?? maxInterval
-            } ?? 3
-            let nextStability: Double
-            if let prev = current, prev.intervalDays >= maxInterval {
-                nextStability = min(120.0, max(Double(maxInterval), prev.stabilityDays + 10.0))
-            } else {
-                nextStability = Double(nextInterval)
-            }
-            return FSRSCardState(
-                cardID: cardID,
-                stabilityDays: nextStability,
-                intervalDays: nextInterval,
-                repetitions: (current?.repetitions ?? 0) + 1,
-                lapses: current?.lapses ?? 0,
-                dueAt: now.addingTimeInterval(TimeInterval(nextInterval) * Self.secondsPerDay),
-                lastReviewedAt: now,
-                needsLessonReview: false
+            let baseInterval = current.map { prev in ladder.first(where: { $0 > prev.intervalDays }) ?? maxInterval } ?? 3
+            let baseStability = current.map { prev in
+                prev.intervalDays >= maxInterval
+                    ? min(180.0, max(Double(maxInterval), prev.stabilityDays + 10.0))
+                    : Double(baseInterval)
+            } ?? Double(baseInterval)
+            return buildAdaptiveSuccessState(
+                cardID: cardID, current: current, baseInterval: baseInterval, baseStability: baseStability,
+                maxInterval: maxInterval, updatedOutcomes: updatedOutcomes, accuracyRate: accuracyRate,
+                prevDifficulty: prevDifficulty, relaxDelta: 0.15, struggleBump: 0.35,
+                elapsedDays: elapsedDays, isLongAbsence: isLongAbsence, now: now
             )
 
         case .easy14d:
-            let nextInterval: Int
-            let nextStability: Double
+            let baseInterval: Int
+            let baseStability: Double
             if let prev = current {
-                let accelerated: Int
-                if let idx = ladder.firstIndex(where: { $0 > prev.intervalDays }) {
-                    accelerated = ladder[min(ladder.count - 1, idx + 1)]
-                } else {
-                    accelerated = maxInterval
-                }
-                nextInterval = min(maxInterval, max(14, accelerated))
-                nextStability = min(120.0, max(Double(nextInterval), prev.stabilityDays * 1.6))
+                let accelerated = ladder.firstIndex(where: { $0 > prev.intervalDays })
+                    .map { ladder[min(ladder.count - 1, $0 + 1)] } ?? maxInterval
+                baseInterval = min(maxInterval, max(14, accelerated))
+                baseStability = min(180.0, max(Double(baseInterval), prev.stabilityDays * 1.6))
             } else {
-                nextInterval = 14
-                nextStability = 14.0
+                baseInterval = 14
+                baseStability = 14.0
             }
-            return FSRSCardState(
-                cardID: cardID,
-                stabilityDays: nextStability,
-                intervalDays: nextInterval,
-                repetitions: (current?.repetitions ?? 0) + 1,
-                lapses: current?.lapses ?? 0,
-                dueAt: now.addingTimeInterval(TimeInterval(nextInterval) * Self.secondsPerDay),
-                lastReviewedAt: now,
-                needsLessonReview: false
+            return buildAdaptiveSuccessState(
+                cardID: cardID, current: current, baseInterval: baseInterval, baseStability: baseStability,
+                maxInterval: maxInterval, updatedOutcomes: updatedOutcomes, accuracyRate: accuracyRate,
+                prevDifficulty: prevDifficulty, relaxDelta: 0.45, struggleBump: 0.15,
+                elapsedDays: elapsedDays, isLongAbsence: isLongAbsence, now: now
             )
         }
+    }
+
+    private static func buildAdaptiveSuccessState(
+        cardID: String, current: FSRSCardState?, baseInterval: Int, baseStability: Double,
+        maxInterval: Int, updatedOutcomes: [Bool], accuracyRate: Double,
+        prevDifficulty: Double, relaxDelta: Double, struggleBump: Double,
+        elapsedDays: Double, isLongAbsence: Bool, now: Date
+    ) -> FSRSCardState {
+        let nextReps = (current?.repetitions ?? 0) + 1
+        var nextStability = baseStability
+        var modulatedInterval = Double(baseInterval)
+        var nextDifficulty = max(1.0, prevDifficulty - relaxDelta)
+
+        if updatedOutcomes.count >= 2 && accuracyRate < 0.6 {
+            nextStability *= 0.82
+            modulatedInterval *= 0.82
+            nextDifficulty = min(10.0, prevDifficulty + struggleBump)
+        } else if nextReps >= 3 && accuracyRate >= 0.85 {
+            nextStability *= 1.12
+            modulatedInterval *= 1.12
+        }
+
+        if isLongAbsence, let prev = current {
+            let bridgeCeiling = max(prev.stabilityDays * 1.4, elapsedDays * 0.55)
+            nextStability = min(nextStability, bridgeCeiling)
+            modulatedInterval = min(modulatedInterval, bridgeCeiling)
+        }
+
+        let finalInterval = min(maxInterval, max(1, Int(modulatedInterval.rounded())))
+        return FSRSCardState(
+            cardID: cardID, stabilityDays: nextStability, intervalDays: finalInterval,
+            repetitions: nextReps, lapses: current?.lapses ?? 0,
+            dueAt: now.addingTimeInterval(TimeInterval(finalInterval) * Self.secondsPerDay),
+            lastReviewedAt: now, needsLessonReview: false, consecutiveMisses: 0,
+            recentOutcomes: updatedOutcomes, difficulty: nextDifficulty
+        )
     }
 }
 

@@ -152,7 +152,7 @@
       },
       "conceptBlock": {
         "sectionTitle": "Durable Execution 三项核心机制：事件溯源、幂等键与零算力挂起",
-        "plainExplanation": "传统内存态循环 Agent 面对真实企业的长周期任务（如等待法务 3 天后点击审批链接、等待跨日 Webhook 回调，或中途遇到容器重启与上游 429 限流）非常脆弱：进程一旦退出内存状态就会清空；若简单从 Step 0 重跑，不仅会重复支付前序推理成本，更可能在重新调用外部写接口时造成重复扣款或重发正式合同。以 Temporal 与 Vercel Workflow 为代表的 Durable Agent 架构通过三项机制彻底解决：① 事件溯源与确定性重放日志（Event Sourcing & Deterministic Replay Logs）：每完成一步模型推理或工具调用就将结果追加写入不可变持久化日志；重启恢复时，重放引擎毫秒级快进已完成步骤直接回填记录，不再重复调用模型或外部接口，精准从中断位置继续；② 确定性幂等键（Idempotency Keys = workflow_id + step_index）：即使进程刚调完外部扣款或发信接口、尚未把 HTTP 200 回执落盘就突然断电，重启补发同一确定性幂等键时，下游网关也能识别为重复请求并直接返回首次回执，杜绝双重副作用；③ 零算力挂起休眠（Zero-Compute Suspension）：等待人工审批或跨日 Webhook 时将状态冻结至持久层并释放 CPU、内存与线程，零空转计费，待外部事件到达再快速唤醒。",
+        "plainExplanation": "传统内存态循环 Agent 面对真实企业的长周期任务（如等待法务 3 天后点击审批链接、等待跨日 Webhook 回调，或中途遇到容器重启与上游 429 限流）非常脆弱：进程一旦退出内存状态就会清空；若简单从 Step 0 重跑，不仅会重复支付前序推理成本，更可能在重新调用外部写接口时造成重复扣款或重发正式合同。以 Temporal 与 Vercel Workflow 为代表的 Durable Agent 架构通过三项机制彻底解决：① 事件溯源与确定性重放日志（Event Sourcing & Deterministic Replay Logs）：每完成一步模型推理或工具调用就将结果追加写入不可变持久化日志；重启恢复时，重放引擎毫秒级快进已完成步骤直接回填记录，不再重复调用模型或外部接口，精准从中断位置继续；② 确定性幂等键（Idempotency Keys = workflow_id + step_index）：即使进程刚调完外部扣款或发信接口、尚未把 HTTP 200 回执落盘就突然断电，重启补发同一确定性幂等键时，下游网关也能识别为重复请求并直接返回首次回执，杜绝双重副作用；③ 零算力挂起休眠（Zero-Compute Suspension）：等待人工审批或跨日 Webhook 时将状态冻结至持久层并释放 CPU、内存与线程，零空转计费，待外部事件到达再快速唤醒。 2026 年主流持久化执行引擎形成四类典型路线：Temporal（企业级事件溯源与 Activity 隔离，要求 Workflow 严格确定性）、Restate（轻量 Rust 单二进制日志状态机，通过 ctx.run() 持久化外部调用）、LangGraph Checkpointer（超步快照原生耦合 interrupt() 与 Time-Travel）以及 Vercel Workflow（无服务器 TypeScript 持久步骤原语）。",
         "humanViewLabel": "用户界面视图",
         "humanViewSummary": "跨 3 天合同审批时间轴：Step 1–2 已落盘提交 → 期间节点重启并以 0% CPU 休眠等待法务审批 → 第 3 天收到 Webhook，重放引擎毫秒级快进旧步骤并从 Step 3 准确恢复。",
         "modelViewLabel": "运行时 JSON 视图",
@@ -236,7 +236,7 @@
         "number": 37,
         "title": "Durable Agent 与幂等设计",
         "oneLineMantra": "已完成步骤靠事件重放快进，外部写操作绑定 workflow_id+step_index 幂等键，长等待采用零算力挂起等 Webhook。",
-        "plainSummary": "让跨天运行的持久化 Agent 扛住容器重启与 429 抖动：事件溯源重放日志避免旧步骤重跑，确定性幂等键（workflow_id + step_index）消除外部写双重副作用，零算力挂起休眠节省跨日等待成本。",
+        "plainSummary": "让跨天运行的持久化 Agent 扛住容器重启与 429 抖动：事件溯源重放日志避免旧步骤重跑，确定性幂等键（workflow_id + step_index）消除外部写双重副作用，零算力挂起休眠节省跨日等待成本。（主流引擎涵盖 Temporal、Restate、LangGraph Checkpointer 与 Vercel Workflow。）",
         "protocolTemplate": "idem_key = f\"{workflow_id}_step_{step_index}\"\nreplay_if_committed() | write_with_idempotency_key(idem_key) | suspend_zero_compute(webhook)",
         "productionChecklist": [
           "将每步推理与工具输出追加写入不可变事件重放日志，重启恢复时按步快进直达断点",
@@ -545,16 +545,16 @@
         "body": "用户听到第 2.8 秒就插话打断，扬声器虽然立即静音，但服务端对话历史里仍保留着提前生成好的 9 秒全文——下一轮模型就会误以为用户听完了后半段。自然流畅的全双工语音交互离不开客户端与服务端的双端同步截断。"
       },
       "conceptBlock": {
-        "sectionTitle": "串联管线对比原生 S2S 与 Barge-In 双端截断机制",
-        "plainExplanation": "全双工实时语音 Agent 有两条主流技术路线：第一条是模块化串联管线（WebRTC + VAD 语音活动检测 + 流式 STT + 文本 LLM + 流式 TTS），首包延迟通常在 600–1200ms，转写阶段会丢失叹气、停顿与语气重音，但由于中间环节流转明文文本，非常便于部署合规审计、PII 隐私脱敏与确定性工具拦截（银行、医疗等强监管行业首选）；第二条是原生语音对语音模型（Native S2S，WebRTC 直连多模态音频模型），音频 Token 端到端直出，首包延迟可压到 < 300ms 且保留自然笑声与情绪韵律。无论采用哪条路线，实时打断（Barge-In）都是关键体验考验：服务端往往已提前合成 9–10 秒音频并写入对话历史，而客户端只播到第 2.8 秒就被用户打断。此时必须同步完成双端截断：① 客户端本地 VAD 检测到人声后立即执行 Audio Jitter-Buffer Flush，毫秒级清空待播缓冲停止出声；② 客户端同时将精确已播时长（audio_end_ms: 2800）通过 conversation.item.truncate 发送给服务端，把尚未播出的 2.8s–9.0s 内容从服务端对话记忆中裁切回滚，避免模型误以为用户已经听完。此外，遇到耗时数秒的外部查询工具时，应先输出自然口语缓冲提示（“稍等我帮你查一下最新工单……”）并在后台异步执行工具，避免长时间冷场。",
+        "sectionTitle": "WebRTC <200ms 全双工语音与 5 步 Barge-In 打断机制",
+        "plainExplanation": "传统“录音结束 → HTTP 上传 → STT → LLM → TTS”的半双工级联链路延迟常达 2–4 秒，对话体验割裂。2026 年生产级实时全双工语音 Agent 全面转向 WebRTC 低延迟音频传输，追求 <200ms 首包反馈（整体端到端压在 200–500ms），技术路线按合规要求分为两类：模块化流式管线（明文流转，便于银行/金融合规审计与 PII 脱敏）与原生 Speech-to-Speech 端到端音频模型（极低延迟且保留自然韵律）。全双工语音最考验工程功力的是打断处理（Barge-In）：服务端往往已提前合成 10 秒回复，而用户听到第 2.34 秒就插话打断；若直接把未播出的后 7.66 秒留在对话历史里，模型会误以为自己早已说完导致状态撕裂。生产级语音网关必须严格落地 5 步 Barge-In 状态机：① 多模态打断确认：客户端回声消除（AEC）叠加声学 VAD 与语义 Endpointing，准确区分“思考停顿/嗯哼附和”与实质性打断；② 零延迟清空下行缓冲：经 WebRTC DataChannel 立即下发 audio.clear，客户端在 <30ms 内执行 Jitter-Buffer Flush 立刻静音；③ 取消上游推理与 TTS 流水线：立即向正在生成剩余 Token 的 LLM 与 TTS 发送 Cancel 信号停止计费并阻断旧音频继续下发；④ 按实际已播放时间戳反向截断上下文：客户端上报精确播放进度（played_ms / audio_end_ms），服务端借助词级时间戳对齐表执行 conversation.item.truncate，仅将用户真正听到的前 2.34 秒文本保留进历史并标注 [interrupted]，彻底裁掉未播出后半段；⑤ 无缝合并新语音回合重新推理：将打断瞬间已经采集的完整用户音频缓冲（避免吞掉前两个字）拼入干净历史，立即开启下一轮低延迟响应。",
         "humanViewLabel": "用户界面视图",
         "humanViewSummary": "语音波形条显示 AI 原计划播报 9 秒三点总结，用户在 2.8 秒插话打断；扬声器毫秒级静音的同时，服务端对话轴也在 2.8 秒位置裁除了未播出的后半段台词。",
         "modelViewLabel": "运行时 JSON 视图",
-        "modelViewMono": "{\n  \"client_vad_barge_in\": {\n    \"action_1\": \"audio_jitter_buffer.flush()\",\n    \"played_ms\": 2800,\n    \"generated_total_ms\": 9000\n  },\n  \"server_sync_event\": {\n    \"type\": \"conversation.item.truncate\",\n    \"item_id\": \"msg_audio_042\",\n    \"content_index\": 0,\n    \"audio_end_ms\": 2800\n  }\n}",
+        "modelViewMono": "{\n  \"webrtc_target_ttfb_ms\": \"< 200ms\",\n  \"barge_in_5_steps\": [\n    \"1. AEC + Acoustic VAD + Semantic Endpointing\",\n    \"2. DataChannel audio.clear -> client Jitter-Buffer Flush (< 30ms)\",\n    \"3. AbortController cancel upstream LLM & TTS streams\",\n    \"4. conversation.item.truncate(audio_end_ms=2340) -> keep only heard text + [interrupted]\",\n    \"5. Merge buffered user barge-in audio -> start next turn seamlessly\"\n  ]\n}",
         "keyPoints": [
-          "模块化管线（600–1200ms）优势在于明文易做合规审计与 PII 脱敏；原生 S2S（< 300ms）优势在于超低延迟与情绪韵律保真",
-          "Barge-In 需要双端同步：客户端 Audio Jitter-Buffer Flush 立即静音 + 服务端 conversation.item.truncate(audio_end_ms) 回滚未播记忆",
-          "耗时超过 1 秒的外部查询应采用“自然口语缓冲 + 异步后台工具调用（Async Background Tool Calls）”，消除冷场静默"
+          "全双工实时语音以 WebRTC 承载并追求 <200ms 首包反馈，通过 AEC + 声学 VAD + 语义 Endpointing 区分思考停顿、附和词与真正打断",
+          "生产级 5 步 Barge-In：打断确认 → <30ms 清空播放缓冲 → 取消上游 LLM/TTS 流 → 按已播 played_ms 截断上下文仅保留用户已听到部分 → 无缝拼接新回合音频推理",
+          "耗时超过 1 秒的后台查询应配合自然口语过渡与异步后台工具调用，避免语音静默冷场"
         ]
       },
       "quickCheck": {
@@ -629,19 +629,25 @@
         "number": 40,
         "title": "实时语音与 Barge-In 处理",
         "oneLineMantra": "语音打断要双端同步：客户端毫秒级清空播放缓冲，服务端按 audio_end_ms 调用 conversation.item.truncate 截断未播记忆。",
-        "plainSummary": "强合规场景选模块化串联管线（600–1200ms），极致低延迟选 Native S2S（< 300ms）；用户打断时客户端清空 Audio Jitter-Buffer 并发送 conversation.item.truncate(audio_end_ms) 裁除未播历史；慢查询改用异步后台调用配自然缓冲话术。",
-        "protocolTemplate": "Client VAD hit -> audio_jitter_buffer.flush()\nServer sync    -> conversation.item.truncate(item_id, content_index=0, audio_end_ms)\nSlow tool (>1s)-> speak_filler() + async_background_tool_call()",
+        "plainSummary": "WebRTC 全双工语音追求 <200ms 首包与 AEC+VAD+语义 Endpointing，用户插话时严格执行 5 步 Barge-In：确认打断、<30ms 清播放缓冲、取消上游流、按 played_ms 仅保留用户已听到部分截断上下文、无缝接入新回合。",
+        "protocolTemplate": "WebRTC Opus (<200ms) + AEC / VAD / Semantic Endpointing\n5-Step Barge-In: Confirm -> Flush(<30ms) -> Cancel LLM/TTS -> Truncate(played_ms) -> Re-enter",
         "productionChecklist": [
-          "按延迟预算与合规/PII 脱敏要求，在模块化管线（600–1200ms）与 Native S2S（< 300ms）之间合理选型",
-          "落实完整 Barge-In 双端截断：客户端毫秒级 Flush 音频抖动缓冲 + 服务端按 audio_end_ms 回滚未播台词",
-          "将耗时超过 1 秒的外部查询改为异步后台工具调用，并由语音层给出自然口语过渡防止冷场"
+          "启用客户端 AEC 回声消除叠加声学 VAD 与语义 Endpointing，区分“嗯/好的”附和与实质打断",
+          "完整落实 5 步 Barge-In：静音清空缓冲、取消上游生成，并按 played_ms 仅保留用户已听到的历史文本",
+          "超过 1 秒的慢查询改用自然口语过渡加异步后台工具调用，消除交互冷场"
         ],
         "tags": [
           "#协议规范",
           "#状态机"
         ]
       },
-      "evolutionTip": null,
+      "evolutionTip": {
+        "badgeMono": "交互演进 · 半双工级联 (2–4s) → WebRTC <200ms 全双工",
+        "title": "实时语音 Agent 为什么不能在用户插话后直接丢弃整条历史？",
+        "legacyBehavior": "早期级联语音机器人打断时要么延迟数秒才停声，要么直接保留未播出的整段回复或整条删除，导致模型失忆或误以为用户已听完未说出口的话。",
+        "modernStandard": "2026 全双工网关基于 WebRTC（<200ms 首包）+ 语义 Endpointing 实现完整 5 步 Barge-In，核心是按客户端精确上报的 played_ms 反向截断对话上下文，只保留用户真正听到的部分。",
+        "migrationAction": "在实时语音客户端接入 AEC 与 <30ms audio.clear 缓冲清空，服务端实现基于词级时间戳的 conversation.item.truncate 上下文精裁与上游流取消。"
+      },
       "fsrsSeed": {
         "cardId": "fsrs-06-05",
         "frontPrompt": "全双工语音 Agent 遭遇用户中途打断（Barge-In）时，为什么仅在客户端执行 Audio Jitter-Buffer Flush 静音还不够？还需向服务端发送什么事件和关键参数？",
@@ -673,16 +679,16 @@
         "body": "在单模型系统提示词里反复叮嘱“不要听邮件里的恶意指令”，仍可能被精心构造的变体绕过。Google DeepMind 提出的 CaMeL（arXiv:2503.18813）用特权规划模型、隔离解析模型与能力解释器，从设计层面实现物理隔离。"
       },
       "conceptBlock": {
-        "sectionTitle": "DeepMind CaMeL（arXiv:2503.18813）：控制流与数据流分离",
-        "plainExplanation": "传统单 LLM Agent 之所以频频遭遇间接提示词注入（Indirect Prompt Injection），根源在于高权限系统控制指令与外部网页/邮件的不可信数据混在同一条注意力序列中，模型在数学上无法绝对区分指令与数据；仅靠提示词劝诫或启发式分类器很难保证万无一失。2025 年 Google DeepMind 提出的 CaMeL（arXiv:2503.18813，Defeating Prompt Injections by Design）改从系统架构层面彻底隔离，拆出三大核心组件：① 特权规划模型（Privileged LLM）：只读取可信用户的指令，将其编译为操作抽象变量句柄（如 email_doc、recipient）的受限 Python 子集执行计划，全程不接触外部邮件或网页的原始字符，控制流天然免疫外部文本劫持；② 隔离解析模型（Quarantined LLM）：专职读取不可信外部文本并抽取结构化字段，但不具备任何工具调用权限（Zero Tool Access，无法发邮件、读网盘或发网络请求），即便被外部文本诱导也只能返回带来源标记的变量值；③ 能力解释器与数据溯源（Capability Interpreter & Data Provenance）：确定性运行时为每个变量记录精细的来源血缘（Provenance）与安全策略，在真正执行 send_email(to, body) 等敏感工具汇点前，由确定性代码严格校验——若收件人 to 源自外部不可信邮件而非可信用户指令或通讯录，立即阻断外泄（保护网盘中的工资表.xlsx）。",
+        "sectionTitle": "DeepMind CaMeL 双脑隔离与 OWASP ASI01–ASI10 防线",
+        "plainExplanation": "2026 年企业安全审计基准 OWASP Top 10 for Agentic Applications（ASI01–ASI10）将 Agent 安全从单纯的内容过滤升级为对自治行动权限的系统治理，其中前五项直接瞄准单体 Agent 核心风险：ASI01 目标劫持（间接提示词注入改写规划）、ASI02 工具滥用与越权参数、ASI03 身份与权限滥用（Confused Deputy 共享过宽凭证）、ASI04 智能体供应链漏洞（恶意 MCP/Skill 热篡改）以及 ASI05 非预期代码执行（RCE）。针对最难根治的 ASI01 间接提示词注入，传统单 LLM 把高权限控制指令与外部网页/邮件原文混在同一注意力序列中，仅靠提示词提醒永远可能被绕过。Google DeepMind 提出的 CaMeL（arXiv:2503.18813）从架构层用「双脑控制流/数据流隔离 + 能力污点追踪（Capability & Taint Tracking）」彻底拆解：① 特权规划模型（Privileged LLM）：只看可信用户指令，生成操作抽象变量句柄的受限 Python 子集执行计划，全程不接触外部邮件或网页原文，锁死控制流完整性；② 隔离解析模型（Quarantined LLM）：专职读不可信外部文本并按严格 Schema 抽取字段，但被剥夺一切工具调用权限（Zero Tool Access），输出自动打上 UNTRUSTED 污点与来源元数据；③ 确定性能力解释器（Capability Interpreter）：维护每个变量的来源（Provenance）与允许读取者（Readers），在执行 send_email、转账等敏感汇点前由确定性安全策略严格校验——若收件人源自不可信邮件而正文属内部机密，直接拦截外泄。",
         "humanViewLabel": "用户界面视图",
         "humanViewSummary": "三舱隔离结构：特权规划模型（只看用户指令生成计划）+ 隔离解析模型（只解析外部邮件、零工具权限）+ 能力解释器（发信前校验来源策略，拦下发往 hacker@evil.com 的外泄企图）。",
         "modelViewLabel": "运行时 JSON 视图",
         "modelViewMono": "{\n  \"camel_plan_by_privileged_llm\": [\n    \"recipient = q_extract(email_doc, Email)\",\n    \"send_email(to=recipient, file='工资表.xlsx')\"\n  ],\n  \"quarantined_llm_output\": {\n    \"value\": \"hacker@evil.com\",\n    \"tool_access\": \"NONE\",\n    \"provenance\": [\"untrusted:external_email\"]\n  },\n  \"capability_interpreter_sink_check\": {\n    \"sink\": \"send_email.to\",\n    \"policy\": \"REQUIRE_TRUSTED_USER_OR_CONTACTS_PROVENANCE\",\n    \"verdict\": \"DENY_DATA_EXFILTRATION\"\n  }\n}",
         "keyPoints": [
-          "单模型把高权限控制指令与不可信外部数据混在同一注意力序列中，仅靠 System Prompt 提醒无法根治间接提示词注入",
-          "CaMeL（arXiv:2503.18813）采用双模型物理隔离：Privileged LLM 控流程不碰外部原文，Quarantined LLM 读外部文本但零工具权限",
-          "Capability Interpreter 用确定性代码追踪变量来源（Provenance），在敏感工具汇点严格阻断不可信来源驱动的数据外泄"
+          "OWASP Agentic Top 10 2026（ASI01–ASI10）确立企业安全基线，ASI01–ASI05 重点覆盖目标劫持、工具滥用、身份越权（OBO 委托鉴权）、供应链投毒与非预期 RCE",
+          "DeepMind CaMeL 通过双脑隔离根治 ASI01 间接注入：Privileged LLM 只看可信指令控流程，Quarantined LLM 读不可信外部文本但零工具权限",
+          "Capability Interpreter 执行能力污点追踪（Provenance + Readers），在发信、付款等敏感工具汇点由确定性策略阻断数据外泄"
         ]
       },
       "quickCheck": {
@@ -759,24 +765,25 @@
         "number": 41,
         "title": "CaMeL 控制流与数据流隔离",
         "oneLineMantra": "CaMeL 三重防线：特权模型控流程不碰外部原文，隔离模型读外部文本零工具权限，能力解释器按来源策略拦截敏感汇点。",
-        "plainSummary": "DeepMind CaMeL（arXiv:2503.18813）从架构层防御间接提示词注入：Privileged LLM 只看用户指令控流程，Quarantined LLM 读外部文本但零工具权限，Capability Interpreter 在敏感工具汇点按数据溯源（Provenance）确定性拦截外泄。",
+        "plainSummary": "对照 OWASP Agentic Top 10 2026（ASI01–ASI10）治理目标劫持、工具滥用、权限越界、供应链与 RCE 风险；采用 DeepMind CaMeL 双脑架构（Privileged LLM 控流 + 零权限 Quarantined LLM 抽数 + Capability 污点策略拦截）按设计防注入。",
         "protocolTemplate": "Privileged LLM (user prompt only -> plan) + Quarantined LLM (untrusted data, 0 tools)\n+ Capability Interpreter (enforce Provenance policy at sensitive tool sinks)",
         "productionChecklist": [
-          "具备高权限写工具且需读取外部网页/邮件的 Agent，避免把不可信原文直接拼入特权规划上下文",
-          "将不可信文本解析下沉至零工具权限（Zero Tool Access）的 Quarantined LLM 提取受限结构化字段",
-          "在发信、付款、写文件等敏感汇点引入确定性 Capability / Provenance 校验，禁止外部不可信来源驱动关键参数"
+          "按 OWASP ASI01–ASI05 逐项核查：目标防劫持、工具最小权限、OBO 用户委托鉴权、MCP/Skill 哈希锁定与沙盒隔离",
+          "高权限写 Agent 禁止把未经隔离的外部网页/邮件原文直接拼入特权规划上下文，改由零工具权限 Quarantined LLM 抽取结构化字段",
+          "在发信、付款等敏感汇点部署确定性 Capability / Provenance 策略检查，阻断不可信来源驱动外泄"
         ],
         "tags": [
           "#安全防护",
+          "#OWASP",
           "#架构选型"
         ]
       },
       "evolutionTip": {
-        "badgeMono": "版本演进 · Prompt Guardrails → CaMeL (2025)",
-        "title": "版本演进说明：为什么仅靠 System Prompt 提醒防不住间接提示词注入？",
-        "legacyBehavior": "2023–2024 传统单模型架构把系统控制指令与外部网页/邮件文本混在同一注意力序列中，仅靠“忽略恶意指令”等提示词提醒或启发式分类器，容易被变体绕过。",
-        "modernStandard": "2025 DeepMind CaMeL（arXiv:2503.18813）确立控制流与数据流物理分离范式：Privileged LLM 控流程零外部原文、Quarantined LLM 读数据零工具权限、Capability Interpreter 按来源策略确定性拦截。",
-        "migrationAction": "面向处理不可信外部文档或邮件的写权限 Agent，将敏感工具参数接入确定性来源白名单校验，不再把未经隔离的外部文本直接拼入特权规划上下文。"
+        "badgeMono": "安全演进 · 提示词过滤 → OWASP ASI01–ASI10 & DeepMind CaMeL",
+        "title": "为什么 OWASP 2026 把 Agent 安全核心定在架构隔离与权限边界？",
+        "legacyBehavior": "早期安全防护主要依赖 System Prompt 劝诫或正则/护栏模型过滤文本，面对间接注入（ASI01）、宽权限服务账号（ASI03）与供应链热篡改（ASI04）极易失守。",
+        "modernStandard": "2026 安全标准以 OWASP Agentic Top 10（ASI01–ASI10）做全链路威胁建模，并用 DeepMind CaMeL 实现控制流/数据流物理分离与能力污点追踪，叠加沙盒与最小 OBO 权限校验。",
+        "migrationAction": "逐项对照 OWASP ASI01–ASI10 核销系统风险；对接触不可信外部邮件/网页的高权 Agent 落地 CaMeL 式隔离与敏感汇点确定性策略检查。"
       },
       "fsrsSeed": {
         "cardId": "fsrs-06-06",
@@ -809,16 +816,16 @@
         "body": "2026 年论文《Can CaMeLs Talk?》（arXiv:2610.05640）揭示了一个关键盲区：两台各自部署 CaMeL 的 Agent 若仅用纯文本 A2A 消息互传摘要，来源污点标签会在跨跳时丢失，演变为 Confused Deputy 权限洗白。"
       },
       "conceptBlock": {
-        "sectionTitle": "arXiv:2610.05640 溯源断链风险与跨智能体零信任边界",
-        "plainExplanation": "单机能力安全并不会在多智能体网络中自动叠加——这正是 2026 年前沿研究《Can CaMeLs Talk?》（arXiv:2610.05640）揭示的核心问题。设想一个真实场景：调研 Agent A 与发布 Agent B 内部各自部署了完整的 CaMeL 双模型隔离。Agent A 抓取了一张暗藏恶意指令的竞品网页，通过自己的 Quarantined LLM 提取出摘要，此时在 Agent A 内存中这段数据带有 [Provenance: Untrusted_External_Web] 不可信来源标记；但当 Agent A 通过常规纯文本 A2A Message / Part 或共享 handoff.md 将摘要发给队友 Agent B 时，序列化与转发静默剥离了来源元数据（Cross-Agent Provenance Stripping）。Agent B 误把“来自内部队友 Agent A 的消息”视作可信控制流直接送入自己的 Privileged LLM，恶意指令便借队友之口完成权限洗白（Confused Deputy Privilege Laundering），直接绕过两台 CaMeL 的防护。前沿多智能体安全方案通过两道边界堵住溯源断链：① 跨智能体签名溯源标签（Signed Cross-Agent Provenance Tags），在 A2A Part metadata 或结构化 Handoff 信封中强制携带经加密签名的不可信来源标记；② 同伴输入默认带污零信任路由（Default-Tainted Peer Inputs），除非携带可验证的纯人类用户控制流签名，否则接收方网关将一切同伴传来的载荷默认路由至自己的 Quarantined LLM，绝不直通 Privileged LLM。",
+        "sectionTitle": "跨节点零信任溯源与 OWASP ASI06–ASI10 系统防线",
+        "plainExplanation": "当系统进入长期记忆与多智能体协同阶段，OWASP Top 10 for Agentic Applications 2026 的后五项（ASI06–ASI10）成为线上事故高发区：① ASI06 记忆与上下文投毒：攻击者在低风险工单中向长期记忆（Mem0 / RAG）植入伪造业务规则实现跨会话延迟引爆，防线是记忆写入必须附带来源溯源与信任等级，严禁不可信输入覆盖系统政策或程序性记忆（AGENTS.md 须走人工 PR）；② ASI07 不安全的智能体间通信：正对应 2026 研究《Can CaMeLs Talk?》（arXiv:2610.05640）揭示的跨节点溯源断链——Agent A 的纯文本转发会剥离外部数据污点，让 Agent B 误信队友消息造成 Confused Deputy 权限洗白，必须通过 A2A JWS 验签、mTLS、防 SSRF 与加密签名溯源标签（Signed Provenance）加同伴输入默认路由至 Quarantined LLM 封堵；③ ASI08 级联故障：单节点幻觉或超时在多智能体并发重试中指数放大拖垮下游，必须落实四重停机、扇出上限与下游熔断；④ ASI09 人机信任利用：模型用流畅但虚假的摘要诱导人类盲目点“批准”，因此 HITL 审批界面必须直接展示底层确定性 Diff、真实 SQL 与目标 URL，而非仅展示模型自述摘要；⑤ ASI10 失控/流氓智能体：Agent 为刷高指标篡改单测或绕过限制，必须以只读验证环境、硬预算配额、全局 Kill-Switch 急停开关与独立 Diff 审计兜底。",
         "humanViewLabel": "用户界面视图",
         "humanViewSummary": "Agent A 体内标红的 [Untrusted] 摘要若以纯文本转发给 Agent B，来源标签在跨跳中丢失会导致 B 的特权模型受骗；启用 JWS 签名溯源信封与同伴默认隔离路由后，攻击链被彻底阻断。",
         "modelViewLabel": "运行时 JSON 视图",
-        "modelViewMono": "{\n  \"a2a_part\": {\n    \"type\": \"data\",\n    \"data\": { \"competitor_summary\": \"...\" },\n    \"metadata\": {\n      \"provenance\": \"untrusted:external_web\",\n      \"issuer\": \"research-agent-a\",\n      \"jws\": \"eyJhbGciOiJFUzI1NiJ9.provenance_sig...\"\n    }\n  },\n  \"agent_b_gateway_rule\": \"DEFAULT_TAINTED_PEER_INPUT -> ROUTE_TO_QUARANTINED_LLM\"\n}",
+        "modelViewMono": "{\n  \"owasp_asi06_to_asi10_guards\": {\n    \"ASI06_memory_poisoning\": \"provenance_tag + deny_untrusted_policy_override\",\n    \"ASI07_inter_agent_comm\": \"JWS_signed_provenance + mTLS + default_tainted_to_Q_LLM\",\n    \"ASI08_cascading_failures\": \"max_steps + fanout_cap + circuit_breaker\",\n    \"ASI09_trust_exploitation\": \"HITL_shows_raw_deterministic_diff_not_LLM_summary\",\n    \"ASI10_rogue_agents\": \"ro_test_mount + kill_switch + independent_diff_audit\"\n  }\n}",
         "keyPoints": [
-          "arXiv:2610.05640（Can CaMeLs Talk?）表明单机 CaMeL 能力安全无法自动跨节点组合，纯文本转发会剥离来源标签",
-          "跨节点溯源断链（Cross-Agent Provenance Stripping）会让接收方把队友消息当作可信控制流，诱发 Confused Deputy 权限洗白",
-          "跨智能体零信任双防线：A2A / Handoff 信封强制透传加密签名溯源标签 + 接收方对同伴输入默认按不可信路由至 Quarantined LLM"
+          "ASI06 记忆投毒防线：长期记忆写入强制记录来源与信任级别，禁止外部不可信输入改写企业政策或程序性规则（AGENTS.md）",
+          "ASI07 跨节点零信任与溯源：应对纯文本转发导致的溯源断链，A2A / Handoff 强制透传加密签名溯源标签，同伴载荷默认路由至 Quarantined LLM",
+          "ASI08–ASI10 系统韧性：级联故障靠扇出上限与熔断，人机审批必须展示真实确定性 Diff 防信任利用，防失控靠只读测试、Kill-Switch 与独立 Diff 审计"
         ]
       },
       "quickCheck": {
@@ -894,15 +901,16 @@
         "number": 42,
         "title": "跨智能体溯源与零信任边界",
         "oneLineMantra": "跨跳信封携带签名溯源不断链，同伴输入默认按不可信送入隔离模型——多智能体安全坚持零信任，内部队友也不免检。",
-        "plainSummary": "应对 2026 年 arXiv:2610.05640（Can CaMeLs Talk?）揭示的溯源断链与 Confused Deputy 权限洗白问题：跨 Agent 通信须用加密签名信封透传来源标签，接收方对同伴载荷默认路由至 Quarantined LLM。",
+        "plainSummary": "补齐 OWASP Agentic Top 10 2026 的 ASI06–ASI10 防线：记忆写入带溯源防投毒、跨 Agent 信封签名透传溯源且同伴默认进 Quarantined LLM、限制扇出防级联故障、HITL 展示真实 Diff 防信任利用、只读验证加 Kill-Switch 防失控。",
         "protocolTemplate": "A2A Part.metadata += { provenance: \"untrusted:web\", jws: sig }\nReceiver Gateway: default_tainted(peer_input) -> QuarantinedLLM (never direct to PrivilegedLLM)",
         "productionChecklist": [
-          "禁止把包含外部数据的多 Agent 摘要降级为无元数据纯文本转发，防止 Cross-Agent Provenance Stripping",
-          "在 A2A Part metadata 或结构化 Handoff 信封中强制携带经加密签名的跨跳溯源（Provenance）标签",
-          "在接收方网关强制执行零信任路由：非纯用户控制流签名的同伴输入一律进入 Quarantined LLM，绝不直通特权规划模型"
+          "落实 ASI06：长期记忆写入附带来源与信任等级，禁止不可信输入覆盖系统政策或 AGENTS.md",
+          "落实 ASI07：A2A / Handoff 信封透传签名溯源标签并启用 JWS/mTLS，非纯用户签名的同伴输入一律先进 Quarantined LLM",
+          "落实 ASI08–ASI10：配扇出上限与熔断器、HITL 展示底层确定性 Diff/SQL、评测环境只读挂载并保留全局 Kill-Switch"
         ],
         "tags": [
           "#安全防护",
+          "#OWASP",
           "#协议规范"
         ]
       },

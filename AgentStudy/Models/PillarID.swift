@@ -85,4 +85,35 @@ public enum PillarID: String, CaseIterable, Codable, Hashable, Identifiable, Sen
             "第 3 阶段 · 生产框架与求职"
         }
     }
+
+    /// Canonical bottom-up L0–L8 learning progression aligned with the systematic Agent engineering path:
+    /// core loop & protocols → runtime control & collaboration → model exoskeleton, frontier & delivery.
+    public static let learningOrder: [PillarID] = [
+        // Stage 1: 核心循环与协议 (L0–L3)
+        .reactLoopLangGraph, .mcp, .skills,
+        // Stage 2: 运行控制与协作 (L2–L5)
+        .agentHarness, .a2a, .multiAgent,
+        // Stage 3: 进阶实践与工程交付 (L4–L8)
+        .piDeepSeekHarness, .frontierTopics, .careerInterviewArena
+    ]
+
+    public var learningOrderIndex: Int {
+        Self.learningOrder.firstIndex(of: self) ?? 0
+    }
+
+    public var learningStageIndex: Int {
+        (learningOrderIndex / 3) + 1
+    }
+
+    public var learningStageTitle: String {
+        switch learningStageIndex {
+        case 1: return "核心循环与协议"
+        case 2: return "运行控制与协作"
+        default: return "进阶实践与工程交付"
+        }
+    }
+
+    public var learningUnitLabel: String {
+        "第 \(learningOrderIndex + 1) 单元"
+    }
 }

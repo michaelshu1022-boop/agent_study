@@ -70,7 +70,7 @@ public struct PracticeLabPickerSheetView: View {
                 Text("切换练习专题")
                     .font(SharedTypography.sectionTitle)
                     .foregroundStyle(SharedDesignTokens.inkPrimary)
-                Text("当前单元：\(activePillar.worldCode) · \(activePillar.shortTitle)")
+                Text("当前单元：\(activePillar.learningUnitLabel) · \(activePillar.shortTitle)")
                     .font(SharedTypography.footnote)
                     .foregroundStyle(SharedDesignTokens.inkSecondary)
             }

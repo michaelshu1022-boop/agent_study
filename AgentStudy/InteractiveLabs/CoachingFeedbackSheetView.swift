@@ -130,7 +130,7 @@ public struct CoachingFeedbackSheetView: View {
 
     private var contextBadge: some View {
         SemanticStatusBadgeView(
-            label: "\(pillar.worldCode) · \(result.archetype.displayTitle)",
+            label: "\(pillar.learningUnitLabel) · \(result.archetype.displayTitle)",
             tone: .neutral,
             systemImage: result.archetype.symbolName
         )

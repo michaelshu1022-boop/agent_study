@@ -143,7 +143,7 @@ public struct MicroLessonRunnerView: View {
     private func stepSubheaderRow(palette: SharedDesignTokens.WorldSpacePalette) -> some View {
         let label = HStack(spacing: SharedDesignTokens.Space.xs8) {
             Circle().fill(palette.accent).frame(width: 6, height: 6).accessibilityHidden(true)
-            Text("\(chapter.pillar.worldCode) · 第 \(chapter.code) 课 ·").font(SharedTypography.footnote).foregroundStyle(SharedDesignTokens.inkSecondary)
+            Text("\(chapter.pillar.learningUnitLabel) · 第 \(chapter.code) 课 ·").font(SharedTypography.footnote).foregroundStyle(SharedDesignTokens.inkSecondary)
             Text(store.activeStep.title).font(SharedTypography.footnote.weight(.semibold)).foregroundStyle(SharedDesignTokens.inkPrimary)
         }
         return ViewThatFits(in: .horizontal) {

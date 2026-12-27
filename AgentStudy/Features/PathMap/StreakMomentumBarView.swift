@@ -97,7 +97,7 @@ internal struct StreakMomentumBarView: View {
             .contentShape(.rect)
         }
         .buttonStyle(TactilePressButtonStyle())
-        .accessibilityLabel("当前第 \(stage) 阶段，第 \(activePillar.worldNumber) 单元，\(activePillar.shortTitle)")
+        .accessibilityLabel("当前第 \(stage) 阶段，\(activePillar.learningUnitLabel)，\(activePillar.shortTitle)")
         .accessibilityHint("轻点打开课程目录切换单元")
     }
 

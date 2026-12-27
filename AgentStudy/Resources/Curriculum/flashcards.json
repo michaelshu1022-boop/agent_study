@@ -222,5 +222,37 @@
     "prompt": "面试中被问到“你做过的 Agent 项目遇到过哪些线上故障”，怎样用 SCORE / STAR 框架回答更有说服力？",
     "takeaway": "先用具体数据说明故障现象与影响范围（S/C），再拆解根因定位过程与架构修复方案（O/A），最后落脚到回归评测覆盖、成本下降比例以及沉淀下来的长效安全护栏（R/E）。",
     "protocolHint": "Interview · SCORE × STAR Debrief"
+  },
+  {
+    "id": "fc-2026-mcp-stateless",
+    "pillar": "mcp",
+    "chapterCode": "1.6",
+    "prompt": "MCP 2026-07-28 为什么移除 Mcp-Session-Id，并引入 SEP-2243 路由头与 OAuth 2.1 CIMD（SEP-991）？",
+    "takeaway": "无状态协议核心摆脱粘性会话，原生适配多实例与 Serverless；SEP-2243 的 Mcp-Method/Mcp-Name 让网关免解包 Body 直接按工具限流鉴权；CIMD 用托管 HTTPS URL 作稳定 client_id，替代易遭滥用的 DCR /register。",
+    "protocolHint": "MCP 2026-07-28 · SEP-2243 & CIMD"
+  },
+  {
+    "id": "fc-2026-agui-protocol-trio",
+    "pillar": "a2a",
+    "chapterCode": "3.1",
+    "prompt": "在 Linux Foundation AAIF 格局下（IBM ACP 已并入 A2A），MCP、A2A 与 AG-UI 如何清晰分工？",
+    "takeaway": "MCP 纵向连接白盒工具与数据源；A2A v1.0 横向协调跨组织黑盒智能体（Agent Card + TASK_STATE_*）；AG-UI 负责后端 Agent 与前端 UI 的事件流及 RFC 6902 STATE_DELTA 双向共享状态与 HITL 审批。",
+    "protocolHint": "AAIF · MCP + A2A v1.0 + AG-UI"
+  },
+  {
+    "id": "fc-2026-owasp-sandbox",
+    "pillar": "frontier-topics",
+    "chapterCode": "6.7",
+    "prompt": "落地 OWASP Agentic Top 10 2026（ASI01–ASI10）时，Firecracker microVMs 与 gVisor 沙盒该如何选型并守住密钥？",
+    "takeaway": "完全不可信多租户代码首选独立 Guest 内核的 Firecracker（E2B/Vercel Sandbox），高密度容器与 GPU 负载优选用户态拦截 syscall 的 gVisor（Modal/Daytona）；外围必配默认拒绝出口网络与宿主机代理换票，确保真密钥零落地。",
+    "protocolHint": "OWASP ASI01–10 · Firecracker vs gVisor"
+  },
+  {
+    "id": "fc-2026-otel-benchmarks",
+    "pillar": "career-interview-arena",
+    "chapterCode": "9.4",
+    "prompt": "为什么 2026 生产监控要对齐 OTel GenAI 语义规范，模型选型要看五大实战基准而非只盯经典榜单？",
+    "takeaway": "OTel 用 gen_ai.provider.name、gen_ai.usage.cache_read.input_tokens 与统一推理事件打通跨平台成本与缓存账本；经典静态榜已饱和，需结合 SWE-bench Pro、Terminal-Bench 4.1、OSWorld 2.0、τ-bench、BFCL 与只读 Diff 防作弊审计综合评估。",
+    "protocolHint": "OTel gen_ai · 2026 Top 5 Benchmarks"
   }
 ]

@@ -68,19 +68,19 @@ public enum LearnerExperienceLevel: String, CaseIterable, Codable, Hashable, Ide
     public var summary: String {
         switch self {
         case .beginner:
-            "从 MCP、Skills 与 A2A 基础协议循序渐进，建立清晰工程心智模型。"
+            "从 ReAct 循环、状态图与 MCP/Skills 基础循序渐进，建立清晰工程基础。"
         case .developer:
             "具备服务端与工程基础，适合直入运行控制、沙箱隔离与多智能体架构。"
         case .agentBuilder:
-            "已动手写过 Agent，重点强化状态图持久运行、缓存降本与生产评测。"
+            "已动手写过 Agent 原型，重点强化运行控制、缓存降本、安全防护与生产评测。"
         }
     }
 
     public var recommendedStartingPillar: PillarID {
         switch self {
-        case .beginner: .mcp
+        case .beginner: .reactLoopLangGraph
         case .developer: .agentHarness
-        case .agentBuilder: .reactLoopLangGraph
+        case .agentBuilder: .agentHarness
         }
     }
 }

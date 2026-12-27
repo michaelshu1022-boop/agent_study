@@ -153,16 +153,16 @@
         "body": "一旦编排器（Orchestrator）亲自打开 600 行源码修改样式并吞入大量调试堆栈，它的全局规划窗口就会迅速失真。坚持中控禁写边界配合扇出/扇入屏障，或在动态分诊中为 Swarm 接力加上跳数与环路限制，才能让协作高效运转。"
       },
       "conceptBlock": {
-        "sectionTitle": "Dispatch-Only 中控编排与去中心化 Swarm Handoff 防护",
-        "plainExplanation": "生产中的多智能体编排主要有两条路线：第一条是中控式的 Orchestrator-Worker / Supervisor，由总编排器负责拆分正交里程碑、维护全局契约（PROJECT.md）、派发监控子 Worker 并汇聚裁决，核心原则是 Dispatch-Only（纯调度不直接写业务代码）——避免吞入几百行源码和海量堆栈而挤占全局规划视野，同时在波次交界设立同步汇聚屏障（Fan-In Synthesis Barrier），等上游全部结论收齐并冻结接口契约后再放行下游；第二条是去中心化的 Swarm（蜂群 Peer Handoff）模式，各专精 Agent 根据实时对话上下文直接通过 `transfer_to_specialist()` 移交控制权，免去中心瓶颈，非常适合开放式客服分诊与动态专家接力。但 Swarm 在生产中必须防范两类高发故障：无上限跳转容易形成 `A → B → A` 循环退单，而仅转发最后一句原始消息会导致上下文丢失——因此必须强制配置 `max_hops` 跳数上限、跳链环路检测与结构化 Handoff 摘要载荷（携带目标、已核实事实与约束）。",
+        "sectionTitle": "中控编排、Swarm 接力与 2026 主流框架选型",
+        "plainExplanation": "生产中的多智能体编排主要有两条路线：第一条是中控式的 Orchestrator-Worker / Supervisor，由总编排器拆分正交里程碑、维护全局契约并汇聚裁决，坚持 Dispatch-Only（纯调度不亲自写业务源码）并在波次交界设 Fan-In 同步屏障；第二条是去中心化的 Swarm（蜂群 Peer Handoff）模式，专精 Agent 按实时上下文直接移交控制权，适合开放式分诊，但必须配置 max_hops 上限、防环检测（拦截 A→B→A 循环退单）与结构化摘要载荷防上下文丢失。落到 2026 主流框架与 SDK 版图，团队可按拓扑与语言栈精准选型：① OpenAI Agents SDK（Swarm 的生产继任者，Python/TS）：提供极简 Agent + Handoffs + Guardrails + 内置 Tracing，适合快速落地轻量多角色接力，超长任务需外挂 Durable Execution；② LangGraph v1.x（Python/TS）：基于 Pregel 状态图、PostgresSaver 检查点、动态 interrupt() 与 Time-Travel，适合跨天人工审批、复杂多分支状态机与强审计后端；③ Claude Agent SDK（Python/TS）：直接复用 Claude Code 的工具循环、权限回调、Hook 与 Sub-agent，擅长深度代码库与终端工程任务；④ Google ADK（Python/Go/Java）：结合 LlmAgent 与确定性 Sequential/Parallel/Loop 代理，原生一等支持 A2A 与 MCP，适合多语言企业跨服务协作；⑤ PydanticAI（Python）：强类型依赖注入、严格 Pydantic 结构化输出校验并原生集成 OTel 与 AG-UI，适合重工程规范的 Python 后端；⑥ Mastra 与 Vercel AI SDK（TypeScript）：Mastra 提供 Workflows/Memory/Evals/MCP/AG-UI 全栈能力，Vercel AI SDK 擅长多模型热切换与 Web Copilot 实时流式渲染（长任务配合 Vercel Workflow）；⑦ CrewAI（Python）：角色驱动 Crews 适合快速验证原型，但进入生产务必使用事件驱动、确定性更强的 CrewAI Flows 锁死边界。",
         "humanViewLabel": "用户界面视图",
         "humanViewSummary": "结构化工程交付采用 Orchestrator-Worker（中控禁写 + 并行扇出 + 扇入屏障锁契约）；动态专家分诊采用去中心化 Swarm Handoff，并强制启用 max_hops 熔断与结构化摘要交接。",
         "modelViewLabel": "运行时 JSON 视图",
-        "modelViewMono": "{\n  \"orchestrator_supervisor\": {\n    \"business_code_write\": \"DENY\",\n    \"fan_in_barrier\": \"freeze(PROJECT.md)\",\n    \"best_for\": \"deterministic_milestones_and_audit\"\n  },\n  \"swarm_peer_handoff\": {\n    \"routing\": \"decentralized_transfer_to_peer\",\n    \"guardrails\": [\"max_hops <= 4\", \"cycle_detector(A->B->A)\", \"structured_summary_payload\"],\n    \"failure_if_unguarded\": \"ping_pong_loop + context_loss\"\n  }\n}",
+        "modelViewMono": "{\n  \"topology_guardrails\": {\n    \"orchestrator_supervisor\": [\"Dispatch-Only\", \"Fan-In barrier\", \"LangGraph v1.x / Google ADK\"],\n    \"swarm_handoff\": [\"max_hops <= 4\", \"cycle_detector\", \"structured_summary\", \"OpenAI Agents SDK\"]\n  },\n  \"sdk_landscape_2026\": {\n    \"code_terminal_deep_agent\": \"Claude Agent SDK / PiAgent\",\n    \"typed_python_backend\": \"PydanticAI (OTel + AG-UI)\",\n    \"ts_fullstack_web_copilot\": \"Mastra / Vercel AI SDK (+ Vercel Workflow)\",\n    \"role_prototype_to_prod\": \"CrewAI (Crews -> deterministic Flows)\"\n  }\n}",
         "keyPoints": [
-          "Dispatch-Only 原则：Orchestrator / Supervisor 只维护契约、派发任务与汇聚结果，不亲自修改业务源码以免挤占全局上下文",
-          "去中心化 Swarm 依靠 Peer Handoff 动态移交专精角色，适合开放式分诊；强顺序合规与多阶段交付优先使用中控 Supervisor",
-          "Swarm 生产三件保护：硬性 max_hops 跳数上限、跳链环路检测（拦截 A→B→A 死循环）以及结构化摘要载荷（防止上下文丢失）"
+          "中控 Orchestrator-Worker 坚持 Dispatch-Only 与 Fan-In 汇聚屏障；去中心化 Swarm Handoff 必配 max_hops、防环检测与结构化摘要",
+          "2026 框架分工：复杂持久化状态机选 LangGraph v1.x，轻量 Handoff 接力选 OpenAI Agents SDK（Swarm 生产继任者），深度编码作业选 Claude Agent SDK，跨服务 A2A/多语言企业选 Google ADK",
+          "单循环与前后端栈选型：Python 强类型选 PydanticAI，TypeScript 全栈与 Web Copilot 选 Mastra / Vercel AI SDK，CrewAI 上生产务必用 Flows 锁死确定性边界"
         ]
       },
       "quickCheck": {
@@ -237,19 +237,26 @@
         "number": 30,
         "title": "中控编排与去中心化接力",
         "oneLineMantra": "中控编排器禁写保全局、扇入屏障锁契约；去中心化 Swarm 接力必配 max_hops 与结构化摘要。",
-        "plainSummary": "Orchestrator-Worker / Supervisor 坚持 Dispatch-Only 禁写原则与 Fan-In 汇聚屏障，保障多阶段协作不冲突；去中心化 Swarm 通过 Peer Handoff 实现灵活专家接力，但必须配置 max_hops、防环检测与结构化摘要载荷。",
-        "protocolTemplate": "Supervisor: write(PROJECT.md only) + Fan-Out -> Fan-In Barrier\nSwarm Handoff: transfer(to, summary_payload) + max_hops<=4 + cycle_breaker",
+        "plainSummary": "Orchestrator-Worker 坚持 Dispatch-Only 与 Fan-In 屏障，Swarm Handoff 必配 max_hops、防环与摘要；2026 选型按边界对应 OpenAI Agents SDK、LangGraph v1.x、Claude Agent SDK、Google ADK、PydanticAI、Mastra、Vercel AI SDK 与 CrewAI Flows。",
+        "protocolTemplate": "Durable State Graph: LangGraph v1.x | Light Handoff: OpenAI Agents SDK\nCoding/Terminal:     Claude Agent SDK | A2A Multi-Lang: Google ADK\nTyped Python:        PydanticAI | TS/Web: Mastra / Vercel AI SDK | Role Flows: CrewAI",
         "productionChecklist": [
-          "为 Orchestrator / Supervisor 设置明确写权限边界，禁止直接编辑业务源码或吞入大段调试堆栈",
-          "并行扇出前划清互斥文件所有权，在波次交界处用 Fan-In 屏障消解接口分歧",
-          "使用 Swarm Peer Handoff 时强制限制 max_hops、校验 visited_trail 防环并携带结构化摘要"
+          "中控编排禁止直接编辑业务源码，波次交界用 Fan-In 屏障冻结契约；Swarm 接力必加 max_hops 与环路检测",
+          "单循环轻业务优先 PydanticAI / Vercel AI SDK / OpenAI Agents SDK，跨天审批与 Time-Travel 选 LangGraph v1.x",
+          "深度代码库任务优先 Claude Agent SDK，跨服务 A2A 多语言栈选 Google ADK，CrewAI 生产落地用 Flows 锁死边界"
         ],
         "tags": [
+          "#多智能体",
           "#架构选型",
-          "#状态机"
+          "#框架对比"
         ]
       },
-      "evolutionTip": null,
+      "evolutionTip": {
+        "badgeMono": "框架版图 · 2024 实验原型 → 2026 生产级 SDK 矩阵",
+        "title": "2026 框架选型变化：Swarm 实验库之后，主流 SDK 各自适合什么边界？",
+        "legacyBehavior": "早期团队往往把实验性的 OpenAI Swarm 或纯人设驱动的多智能体框架直接搬进生产，缺少持久化检查点、类型校验、A2A/AG-UI 协议支持与硬性退出护栏。",
+        "modernStandard": "2026 版图已高度分化清晰：OpenAI Agents SDK 成为 Swarm 生产继任者；LangGraph v1.x 稳居持久化状态图核心；Claude Agent SDK 主攻深度代码终端；Google ADK 一等原生支持 A2A/MCP；PydanticAI、Mastra、Vercel AI SDK 与 CrewAI Flows 分别覆盖强类型后端、TS 全栈与确定性工作流。",
+        "migrationAction": "先定拓扑（单循环 / Copilot / 中控状态图 / 受控 Swarm），再按团队主语言与持久化需求挑选对应 SDK，不为用不到的重型抽象买单。"
+      },
       "fsrsSeed": {
         "cardId": "fsrs-05-02",
         "frontPrompt": "为什么多智能体编排要求 Orchestrator 遵守 Dispatch-Only（不写业务代码）原则？Fan-Out 与 Fan-In 屏障各自解决什么问题？",

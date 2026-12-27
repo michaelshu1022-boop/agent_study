@@ -64,12 +64,12 @@ public struct RegularSplitShellView: View {
                 commandPaletteSidebarRow
             }
 
-            stageSection(title: "课程单元 · 第 1 阶段", pillars: [.mcp, .skills, .a2a])
-            stageSection(title: "课程单元 · 第 2 阶段", pillars: [.agentHarness, .multiAgent, .frontierTopics])
-            stageSection(
-                title: "课程单元 · 第 3 阶段",
-                pillars: [.reactLoopLangGraph, .piDeepSeekHarness, .careerInterviewArena]
-            )
+            ForEach(1...3, id: \.self) { stage in
+                let stagePillars = PillarID.learningOrder.filter { $0.learningStageIndex == stage }
+                if let stageTitle = stagePillars.first?.learningStageTitle {
+                    stageSection(title: "第 \(stage) 阶段 · \(stageTitle)", pillars: stagePillars)
+                }
+            }
         }
         .listStyle(.sidebar)
     }
@@ -223,9 +223,15 @@ public struct RegularSplitShellView: View {
     private func unitSidebarRow(for pillar: PillarID) -> some View {
         let palette = SharedDesignTokens.spacePalette(for: pillar.rawValue)
         let isSelected = appState.activePillar == pillar
+        let isUnlocked = appState.isPillarUnlocked(pillar)
+        let isSkipped = appState.skippedUnitPillars.contains(pillar)
+        let examScore = appState.unitExamScores[pillar]
+        let examPassed = (examScore ?? 0) >= UnitExamMode.unitMastery.passingPercentage
         let completed = appState.completedCount(for: pillar)
         let total = totalChapterCount(for: pillar)
         let isUnitCompleted = total > 0 && completed >= total
+        let statusLabel = isSkipped ? "已跳级" : (!isUnlocked ? "待解锁" : "\(completed)/\(total)")
+        let statusAccessibility = isSkipped ? "已跳级" : (!isUnlocked ? "待解锁" : "已完成 \(completed) / \(total) 课")
 
         return Button {
             if appState.selectedTab == .pathMap,
@@ -239,24 +245,25 @@ public struct RegularSplitShellView: View {
             }
         } label: {
             HStack(spacing: SharedDesignTokens.Space.compact12) {
-                RaycastSquircleIconView(symbolName: pillar.symbolName, palette: palette, size: 30)
+                RaycastSquircleIconView(symbolName: isUnlocked ? pillar.symbolName : "lock.fill", palette: palette, size: 30)
+                    .opacity(isUnlocked ? 1 : 0.65)
 
                 VStack(alignment: .leading, spacing: 2) {
                     Text(pillar.shortTitle)
                         .font(SharedTypography.cardTitle)
-                        .foregroundStyle(SharedDesignTokens.inkPrimary)
+                        .foregroundStyle(isUnlocked ? SharedDesignTokens.inkPrimary : SharedDesignTokens.inkSecondary)
 
                     HStack(spacing: SharedDesignTokens.Space.xs8) {
-                        Text(pillar.worldCode)
+                        Text(pillar.learningUnitLabel)
                             .font(SharedTypography.protocolBadge)
                             .foregroundStyle(SharedDesignTokens.inkSecondary)
 
-                        Text("\(completed)/\(total)")
+                        Text(statusLabel)
                             .font(SharedTypography.protocolBadge)
                             .monospacedDigit()
                             .contentTransition(.numericText())
                             .foregroundStyle(
-                                isUnitCompleted
+                                (isUnitCompleted || isSkipped || examPassed)
                                     ? SharedDesignTokens.statusVerified
                                     : SharedDesignTokens.inkSecondary
                             )
@@ -269,13 +276,23 @@ public struct RegularSplitShellView: View {
                     Image(systemName: "checkmark.circle.fill")
                         .foregroundStyle(palette.accent)
                         .accessibilityHidden(true)
+                } else if !isUnlocked {
+                    Image(systemName: "lock.fill")
+                        .font(SharedTypography.footnote)
+                        .foregroundStyle(SharedDesignTokens.inkSecondary)
+                        .accessibilityHidden(true)
+                } else if isSkipped || examPassed {
+                    Image(systemName: "checkmark.seal.fill")
+                        .font(SharedTypography.footnote)
+                        .foregroundStyle(SharedDesignTokens.statusVerified)
+                        .accessibilityHidden(true)
                 }
             }
             .frame(minHeight: SharedDesignTokens.minimumTapTarget)
             .contentShape(.rect)
         }
         .buttonStyle(.plain)
-        .accessibilityLabel("\(pillar.worldCode)，\(pillar.shortTitle)，已完成 \(completed) / \(total) 课")
+        .accessibilityLabel("\(pillar.learningUnitLabel)，\(pillar.shortTitle)，\(statusAccessibility)")
         .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 

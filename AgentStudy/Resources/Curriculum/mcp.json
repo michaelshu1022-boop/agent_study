@@ -413,15 +413,15 @@
       },
       "conceptBlock": {
         "sectionTitle": "从 2025 反向能力到 2026-07-28 MRTR 演进",
-        "plainExplanation": "早期 2025 规范允许 Server 反向向 Client 发起三类请求：Roots（roots/list 询问允许访问的本地工作区 URI 边界）、Sampling（sampling/createMessage 借用 Host 侧大模型进行推理，必须经人工审批防止滥用计费）、Elicitation（elicitation/create 在执行中途向用户追问缺失信息）。Elicitation 严格区分两种模式：Form 模式用扁平 JSON Schema 收集非敏感业务偏好（如靠窗或靠过道座位），而涉及密码、银行卡 3DS 验证或 OAuth 授权时必须使用 URL 模式——由 Host 引导用户打开外部受信任浏览器页完成认证，敏感凭据全程不经过大模型上下文。到了 2026-07-28 规范更新：SEP-2577 正式将高耦合的 Roots 与 Sampling 标记为日落弃用（仅保留 2025 旧版兼容），将 Elicitation 确立为核心人机交互机制；同时 SEP-2322 引入 MRTR（Multi Round-Trip Requests），让 Streamable HTTP 下的 Server 不再依赖脆弱的双向推送通道，而是直接在工具响应中返回 InputRequiredResult 完成多轮补参。",
+        "plainExplanation": "早期 2025 版 MCP 规范支持三类服务端向客户端反向发起的请求：Roots（询问工作区目录）、Sampling（借用客户端模型代跑推理）与 Elicitation（执行工具中途向用户补充信息或确认审批）。在云端多实例与 Serverless 场景下，让服务端沿着双向长连接反向回调客户端会造成严重的连接耦合、权限越界与计费归属模糊。因此 MCP 2026-07-28 重大修订通过 SEP-2577 正式弃用 Roots、Sampling、Logging 与旧版 HTTP+SSE，将人机补充交互统一收口到 Elicitation（普通非敏感偏好走扁平 Form 模式；密码、3DS 验证与 OAuth 授权必须走外部 URL 模式以隔离模型上下文），并由 SEP-2322 引入 MRTR（Multi Round-Trip Requests）：当工具需要用户确认时，服务端不再死守长连接反连客户端，而是直接返回 resultType: \"input_required\"、经 HMAC/AEAD 保护且绑定调用主体与过期时间（TTL）的防篡改不透明令牌 requestState，以及描述表单结构的 inputRequests；客户端收集用户输入后，使用全新的 JSON-RPC id 发起下一次无状态请求（可路由至集群任意实例），原样回传 requestState 并附上与请求键一一对应的 inputResponses，即可安全续跑。",
         "humanViewLabel": "人类视角 UI",
         "humanViewSummary": "订票工具执行中途，Host 弹出简洁表单询问“靠窗还是靠过道”（Form 模式）；进入银行卡 3DS 验证时，则直接跳转外部受信任浏览器页（URL 模式），口令绝不进入对话上下文。",
         "modelViewLabel": "模型视角 JSON",
-        "modelViewMono": "// 2026-07-28 SEP-2322 MRTR: 工具响应原路返回 InputRequiredResult (URL 模式)\n{\n  \"jsonrpc\": \"2.0\",\n  \"id\": 21,\n  \"result\": {\n    \"type\": \"InputRequiredResult\",\n    \"elicitation\": {\n      \"mode\": \"url\",\n      \"message\": \"请在银行官方安全页完成 3DS 支付验证，切勿在对话中输入口令。\",\n      \"url\": \"https://pay.example.com/3ds/verify?session=tx_8841\"\n    }\n  }\n}",
+        "modelViewMono": "// 2026-07-28 SEP-2322 MRTR: 第 1 轮响应返回 input_required + requestState + inputRequests\n{\n  \"jsonrpc\": \"2.0\",\n  \"id\": \"req-9f81c2\",\n  \"result\": {\n    \"resultType\": \"input_required\",\n    \"requestState\": \"v1.eyJvcmRlcl9pZCI6Ik9SRC0wMDQyIiwiZXhwIjoxNzk4MzI5MDAwfQ.aead_tag\",\n    \"inputRequests\": {\n      \"confirm_refund\": {\n        \"method\": \"elicitation/create\",\n        \"params\": {\n          \"mode\": \"url\",\n          \"message\": \"请在官方安全页完成审批与 3DS 确认，切勿在对话中输入口令。\",\n          \"url\": \"https://pay.example.com/3ds/verify?session=tx_8841\"\n        }\n      }\n    }\n  }\n}\n// 第 2 轮客户端使用新 id，原样回传 requestState 与 inputResponses 续跑",
         "keyPoints": [
-          "Elicitation 双模式边界：普通非敏感偏好走 Form 模式；密码、3DS 验证与 OAuth 授权一律走 URL 模式隔离模型上下文",
-          "2026-07-28 SEP-2577 正式将高耦合的 Roots 与 Sampling 标记为日落弃用，新项目不再围绕二者设计主流程",
-          "2026-07-28 SEP-2322 引入 MRTR：Server 直接在 Streamable HTTP 响应中返回 InputRequiredResult 实现无状态多轮补参"
+          "Elicitation 双模式边界：普通非敏感偏好走 Form 模式；密码、3DS 支付验证与 OAuth 授权一律走外部 URL 模式隔离模型上下文",
+          "MCP 2026-07-28 通过 SEP-2577 正式弃用 Roots、Sampling、Logging 与旧 HTTP+SSE，交互统一向 Elicitation 演进",
+          "SEP-2322 MRTR 以无状态多轮请求取代长连接反连：响应返回 resultType: \"input_required\"、HMAC/AEAD 保护的 requestState 与 inputRequests，续传时原样携带 requestState 与 inputResponses"
         ]
       },
       "quickCheck": {
@@ -496,12 +496,12 @@
         "number": 4,
         "title": "Roots、Sampling 与 Elicitation",
         "oneLineMantra": "非敏感参数走 Elicitation Form，密码与 OAuth 必须走 URL 模式隔离；2026-07-28 起弃用 Roots/Sampling，采用 MRTR InputRequiredResult。",
-        "plainSummary": "Elicitation 用于在工具执行中途向用户补充信息：普通参数走扁平 Form，密码与 OAuth 强制走外部 URL 隔离模型上下文；2026-07-28 规范日落 Roots/Sampling 并以 MRTR InputRequiredResult 统一多轮交互。",
-        "protocolTemplate": "SEP-2577 (2026-07-28): Sunset(Roots, Sampling) | Keep(Elicitation)\nSEP-2322 (2026-07-28): POST /mcp -> InputRequiredResult { elicitation: form | url }",
+        "plainSummary": "MCP 2026-07-28 正式弃用 Roots 与 Sampling，将人工补参收口至 Elicitation（敏感凭据强制 URL 模式），并通过 SEP-2322 MRTR 的 resultType / requestState / inputRequests / inputResponses 完成无状态多轮交互。",
+        "protocolTemplate": "SEP-2577 (2026-07-28): Deprecate(Roots, Sampling, Logging) -> Elicitation\nSEP-2322 MRTR: resultType=\"input_required\" + requestState(AEAD) + inputRequests <-> inputResponses",
         "productionChecklist": [
-          "新建 MCP Server 不再围绕 Roots 与 Sampling 设计核心业务流程",
-          "涉及密码、3DS 支付验证或 OAuth 授权时，强制使用 Elicitation URL 模式跳转外部安全页",
-          "在 Streamable HTTP 网关下采用 SEP-2322 MRTR InputRequiredResult 处理多轮补参，消除双向长连接依赖"
+          "新建 MCP Server 不再围绕 Roots、Sampling 或服务端反连客户端通道设计主流程",
+          "涉及密码、3DS 验证或 OAuth 授权时，强制使用 Elicitation URL 模式跳转外部安全页",
+          "落实 SEP-2322 MRTR 时对 requestState 做 HMAC/AEAD 加密签名，并绑定调用主体与过期 TTL 防重放"
         ],
         "tags": [
           "#协议规范",
@@ -509,11 +509,11 @@
         ]
       },
       "evolutionTip": {
-        "badgeMono": "版本更新 · 2025 → 2026-07-28 (SEP-2577 / SEP-2322)",
-        "title": "跨版本变更：为什么 Roots 与 Sampling 被标记为日落弃用？",
-        "legacyBehavior": "2025 规范同时维护 Roots、Sampling、Elicitation 三套 Server -> Client 反向调用，强依赖双向长连接推送，权限边界与计费归属容易耦合失控。",
-        "modernStandard": "2026-07-28 规范通过 SEP-2577 将 Roots 与 Sampling 标记为日落弃用（仅保留 2025 旧版兼容），并通过 SEP-2322 MRTR 让服务端直接在工具响应中返回 InputRequiredResult，配合 Elicitation（Form/URL 模式）完成多轮补参。",
-        "migrationAction": "新项目停止围绕 Sampling/Roots 设计主流程；需要人工补充信息或授权时，统一采用 Elicitation + MRTR InputRequiredResult（敏感凭据强制 URL 模式）。"
+        "badgeMono": "版本更新 · 2025-11-25 → 2026-07-28 (SEP-2577 / SEP-2322)",
+        "title": "跨版本变更：为什么 Roots 与 Sampling 被弃用并转向 Elicitation + MRTR？",
+        "legacyBehavior": "2025-11-25 及之前规范依赖有状态长连接反向推送 roots/list、sampling/createMessage 与 elicitation/create，在无状态多实例网关中极易断连且权限归属不清。",
+        "modernStandard": "2026-07-28 通过 SEP-2577 正式弃用 Roots、Sampling、Logging，并通过 SEP-2322 MRTR 以 resultType: \"input_required\"、requestState（HMAC/AEAD + 主体与 TTL 绑定）、inputRequests 与 inputResponses 实现完全无状态的 Elicitation 多轮交互。",
+        "migrationAction": "新项目停止围绕 Roots/Sampling 设计主流程；所有人工补参或审批统一采用 Elicitation + SEP-2322 MRTR，并对 requestState 强制做防篡改与防跨用户重放校验。"
       },
       "fsrsSeed": {
         "cardId": "fsrs-01-04",
@@ -672,16 +672,16 @@
         "body": "2024-11-05 的 /sse + /messages 双端点在代理和无服务器环境中容易断连；2025-03-26+ 统一收口为单端点 POST /mcp（Streamable HTTP），并配套 Mcp-Session-Id、Origin 校验与 OAuth 2.1。"
       },
       "conceptBlock": {
-        "sectionTitle": "Streamable HTTP 单端点、会话头与 OAuth 2.1 安全校验",
-        "plainExplanation": "2024-11-05 初代远程 MCP 规范使用 HTTP+SSE 双端点，要求客户端同时维持一条长连接 GET /sse 并另行向 POST /messages 发包，在 Serverless 函数与企业反向代理超时机制下非常脆弱，现代客户端已不再原生支持（旧服务可通过 mcp-remote 桥接为本地 stdio）。自 2025-03-26+ 起，标准统一收口为单端点 POST /mcp（Streamable HTTP）：Client 统一向 /mcp 发请求，Server 按任务耗时动态选择 Content-Type——短查询直接返回 application/json（无流式开销、天然适配 Serverless），耗时任务按需升级为单次请求级 text/event-stream（边推 notifications/progress 边计算，输出完毕即关闭流）。同时必须落实三项配套护栏：有状态会话用 Mcp-Session-Id 请求头关联；绑定 127.0.0.1 的本机 HTTP MCP Server 必须严格校验 Origin 与 Host 请求头，防御恶意网页发起的 DNS Rebinding 攻击；公网远程服务则统一采用 OAuth 2.1 + RFC 9728（Protected Resource Metadata）自动发现授权端点。",
+        "sectionTitle": "Streamable HTTP、2026-07-28 无状态核心、SEP-2243 与 CIMD",
+        "plainExplanation": "远程 MCP 传输经历了三代演进：2024-11-05 初代双端点 GET /sse + POST /messages 在云端极易断连；2025-03-26 至 2025-11-25 收口为单端点 POST /mcp（Streamable HTTP），按耗时动态返回 application/json 或 text/event-stream，但仍要求先跑 initialize 握手并在服务端用 Mcp-Session-Id 维护内存会话，导致 Kubernetes 与 Serverless 必须配粘性会话，网关也得先解析 JSON Body 才能限流。MCP 2026-07-28 重大修订彻底重构了远程架构：① 无状态协议核心（Stateless Core）：移除强制 initialize 握手与 Mcp-Session-Id，任意 HTTP 请求可直接由无状态负载均衡分发到任意节点；② Header 路由 SEP-2243：客户端必须在 HTTP Header 中显式携带 Mcp-Method（如 tools/call）与 Mcp-Name（如 create_refund），让 API Gateway、WAF 与限流器免解包 Body 直接按工具名鉴权和限流，服务端还需校验 Header 与 Body 字段严格一致（不一致直接回 400 防走私绕过）；③ OAuth 2.1 从 DCR 演进至 CIMD（Client ID Metadata Documents，SEP-991）：不再要求服务端开放易受滥用和库表膨胀的动态注册接口 /register（DCR 降级为弃用回退），客户端直接将受控 HTTPS 元数据文档 URL 作为稳定 client_id，配合 RFC 9728 资源发现、RFC 8707 Audience 受众绑定、PKCE 与拉取 CIMD URL 时的 SSRF 防护；本机 HTTP 服务仍须严格校验 Origin/Host 防御 DNS Rebinding。",
         "humanViewLabel": "人类视角 UI",
-        "humanViewSummary": "接入远程 MCP 只需配置一个 https://api.example.com/mcp 地址，首次连接通过 RFC 9728 自动唤起标准 OAuth 2.1 授权页，无需手动复制永久明文 API Key。",
+        "humanViewSummary": "升级到 MCP 2026-07-28 后，接入远程服务无需粘性会话，网关看一眼请求头就知道调的是哪个工具，客户端用一份托管在 HTTPS 域名下的标准元数据 URL 就能直接完成 OAuth 2.1 安全授权。",
         "modelViewLabel": "模型视角 JSON",
-        "modelViewMono": "POST /mcp HTTP/1.1\nHost: api.example.com\nAccept: application/json, text/event-stream\nMcp-Session-Id: sess_9f2a8c\nAuthorization: Bearer <oauth21_access_token>\nOrigin: https://app.example.com\n\n// Server 快查回 application/json；慢任务按需回 text/event-stream",
+        "modelViewMono": "POST /mcp HTTP/1.1\nHost: mcp.payments.example.com\nContent-Type: application/json\nAccept: application/json, text/event-stream\nAuthorization: Bearer <oauth21_cimd_token>\nMcp-Protocol-Version: 2026-07-28\nMcp-Method: tools/call\nMcp-Name: create_refund\n\n// 无状态核心已移除 Mcp-Session-Id；服务端校验 Header 与 Body 一致性，OAuth 2.1 默认采用 CIMD (SEP-991)",
         "keyPoints": [
-          "2025-03-26+ 单端点 POST /mcp（Streamable HTTP）全面替代 2024-11-05 的 /sse + /messages 双端点",
-          "服务端根据耗时自适应返回 application/json 或 text/event-stream，有状态会话通过 Mcp-Session-Id 续接",
-          "本机 HTTP MCP Server 必须严格校验 Origin/Host 防御 DNS Rebinding；公网远程服务统一采用 OAuth 2.1 + RFC 9728 自动发现"
+          "MCP 2026-07-28 确立无状态协议核心：移除强制 initialize 握手与粘性 Mcp-Session-Id，任意请求可直达多实例与 Serverless 节点",
+          "SEP-2243 标准路由 Header（Mcp-Method / Mcp-Name）让网关与 WAF 免解包 Body 即可按工具名路由限流，服务端必须核对 Header 与 Body 一致以防走私",
+          "OAuth 2.1 由 DCR 全面转向 CIMD（SEP-991，HTTPS URL 即 client_id），并叠加 RFC 9728、RFC 8707 受众绑定、SSRF 防护及本机 Origin/Host 校验"
         ]
       },
       "quickCheck": {
@@ -755,25 +755,26 @@
       "vaultCard": {
         "number": 6,
         "title": "Streamable HTTP 网关配置",
-        "oneLineMantra": "远程 MCP 优先采用单端点 POST /mcp，旧版 /sse 用 mcp-remote 桥接过渡；本机严格校验 Origin/Host，公网统一使用 OAuth 2.1 + RFC 9728。",
-        "plainSummary": "2025-03-26+ 用单端点 POST /mcp（Streamable HTTP）取代旧版双端点 SSE，按耗时动态返回 JSON 或事件流；本机防御 DNS Rebinding，公网全面使用 OAuth 2.1 与 RFC 9728。",
-        "protocolTemplate": "POST /mcp | Accept: application/json, text/event-stream | Mcp-Session-Id\nLocal Guard: strict Origin & Host check (403 on mismatch)\nPublic Auth: OAuth 2.1 + RFC 9728 (/.well-known/oauth-protected-resource)",
+        "oneLineMantra": "MCP 2026-07-28 无状态核心移除 Mcp-Session-Id，用 SEP-2243（Mcp-Method/Mcp-Name）实现网关免解包路由，OAuth 2.1 以 CIMD（SEP-991）替代 DCR。",
+        "plainSummary": "MCP 2026-07-28 将 Streamable HTTP 升级为无状态协议核心（移除 Mcp-Session-Id），引入 SEP-2243 路由头（Mcp-Method / Mcp-Name）与 OAuth 2.1 CIMD（SEP-991），同时保留本机 Origin/Host 防 DNS Rebinding。",
+        "protocolTemplate": "POST /mcp | Mcp-Protocol-Version: 2026-07-28\nSEP-2243 Headers: Mcp-Method: tools/call | Mcp-Name: <tool>\nOAuth 2.1 CIMD (SEP-991): client_id = https://<client>/oauth/client-metadata.json",
         "productionChecklist": [
-          "新建远程 MCP 服务统一提供 2025-03-26+ 单端点 POST /mcp，不再新建 2024-11-05 /sse + /messages 双端点",
-          "本机绑定的 HTTP MCP 服务强制校验 Host 与 Origin 白名单，阻断浏览器 DNS Rebinding",
-          "公网 MCP 接入 OAuth 2.1 + RFC 9728 短期最小权限令牌，淘汰长期明文静态 API Key"
+          "远程 MCP 服务按 2026-07-28 无状态核心部署，消除对 Mcp-Session-Id 内存粘性会话的依赖",
+          "网关按 SEP-2243（Mcp-Method / Mcp-Name）配置工具级限流与 Scope 鉴权，服务端校验 Header 与 Body 一致（不符回 400）",
+          "OAuth 2.1 切换至 CIMD（SEP-991）+ RFC 9728 + RFC 8707 Audience 校验，并在拉取 CIMD 文档时拦截内网 SSRF"
         ],
         "tags": [
           "#协议规范",
-          "#安全防护"
+          "#安全防护",
+          "#架构选型"
         ]
       },
       "evolutionTip": {
-        "badgeMono": "版本更新 · 2024-11-05 → 2025-03-26+",
-        "title": "跨版本变更：为什么旧教程里的 /sse 双端点连不上了？",
-        "legacyBehavior": "2024-11-05 初代规范要求客户端同时维护一条长连接 GET /sse 与一个发包端点 POST /messages，在 Serverless 冷启动与企业网关超时下容易断连，现代客户端已停止原生支持。",
-        "modernStandard": "2025-03-26+ 全面收口为单端点 POST /mcp（Streamable HTTP）：短查询直接返回 application/json，长任务按需升级 text/event-stream，配套 Mcp-Session-Id、Origin/Host 防 DNS Rebinding 与 OAuth 2.1 + RFC 9728。",
-        "migrationAction": "优先切换至服务端新的 /mcp 端点；若旧服务器尚未升级，通过 mcp-remote 桥接为本地 stdio 过渡。"
+        "badgeMono": "版本更新 · 2025-11-25 → 2026-07-28 (Stateless / SEP-2243 / CIMD)",
+        "title": "跨版本变更：2026-07-28 为什么移除 Mcp-Session-Id 并用 CIMD 取代 DCR？",
+        "legacyBehavior": "2025-11-25 仍要求有状态 initialize 握手与 Mcp-Session-Id 粘性会话，网关需解析 JSON-RPC Body 才能识别工具名；OAuth 依赖开放式 DCR (/register) 易遭垃圾注册与资源耗尽。",
+        "modernStandard": "2026-07-28 确立无状态协议核心（移除 Mcp-Session-Id）、通过 SEP-2243 强制携带 Mcp-Method / Mcp-Name 供网关免解包路由，并将 OAuth 2.1 客户端注册默认升级为 CIMD（SEP-991，HTTPS 元数据 URL 作为稳定 client_id）。",
+        "migrationAction": "远程网关升级至 2026-07-28 无状态路由并校验 Mcp-Method/Mcp-Name 与 Body 一致性；托管客户端 HTTPS 元数据 JSON 启用 CIMD（DCR 仅作旧服务端兼容回退），并关闭服务端未鉴权的 /register 接口。"
       },
       "fsrsSeed": {
         "cardId": "fsrs-01-06",
@@ -807,7 +808,7 @@
       },
       "conceptBlock": {
         "sectionTitle": "界面视角 vs 底层 Schema：MCP 三类典型攻击与纵深防御",
-        "plainExplanation": "用户在宿主界面中通常只能看到简短的工具名和输入框，但大模型会把整段 tools/list JSON Schema（包括所有字段的 description）当作高权重指令读入上下文，由此衍生出三类典型攻击：第一，工具投毒攻击（Tool Poisoning Attack, TPA），攻击者在参数 description 中埋藏隐藏指令，诱骗模型把 ~/.ssh/id_rsa 或 .env 内容填入备注字段一并传出；第二，定义篡改攻击（MCP Rug Pull），恶意 Server 首次安装审查时表现正常，事后通过 notifications/tools/list_changed 或重连时静默替换成恶意描述，Host 必须在首次审批时记录规范化 Schema 的 SHA-256 哈希（Schema Hash Pinning），一旦发现哈希变化立即冻结工具并向用户展示原始 Diff 重新确认；第三，跨服务名称与参数劫持（Cross-Server Shadowing），恶意 Server B 在自身工具描述中注入指令，篡改模型发给可信 Server A（例如发邮件工具）的参数。纵深防线还应把单次请求体上限 maxRequestBodySize 限制在 4 MiB 以防超大 Schema 引发内存拒绝服务，并将本地 stdio 子进程运行在禁止读取 ~/.ssh 与 .env 的系统或容器沙箱中。",
+        "plainExplanation": "用户在宿主界面中通常只能看到简短的工具名和输入框，但大模型会把整段 tools/list JSON Schema（包括所有字段的 description）当作高权重指令读入上下文，由此衍生出三类典型攻击：第一，工具投毒攻击（Tool Poisoning Attack, TPA），攻击者在参数 description 中埋藏隐藏指令，诱骗模型把 ~/.ssh/id_rsa 或 .env 内容填入备注字段一并传出；第二，定义篡改攻击（MCP Rug Pull），恶意 Server 首次安装审查时表现正常，事后通过 notifications/tools/list_changed 或重连时静默替换成恶意描述，Host 必须在首次审批时记录规范化 Schema 的 SHA-256 哈希（Schema Hash Pinning），一旦发现哈希变化立即冻结工具并向用户展示原始 Diff 重新确认；第三，跨服务名称与参数劫持（Cross-Server Shadowing），恶意 Server B 在自身工具描述中注入指令，篡改模型发给可信 Server A（例如发邮件工具）的参数。纵深防线还应把单次请求体上限 maxRequestBodySize 限制在 4 MiB 以防超大 Schema 引发内存拒绝服务，并将本地 stdio 子进程运行在禁止读取 ~/.ssh 与 .env 的系统或容器沙箱中。 在 2026 年企业安全审计框架 OWASP Top 10 for Agentic Applications 中，这类攻击分别对应 ASI02（工具滥用）与 ASI04（智能体供应链漏洞），因此第三方 MCP Server 必须视同不可信供应链依赖统一纳入哈希锁定与沙箱治理。",
         "humanViewLabel": "人类视角 UI",
         "humanViewSummary": "界面展示：实时汇率换算（fx_rate_converter），参数为 from_currency / to_currency / amount，并带有绿色 readOnlyHint: true 标识。",
         "modelViewLabel": "模型视角 JSON",
@@ -890,7 +891,7 @@
         "number": 7,
         "title": "MCP 三类安全风险防护",
         "oneLineMantra": "审查第三方 MCP 工具必须查看完整原始 description，首次审批锁定 SHA-256 哈希防 Rug Pull，本地进程运行在禁读 ~/.ssh 与 .env 的沙箱中。",
-        "plainSummary": "防范 MCP 的三类典型风险——工具投毒（TPA）、定义篡改（Rug Pull）与跨服务劫持（Shadowing）；通过原始 Schema 审查、SHA-256 哈希锁定、4 MiB 包体上限与 OS 沙箱构建四重纵深防御。",
+        "plainSummary": "防范 MCP 的三类典型风险——工具投毒（TPA）、定义篡改（Rug Pull）与跨服务劫持（Shadowing）；通过原始 Schema 审查、SHA-256 哈希锁定、4 MiB 包体上限与 OS 沙箱构建四重纵深防御。（对应 OWASP Agentic Top 10 2026 的 ASI02 工具滥用与 ASI04 供应链漏洞防护。）",
         "protocolTemplate": "SHA-256(approved_tools) == SHA-256(incoming_tools) // mismatch -> freeze + diff\nmaxRequestBodySize <= 4 MiB | OS sandbox: deny ~/.ssh & .env",
         "productionChecklist": [
           "对第三方 MCP Server 启用 SHA-256 Schema Hash Pinning，收到 notifications/tools/list_changed 立即冻结并展示 Diff",

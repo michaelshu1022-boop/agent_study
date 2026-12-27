@@ -334,7 +334,12 @@ public struct CommandPaletteSheetView: View {
         case .chapter:
             appState.selectTab(.pathMap)
             if let chapter = resolveChapter(for: item) {
-                appState.push(.microLesson(chapter), on: .pathMap)
+                appState.selectPillar(chapter.pillar)
+                if appState.isPillarUnlocked(chapter.pillar) {
+                    appState.push(.microLesson(chapter), on: .pathMap)
+                } else {
+                    appState.setPath([], for: .pathMap)
+                }
             }
         case .vaultCard(let cardNumber):
             appState.selectTab(.craftVault)
