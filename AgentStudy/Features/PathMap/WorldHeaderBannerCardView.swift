@@ -224,7 +224,7 @@ internal struct WorldHeaderBannerCardView: View {
             Image(systemName: "book.closed.fill")
                 .font(.system(.title3, design: .rounded).weight(.semibold))
                 .foregroundStyle(Color.white)
-                .frame(width: 54, minHeight: 70)
+                .frame(minWidth: 54, maxWidth: 54, minHeight: 70)
                 .contentShape(.rect)
         }
         .buttonStyle(TactilePressButtonStyle(pressedScale: 0.95))
