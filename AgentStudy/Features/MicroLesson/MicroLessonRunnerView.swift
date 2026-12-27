@@ -27,7 +27,7 @@ public struct MicroLessonRunnerView: View {
         ArcSpaceFrameView(activePillar: chapter.pillar) {
             VStack(spacing: 0) {
                 topProgressHeader(palette: palette)
-                lessonContentCanvas(palette: palette, isProtocolDrawerExpanded: $bindableStore.isProtocolDrawerExpanded)
+                lessonContentCanvas(palette: palette)
             }
         }
         .adaptiveNavigationBarHidden()
@@ -210,7 +210,7 @@ public struct MicroLessonRunnerView: View {
     }
 
     @ViewBuilder
-    private func lessonContentCanvas(palette: SharedDesignTokens.WorldSpacePalette, isProtocolDrawerExpanded: Binding<Bool>) -> some View {
+    private func lessonContentCanvas(palette: SharedDesignTokens.WorldSpacePalette) -> some View {
         switch store.loadState {
         case .loading:
             VStack {
@@ -229,7 +229,7 @@ public struct MicroLessonRunnerView: View {
         case .failed(let message):
             errorStateView(message: message)
         case .loaded(let lesson):
-            steppedLessonScrollView(lesson: lesson, palette: palette, isProtocolDrawerExpanded: isProtocolDrawerExpanded)
+            steppedLessonScrollView(lesson: lesson, palette: palette)
         }
     }
 
@@ -255,8 +255,7 @@ public struct MicroLessonRunnerView: View {
 
     private func steppedLessonScrollView(
         lesson: MicroLesson,
-        palette: SharedDesignTokens.WorldSpacePalette,
-        isProtocolDrawerExpanded: Binding<Bool>
+        palette: SharedDesignTokens.WorldSpacePalette
     ) -> some View {
         let hasBanner = store.activeFeedbackBanner != nil
         return ZStack(alignment: .bottom) {
@@ -265,12 +264,12 @@ public struct MicroLessonRunnerView: View {
                     VStack(alignment: .leading, spacing: 0) {
                         Color.clear.frame(height: 0).id("step-top-anchor")
                         VStack(alignment: .leading, spacing: SharedDesignTokens.Space.sm16) {
-                            activeStepContent(lesson: lesson, palette: palette, isProtocolDrawerExpanded: isProtocolDrawerExpanded)
+                            activeStepContent(lesson: lesson, palette: palette)
                         }
                     }
                     .padding(.horizontal, SharedDesignTokens.Space.sm16)
                     .padding(.top, SharedDesignTokens.Space.compact12)
-                    .padding(.bottom, hasBanner ? 248 : SharedDesignTokens.Space.sm16)
+                    .padding(.bottom, hasBanner ? 296 : SharedDesignTokens.Space.sm16)
                     .frame(maxWidth: 720, alignment: .leading)
                     .frame(maxWidth: .infinity)
                 }
@@ -278,9 +277,6 @@ public struct MicroLessonRunnerView: View {
                 .adaptiveBottomActionBar(isPresented: !hasBanner) { stickyBottomActionBar(lesson: lesson) }
                 .onChange(of: store.activeStep) { _, _ in
                     withAnimation(SharedDesignTokens.standardSpring(reduceMotion: reduceMotion)) { proxy.scrollTo("step-top-anchor", anchor: .top) }
-                }
-                .onChange(of: store.protocolDrawerFocusTrigger) { _, _ in
-                    withAnimation(SharedDesignTokens.standardSpring(reduceMotion: reduceMotion)) { proxy.scrollTo("protocol-drawer-anchor", anchor: .top) }
                 }
             }
 
@@ -316,19 +312,16 @@ public struct MicroLessonRunnerView: View {
     @ViewBuilder
     private func activeStepContent(
         lesson: MicroLesson,
-        palette: SharedDesignTokens.WorldSpacePalette,
-        isProtocolDrawerExpanded: Binding<Bool>
+        palette: SharedDesignTokens.WorldSpacePalette
     ) -> some View {
         switch store.activeStep {
         case .concept:
             lessonTitleHeader(lesson: lesson)
             hookAndConceptView(lesson: lesson, palette: palette, mode: .conceptOnly)
-            protocolExampleDisclosure(lesson: lesson, palette: palette, isExpanded: isProtocolDrawerExpanded)
         case .quickCheck:
             hookAndConceptView(lesson: lesson, palette: palette, mode: .quickCheckOnly)
         case .challenge:
             challengeStepView(lesson: lesson, palette: palette)
-            protocolExampleDisclosure(lesson: lesson, palette: palette, isExpanded: isProtocolDrawerExpanded)
         case .summary:
             takeawayView(lesson: lesson, isEmbedded: true)
         }
@@ -361,16 +354,6 @@ public struct MicroLessonRunnerView: View {
             onResetQuickCheck: { store.resetQuickCheck() },
             onRunCodePreview: { store.markConceptInspected() }
         )
-    }
-
-    private func protocolExampleDisclosure(
-        lesson: MicroLesson, palette: SharedDesignTokens.WorldSpacePalette, isExpanded: Binding<Bool>
-    ) -> some View {
-        ProtocolTraceDrawerView(
-            drawer: lesson.protocolDrawer, palette: palette, isExpanded: isExpanded,
-            onExpanded: { store.markSegmentReached(.protocolDrawer) }
-        )
-        .id("protocol-drawer-anchor")
     }
 
     private func lessonTitleHeader(lesson: MicroLesson) -> some View {

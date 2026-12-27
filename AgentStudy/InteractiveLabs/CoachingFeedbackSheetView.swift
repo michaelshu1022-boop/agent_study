@@ -113,89 +113,68 @@ public struct CoachingFeedbackSheetView: View {
     }
 
     private func feedbackLeadBanner(palette: CelebrationBannerPalette) -> some View {
-        let shape = RoundedRectangle(cornerRadius: SharedDesignTokens.Radius.card, style: .continuous)
+        let shape = RoundedRectangle(cornerRadius: 24, style: .continuous)
         let pandaPose: PandaMascotPose = {
             if !result.isPassed { return .encouraging }
             return resolvedVariant == .debugCodeFix ? .debugging : .celebrating
         }()
-
-        return ViewThatFits(in: .horizontal) {
-            HStack(alignment: .center, spacing: SharedDesignTokens.Space.sm16) {
-                bannerMascot(pose: pandaPose, palette: palette)
-                feedbackLeadCopy(palette: palette)
+        let leadTitle: String = {
+            if !result.isPassed { return "差一点！记牢核心直觉" }
+            switch resolvedVariant {
+            case .comboStreak: return "连对 ×\(comboCount)！手感火热"
+            case .debugCodeFix: return "漂亮！一眼锁定关键问题"
+            case .protocolFlowCleared: return "稳！整条链路全绿通关"
+            case .comebackVictory: return "漂亮翻盘！这个点稳了"
+            case .classicBurst, .gentleWrongAnswer: return "漂亮！一眼揪出关键点"
             }
-            VStack(alignment: .leading, spacing: SharedDesignTokens.Space.compact12) {
-                bannerMascot(pose: pandaPose, palette: palette)
-                feedbackLeadCopy(palette: palette)
+        }()
+
+        return VStack(spacing: SharedDesignTokens.Space.compact12) {
+            ZStack {
+                CelebrationSparkleBurstView(
+                    primary: palette.sparklePrimary,
+                    secondary: palette.sparkleSecondary,
+                    triggerID: result.id,
+                    isGentle: !result.isPassed
+                )
+                Ellipse()
+                    .fill(Color.black.opacity(0.18))
+                    .frame(width: 68, height: 10)
+                    .blur(radius: 4)
+                    .offset(y: 48)
+                PandaMascotView(pose: pandaPose, size: 112, animated: true, showHalo: false)
+            }
+            .frame(height: 112)
+            .accessibilityHidden(true)
+
+            Text(leadTitle)
+                .font(.system(.title2, design: .rounded).weight(.bold))
+                .foregroundStyle(palette.headline)
+                .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
+
+            if !result.summary.isEmpty {
+                Text(result.summary)
+                    .font(SharedTypography.subheadline.weight(.medium))
+                    .foregroundStyle(palette.body)
+                    .multilineTextAlignment(.center)
+                    .lineSpacing(3.5)
+                    .fixedSize(horizontal: false, vertical: true)
             }
         }
-        .padding(SharedDesignTokens.Space.sm16)
-        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.horizontal, SharedDesignTokens.Space.sm16)
+        .padding(.vertical, SharedDesignTokens.Space.md24)
+        .frame(maxWidth: .infinity)
         .background {
             shape.fill(
                 LinearGradient(
                     colors: [palette.bgTop, palette.bgBottom],
-                    startPoint: .topLeading,
-                    endPoint: .bottomTrailing
+                    startPoint: .top,
+                    endPoint: .bottom
                 )
             )
         }
-        .overlay { shape.strokeBorder(palette.edgeAccent.opacity(0.50), lineWidth: 1.5) }
-    }
-
-    private func bannerMascot(pose: PandaMascotPose, palette: CelebrationBannerPalette) -> some View {
-        ZStack {
-            if result.isPassed {
-                CelebrationSparkleBurstView(
-                    primary: palette.sparklePrimary,
-                    secondary: palette.sparkleSecondary,
-                    triggerID: result.id
-                )
-            }
-            PandaMascotView(pose: pose, size: 78, animated: true, showHalo: !result.isPassed)
-        }
-        .frame(width: 84, height: 84)
-        .accessibilityHidden(true)
-    }
-
-    private func feedbackLeadCopy(palette: CelebrationBannerPalette) -> some View {
-        let leadTitle: String = {
-            if !result.isPassed { return "差一点！先看清这个直觉" }
-            switch resolvedVariant {
-            case .comboStreak: return "连对 ×\(comboCount)！手感火热"
-            case .debugCodeFix: return "漂亮！问题一眼锁定"
-            case .protocolFlowCleared: return "稳！协议链路全绿通关"
-            case .classicBurst, .gentleWrongAnswer: return "漂亮！一眼揪出关键点"
-            }
-        }()
-        let leadSymbol: String = result.isPassed ? "checkmark.circle.fill" : "lightbulb.fill"
-
-        return VStack(alignment: .leading, spacing: SharedDesignTokens.Space.xxs4) {
-            HStack(spacing: SharedDesignTokens.Space.xs8) {
-                Image(systemName: leadSymbol)
-                    .font(.system(.title3, design: .rounded).weight(.bold))
-                    .foregroundStyle(palette.headline)
-                    .accessibilityHidden(true)
-                Text(leadTitle)
-                    .font(.system(.title3, design: .rounded).weight(.bold))
-                    .foregroundStyle(palette.headline)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-
-            if !result.headline.isEmpty {
-                Text(result.headline)
-                    .font(SharedTypography.cardTitle)
-                    .foregroundStyle(palette.body)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-
-            Text(result.summary)
-                .font(SharedTypography.subheadline)
-                .foregroundStyle(palette.body.opacity(0.88))
-                .lineSpacing(4)
-                .fixedSize(horizontal: false, vertical: true)
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
+        .overlay { shape.strokeBorder(palette.edgeAccent, lineWidth: 1) }
     }
 
     private var statusBadge: some View {
@@ -234,7 +213,7 @@ public struct CoachingFeedbackSheetView: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .overlay(alignment: .leading) {
                 RoundedRectangle(cornerRadius: 2, style: .continuous)
-                    .fill(palette.edgeAccent)
+                    .fill(palette.bgTop)
                     .frame(width: 4)
                     .accessibilityHidden(true)
             }
@@ -312,9 +291,6 @@ public struct CoachingFeedbackSheetView: View {
             if !result.isPassed && showsRetryOnMiss {
                 secondaryRetryButton
             }
-            if onInspectProtocol != nil {
-                inspectProtocolButton
-            }
         }
     }
 
@@ -330,23 +306,6 @@ public struct CoachingFeedbackSheetView: View {
                 .padding(.vertical, SharedDesignTokens.Space.xs8)
                 .frame(maxWidth: .infinity, minHeight: SharedDesignTokens.minimumTapTarget)
                 .background { shape.fill(SharedDesignTokens.surfaceCard) }
-                .overlay { shape.strokeBorder(SharedDesignTokens.borderHairline, lineWidth: 1) }
-        }
-        .buttonStyle(TactilePressButtonStyle())
-    }
-
-    private var inspectProtocolButton: some View {
-        let shape = RoundedRectangle(cornerRadius: SharedDesignTokens.Radius.inset, style: .continuous)
-        return Button(action: handleInspectProtocol) {
-            Label(inspectProtocolTitle, systemImage: "doc.text.magnifyingglass")
-                .font(SharedTypography.subheadline.weight(.semibold))
-                .foregroundStyle(SharedDesignTokens.inkPrimary)
-                .multilineTextAlignment(.center)
-                .fixedSize(horizontal: false, vertical: true)
-                .padding(.horizontal, SharedDesignTokens.Space.compact12)
-                .padding(.vertical, SharedDesignTokens.Space.xs8)
-                .frame(maxWidth: .infinity, minHeight: SharedDesignTokens.minimumTapTarget)
-                .background { shape.fill(SharedDesignTokens.surfaceInset) }
                 .overlay { shape.strokeBorder(SharedDesignTokens.borderHairline, lineWidth: 1) }
         }
         .buttonStyle(TactilePressButtonStyle())
@@ -371,13 +330,6 @@ public struct CoachingFeedbackSheetView: View {
         )
     }
 
-    private var inspectProtocolTitle: String {
-        if let protocolReferenceTitle {
-            return "查看协议示例 · \(protocolReferenceTitle)"
-        }
-        return "查看协议示例"
-    }
-
     private var primaryButtonTitle: String {
         result.isPassed ? primaryActionTitle : missContinueTitle
     }
@@ -393,5 +345,4 @@ public struct CoachingFeedbackSheetView: View {
     private func handleDismiss() { dismiss() }
     private func handleRetry() { dismiss(); onRetry() }
     private func handlePrimaryAction() { dismiss(); onPrimaryAction() }
-    private func handleInspectProtocol() { dismiss(); onInspectProtocol?() }
 }

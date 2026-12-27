@@ -8,7 +8,6 @@ public struct MicroLessonTakeawaySheetView: View {
     @Environment(\.dismiss) private var dismiss
     @ScaledMetric(relativeTo: .title) private var medallionSize: CGFloat = 68
     @State private var medallionAppeared = false
-    @State private var isReferenceExpanded = false
 
     private let lesson: MicroLesson
     private let nextChapter: ChapterIndexEntry?
@@ -77,7 +76,9 @@ public struct MicroLessonTakeawaySheetView: View {
         VStack(alignment: .leading, spacing: SharedDesignTokens.Space.md24) {
             completionMedallionHeader(palette: palette)
             knowledgeCardPreview(palette: palette)
-            protocolInspectorReferenceCard(palette: palette)
+            if let tip = lesson.evolutionTip {
+                evolutionTipBlock(tip: tip)
+            }
         }
     }
 
@@ -280,101 +281,6 @@ public struct MicroLessonTakeawaySheetView: View {
         }
         .buttonStyle(TactilePressButtonStyle())
         .sensoryFeedback(.selection, trigger: isFavorited)
-    }
-
-    // MARK: - Interactive Protocol Inspector & Pre-Flight Checklist Entry
-
-    private func protocolInspectorReferenceCard(palette: SharedDesignTokens.WorldSpacePalette) -> some View {
-        let shape = RoundedRectangle(cornerRadius: SharedDesignTokens.Radius.card, style: .continuous)
-        let tagShape = RoundedRectangle(cornerRadius: 6, style: .continuous)
-        let meta = ProtocolInspectorParser.inspectMeta(
-            label: lesson.protocolDrawer.protocolLabel,
-            payload: lesson.vaultCard.protocolTemplate
-        )
-
-        return VStack(alignment: .leading, spacing: SharedDesignTokens.Space.compact12) {
-            Button {
-                withAnimation(SharedDesignTokens.standardSpring(reduceMotion: reduceMotion)) {
-                    isReferenceExpanded.toggle()
-                }
-            } label: {
-                HStack(spacing: SharedDesignTokens.Space.compact12) {
-                    Image(systemName: "arrow.left.arrow.right.circle.fill")
-                        .font(SharedTypography.cardTitle)
-                        .foregroundStyle(palette.accent)
-                        .frame(width: 34, height: 34)
-                        .background {
-                            RoundedRectangle(cornerRadius: SharedDesignTokens.Radius.pill, style: .continuous)
-                                .fill(palette.accent.opacity(colorScheme == .dark ? 0.20 : 0.12))
-                        }
-                        .accessibilityHidden(true)
-
-                    VStack(alignment: .leading, spacing: 4) {
-                        HStack(spacing: SharedDesignTokens.Space.xs8) {
-                            Text("协议解剖与上线核对")
-                                .font(SharedTypography.cardTitle)
-                                .foregroundStyle(SharedDesignTokens.inkPrimary)
-                                .fixedSize(horizontal: false, vertical: true)
-
-                            Text(meta.protocolTag)
-                                .font(SharedTypography.protocolBadge)
-                                .foregroundStyle(palette.accent)
-                                .lineLimit(1)
-                                .fixedSize(horizontal: true, vertical: false)
-                                .padding(.horizontal, 6)
-                                .padding(.vertical, 2)
-                                .background { tagShape.fill(palette.accent.opacity(colorScheme == .dark ? 0.18 : 0.10)) }
-                        }
-
-                        Text("\(meta.sourceActor) ──▶ \(meta.targetActor) · \(lesson.vaultCard.productionChecklist.count) 项可勾选核对")
-                            .font(SharedTypography.footnote)
-                            .foregroundStyle(SharedDesignTokens.inkSecondary)
-                            .fixedSize(horizontal: false, vertical: true)
-                    }
-                    .frame(maxWidth: .infinity, alignment: .leading)
-
-                    HStack(spacing: SharedDesignTokens.Space.xxs4) {
-                        Text(isReferenceExpanded ? "收起" : "展开")
-                            .font(SharedTypography.footnote.weight(.semibold))
-                            .foregroundStyle(isReferenceExpanded ? palette.accent : SharedDesignTokens.inkSecondary)
-                        Image(systemName: "chevron.down")
-                            .font(SharedTypography.footnote.weight(.semibold))
-                            .foregroundStyle(isReferenceExpanded ? palette.accent : SharedDesignTokens.inkSecondary)
-                            .rotationEffect(.degrees(isReferenceExpanded ? 180 : 0))
-                    }
-                    .accessibilityHidden(true)
-                }
-                .frame(maxWidth: .infinity, minHeight: SharedDesignTokens.minimumTapTarget, alignment: .leading)
-                .contentShape(.rect)
-            }
-            .buttonStyle(TactilePressButtonStyle())
-            .accessibilityValue(isReferenceExpanded ? "已展开" : "已收起")
-
-            if isReferenceExpanded {
-                VStack(alignment: .leading, spacing: SharedDesignTokens.Space.sm16) {
-                    ProtocolInspectorBodyView(
-                        protocolLabel: lesson.protocolDrawer.protocolLabel,
-                        payload: lesson.vaultCard.protocolTemplate,
-                        annotations: lesson.protocolDrawer.annotations,
-                        checklistItems: lesson.vaultCard.productionChecklist,
-                        accentColor: palette.accent
-                    )
-                    if let tip = lesson.evolutionTip {
-                        evolutionTipBlock(tip: tip)
-                    }
-                }
-                .transition(.opacity)
-            }
-        }
-        .padding(SharedDesignTokens.Space.sm16)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background { shape.fill(SharedDesignTokens.surfaceCard) }
-        .overlay {
-            shape.strokeBorder(
-                isReferenceExpanded ? palette.accent.opacity(0.40) : SharedDesignTokens.borderHairline,
-                lineWidth: isReferenceExpanded ? 1.5 : 1
-            )
-        }
     }
 
     private func evolutionTipBlock(tip: EvolutionTip) -> some View {

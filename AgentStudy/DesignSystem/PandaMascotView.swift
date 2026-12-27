@@ -220,100 +220,82 @@ public struct PandaMascotView: View {
     }
 }
 
-// MARK: - Duolingo-Style 5-Variant Celebration & Feedback Banner System
+// MARK: - Duolingo-Style 6-Variant Saturated Celebration & Feedback Banner System
 
-/// Five distinct visual & animation varieties for rising bottom celebration/feedback banners.
+/// Six distinct visual varieties all aligned with the signature Screenshot-2 composition:
+/// saturated full-bleed color stage, large centered breakout 3D panda, crisp white headline,
+/// and darker-shade tactile 3D full-width CTA button.
 public enum CelebrationBannerVariant: String, CaseIterable, Hashable, Sendable {
     case classicBurst
     case comboStreak
     case debugCodeFix
     case protocolFlowCleared
+    case comebackVictory
     case gentleWrongAnswer
 
     public func palette(for colorScheme: ColorScheme) -> CelebrationBannerPalette {
-        let dark = colorScheme == .dark
+        let d = colorScheme == .dark
+        let badgeBg = Color.black.opacity(d ? 0.28 : 0.18)
+        let body = Color.white.opacity(0.93)
         switch self {
         case .classicBurst:
             return CelebrationBannerPalette(
-                bgTop: dark ? Self.rgb(0.067, 0.173, 0.098) : Self.rgb(0.898, 0.976, 0.914),
-                bgBottom: dark ? Self.rgb(0.047, 0.125, 0.071) : Self.rgb(0.835, 0.957, 0.859),
-                edgeAccent: Self.rgb(0.275, 0.714, 0.333),
-                headline: dark ? Self.rgb(0.490, 0.910, 0.545) : Self.rgb(0.086, 0.369, 0.141),
-                body: dark ? Self.rgb(0.851, 0.953, 0.867) : Self.rgb(0.118, 0.290, 0.157),
-                badgeBg: dark ? Self.rgb(0.118, 0.314, 0.165) : Self.rgb(0.275, 0.714, 0.333).opacity(0.18),
-                badgeFg: dark ? Self.rgb(0.678, 0.961, 0.718) : Self.rgb(0.086, 0.369, 0.141),
-                buttonFace: dark ? Self.rgb(0.275, 0.714, 0.333) : Self.rgb(0.149, 0.494, 0.208),
-                buttonLip: dark ? Self.rgb(0.176, 0.510, 0.224) : Self.rgb(0.106, 0.365, 0.149),
-                buttonFg: dark ? Self.rgb(0.043, 0.141, 0.063) : .white,
-                sparklePrimary: Self.rgb(0.980, 0.769, 0.149),
-                sparkleSecondary: Self.rgb(0.275, 0.714, 0.333)
+                bgTop: d ? Self.rgb(0.180, 0.545, 0.255) : Self.rgb(0.310, 0.765, 0.376),
+                bgBottom: d ? Self.rgb(0.137, 0.435, 0.200) : Self.rgb(0.247, 0.690, 0.314),
+                edgeAccent: Color.white.opacity(0.24), headline: .white, body: body, badgeBg: Color.black.opacity(d ? 0.26 : 0.16), badgeFg: .white,
+                buttonFace: d ? Self.rgb(0.110, 0.345, 0.161) : Self.rgb(0.188, 0.494, 0.235),
+                buttonLip: d ? Self.rgb(0.075, 0.247, 0.114) : Self.rgb(0.129, 0.369, 0.169), buttonFg: .white,
+                sparklePrimary: Self.rgb(0.988, 0.816, 0.267), sparkleSecondary: Self.rgb(1.000, 0.922, 0.569)
             )
         case .comboStreak:
             return CelebrationBannerPalette(
-                bgTop: dark ? Self.rgb(0.090, 0.165, 0.086) : Self.rgb(0.922, 0.976, 0.898),
-                bgBottom: dark ? Self.rgb(0.157, 0.129, 0.055) : Self.rgb(1.000, 0.957, 0.839),
-                edgeAccent: Self.rgb(0.918, 0.702, 0.031),
-                headline: dark ? Self.rgb(1.000, 0.820, 0.400) : Self.rgb(0.545, 0.302, 0.000),
-                body: dark ? Self.rgb(0.961, 0.933, 0.839) : Self.rgb(0.251, 0.208, 0.086),
-                badgeBg: dark ? Self.rgb(0.267, 0.196, 0.043) : Self.rgb(0.961, 0.722, 0.000).opacity(0.24),
-                badgeFg: dark ? Self.rgb(1.000, 0.859, 0.463) : Self.rgb(0.545, 0.302, 0.000),
-                buttonFace: dark ? Self.rgb(0.961, 0.718, 0.153) : Self.rgb(0.133, 0.478, 0.200),
-                buttonLip: dark ? Self.rgb(0.722, 0.510, 0.039) : Self.rgb(0.090, 0.349, 0.141),
-                buttonFg: dark ? Self.rgb(0.122, 0.078, 0.000) : .white,
-                sparklePrimary: Self.rgb(0.980, 0.769, 0.149),
-                sparkleSecondary: Self.rgb(0.961, 0.486, 0.118)
+                bgTop: d ? Self.rgb(0.710, 0.376, 0.086) : Self.rgb(0.941, 0.545, 0.165),
+                bgBottom: d ? Self.rgb(0.580, 0.286, 0.055) : Self.rgb(0.875, 0.451, 0.106),
+                edgeAccent: Color.white.opacity(0.26), headline: .white, body: body, badgeBg: badgeBg, badgeFg: .white,
+                buttonFace: d ? Self.rgb(0.455, 0.208, 0.031) : Self.rgb(0.678, 0.306, 0.047),
+                buttonLip: d ? Self.rgb(0.329, 0.141, 0.016) : Self.rgb(0.518, 0.220, 0.024), buttonFg: .white,
+                sparklePrimary: Self.rgb(1.000, 0.894, 0.380), sparkleSecondary: Color.white.opacity(0.92)
             )
         case .debugCodeFix:
             return CelebrationBannerPalette(
-                bgTop: dark ? Self.rgb(0.047, 0.153, 0.145) : Self.rgb(0.878, 0.961, 0.949),
-                bgBottom: dark ? Self.rgb(0.031, 0.114, 0.110) : Self.rgb(0.824, 0.937, 0.918),
-                edgeAccent: Self.rgb(0.078, 0.608, 0.545),
-                headline: dark ? Self.rgb(0.302, 0.839, 0.710) : Self.rgb(0.055, 0.369, 0.322),
-                body: dark ? Self.rgb(0.824, 0.945, 0.922) : Self.rgb(0.094, 0.282, 0.255),
-                badgeBg: dark ? Self.rgb(0.078, 0.271, 0.247) : Self.rgb(0.055, 0.431, 0.369).opacity(0.16),
-                badgeFg: dark ? Self.rgb(0.490, 0.941, 0.859) : Self.rgb(0.055, 0.369, 0.322),
-                buttonFace: dark ? Self.rgb(0.204, 0.780, 0.690) : Self.rgb(0.055, 0.431, 0.369),
-                buttonLip: dark ? Self.rgb(0.118, 0.561, 0.494) : Self.rgb(0.035, 0.310, 0.263),
-                buttonFg: dark ? Self.rgb(0.024, 0.118, 0.106) : .white,
-                sparklePrimary: Self.rgb(0.204, 0.827, 0.741),
-                sparkleSecondary: Self.rgb(0.980, 0.769, 0.149)
+                bgTop: d ? Self.rgb(0.118, 0.396, 0.678) : Self.rgb(0.180, 0.545, 0.886),
+                bgBottom: d ? Self.rgb(0.086, 0.306, 0.549) : Self.rgb(0.125, 0.451, 0.784),
+                edgeAccent: Color.white.opacity(0.24), headline: .white, body: body, badgeBg: badgeBg, badgeFg: .white,
+                buttonFace: d ? Self.rgb(0.063, 0.224, 0.420) : Self.rgb(0.086, 0.310, 0.557),
+                buttonLip: d ? Self.rgb(0.039, 0.153, 0.302) : Self.rgb(0.055, 0.224, 0.420), buttonFg: .white,
+                sparklePrimary: Self.rgb(0.545, 0.922, 1.000), sparkleSecondary: Self.rgb(0.988, 0.827, 0.310)
             )
         case .protocolFlowCleared:
             return CelebrationBannerPalette(
-                bgTop: dark ? Self.rgb(0.051, 0.165, 0.125) : Self.rgb(0.890, 0.969, 0.941),
-                bgBottom: dark ? Self.rgb(0.039, 0.125, 0.098) : Self.rgb(0.831, 0.953, 0.910),
-                edgeAccent: Self.rgb(0.125, 0.643, 0.478),
-                headline: dark ? Self.rgb(0.357, 0.878, 0.686) : Self.rgb(0.059, 0.420, 0.322),
-                body: dark ? Self.rgb(0.847, 0.957, 0.914) : Self.rgb(0.102, 0.310, 0.243),
-                badgeBg: dark ? Self.rgb(0.090, 0.290, 0.220) : Self.rgb(0.125, 0.643, 0.478).opacity(0.16),
-                badgeFg: dark ? Self.rgb(0.565, 0.949, 0.804) : Self.rgb(0.059, 0.420, 0.322),
-                buttonFace: dark ? Self.rgb(0.231, 0.820, 0.624) : Self.rgb(0.059, 0.420, 0.322),
-                buttonLip: dark ? Self.rgb(0.129, 0.576, 0.427) : Self.rgb(0.039, 0.302, 0.231),
-                buttonFg: dark ? Self.rgb(0.027, 0.129, 0.094) : .white,
-                sparklePrimary: Self.rgb(0.231, 0.820, 0.624),
-                sparkleSecondary: Self.rgb(0.980, 0.769, 0.149)
+                bgTop: d ? Self.rgb(0.353, 0.251, 0.690) : Self.rgb(0.478, 0.361, 0.886),
+                bgBottom: d ? Self.rgb(0.275, 0.188, 0.569) : Self.rgb(0.388, 0.275, 0.792),
+                edgeAccent: Color.white.opacity(0.24), headline: .white, body: body, badgeBg: badgeBg, badgeFg: .white,
+                buttonFace: d ? Self.rgb(0.200, 0.129, 0.443) : Self.rgb(0.267, 0.173, 0.596),
+                buttonLip: d ? Self.rgb(0.137, 0.082, 0.325) : Self.rgb(0.188, 0.114, 0.451), buttonFg: .white,
+                sparklePrimary: Self.rgb(0.988, 0.835, 0.349), sparkleSecondary: Self.rgb(0.667, 0.957, 0.867)
+            )
+        case .comebackVictory:
+            return CelebrationBannerPalette(
+                bgTop: d ? Self.rgb(0.690, 0.220, 0.286) : Self.rgb(0.902, 0.361, 0.420),
+                bgBottom: d ? Self.rgb(0.561, 0.161, 0.224) : Self.rgb(0.816, 0.263, 0.333),
+                edgeAccent: Color.white.opacity(0.24), headline: .white, body: body, badgeBg: badgeBg, badgeFg: .white,
+                buttonFace: d ? Self.rgb(0.435, 0.106, 0.161) : Self.rgb(0.608, 0.153, 0.220),
+                buttonLip: d ? Self.rgb(0.314, 0.067, 0.110) : Self.rgb(0.455, 0.102, 0.157), buttonFg: .white,
+                sparklePrimary: Self.rgb(0.996, 0.839, 0.345), sparkleSecondary: Color.white.opacity(0.92)
             )
         case .gentleWrongAnswer:
             return CelebrationBannerPalette(
-                bgTop: dark ? Self.rgb(0.180, 0.098, 0.075) : Self.rgb(1.000, 0.945, 0.910),
-                bgBottom: dark ? Self.rgb(0.137, 0.071, 0.055) : Self.rgb(1.000, 0.902, 0.851),
-                edgeAccent: Self.rgb(0.878, 0.427, 0.286),
-                headline: dark ? Self.rgb(1.000, 0.620, 0.490) : Self.rgb(0.659, 0.216, 0.110),
-                body: dark ? Self.rgb(0.961, 0.882, 0.847) : Self.rgb(0.329, 0.157, 0.106),
-                badgeBg: dark ? Self.rgb(0.329, 0.157, 0.110) : Self.rgb(0.878, 0.427, 0.286).opacity(0.16),
-                badgeFg: dark ? Self.rgb(1.000, 0.745, 0.643) : Self.rgb(0.659, 0.216, 0.110),
-                buttonFace: dark ? Self.rgb(0.949, 0.482, 0.341) : Self.rgb(0.722, 0.251, 0.137),
-                buttonLip: dark ? Self.rgb(0.729, 0.322, 0.204) : Self.rgb(0.541, 0.180, 0.090),
-                buttonFg: dark ? Self.rgb(0.137, 0.047, 0.024) : .white,
-                sparklePrimary: Self.rgb(0.949, 0.569, 0.369),
-                sparkleSecondary: Self.rgb(0.980, 0.769, 0.149)
+                bgTop: d ? Self.rgb(0.643, 0.282, 0.173) : Self.rgb(0.855, 0.424, 0.275),
+                bgBottom: d ? Self.rgb(0.525, 0.212, 0.125) : Self.rgb(0.769, 0.341, 0.204),
+                edgeAccent: Color.white.opacity(0.22), headline: .white, body: body, badgeBg: badgeBg, badgeFg: .white,
+                buttonFace: d ? Self.rgb(0.408, 0.145, 0.075) : Self.rgb(0.569, 0.212, 0.106),
+                buttonLip: d ? Self.rgb(0.294, 0.098, 0.047) : Self.rgb(0.427, 0.149, 0.067), buttonFg: .white,
+                sparklePrimary: Self.rgb(1.000, 0.875, 0.569), sparkleSecondary: Color.white.opacity(0.84)
             )
         }
     }
 
-    private static func rgb(_ r: Double, _ g: Double, _ b: Double) -> Color {
-        Color(red: r, green: g, blue: b)
-    }
+    private static func rgb(_ r: Double, _ g: Double, _ b: Double) -> Color { Color(red: r, green: g, blue: b) }
 }
 
 /// Calibrated Light/Dark palette tokens for a `CelebrationBannerVariant`.
@@ -382,14 +364,14 @@ public struct DuolingoBanner3DButtonStyle: ButtonStyle {
     }
 
     public func makeBody(configuration: Configuration) -> some View {
-        let shape = RoundedRectangle(cornerRadius: 15, style: .continuous)
+        let shape = RoundedRectangle(cornerRadius: 16, style: .continuous)
         let depressed = configuration.isPressed
         let offsetY: CGFloat = depressed && !reduceMotion ? 3.5 : 0
 
         configuration.label
             .background { shape.fill(faceColor) }
             .clipShape(shape)
-            .overlay { shape.strokeBorder(Color.white.opacity(0.18), lineWidth: 1) }
+            .overlay { shape.strokeBorder(Color.white.opacity(0.16), lineWidth: 1) }
             .offset(y: offsetY)
             .opacity(depressed && reduceMotion ? 0.86 : 1.0)
             .background { shape.fill(lipColor).offset(y: 4) }
@@ -399,35 +381,64 @@ public struct DuolingoBanner3DButtonStyle: ButtonStyle {
     }
 }
 
-/// Animated gold/emerald 4-point sparkle & confetti burst around a celebrating panda.
+/// Signature Screenshot-2 ribbon confetti & sparkle burst radiating around the breakout panda.
 public struct CelebrationSparkleBurstView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     private let primary: Color
     private let secondary: Color
     private let triggerID: String
+    private let isGentle: Bool
     @State private var burstExpanded = false
 
-    public init(primary: Color, secondary: Color, triggerID: String) {
-        self.primary = primary; self.secondary = secondary; self.triggerID = triggerID
+    public init(primary: Color, secondary: Color, triggerID: String, isGentle: Bool = false) {
+        self.primary = primary; self.secondary = secondary; self.triggerID = triggerID; self.isGentle = isGentle
     }
 
     public var body: some View {
-        let s: CGFloat = (burstExpanded || reduceMotion) ? 1.0 : 0.32
+        let s: CGFloat = (burstExpanded || reduceMotion) ? 1.0 : 0.35
         ZStack {
-            sparkleGlyph("sparkle", size: 15, color: primary, x: -40 * s, y: -28 * s, deg: -12)
-            sparkleGlyph("sparkle", size: 11, color: secondary, x: 42 * s, y: -22 * s, deg: 14)
-            sparkleGlyph("star.fill", size: 8, color: primary, x: -34 * s, y: 12 * s, deg: 20)
-            Circle().fill(primary).frame(width: 6, height: 6).offset(x: 34 * s, y: -36 * s)
-            RoundedRectangle(cornerRadius: 2, style: .continuous)
-                .fill(secondary).frame(width: 7, height: 4)
-                .rotationEffect(.degrees(burstExpanded ? 32 : 0))
-                .offset(x: -14 * s, y: -42 * s)
-            Circle().fill(secondary.opacity(0.85)).frame(width: 5, height: 5).offset(x: 40 * s, y: 8 * s)
+            if isGentle {
+                Circle().fill(primary.opacity(0.85)).frame(width: 8, height: 8).offset(x: -74 * s, y: -22 * s)
+                Circle().fill(secondary.opacity(0.75)).frame(width: 6, height: 6).offset(x: 72 * s, y: -26 * s)
+                sparkleGlyph("sparkle", size: 13, color: primary, x: -56 * s, y: -50 * s, deg: -10)
+                sparkleGlyph("sparkle", size: 11, color: secondary, x: 58 * s, y: -46 * s, deg: 14)
+            } else {
+                ribbonStroke(primary, width: 5, x: -72 * s, y: -46 * s, deg: -26)
+                ribbonStroke(primary, width: 5, x: 70 * s, y: -48 * s, deg: 28)
+                ribbonDash(secondary, w: 18, h: 4.5, x: -84 * s, y: -8 * s, deg: -18)
+                ribbonDash(primary, w: 16, h: 4.5, x: 84 * s, y: -6 * s, deg: 18)
+                ribbonDash(primary, w: 14, h: 4, x: -74 * s, y: 26 * s, deg: -36)
+                ribbonDash(secondary, w: 15, h: 4, x: 74 * s, y: 24 * s, deg: 34)
+                ribbonDash(primary, w: 12, h: 4, x: -24 * s, y: -74 * s, deg: -72)
+                ribbonDash(secondary, w: 12, h: 4, x: 26 * s, y: -72 * s, deg: 70)
+                sparkleGlyph("sparkle", size: 14, color: primary, x: -52 * s, y: -66 * s, deg: -12)
+                sparkleGlyph("sparkle", size: 13, color: secondary, x: 54 * s, y: -64 * s, deg: 15)
+                Circle().fill(primary).frame(width: 6, height: 6).offset(x: -88 * s, y: -30 * s)
+                Circle().fill(secondary).frame(width: 6, height: 6).offset(x: 88 * s, y: -28 * s)
+                Circle().fill(primary.opacity(0.9)).frame(width: 5, height: 5).offset(x: 64 * s, y: 42 * s)
+                Circle().fill(secondary.opacity(0.9)).frame(width: 5, height: 5).offset(x: -64 * s, y: 40 * s)
+            }
         }
         .opacity(burstExpanded || reduceMotion ? 1.0 : 0.0)
         .onAppear { triggerBurst() }
         .onChange(of: triggerID) { _, _ in triggerBurst() }
         .accessibilityHidden(true)
+    }
+
+    private func ribbonStroke(_ color: Color, width: CGFloat, x: CGFloat, y: CGFloat, deg: Double) -> some View {
+        CelebrationRibbonWaveShape()
+            .stroke(color, style: StrokeStyle(lineWidth: width, lineCap: .round, lineJoin: .round))
+            .frame(width: 14, height: 30)
+            .rotationEffect(.degrees(deg))
+            .offset(x: x, y: y)
+    }
+
+    private func ribbonDash(_ color: Color, w: CGFloat, h: CGFloat, x: CGFloat, y: CGFloat, deg: Double) -> some View {
+        Capsule()
+            .fill(color)
+            .frame(width: w, height: h)
+            .rotationEffect(.degrees(deg))
+            .offset(x: x, y: y)
     }
 
     private func sparkleGlyph(_ name: String, size: CGFloat, color: Color, x: CGFloat, y: CGFloat, deg: Double) -> some View {
@@ -439,5 +450,23 @@ public struct CelebrationSparkleBurstView: View {
         guard !reduceMotion else { burstExpanded = true; return }
         burstExpanded = false
         withAnimation(.spring(response: 0.44, dampingFraction: 0.62)) { burstExpanded = true }
+    }
+}
+
+private struct CelebrationRibbonWaveShape: Shape {
+    func path(in rect: CGRect) -> Path {
+        var path = Path()
+        path.move(to: CGPoint(x: rect.midX - 4, y: rect.minY))
+        path.addCurve(
+            to: CGPoint(x: rect.midX + 4, y: rect.midY),
+            control1: CGPoint(x: rect.maxX + 2, y: rect.height * 0.18),
+            control2: CGPoint(x: rect.minX - 2, y: rect.height * 0.36)
+        )
+        path.addCurve(
+            to: CGPoint(x: rect.midX - 3, y: rect.maxY),
+            control1: CGPoint(x: rect.maxX + 2, y: rect.height * 0.68),
+            control2: CGPoint(x: rect.minX - 2, y: rect.height * 0.86)
+        )
+        return path
     }
 }

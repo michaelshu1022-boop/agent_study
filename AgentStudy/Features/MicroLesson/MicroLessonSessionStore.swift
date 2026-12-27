@@ -351,7 +351,7 @@ public final class MicroLessonSessionStore {
         }
     }
     public func handleSecondaryBannerAction() {
-        if activeStep == .quickCheck { resetQuickCheck() } else if activeStep == .challenge { openProtocolDrawerFromCoaching() }
+        if activeStep == .quickCheck { resetQuickCheck() } else if activeStep == .challenge { resetChallengeSelection() }
     }
     public func continueAfterCoaching() { continueFromFeedbackBanner() }
     public func prepareTakeawayFromCoaching() { continueFromFeedbackBanner() }
