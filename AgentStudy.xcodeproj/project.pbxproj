@@ -342,7 +342,7 @@
 		36F17C0AE4263435995A7191 /* LearningPlaygroundView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LearningPlaygroundView.swift; sourceTree = "<group>"; };
 		F267833705047648CFFEE553 /* CurriculumUpdateCheckService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CurriculumUpdateCheckService.swift; sourceTree = "<group>"; };
 		3F00CE417D5EAE2F1DE389A6 /* CurriculumUpdateSheetView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CurriculumUpdateSheetView.swift; sourceTree = "<group>"; };
-		8D8D9A3FAA90A4A5B2B911D7 /* AppStateStore+Capstones.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppStateStore+Capstones.swift; sourceTree = "<group>"; };
+		8D8D9A3FAA90A4A5B2B911D7 /* AppStateStore+Capstones.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "AppStateStore+Capstones.swift"; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
