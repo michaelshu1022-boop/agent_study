@@ -82,13 +82,18 @@ public struct MicroLessonTakeawaySheetView: View {
 
     private var celebrationHeader: some View {
         VStack(spacing: SharedDesignTokens.Space.compact12) {
-            LottieMotionView(
-                asset: .masteryStamp,
-                themeKey: lesson.pillar.rawValue,
-                playbackTrigger: celebrationPulse,
-                size: 72,
-                accessibilityLabel: "本课完成徽章"
-            )
+            ZStack(alignment: .topTrailing) {
+                PandaMascotView(pose: .celebrating, size: 96, animated: true)
+
+                LottieMotionView(
+                    asset: .masteryStamp,
+                    themeKey: lesson.pillar.rawValue,
+                    playbackTrigger: celebrationPulse,
+                    size: 32,
+                    accessibilityLabel: "本课完成徽章"
+                )
+                .offset(x: 10, y: -6)
+            }
 
             Text("本课完成！")
                 .font(SharedTypography.displayTitle)

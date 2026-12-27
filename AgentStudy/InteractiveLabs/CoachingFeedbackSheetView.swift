@@ -87,10 +87,34 @@ public struct CoachingFeedbackSheetView: View {
     private var feedbackLeadBanner: some View {
         let shape = RoundedRectangle(cornerRadius: SharedDesignTokens.Radius.inset, style: .continuous)
         let accent: Color = result.isPassed ? SharedDesignTokens.statusVerified : SharedDesignTokens.statusFault
-        let leadTitle: String = result.isPassed ? "回答正确！" : "再试一次"
-        let leadSymbol: String = result.isPassed ? "checkmark.circle.fill" : "xmark.circle.fill"
+        let pandaPose: PandaMascotPose = result.isPassed ? .celebrating : .debugging
 
-        return VStack(alignment: .leading, spacing: SharedDesignTokens.Space.xs8) {
+        return ViewThatFits(in: .horizontal) {
+            HStack(alignment: .center, spacing: SharedDesignTokens.Space.sm16) {
+                PandaMascotView(pose: pandaPose, size: 78, animated: true)
+                feedbackLeadCopy(accent: accent)
+            }
+            VStack(alignment: .leading, spacing: SharedDesignTokens.Space.compact12) {
+                PandaMascotView(pose: pandaPose, size: 78, animated: true)
+                feedbackLeadCopy(accent: accent)
+            }
+        }
+        .padding(SharedDesignTokens.Space.sm16)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background {
+            ZStack {
+                shape.fill(SharedDesignTokens.surfaceCard)
+                shape.fill(accent.opacity(0.08))
+            }
+        }
+        .overlay { shape.strokeBorder(accent.opacity(0.45), lineWidth: 1.5) }
+    }
+
+    private func feedbackLeadCopy(accent: Color) -> some View {
+        let leadTitle: String = result.isPassed ? "回答正确！" : "再试一次"
+        let leadSymbol: String = result.isPassed ? "checkmark.circle.fill" : "wrench.and.screwdriver.fill"
+
+        return VStack(alignment: .leading, spacing: SharedDesignTokens.Space.xxs4) {
             HStack(spacing: SharedDesignTokens.Space.xs8) {
                 Image(systemName: leadSymbol)
                     .font(SharedTypography.sectionTitle)
@@ -102,21 +126,20 @@ public struct CoachingFeedbackSheetView: View {
                     .fixedSize(horizontal: false, vertical: true)
             }
 
+            if !result.headline.isEmpty {
+                Text(result.headline)
+                    .font(SharedTypography.cardTitle)
+                    .foregroundStyle(SharedDesignTokens.inkPrimary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+
             Text(result.summary)
-                .font(SharedTypography.body)
+                .font(SharedTypography.subheadline)
                 .foregroundStyle(SharedDesignTokens.inkSecondary)
                 .lineSpacing(4)
                 .fixedSize(horizontal: false, vertical: true)
         }
-        .padding(SharedDesignTokens.Space.sm16)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background {
-            ZStack {
-                shape.fill(SharedDesignTokens.surfaceCard)
-                shape.fill(accent.opacity(0.08))
-            }
-        }
-        .overlay { shape.strokeBorder(accent.opacity(0.45), lineWidth: 1.5) }
     }
 
     private var statusBadge: some View {

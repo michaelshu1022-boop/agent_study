@@ -68,12 +68,28 @@ public struct MistakeRemediationSheetView: View {
     private var locateKnowledgePointStage: some View {
         CraftSurfaceCardView(isInset: true) {
             VStack(alignment: .leading, spacing: SharedDesignTokens.Space.xs8) {
-                stageHeader(code: "01", title: "① 定位知识点", tone: .warning, symbol: "scope")
-                SemanticStatusBadgeView(label: "\(remediationCase.pillar.learningUnitLabel) · 第 \(remediationCase.chapterCode) 课", tone: .neutral, systemImage: remediationCase.pillar.symbolName)
+                ViewThatFits(in: .horizontal) {
+                    HStack(alignment: .center, spacing: SharedDesignTokens.Space.compact12) {
+                        PandaMascotView(pose: .debugging, size: 64, animated: true)
+                        locateStageHeaderGroup
+                    }
+                    VStack(alignment: .leading, spacing: SharedDesignTokens.Space.xs8) {
+                        PandaMascotView(pose: .debugging, size: 64, animated: true)
+                        locateStageHeaderGroup
+                    }
+                }
                 Text(remediationCase.knowledgePointTitle).font(SharedTypography.sectionTitle).foregroundStyle(SharedDesignTokens.inkPrimary).fixedSize(horizontal: false, vertical: true)
                 Text("答错不扣分，完成下方补救步骤即可巩固薄弱点并立刻重做本题。").font(SharedTypography.footnote).foregroundStyle(SharedDesignTokens.inkSecondary).fixedSize(horizontal: false, vertical: true)
             }
         }
+    }
+
+    private var locateStageHeaderGroup: some View {
+        VStack(alignment: .leading, spacing: SharedDesignTokens.Space.xs8) {
+            stageHeader(code: "01", title: "① 定位知识点", tone: .warning, symbol: "scope")
+            SemanticStatusBadgeView(label: "\(remediationCase.pillar.learningUnitLabel) · 第 \(remediationCase.chapterCode) 课", tone: .neutral, systemImage: remediationCase.pillar.symbolName)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     private var errorAndImpactStage: some View {

@@ -99,8 +99,14 @@ internal struct WindingSkillPathView: View {
     private func unitPathContent(completedInUnit: Int, isUnitCompleted: Bool, effectiveSelectedID: String?) -> some View {
         VStack(spacing: 0) {
             ForEach(Array(chapters.enumerated()), id: \.element.id) { index, chapter in
-                nodeRow(chapter: chapter, index: index, completedInUnit: completedInUnit, isSelected: chapter.id == effectiveSelectedID)
-                    .id(chapter.id)
+                nodeRow(
+                    chapter: chapter,
+                    index: index,
+                    completedInUnit: completedInUnit,
+                    isSelected: chapter.id == effectiveSelectedID,
+                    isUnitCompleted: isUnitCompleted
+                )
+                .id(chapter.id)
                 if index + 1 < chapters.count {
                     pathConnectorSegment(
                         fromOffset: horizontalOffset(for: index),
@@ -136,32 +142,36 @@ internal struct WindingSkillPathView: View {
             .accessibilityHidden(true)
     }
 
-    private func nodeRow(chapter: ChapterIndexEntry, index: Int, completedInUnit: Int, isSelected: Bool) -> some View {
+    private func nodeRow(
+        chapter: ChapterIndexEntry, index: Int, completedInUnit: Int, isSelected: Bool, isUnitCompleted: Bool
+    ) -> some View {
         let offsetX = horizontalOffset(for: index)
         let state = nodeState(for: chapter)
+        let showsSidekick = isUnitUnlocked && !dynamicTypeSize.isAccessibilitySize && chapter.id == sidekickAnchorChapterID
+
         return VStack(spacing: SharedDesignTokens.Space.xs8) {
-            SteppingStoneNodeView(
-                chapter: chapter,
-                stepNumber: index + 1,
-                totalSteps: chapters.count,
-                pillar: pillar,
-                state: state,
-                isSelected: isSelected,
-                completedCountInUnit: completedInUnit,
-                onTapNode: { onTapNode(chapter) }
-            )
-            .offset(x: offsetX)
+            ZStack {
+                if showsSidekick {
+                    PandaMascotView(
+                        pose: sidekickPose(completedInUnit: completedInUnit, isUnitCompleted: isUnitCompleted),
+                        size: 64, animated: true
+                    )
+                    .offset(x: sidekickOffsetX(for: offsetX))
+                }
+                SteppingStoneNodeView(
+                    chapter: chapter, stepNumber: index + 1, totalSteps: chapters.count, pillar: pillar,
+                    state: state, isSelected: isSelected, completedCountInUnit: completedInUnit,
+                    onTapNode: { onTapNode(chapter) }
+                )
+                .offset(x: offsetX)
+            }
+            .frame(maxWidth: .infinity)
 
             if isSelected {
                 LessonNodePopoverCardView(
-                    chapter: chapter,
-                    stepNumber: index + 1,
-                    totalSteps: chapters.count,
-                    pillar: pillar,
-                    state: state,
-                    isFirstUnstartedLesson: completedInUnit == 0 && index == 0,
-                    caretOffsetX: offsetX,
-                    onStartLesson: { onStartChapter(chapter) }
+                    chapter: chapter, stepNumber: index + 1, totalSteps: chapters.count, pillar: pillar,
+                    state: state, isFirstUnstartedLesson: completedInUnit == 0 && index == 0,
+                    caretOffsetX: offsetX, onStartLesson: { onStartChapter(chapter) }
                 )
                 .transition(popoverTransition)
             }
@@ -292,6 +302,21 @@ internal struct WindingSkillPathView: View {
         if completedChapterIDs.contains(chapter.id) { return .completed }
         if chapter.id == activeChapterID { return .active }
         return .upcoming
+    }
+
+    private var sidekickAnchorChapterID: String? {
+        if let activeChapterID, chapters.contains(where: { $0.id == activeChapterID }) { return activeChapterID }
+        if chapters.allSatisfy({ completedChapterIDs.contains($0.id) }) { return chapters.last?.id }
+        return chapters.first?.id
+    }
+
+    private func sidekickPose(completedInUnit: Int, isUnitCompleted: Bool) -> PandaMascotPose {
+        if isUnitCompleted { return .celebrating }
+        return completedInUnit == 0 ? .welcome : .encouraging
+    }
+
+    private func sidekickOffsetX(for nodeOffsetX: CGFloat) -> CGFloat {
+        nodeOffsetX <= 0 ? max(76, 100 + nodeOffsetX * 0.4) : min(-76, -100 + nodeOffsetX * 0.4)
     }
 
     private func horizontalOffset(for index: Int) -> CGFloat {

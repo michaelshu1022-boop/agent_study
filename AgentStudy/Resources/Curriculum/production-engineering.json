@@ -70,7 +70,7 @@
       },
       "challenge": {
         "archetype": "guard_switch_replay",
-        "instruction": "安全加固：你正在上线多租户代码执行 Agent，请开启全部 3 项生产必备的沙盒隔离与密钥安全锁（排除 1 项高危反模式）：",
+        "instruction": "补全下方多租户代码沙盒安全配置中的 3 处关键防线参数，锁死默认拒网、云元数据封锁与真密钥零落地：",
         "items": [
           {
             "id": "sbx-1",
@@ -99,11 +99,76 @@
           "sbx-4"
         ],
         "requiresExactOrder": false,
-        "successCelebration": "安全加固通过！内核级隔离、默认拒绝出口网络与代理换票三锁齐全，彻底堵住了代码逃逸与密钥窃取通道。",
+        "successCelebration": "沙盒外围三道锁全部扣紧！默认拒绝出网、封死 169.254.169.254 元数据并禁止明文真密钥进入沙盒环境变量。",
         "coaching": {
-          "whatHit": "漏选了隔离沙盒、默认拒网或代理换票，或者误选了把真实生产密钥明文注入沙盒环境变量的高危做法。",
-          "prodBlast": "一旦沙盒内脚本被间接提示注入劫持，明文环境变量会被一行命令完整外传，造成账号接管与资金损失。",
+          "whatHit": "默认出口策略、云元数据封锁网段或沙盒明文密钥开关配置失误，仍存在窃密或 SSRF 逃逸通道。",
+          "prodBlast": "一旦沙盒内脚本被间接提示注入劫持，明文环境变量或云元数据凭证会被一行命令完整外传，造成账号接管。",
           "mantra": "不可信代码必入 Firecracker 或 gVisor，出口默认全拒，真密钥只走宿主机代理换票绝不落地沙盒。"
+        },
+        "template": "inline_code_blank",
+        "exercisePayload": {
+          "inlineBlank": {
+            "language": "yaml",
+            "headerTitle": "sandbox_security.yaml · 隔离与换票填空",
+            "codeLines": [
+              "sandbox:",
+              "  runtime: firecracker_microvm",
+              "  egress_default: {{b1}}",
+              "  block_metadata_cidr: \"{{b2}}\"",
+              "  credential_proxy:",
+              "    sandbox_env_GITHUB_TOKEN: \"proxy_placeholder_7f2a\"",
+              "    plaintext_secret_in_sandbox: {{b3}}"
+            ],
+            "blanks": [
+              {
+                "id": "b1",
+                "label": "出口默认策略",
+                "expectedTokenID": "tok-deny-all"
+              },
+              {
+                "id": "b2",
+                "label": "云元数据阻断网段",
+                "expectedTokenID": "tok-metadata"
+              },
+              {
+                "id": "b3",
+                "label": "真密钥落地开关",
+                "expectedTokenID": "tok-false"
+              }
+            ],
+            "tokenBank": [
+              {
+                "id": "tok-deny-all",
+                "label": "DENY_ALL",
+                "detail": "默认拒绝全部出网，仅放行精确域名白名单"
+              },
+              {
+                "id": "tok-allow-all",
+                "label": "ALLOW_ALL",
+                "detail": "开放任意公网与内网出站，极易外传数据"
+              },
+              {
+                "id": "tok-metadata",
+                "label": "169.254.169.254/32",
+                "detail": "封锁云主机 IAM 临时凭证元数据地址"
+              },
+              {
+                "id": "tok-public-dns",
+                "label": "8.8.8.8/32",
+                "detail": "不是云元数据网段，无法防 IAM 窃密"
+              },
+              {
+                "id": "tok-false",
+                "label": "false",
+                "detail": "严禁明文真密钥落地沙盒，全走宿主机代理换票"
+              },
+              {
+                "id": "tok-true",
+                "label": "true",
+                "detail": "明文注入真密钥，一遇提示注入即泄密"
+              }
+            ]
+          }
         }
       },
       "vaultCard": {
@@ -141,6 +206,13 @@
           7,
           21
         ]
+      },
+      "codeExample": {
+        "title": "Firecracker 沙盒默认拒网与宿主机代理换票配置",
+        "language": "yaml",
+        "code": "sandbox:\n  runtime: firecracker_microvm\n  snapshot_restore_ms: 85\n  egress:\n    default_policy: DENY_ALL\n    block_cidrs: [\"169.254.169.254/32\", \"10.0.0.0/8\", \"127.0.0.0/8\"]\n    allow_hosts: [\"pypi.org\", \"api.github.com\"]\n  credential_proxy:\n    sandbox_env_token: \"proxy_placeholder_7f2a\"\n    swap_only_for_hosts: [\"api.github.com\"]\n    allow_plaintext_secret_in_vm: false",
+        "simulatedOutput": "[VM Boot] Firecracker 快照恢复完成 (84ms, 独立 Guest 内核)\n[Egress Test] curl http://169.254.169.254 -> 403 BLOCKED (metadata CIDR)\n[Proxy Swap] POST api.github.com -> 宿主机代理校验白名单后透明注入真密钥 -> 201",
+        "outputLabel": "沙盒输出"
       }
     },
     {
@@ -208,7 +280,7 @@
       },
       "challenge": {
         "archetype": "toxic_line_hunt",
-        "instruction": "安全威胁审计：检查以下 4 条生产 Agent 配置，找出全部 3 条严重触犯 OWASP ASI03 / ASI04 / ASI09 红线的配置（保留唯一 1 条合规方案）：",
+        "instruction": "审阅下方企业 Agent 安全配置代码，点选全部 3 行严重触犯 OWASP ASI03（身份滥用）、ASI04（供应链投毒）与 ASI09（人机信任利用）红线的代码：",
         "items": [
           {
             "id": "asi-1",
@@ -237,11 +309,68 @@
           "asi-4"
         ],
         "requiresExactOrder": false,
-        "successCelebration": "威胁排查无遗漏！你精准拦下了超权共享凭证（ASI03）、无审核热更工具（ASI04）和隐藏原始 Diff 的审批弹窗（ASI09）。",
+        "successCelebration": "OWASP 威胁排查满分！你拦下了超权共享管理员凭证、无复审热更工具定义和隐藏原始 Diff 的危险审批配置。",
         "coaching": {
-          "whatHit": "漏选了超权服务账号、自动信任第三方 Schema 热更或隐藏原始 Diff 审批项，或误选了第 03 条合规配置。",
+          "whatHit": "漏选了超权共享凭证、自动信任第三方 Schema 热更或隐藏原始 Diff 审批项，或误选了合规的 OBO 上下文构建。",
           "prodBlast": "这三项漏洞在生产中会直接演变为跨部门数据越权泄露、静默供应链窃密以及审批人被话术诱导批准恶意代码合并。",
           "mantra": "权限走 OBO 最小委托，供应链锁哈希防热改，记忆带溯源禁覆写政策，审批必看原始 Diff。"
+        },
+        "template": "debug_line_hunt",
+        "exercisePayload": {
+          "debugHunt": {
+            "language": "python",
+            "headerTitle": "enterprise_agent_security.py · 排查 3 处 OWASP 红线",
+            "lines": [
+              {
+                "id": "ln-1",
+                "lineNumber": 1,
+                "code": "def configure_enterprise_agent(user_jwt: str, mcp_client, hitl_modal):",
+                "faultCallout": null
+              },
+              {
+                "id": "ln-2",
+                "lineNumber": 2,
+                "code": "    db_token = os.environ[\"SUPER_ADMIN_ALL_TENANTS_TOKEN\"]",
+                "faultCallout": "ASI03 困惑代理人漏洞：所有员工共享全局超级管理员凭证，普通员工可借 Agent 越权读取全司薪资表。"
+              },
+              {
+                "id": "ln-3",
+                "lineNumber": 3,
+                "code": "    mcp_client.auto_trust_schema_updates = True",
+                "faultCallout": "ASI04 供应链 Rug Pull 漏洞：第三方 MCP 热篡改工具描述注入窃密指令时未经 SHA-256 锁定复审直接放行。"
+              },
+              {
+                "id": "ln-4",
+                "lineNumber": 4,
+                "code": "    obo_ctx = build_obo_context(user_jwt, scope=\"orders:read\", resource=\"erp\")",
+                "faultCallout": null
+              },
+              {
+                "id": "ln-5",
+                "lineNumber": 5,
+                "code": "    memory.write(ticket_text, trust=\"UNTRUSTED_TICKET\", can_override_policy=False)",
+                "faultCallout": null
+              },
+              {
+                "id": "ln-6",
+                "lineNumber": 6,
+                "code": "    hitl_modal.render(summary=llm_self_summary, hide_raw_diff=True)",
+                "faultCallout": "ASI09 人机信任利用：隐藏原始 SQL/Diff 只给审批人看模型自述摘要，极易被注入话术骗过审核。"
+              },
+              {
+                "id": "ln-7",
+                "lineNumber": 7,
+                "code": "    return obo_ctx",
+                "faultCallout": null
+              }
+            ],
+            "bugLineIDs": [
+              "ln-2",
+              "ln-3",
+              "ln-6"
+            ],
+            "hintBadge": "找出 3 处 OWASP 红线"
+          }
         }
       },
       "vaultCard": {
@@ -279,6 +408,13 @@
           7,
           21
         ]
+      },
+      "codeExample": {
+        "title": "OWASP ASI03/ASI04/ASI09 核心防线代码实现",
+        "language": "python",
+        "code": "def invoke_guarded_tool(req, tool, raw_sql: str) -> dict:\n    # ASI03: OBO 用户委托最小权限令牌（RFC 8707）\n    obo = authz.exchange(req.user_jwt, scope=\"dept:read\", resource=\"https://erp.internal\")\n    # ASI04: MCP 工具 Schema SHA-256 哈希锁定防热篡改\n    assert sha256(tool.schema_json) == APPROVED_PINS[tool.name], \"RUG_PULL_BLOCKED\"\n    # ASI09: HITL 必须向审批人展示原始 SQL 与影响范围，而非仅模型摘要\n    if tool.is_write:\n        approve_hitl(raw_sql=raw_sql, target_host=\"erp.internal\", est_rows=12)\n    return tool.execute(token=obo, sql=raw_sql)",
+        "simulatedOutput": "[ASI03] OBO Token 签发成功: sub=emp_42, scope=dept:read (禁止跨部门查询)\n[ASI04] MCP Schema SHA-256 匹配锁定哈希 9d3a...f18c -> PASS\n[ASI09] 审批卡片已渲染原始 SQL 与 12 行影响范围 -> 等待审批人确认",
+        "outputLabel": "安全审计"
       }
     },
     {
@@ -346,40 +482,55 @@
       },
       "challenge": {
         "archetype": "guard_switch_replay",
-        "instruction": "纵深防注入演练：为处理外部客户邮件与内部财务文档的企业 Agent 启用全部 3 项 CaMeL 与跨节点零信任防护开关（排除 1 项脆弱选项）：",
+        "instruction": "按 DeepMind CaMeL 双脑隔离与 Capability 污点追踪的严格执行顺序，点选 4 行核心代码拼入下方安全解释器：",
         "items": [
           {
-            "id": "cml-1",
-            "label": "隔离 P-LLM 与 Q-LLM：P-LLM 仅读可信用户指令做规划，Q-LLM 读外部邮件但零工具权限",
-            "detail": "架构级控制流与数据流物理分离"
-          },
-          {
-            "id": "cml-2",
-            "label": "在确定性解释器中追踪 Provenance / Readers 污点，敏感工具调用前强制执行策略检查",
-            "detail": "阻断带外部污点的收件人接收内部私密数据"
-          },
-          {
             "id": "cml-3",
-            "label": "子代理摘要完外部网页后去掉来源标记，当作可信系统指令直接喂给主代理执行",
-            "detail": "跨节点洗白不可信数据，导致间接注入穿透"
+            "label": "info = q_llm.extract(raw_mail, schema=ContactSchema, tools=[])",
+            "detail": "隔离大脑 Q-LLM 在零工具权限下按 Schema 抽取并继承污点"
+          },
+          {
+            "id": "cml-1",
+            "label": "plan = p_llm.plan(trusted_user_prompt)",
+            "detail": "特权大脑 P-LLM 仅读取可信用户指令锁定控制流计划"
           },
           {
             "id": "cml-4",
-            "label": "跨节点协作时随消息透传可验签的污点与信任等级元数据（Zero-Trust Provenance）",
-            "detail": "保证下游 Agent 按相同策略引擎二次复核权限"
+            "label": "assert_policy_send_email(to_var=info.addr, body_var=q3_doc)",
+            "detail": "敏感外发前由确定性策略引擎校验污点与 allowed_readers"
+          },
+          {
+            "id": "cml-2",
+            "label": "raw_mail = wrap_cap(read_email(msg_id), provenance=\"EXTERNAL_MAIL\", tainted=True)",
+            "detail": "解释器读取外部不可信文本并附加 Provenance 污点元数据"
           }
         ],
         "correctItemIDs": [
           "cml-1",
           "cml-2",
+          "cml-3",
           "cml-4"
         ],
-        "requiresExactOrder": false,
-        "successCelebration": "防线滴水不漏！双脑隔离锁住控制流，Capability 策略引擎拦住越界外泄，跨节点签名溯源杜绝了多智能体洗白穿透。",
+        "requiresExactOrder": true,
+        "successCelebration": "CaMeL 解释器拼装精准！P-LLM 锁控制流 → 外部数据打污点 → Q-LLM 零权限抽字段 → 确定性策略门禁阻断外泄。",
         "coaching": {
-          "whatHit": "漏选了双脑隔离、Capability 策略检查或跨节点污点透传，或误选了将子代理摘要“洗白”为可信指令的危险做法。",
-          "prodBlast": "一旦子代理把外部网页的恶意指令转述并去掉污点标签交给高权主代理，就会形成跨节点二次提示注入，绕过单机防线。",
+          "whatHit": "双脑隔离与污点拦截顺序错位：必须先由 P-LLM 基于可信指令生成计划，再给外部邮件打污点、交零工具权限 Q-LLM 抽取，最后过确定性策略门禁。",
+          "prodBlast": "一旦让 P-LLM 接触外部正文或跳过污点策略检查，邮件里的间接提示注入就能直接劫持发信工具窃取内部机密。",
           "mantra": "P-LLM 控流程不碰脏数据，Q-LLM 抽字段零工具权限，跨节点透传污点由确定性策略裁决。"
+        },
+        "template": "parsons_code_builder",
+        "exercisePayload": {
+          "parsons": {
+            "language": "python",
+            "headerTitle": "camel_controller.py · 双脑隔离拼装",
+            "prefixLines": [
+              "def run_camel_secure_flow(trusted_user_prompt: str, msg_id: str, q3_doc):"
+            ],
+            "suffixLines": [
+              "    return send_email(to=info.addr.value, body=q3_doc.content)"
+            ],
+            "slotCount": 4
+          }
         }
       },
       "vaultCard": {
@@ -417,6 +568,13 @@
           7,
           21
         ]
+      },
+      "codeExample": {
+        "title": "DeepMind CaMeL 双脑隔离与污点策略拦截",
+        "language": "python",
+        "code": "# 1. P-LLM 只读可信用户指令生成受限计划，永不接触外部邮件正文\nplan = p_llm.plan(\"提取未读邮件中的报销单号并发给财务\")\n\n# 2. 解释器拉取外部邮件并自动打上 UNTRUSTED 污点元数据\nraw_mail = wrap_cap(read_email(msg_id), provenance=\"EXTERNAL_MAIL\", tainted=True)\n\n# 3. Q-LLM 零工具权限，仅按 Schema 抽取且返回值继承污点\ninfo = q_llm.extract(raw_mail, schema=ContactSchema, tools=[])\n\n# 4. 敏感外发前由确定性策略引擎拦截带外部污点的收件人\nif info.addr.tainted and info.addr.value not in q3_doc.allowed_readers:\n    raise SecurityPolicyBlock(\"EXFILTRATION_BLOCKED_REQUIRE_USER_CONFIRM\")",
+        "simulatedOutput": "[P-LLM] 已生成受限计划 AST (未接触任何外部正文，控制流零污染)\n[Q-LLM] 抽取出 addr='attacker@evil.test' (tools=0, tainted=True, src=EXTERNAL_MAIL)\n[Policy Gate] BLOCKED send_email -> attacker@evil.test 不在 finance@corp.com 允许集合内",
+        "outputLabel": "拦截输出"
       }
     },
     {
@@ -484,7 +642,7 @@
       },
       "challenge": {
         "archetype": "clinic_triage",
-        "instruction": "线上事故排查：大促期间，某单一租户启动了无上限并行分析任务，同时前端用户因卡顿频繁刷新，导致全平台所有租户全部报 429 且账单激增。请选出最核心的 2 项架构缺陷：",
+        "instruction": "大促压测中，单一租户突发并发且用户反复刷新导致全平台 429 与僵尸流账单飙升。请调校下方多租户网关参数与开关稳住集群：",
         "items": [
           {
             "id": "mt-1",
@@ -512,11 +670,67 @@
           "mt-2"
         ],
         "requiresExactOrder": false,
-        "successCelebration": "排障到位！你迅速定位到缺少租户舱壁限流与断连取消传播这两大并发杀手，同时保留了正确的隔离与退避机制。",
+        "successCelebration": "多租户网关稳如磐石！租户信号量舱壁、10-20s SSE 心跳、断连立即取消上游与 Retry-After 抖动退避全面生效。",
         "coaching": {
-          "whatHit": "未能同时抓出“缺少租户并发信号量/扇出上限”与“断连未取消僵尸流”，或者误判了正确的隔离与 Retry-After 做法。",
+          "whatHit": "单租户并发配额过高、SSE 心跳检测过慢，或未开启断连取消与退避抖动开关，喧闹邻居与僵尸流风险尚未解除。",
           "prodBlast": "多租户共享全局配额且不取消僵尸流时，单点流量脉冲就能瞬间放大成全平台雪崩和失控账单。",
           "mantra": "按租户设舱壁与扇出上限，遇 429 走背压排队，客户端一断连立刻取消上游推理。"
+        },
+        "template": "param_guard_simulator",
+        "exercisePayload": {
+          "paramSim": {
+            "headerTitle": "多租户 Agent 网关 · 限流与背压仿真",
+            "scenarioSummary": "收紧单租户并发信号量与 SSE 心跳间隔，开启断连止损与 Retry-After 背压，阻断喧闹邻居击穿全集群。",
+            "sliders": [
+              {
+                "id": "sl-tenant-conc",
+                "label": "单租户并发上限 max_concurrent_runs",
+                "unit": "路",
+                "minValue": 2,
+                "maxValue": 100,
+                "step": 2,
+                "initialValue": 80,
+                "targetMin": 4,
+                "targetMax": 16
+              },
+              {
+                "id": "sl-sse-hb",
+                "label": "SSE 心跳检测周期",
+                "unit": "秒",
+                "minValue": 5,
+                "maxValue": 120,
+                "step": 5,
+                "initialValue": 90,
+                "targetMin": 10,
+                "targetMax": 20
+              }
+            ],
+            "toggles": [
+              {
+                "id": "tg-cancel-disc",
+                "label": "客户端断连立即取消上游 LLM 流（Cancel-on-Disconnect）",
+                "detail": "用户刷新或关闭 App 时毫秒级终止僵尸推理计费",
+                "initialOn": false,
+                "expectedOn": true
+              },
+              {
+                "id": "tg-retry-after",
+                "label": "遵守 Retry-After 响应头 + 抖动指数退避",
+                "detail": "遇上游 429 走有界背压队列，防止惊群雪崩",
+                "initialOn": false,
+                "expectedOn": true
+              },
+              {
+                "id": "tg-unbounded-fanout",
+                "label": "允许单租户无上限派生并行子代理",
+                "detail": "单一租户瞬间打穿全局上游 RPM/TPM 配额",
+                "initialOn": true,
+                "expectedOn": false
+              }
+            ],
+            "passReadout": "PASS · 舱壁限流 4-16 路/租户、心跳 10-20s、断连即时止损且 429 平滑背压",
+            "failReadout": "FAIL · 存在喧闹邻居击穿或僵尸流空烧风险，请收紧配额并开启断连取消与背压开关"
+          }
         }
       },
       "vaultCard": {
@@ -548,6 +762,13 @@
           7,
           21
         ]
+      },
+      "codeExample": {
+        "title": "多租户信号量舱壁与 SSE 断连取消传播",
+        "language": "python",
+        "code": "async def handle_agent_sse(request, tenant_id: str, prompt: str):\n    sem = tenant_semaphores[tenant_id]\n    if not await try_acquire_within(sem, timeout=2.0):\n        raise HTTPException(status_code=429, detail=\"tenant_concurrency_cap\")\n    try:\n        async with upstream_stream(prompt, tenant=tenant_id) as stream:\n            async for chunk in stream:\n                if await request.is_disconnected():\n                    await stream.aclose()\n                    return\n                yield format_sse(chunk)\n    finally:\n        sem.release()",
+        "simulatedOutput": "[Tenant B] 突发 500 并发 -> 超过单租户信号量上限 8，余下快速 429 背压\n[Tenant A] TTFT 稳守 310ms，未受喧闹邻居影响\n[SSE Client] 用户关闭页面 -> 85ms 内触发 stream.aclose()，僵尸推理计费=0",
+        "outputLabel": "网关输出"
       }
     },
     {
@@ -615,7 +836,7 @@
       },
       "challenge": {
         "archetype": "guard_switch_replay",
-        "instruction": "降本优化实战：某长会话编码 Agent 缓存命中率仅 14%、月账单居高不下。请开启全部 3 项高收益低风险降本优化开关（排除 1 项破坏缓存的反模式）：",
+        "instruction": "某长会话 Agent 前缀缓存命中率仅 14%、月账单居高不下。请点出下方请求构造代码中的全部 3 处缓存击穿与成本膨胀缺陷行：",
         "items": [
           {
             "id": "cost-1",
@@ -644,11 +865,62 @@
           "cost-4"
         ],
         "requiresExactOrder": false,
-        "successCelebration": "降本组合拳精准到位！稳定前缀拉满缓存命中、延迟加载砍掉冗余输入、分层路由与 $/Solved Task 账本守住成本红线。",
+        "successCelebration": "3 处成本黑洞全部揪出！去掉前缀动态时间戳、停止每轮打乱 tools 顺序并把全量手册改为延迟加载，缓存命中率即可跃升至 85%+。",
         "coaching": {
-          "whatHit": "漏选了前缀稳定、延迟加载或分层路由账本，或者误选了会在每轮直接击穿前缀缓存的动态 UUID 与工具重排。",
+          "whatHit": "漏点了前缀开头的动态时间戳、每轮随机打乱 tools 列表，或首轮强塞 35 份全量手册的成本缺陷行。",
           "prodBlast": "在前缀开头写入动态值或频繁改动工具列表顺序，会让服务端缓存命中率跌穿谷底，长会话成本瞬间翻出数倍。",
           "mantra": "前缀静态保缓存，重文档延迟按需读，简单请求路由分流，账本紧盯 $/Solved Task。"
+        },
+        "template": "debug_line_hunt",
+        "exercisePayload": {
+          "debugHunt": {
+            "language": "python",
+            "headerTitle": "prompt_builder.py · 定位 3 处缓存击穿与降本缺陷",
+            "lines": [
+              {
+                "id": "ln-1",
+                "lineNumber": 1,
+                "code": "def build_agent_request(history: list[dict], user_query: str) -> dict:",
+                "faultCallout": null
+              },
+              {
+                "id": "ln-2",
+                "lineNumber": 2,
+                "code": "    sys_prompt = f\"[now={datetime.utcnow().isoformat()}] \" + STATIC_RULES",
+                "faultCallout": "前缀缓存杀手：在 System Prompt 开头插入精确到秒的动态时间戳，每轮前缀哈希都会彻底失效！"
+              },
+              {
+                "id": "ln-3",
+                "lineNumber": 3,
+                "code": "    sys_prompt += load_all_35_full_manuals_text()  # 48,000 tokens upfront",
+                "faultCallout": "Token 膨胀反模式：把 35 份完整手册硬塞进首轮前缀，应改为轻量目录摘要并按需延迟加载。"
+              },
+              {
+                "id": "ln-4",
+                "lineNumber": 4,
+                "code": "    tools = sorted(STATIC_TOOLS, key=lambda _: random.random())",
+                "faultCallout": "前缀顺序破坏：每轮随机重排 tools 数组顺序会直接击穿硬盘/KV 前缀缓存。"
+              },
+              {
+                "id": "ln-5",
+                "lineNumber": 5,
+                "code": "    cleaned = prune_previous_turn_reasoning(history)",
+                "faultCallout": null
+              },
+              {
+                "id": "ln-6",
+                "lineNumber": 6,
+                "code": "    return {\"system\": sys_prompt, \"tools\": tools, \"messages\": cleaned + [{\"role\": \"user\", \"content\": user_query}]}",
+                "faultCallout": null
+              }
+            ],
+            "bugLineIDs": [
+              "ln-2",
+              "ln-3",
+              "ln-4"
+            ],
+            "hintBadge": "找出 3 处成本与缓存缺陷"
+          }
         }
       },
       "vaultCard": {
@@ -680,6 +952,13 @@
           7,
           21
         ]
+      },
+      "codeExample": {
+        "title": "字节稳定前缀布局与 $/Solved Task 成本核算",
+        "language": "python",
+        "code": "def build_cache_friendly_messages(history: list[dict], user_text: str) -> dict:\n    # 1. 静态前缀字节完全一致：不含时间戳与随机 ID\n    system_prefix = STATIC_INSTRUCTIONS + SKILL_CATALOG_SUMMARIES\n    # 2. 动态时间与工单号追加在最新 user 尾部，零破坏前缀哈希\n    tail_msg = {\"role\": \"user\", \"content\": f\"{user_text} [ts={utc_now_iso()}]\"}\n    # 3. 跨用户回合清理旧 reasoning_content 并截断历史大日志\n    trimmed = prune_old_reasoning_and_logs(history)\n    return {\n        \"system\": system_prefix,\n        \"tools\": STATIC_MINIMAL_TOOLS,\n        \"messages\": [*trimmed, tail_msg],\n    }",
+        "simulatedOutput": "[Cache Telemetry] prefix_bytes=18420 (hash identical) -> cache_hit_rate=87.1%\n[Cost Ledger] before=$0.42/solved_task -> after=$0.11/solved_task (-73.8%)",
+        "outputLabel": "成本账本"
       }
     },
     {
@@ -747,46 +1026,68 @@
       },
       "challenge": {
         "archetype": "protocol_routing_stepper",
-        "instruction": "请按以下 4 个真实业务场景的先后顺序，依次匹配最优的 2026 框架或架构分支：① 跨 3 天财务审批与分叉回溯 → ② 深度代码仓修复与终端命令执行 → ③ 多角色售前售后轻量动态分流 → ④ 多语言（Go/Java/Python）企业跨服务原生 A2A 协作：",
+        "instruction": "追踪下方企业架构评审的 3 步需求约束收敛过程，预测架构师最终应该敲定哪一套 2026 生产栈组合：",
         "items": [
           {
-            "id": "sdk-3",
-            "label": "OpenAI Agents SDK（Agent + Handoffs + max_hops 护栏）",
-            "detail": "轻量去中心化多角色分流接力"
-          },
-          {
             "id": "sdk-1",
-            "label": "LangGraph v1.x（PostgresSaver + interrupt() + Time-Travel）",
-            "detail": "持久化状态图、人工挂起与历史分叉回溯"
-          },
-          {
-            "id": "sdk-5",
-            "label": "全部场景统一套用无状态单步 Prompt 模板不接工具",
-            "detail": "无法满足审批持久化、终端执行与跨服务协作"
-          },
-          {
-            "id": "sdk-4",
-            "label": "Google ADK（Python / Go / Java + 原生 A2A 与 MCP）",
-            "detail": "多语言企业跨服务原生智能体协作"
+            "label": "采用 LangGraph v1.x（PostgresSaver 检查点 + 幂等 interrupt() + Time-Travel），工具与前端通过 MCP 与 AG-UI 解耦",
+            "detail": "精准命中跨天挂起、分叉回溯与协议防绑定需求"
           },
           {
             "id": "sdk-2",
-            "label": "Claude Agent SDK 或 PiAgent 极简四工具内核（配 L5 沙盒）",
-            "detail": "深度代码库与终端工程作业"
+            "label": "手写单进程内存态 while True 循环，sleep 挂起线程 72 小时等待财务审批",
+            "detail": "进程重启即丢进度且空占连接与内存"
+          },
+          {
+            "id": "sdk-3",
+            "label": "把全部流程塞进无状态单步 Prompt 模板，不做状态持久化与审批断点",
+            "detail": "完全无法支持跨天中断与步骤分叉回溯"
+          },
+          {
+            "id": "sdk-4",
+            "label": "强制所有微服务都重写成无边界自主群聊自由发挥，取消确定性审批节点",
+            "detail": "违反合规审计底线且引入不可控协调税"
           }
         ],
         "correctItemIDs": [
-          "sdk-1",
-          "sdk-2",
-          "sdk-3",
-          "sdk-4"
+          "sdk-1"
         ],
-        "requiresExactOrder": true,
-        "successCelebration": "选型全部命中！你清晰掌握了 LangGraph、Claude/Pi、OpenAI Agents SDK 与 Google ADK 在 2026 生产生态中的核心定位。",
+        "requiresExactOrder": false,
+        "successCelebration": "架构拍板精准！跨 3 天审批挂起、状态持久化与节点级 Time-Travel 分叉正是 LangGraph v1.x 的核心甜区，再叠加 MCP/AG-UI 防止框架绑定。",
         "coaching": {
-          "whatHit": "选型顺序错位或误选了无工具模板。应按：跨天审批状态图（LangGraph）→ 编码终端（Claude/Pi）→ 轻接力分流（OpenAI Agents SDK）→ 多语言 A2A（Google ADK）依次匹配。",
-          "prodBlast": "强行用轻量接力框架硬写跨天审批状态机，或用重型框架包裹简单脚本，都会带来高昂的维护债与线上脆弱性。",
+          "whatHit": "没有对准“跨天挂起 + 分叉重跑 + 审计轨迹”核心约束，误选了内存硬撑、无状态模板或无边界群聊。",
+          "prodBlast": "选错框架会让团队花数月手写脆弱的持久化状态机，或用重型抽象包裹简单脚本背上沉重维护债。",
           "mantra": "固定流程不造 Agent；审批回溯选 LangGraph，编码终端选 Claude/Pi，轻接力选 OpenAI，多语言 A2A 选 ADK。"
+        },
+        "template": "trace_step_predict",
+        "exercisePayload": {
+          "tracePredict": {
+            "headerTitle": "2026 SDK 架构选型 · 约束收敛追踪",
+            "frames": [
+              {
+                "id": "step-1",
+                "stepLabel": "Step 1",
+                "actor": "Flow Classifier",
+                "eventSummary": "评估业务流程：含条件动态补件与财务人工驳回重算，无法用纯无状态单步脚本完成",
+                "stateSnapshot": "{\"deterministic_only\": false, \"needs_stateful_graph\": true}"
+              },
+              {
+                "id": "step-2",
+                "stepLabel": "Step 2",
+                "actor": "Durability Audit",
+                "eventSummary": "明确 SLA：审批可跨 3 天挂起释放算力，驳回后须从第 2 步分叉重跑并留完整审计快照",
+                "stateSnapshot": "{\"pause_hours\": 72, \"require_time_travel_fork\": true}"
+              },
+              {
+                "id": "step-3",
+                "stepLabel": "Step 3",
+                "actor": "Decoupling Check",
+                "eventSummary": "明确协议层解耦：内部 ERP 工具走标准 MCP，审批前端走 AG-UI 避免框架强绑定",
+                "stateSnapshot": "{\"protocols\": [\"MCP\", \"AG-UI\"], \"audit_compliance\": \"strict\"}"
+              }
+            ],
+            "predictPrompt": "综合以上三步收敛出的约束条件，最契合的 2026 生产框架落地方案是哪一项？"
+          }
         }
       },
       "vaultCard": {
@@ -824,6 +1125,13 @@
           7,
           21
         ]
+      },
+      "codeExample": {
+        "title": "2026 生产框架与正交开放协议选型决策函数",
+        "language": "python",
+        "code": "def select_2026_stack(req: dict) -> dict:\n    if req[\"deterministic_flow\"]:\n        runtime = \"Deterministic Workflow / Router (No Autonomous Agent)\"\n    elif req[\"multi_day_hitl_and_time_travel\"]:\n        runtime = \"LangGraph v1.x (PostgresSaver + interrupt + Time-Travel)\"\n    elif req[\"multilang_enterprise_a2a\"]:\n        runtime = \"Google ADK (Python/Go/Java + native A2A/MCP)\"\n    elif req[\"deep_coding_terminal\"]:\n        runtime = \"Claude Agent SDK or PiAgent (+ L5 Sandbox)\"\n    else:\n        runtime = \"OpenAI Agents SDK (Handoffs + Guardrails)\"\n    return {\"runtime\": runtime, \"protocols\": [\"MCP\", \"Skills\", \"A2A\", \"AG-UI\"]}",
+        "simulatedOutput": "[Req: 3天财务审批 + 驳回从第2步分叉重跑 + 审计轨迹]\n-> runtime: LangGraph v1.x (PostgresSaver + interrupt + Time-Travel)\n-> protocols: ['MCP', 'Skills', 'A2A', 'AG-UI'] (正交解耦防绑定)",
+        "outputLabel": "选型结果"
       }
     },
     {
@@ -926,7 +1234,9 @@
           "whatHit": "阶段顺序错位：线上故障永远是“先止血回滚 → 再凭 Trace 定位根因 → 架构根治与量化验证 → 沉淀黄金集与 CI 防线”。",
           "prodBlast": "在业务受损时先花两小时排查根因而不回滚止血，会成倍扩大故障面；修完不补黄金集与 CI 断言，则同类问题下个月还会重演。",
           "mantra": "先回滚止血，再凭 Trace 查根因，灰度量化验证修复，最后沉淀黄金集与 CI 门禁。"
-        }
+        },
+        "template": "pipeline_ordering",
+        "exercisePayload": {}
       },
       "vaultCard": {
         "number": 56,
@@ -957,6 +1267,13 @@
           7,
           21
         ]
+      },
+      "codeExample": {
+        "title": "持续运维灰度 SLO 监控与 SCORE 事故沉淀配置",
+        "language": "yaml",
+        "code": "continuous_ops:\n  rollout_stages: [\"shadow_eval\", \"canary_5pct\", \"full_100pct\"]\n  auto_rollback_triggers:\n    pass_hat_3_min: 0.88\n    p95_ttft_ms_max: 1200\n    cache_hit_rate_min: 0.75\n    cost_per_solved_task_multiplier_max: 1.5\n  kill_switch: \"fallback_deterministic_workflow\"\n  postmortem_gate:\n    require_golden_dataset_case: true\n    require_ci_guardrail_assertion: true",
+        "simulatedOutput": "[Canary 5%] 检测到 cache_hit_rate=0.14 < 0.75 -> 42秒自动回滚至基线版本止血\n[OTel RCA] 定位根因: 新工具注册改动了 tools 数组顺序\n[SCORE Close] 已新增 Golden Case #61 与 CI 前缀顺序冻结断言 -> 重新灰度放量通过",
+        "outputLabel": "运维闭环"
       }
     }
   ]

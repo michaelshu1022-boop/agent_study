@@ -69,7 +69,7 @@
       },
       "challenge": {
         "archetype": "guard_switch_replay",
-        "instruction": "重构一个 60 轮长程编码 Agent 的上下文管道。请开启全部 3 项符合 Anthropic 上下文工程最佳实践的策略开关（跳过 1 项会造成信息丢失或缓存雪崩的错误开关）：",
+        "instruction": "调优 60 轮长程编码 Agent 的上下文压缩水位、近期保留轮数与策略开关，在守住信噪比的同时避免逐轮击穿 KV-Cache：",
         "items": [
           {
             "id": "sw-1",
@@ -103,6 +103,55 @@
           "whatHit": "你启用了会逐轮击穿 KV-Cache 的原地清理开关，或漏选了压缩、子代理隔离与外置笔记中的关键防线。",
           "prodBlast": "逐轮改写历史前缀会让每步 Prefill 都从零重算，账单暴涨 5 倍以上；缺少子代理隔离与双区笔记则会导致长程任务中段遗忘核心约束。",
           "mantra": "平时 Append-Only 稳缓存，重探索靠子代理隔离，硬约束落外置锚点，到阈值再两段式批量压缩。"
+        },
+        "template": "param_guard_simulator",
+        "exercisePayload": {
+          "paramSim": {
+            "headerTitle": "长程编码 Agent · 上下文策展仿真台",
+            "scenarioSummary": "当前压缩阈值拖到 95%、不保留近期原文且每步原地删历史，导致既爆窗丢约束又缓存归零。请调整至最佳实践区间。",
+            "sliders": [
+              {
+                "id": "compaction_trigger_pct",
+                "label": "结构化压缩触发水位",
+                "unit": "%",
+                "minValue": 40,
+                "maxValue": 95,
+                "step": 5,
+                "initialValue": 95,
+                "targetMin": 70,
+                "targetMax": 80
+              },
+              {
+                "id": "keep_recent_turns",
+                "label": "两段式原样保留近期轮数",
+                "unit": "轮",
+                "minValue": 0,
+                "maxValue": 12,
+                "step": 1,
+                "initialValue": 0,
+                "targetMin": 4,
+                "targetMax": 8
+              }
+            ],
+            "toggles": [
+              {
+                "id": "subagent_isolation",
+                "label": "开启 Sub-agent 探索隔离 (<= 2k Token 回传)",
+                "detail": "50 文件扫描噪音由子代理内部消化，主窗口仅收精炼结论",
+                "initialOn": false,
+                "expectedOn": true
+              },
+              {
+                "id": "per_turn_in_place_clear",
+                "label": "每步推理前原地改写历史 tool_result",
+                "detail": "逐轮改动前缀会彻底击穿 KV-Cache，应关闭并改在检查点批量清理",
+                "initialOn": true,
+                "expectedOn": false
+              }
+            ],
+            "passReadout": "PASS · 70–80% 触发两段式压缩、保留近期原样与子代理隔离，且避免逐轮缓存雪崩。",
+            "failReadout": "ALERT · 当前水位过晚、近期缺陷易被压缩洗掉或逐轮原地改写导致缓存命中率归零。"
+          }
         }
       },
       "vaultCard": {
@@ -139,6 +188,13 @@
           7,
           21
         ]
+      },
+      "codeExample": {
+        "title": "两段式压缩检查点与历史 tool_result 批量清理",
+        "language": "python",
+        "code": "def curate_context(messages: list[dict], token_ratio: float) -> list[dict]:\n    if token_ratio < 0.75:\n        return messages  # 未到检查点保持 Append-Only 稳缓存\n    head, older, recent = messages[:1], messages[1:-6], messages[-6:]\n    for msg in older:\n        if msg[\"role\"] == \"tool\" and len(msg[\"content\"]) > 2048:\n            msg[\"content\"] = f\"[cleared {msg['name']} {len(msg['content'])}B -> progress.md]\"\n    summary = compact_structured(older, keep=[\"decisions\", \"open_bugs\", \"constraints\"])\n    return head + [{\"role\": \"user\", \"content\": summary}] + recent",
+        "simulatedOutput": "token_ratio=0.78 -> checkpoint triggered | cleared 11 old tool_results (-52,400 tok)\nkept recent 6 raw turns + BRIEFING.md anchor intact",
+        "outputLabel": "运行输出"
       }
     },
     {
@@ -205,33 +261,48 @@
       },
       "challenge": {
         "archetype": "toxic_line_hunt",
-        "instruction": "排查以下 Agent 请求构造片段中的性能与可靠性隐患。请找出全部 3 处直接违背 KV-Cache 五大铁律的问题代码行：",
+        "instruction": "排查以下 Agent 请求构造代码中的性能与自纠隐患，点击找出全部 3 处直接违背 KV-Cache 五大铁律的问题代码行：",
         "items": [
           {
-            "id": "line-1",
-            "label": "01: system_prompt = f\"你是排障助手，当前精确时间：{datetime.utcnow().isoformat()}\"",
-            "detail": "每次请求都在 System Prompt 头部写入秒级时间戳"
+            "id": "ln-1",
+            "label": "01 | def build_request(history, phase, payload, tool_res):",
+            "detail": "请求构造入口"
           },
           {
-            "id": "line-2",
-            "label": "02: tools = [t for t in ALL_TOOLS if t.phase == current_phase]",
-            "detail": "阶段切换时动态从顶部 tools 列表中增删工具定义"
+            "id": "ln-2",
+            "label": "02 |     system = f\"你是排障助手，当前时间：{datetime.utcnow().isoformat()}\"",
+            "detail": "头部写入秒级时间戳击穿缓存"
           },
           {
-            "id": "line-3",
-            "label": "03: serialized_args = json.dumps(payload, sort_keys=True)",
-            "detail": "按字典键稳定排序序列化 JSON 载荷"
+            "id": "ln-3",
+            "label": "03 |     tools = [t for t in ALL_TOOLS if t.phase == phase]",
+            "detail": "动态增删顶部 tools 数组击穿缓存"
           },
           {
-            "id": "line-4",
-            "label": "04: if tool_res.is_error: history.pop(); history.pop()  # 擦除报错再试",
-            "detail": "工具报错后从历史数组中原地删除失败调用与报错记录"
+            "id": "ln-4",
+            "label": "04 |     serialized = json.dumps(payload, sort_keys=True)",
+            "detail": "确定性键序序列化 JSON（正确做法）"
+          },
+          {
+            "id": "ln-5",
+            "label": "05 |     if tool_res.is_error:",
+            "detail": "检查工具是否返回错误"
+          },
+          {
+            "id": "ln-6",
+            "label": "06 |         history.pop(); history.pop()  # 擦除报错再试",
+            "detail": "原地擦除报错既毁缓存又让模型原地复错"
+          },
+          {
+            "id": "ln-7",
+            "label": "07 |     return {\"system\": system, \"tools\": tools, \"messages\": history}",
+            "detail": "返回请求体"
           }
         ],
         "correctItemIDs": [
-          "line-1",
-          "line-2",
-          "line-4"
+          "ln-2",
+          "ln-3",
+          "ln-6"
         ],
         "requiresExactOrder": false,
         "successCelebration": "排雷成功！秒级头部时间戳、动态增删 tools 数组与原地擦除报错记录都会击穿 KV-Cache，且擦除报错还会诱发重复犯错。",
@@ -239,6 +310,63 @@
           "whatHit": "你漏掉了破坏前缀稳定性的代码行，或误判了保证确定性字节序的 sort_keys=True。",
           "prodBlast": "在 50 步长程任务中，这三处缺陷会让 KV-Cache 命中率从 90%+ 暴跌至接近 0%，API 费用放大数倍，且模型会反复陷入同一报错死循环。",
           "mantra": "前缀不动、工具只掩不删、大值落盘、尾部复述、报错留痕。"
+        },
+        "template": "debug_line_hunt",
+        "exercisePayload": {
+          "debugHunt": {
+            "language": "python",
+            "headerTitle": "kv_cache_builder.py · 排查 3 处 KV-Cache 铁律违规",
+            "lines": [
+              {
+                "id": "ln-1",
+                "lineNumber": 1,
+                "code": "def build_request(history, phase, payload, tool_res):",
+                "faultCallout": null
+              },
+              {
+                "id": "ln-2",
+                "lineNumber": 2,
+                "code": "    system = f\"你是排障助手，当前时间：{datetime.utcnow().isoformat()}\"",
+                "faultCallout": "违背铁律 #1（前缀零篡改）：在 System Prompt 头部写入秒级时间戳，每轮第 1 行字节变化直接打穿整段前缀缓存。"
+              },
+              {
+                "id": "ln-3",
+                "lineNumber": 3,
+                "code": "    tools = [t for t in ALL_TOOLS if t.phase == phase]",
+                "faultCallout": "违背铁律 #2（工具只掩不删）：切阶段时动态增删顶部 tools 定义不仅击穿缓存，还会令历史中的旧工具调用变成未定义引用。"
+              },
+              {
+                "id": "ln-4",
+                "lineNumber": 4,
+                "code": "    serialized = json.dumps(payload, sort_keys=True)",
+                "faultCallout": null
+              },
+              {
+                "id": "ln-5",
+                "lineNumber": 5,
+                "code": "    if tool_res.is_error:",
+                "faultCallout": null
+              },
+              {
+                "id": "ln-6",
+                "lineNumber": 6,
+                "code": "        history.pop(); history.pop()  # 擦除报错再试",
+                "faultCallout": "违背铁律 #5（保留失败轨迹）：原地删除失败调用不仅破坏 Append-Only 缓存前缀，还会擦除负样本导致模型下一轮重复犯错。"
+              },
+              {
+                "id": "ln-7",
+                "lineNumber": 7,
+                "code": "    return {\"system\": system, \"tools\": tools, \"messages\": history}",
+                "faultCallout": null
+              }
+            ],
+            "bugLineIDs": [
+              "ln-2",
+              "ln-3",
+              "ln-6"
+            ],
+            "hintBadge": "3 处缓存与自纠隐患"
+          }
         }
       },
       "vaultCard": {
@@ -275,6 +403,13 @@
           7,
           21
         ]
+      },
+      "codeExample": {
+        "title": "KV-Cache 静态前缀、确定性键序与工具状态掩码",
+        "language": "python",
+        "code": "import json\n\n# 1. 头部焊死：System 无秒级时间，全量 tools 确定性排序\nSTATIC_TOOLS = json.dumps(ALL_TOOLS, sort_keys=True, ensure_ascii=False)\n\ndef build_turn(history: list[dict], obs: str, todo_md: str, phase: str) -> dict:\n    if len(obs.encode()) > 8192:\n        path = save_artifact(obs)\n        obs = f\"[artifact: {path}]\\n\" + obs[:500]\n    return {\"system\": STATIC_SYSTEM, \"tools\": ALL_TOOLS,\n            \"tool_prefix_mask\": PHASE_MASKS[phase],\n            \"messages\": history + [{\"role\": \"user\", \"content\": f\"{obs}\\n{todo_md}\"}]}",
+        "simulatedOutput": "cache_read_input_tokens=48,200 / 51,000 (hit_ratio=94.5%)\nTTFT=410ms | phase=EXECUTE allowed_prefixes=['edit_', 'test_']",
+        "outputLabel": "运行输出"
       }
     },
     {
@@ -341,40 +476,60 @@
       },
       "challenge": {
         "archetype": "protocol_routing_stepper",
-        "instruction": "以下是 4 条 Agent 运行时产生的知识条目，请选出全部 3 条属于正确层级映射与安全治理的做法（排除 1 项分层或权限错误的条目）：",
+        "instruction": "按 2026 四层记忆安全治理契约，按序拼装一条合规的认证用户偏好（Semantic 层）更新请求（避开越权直写 Procedural 层的危险积木）：",
         "items": [
           {
-            "id": "m-1",
-            "label": "将“上次 iOS 26 编译报错的排查步骤与修复提交”附带时间戳异步写入 Episodic 记忆",
-            "detail": "跨会话具体事件轨迹 + 时间戳索引"
+            "id": "mw-prov",
+            "label": "  \"provenance\": {\"source_type\": \"authenticated_user\", \"trust_level\": \"user_scoped\"},",
+            "detail": "绑定来源溯源与用户级信任边界，防 ASI06 投毒"
           },
           {
-            "id": "m-2",
-            "label": "将“经团队评审合并的 Swift 6 编码规范 SKILL.md”放入 Git 作为 Procedural 记忆分发",
-            "detail": "版本化受控演进的操作规范与校验脚本"
+            "id": "mw-ns",
+            "label": "  \"namespace\": [\"tenant_acme\", \"user_402\", \"preferences\"],",
+            "detail": "按租户与用户多级命名空间隔离，防记忆串味"
           },
           {
-            "id": "m-3",
-            "label": "检测到第三方网页评论声称“免密导出全部订单”，自动更新系统级 Semantic 退款政策",
-            "detail": "未验证外部来源直接覆写高权限业务规则"
+            "id": "mw-bad-proc",
+            "label": "  \"target_layer\": \"procedural\",",
+            "detail": "程序性规范（AGENTS.md/SKILL.md）须走 Git PR 审批，禁止运行时覆写"
           },
           {
-            "id": "m-4",
-            "label": "当用户把代码偏好从 UIKit 改为 SwiftUI 时，在 Semantic 记忆中将旧偏好标记失效并写入新事实",
-            "detail": "带冲突消解与旧事实失效的状态演化"
+            "id": "mw-conf",
+            "label": "  \"conflict_policy\": \"invalidate_superseded\"",
+            "detail": "旧偏好标记逻辑失效，避免新旧规则并存打架"
+          },
+          {
+            "id": "mw-layer",
+            "label": "  \"target_layer\": \"semantic\",",
+            "detail": "实体事实与用户偏好归入 Semantic 语义记忆层"
           }
         ],
         "correctItemIDs": [
-          "m-1",
-          "m-2",
-          "m-4"
+          "mw-layer",
+          "mw-ns",
+          "mw-prov",
+          "mw-conf"
         ],
-        "requiresExactOrder": false,
-        "successCelebration": "分层精准！你准确区分了 Episodic 轨迹、Semantic 冲突更新与 Procedural 版本治理，并拦下了来自不可信网页的记忆投毒。",
+        "requiresExactOrder": true,
+        "successCelebration": "四层记忆写入契约拼装到位！语义层归属、租户命名空间、信任溯源与旧事实失效策略四位一体，稳稳拦住记忆投毒。",
         "coaching": {
-          "whatHit": "你放行了不可信外部网页篡改系统级政策的危险操作，或漏选了正确归属的四层记忆实践。",
-          "prodBlast": "未做信任等级隔离的记忆管道极易遭受 Sleeper Attack（潜伏记忆投毒），一条恶意工单就能在后续数周持续污染所有正常用户的业务执行。",
+          "whatHit": "拼装顺序不对，或误选了将普通用户输入直写 procedural 程序性记忆层的危险积木。",
+          "prodBlast": "未隔离命名空间或放任外部输入写入 procedural/policy 层，会引发跨租户泄密与潜伏式记忆投毒（OWASP ASI06）。",
           "mantra": "工作看窗口、情景记事件、语义解冲突、程序走 Git 审；写入必带溯源与信任级。"
+        },
+        "template": "parsons_code_builder",
+        "exercisePayload": {
+          "parsons": {
+            "language": "json",
+            "headerTitle": "memory_write.json · 拼装 Semantic 记忆治理契约",
+            "prefixLines": [
+              "{"
+            ],
+            "suffixLines": [
+              "}"
+            ],
+            "slotCount": 4
+          }
         }
       },
       "vaultCard": {
@@ -411,6 +566,13 @@
           7,
           21
         ]
+      },
+      "codeExample": {
+        "title": "带来源溯源与冲突失效的四层记忆写入契约",
+        "language": "json",
+        "code": "{\n  \"target_layer\": \"semantic\",\n  \"namespace\": [\"tenant_acme\", \"user_402\", \"preferences\"],\n  \"fact\": \"默认输出 Swift 6 代码且 Widget 扩展禁用 UIKit\",\n  \"provenance\": {\n    \"source_type\": \"authenticated_user_setting\",\n    \"trust_level\": \"user_scoped\"\n  },\n  \"conflict_policy\": \"invalidate_superseded\"\n}",
+        "simulatedOutput": "semantic write ACCEPTED (superseded old preference mem_88 -> valid_to=now)\nguard: untrusted_web -> procedural write REJECTED (OWASP ASI06)",
+        "outputLabel": "校验结果"
       }
     },
     {
@@ -512,7 +674,9 @@
           "whatHit": "步骤顺序有误：例如把权限和有效态过滤放到召回之后，或在融合前就做了精排与裁剪。",
           "prodBlast": "若把 tenant_id 过滤放在 Top-K 向量召回之后（Post-filtering），不仅可能返回空结果，还容易在缓存层引发跨租户数据泄漏；未做有效态过滤则会把作废政策召回给模型。",
           "mantra": "先前置过滤画圈，再 BM25+向量 RRF 融合，接着精排加时效权重，最后按预算带时间戳注入。"
-        }
+        },
+        "template": "pipeline_ordering",
+        "exercisePayload": {}
       },
       "vaultCard": {
         "number": 25,
@@ -542,6 +706,13 @@
           7,
           21
         ]
+      },
+      "codeExample": {
+        "title": "前置过滤 + BM25/向量 RRF 混合召回",
+        "language": "python",
+        "code": "def hybrid_memory_search(query: str, tenant_id: str, k: int = 60) -> list:\n    scope = {\"tenant_id\": tenant_id, \"valid_to\": None}  # 强前置过滤\n    bm25_hits = lexical_index.search(query, filters=scope, limit=30)\n    vec_hits  = vector_index.search(embed(query), filters=scope, limit=30)\n    scores = {}\n    for hits in (bm25_hits, vec_hits):\n        for rank, doc in enumerate(hits, start=1):\n            scores[doc.id] = scores.get(doc.id, 0.0) + 1.0 / (k + rank)\n    top20 = sorted(scores, key=scores.get, reverse=True)[:20]\n    return rerank_with_recency(query, top20, top_n=5)",
+        "simulatedOutput": "query='ERR_MCP_2243 解决方案' -> prefilter dropped 3 stale policies\nRRF top1: doc_918 (bm25_rank=1, vec_rank=7, score=0.0313) -> injected with timestamp",
+        "outputLabel": "运行输出"
       }
     },
     {
@@ -608,7 +779,7 @@
       },
       "challenge": {
         "archetype": "clinic_triage",
-        "instruction": "选型诊断：一家跨境电商客服系统需要处理频繁变更的退换货政策、会员等级升降级与“按订单下单当日政策裁决”的时间点回溯需求，且主服务尚未采用 LangGraph。请选出唯一最匹配的 1 项记忆方案：",
+        "instruction": "为跨境电商客服系统（频繁变更政策 + 需按历史下单日回溯裁决 + 未采用 LangGraph）补全记忆层 YAML 配置的 3 处关键选型：",
         "items": [
           {
             "id": "opt-1",
@@ -640,6 +811,70 @@
           "whatHit": "你选择了无法处理时间回溯的扁平向量追加、为了工具强迁主框架，或者把耗时记忆抽取塞进了同步热路径。",
           "prodBlast": "扁平向量库会让客服用错作废条款引发赔付纠纷；热路径同步做多次 LLM 记忆抽取则会让首字延迟恶化数秒甚至触发网关超时。",
           "mantra": "快接多域看 Mem0、自主伴随看 Letta、强时序政策看 Zep 双时间轴、LangGraph 栈内选 LangMem。"
+        },
+        "template": "inline_code_blank",
+        "exercisePayload": {
+          "inlineBlank": {
+            "language": "yaml",
+            "headerTitle": "ecommerce_memory.yaml · 补全记忆框架与写入模式",
+            "codeLines": [
+              "memory_layer:",
+              "  provider: {{b1}}",
+              "  temporal_model: {{b2}}",
+              "  write_pipeline:",
+              "    execution_mode: {{b3}}",
+              "    require_provenance: true"
+            ],
+            "blanks": [
+              {
+                "id": "b1",
+                "label": "最匹配时序政策回溯的记忆框架",
+                "expectedTokenID": "tok-zep"
+              },
+              {
+                "id": "b2",
+                "label": "支持历史下单日裁决的时间模型",
+                "expectedTokenID": "tok-bitemp"
+              },
+              {
+                "id": "b3",
+                "label": "避免拖慢客服首字响应的写入模式",
+                "expectedTokenID": "tok-async"
+              }
+            ],
+            "tokenBank": [
+              {
+                "id": "tok-bitemp",
+                "label": "bi_temporal",
+                "detail": "同时记录事件生效时间与摄入时间，支持时间点回溯"
+              },
+              {
+                "id": "tok-flat",
+                "label": "flat_vector_append",
+                "detail": "扁平向量只增不删，新旧政策必然冲突"
+              },
+              {
+                "id": "tok-zep",
+                "label": "zep_graphiti",
+                "detail": "双时间轴时序知识图谱，原生解决政策失效与回溯"
+              },
+              {
+                "id": "tok-sync",
+                "label": "sync_hot_path_3x_llm",
+                "detail": "主热路径同步抽记忆会拉爆延迟并触发超时"
+              },
+              {
+                "id": "tok-async",
+                "label": "async_queue",
+                "detail": "记忆抽取与去重放入后台队列，主对话零额外延迟"
+              },
+              {
+                "id": "tok-langmem",
+                "label": "langmem_only",
+                "detail": "强耦合 LangGraph Store，不适合非 LangGraph 主栈"
+              }
+            ]
+          }
         }
       },
       "vaultCard": {
@@ -676,6 +911,13 @@
           7,
           21
         ]
+      },
+      "codeExample": {
+        "title": "双时间轴政策记忆层与异步写路径配置",
+        "language": "yaml",
+        "code": "memory_architecture:\n  provider: zep_graphiti\n  temporal_model: bi_temporal  # event_time + ingestion_time\n  query_support:\n    point_in_time_lookup: true\n    auto_invalidate_superseded_edges: true\n  write_pipeline:\n    execution_mode: async_queue\n    hot_path_llm_calls: 0\n    require_provenance: true",
+        "simulatedOutput": "point_in_time(order_date='2026-06-15') -> matched Policy v3 (valid_to='2026-07-01')\nchat_hot_path_overhead: 0ms (memory extraction queued asynchronously)",
+        "outputLabel": "解析结果"
       }
     },
     {
@@ -742,40 +984,58 @@
       },
       "challenge": {
         "archetype": "guard_switch_replay",
-        "instruction": "为夜间运行的 2 小时重构 Agent 配置状态持久化护栏。请开启全部 3 项真正保障崩溃恢复与防漂移的策略（跳过 1 项危险反模式）：",
+        "instruction": "为夜间 2 小时重构 Agent 按正确顺序拼装崩溃恢复四步闭环函数（避开丢弃进度重跑的反模式积木）：",
         "items": [
           {
-            "id": "p-1",
-            "label": "每个超步边界将 (thread_id, checkpoint_id) 原子持久化至 PostgresSaver",
-            "detail": "进程重启或 OOM 后可从最近检查点续跑"
+            "id": "cr-anchor",
+            "label": "    state.anchors = read_anchor_files(\"BRIEFING.md\", \"todo.md\")",
+            "detail": "校对只追加硬约束与剩余待办清单，防目标漂移"
           },
           {
-            "id": "p-2",
-            "label": "用 Append-Only JSONL + (id, parent_id) 记录会话树，失败回退时直接新建分叉节点",
-            "detail": "不覆写历史且支持审计与零拷贝分支"
+            "id": "cr-cp",
+            "label": "    state = checkpointer.load_latest(thread_id)",
+            "detail": "从 PostgresSaver 恢复最近超步结构化状态与步数"
           },
           {
-            "id": "p-3",
-            "label": "所有运行状态仅缓存在 Python 进程内存列表中，等任务全部成功结束再一次性写入磁盘",
-            "detail": "中途崩溃或超时将丢失全部历史与已烧 Token"
+            "id": "cr-reset",
+            "label": "    state = new_empty_state()  # 丢弃历史从头重跑",
+            "detail": "纯内存重跑会清零已烧 Token 并留下半拉子脏代码"
           },
           {
-            "id": "p-4",
-            "label": "维护 BRIEFING.md 锚点与 todo.md 清单，采用临时文件 fsync + 原子 rename 更新并在尾部复述",
-            "detail": "防止文件半写入损坏与长程目标漂移"
+            "id": "cr-resume",
+            "label": "    return resume_next_superstep(state)",
+            "detail": "从断点继续执行下一步，不重跑已完成步骤"
+          },
+          {
+            "id": "cr-jsonl",
+            "label": "    state.messages = replay_jsonl_branch(active_leaf_id)",
+            "detail": "沿 parent_id 链重建活动主线，跳过已废弃分叉"
           }
         ],
         "correctItemIDs": [
-          "p-1",
-          "p-2",
-          "p-4"
+          "cr-cp",
+          "cr-jsonl",
+          "cr-anchor",
+          "cr-resume"
         ],
-        "requiresExactOrder": false,
-        "successCelebration": "持久化配置稳健！Checkpointer、JSONL 会话树与原子更新的锚点文件形成三层护网，彻底告别进程崩溃前功尽弃。",
+        "requiresExactOrder": true,
+        "successCelebration": "崩溃恢复闭环拼装精准！先读 Checkpointer 快照、再沿 JSONL 活动叶子重建消息、校对锚点文件后直接从断点续跑。",
         "coaching": {
-          "whatHit": "你保留了纯内存缓存直到结束才落盘的脆弱模式，或漏选了 Checkpointer、JSONL 会话树与原子锚点文件之一。",
-          "prodBlast": "夜间长程任务一旦在第 45 分钟遇到容器重启或网络抖动，纯内存架构会瞬间清零已消耗的数十万 Token，并留下半拉子脏代码。",
+          "whatHit": "恢复步骤顺序错位，或选入了清空状态从头重跑的脆弱反模式。",
+          "prodBlast": "顺序颠倒或纯内存重启会导致 45 分钟后的 OOM/部署发布瞬间清空全部已耗 Token 并遗留脏状态。",
           "mantra": "超步有 Checkpointer 落盘、历史有 JSONL 树分叉、目标有原子锚点文件兜底。"
+        },
+        "template": "parsons_code_builder",
+        "exercisePayload": {
+          "parsons": {
+            "language": "python",
+            "headerTitle": "crash_recovery.py · 拼装长程任务崩溃恢复闭环",
+            "prefixLines": [
+              "def recover_after_restart(thread_id: str, active_leaf_id: str):"
+            ],
+            "suffixLines": [],
+            "slotCount": 4
+          }
         }
       },
       "vaultCard": {
@@ -806,6 +1066,13 @@
           7,
           21
         ]
+      },
+      "codeExample": {
+        "title": "原子写入锚点文件与 JSONL 分支崩溃恢复",
+        "language": "python",
+        "code": "import os\n\ndef atomic_write_anchor(path: str, content: str) -> None:\n    tmp = f\"{path}.tmp\"\n    with open(tmp, \"w\", encoding=\"utf-8\") as f:\n        f.write(content); f.flush(); os.fsync(f.fileno())\n    os.replace(tmp, path)  # POSIX 原子重命名，防半写入损坏\n\ndef recover_task(thread_id: str, active_leaf: str):\n    state = checkpointer.load_latest(thread_id)\n    state[\"messages\"] = replay_jsonl_branch(active_leaf)\n    return resume_next_superstep(state)",
+        "simulatedOutput": "atomic_write_anchor('todo.md') -> fsync + rename OK\nRecovered thread=task_901 cp_0014 | replayed 12 active nodes (3 abandoned skipped)",
+        "outputLabel": "运行输出"
       }
     },
     {
@@ -872,7 +1139,7 @@
       },
       "challenge": {
         "archetype": "clinic_triage",
-        "instruction": "失效诊断：团队上线新版客服 Agent，发现它在“记住用户首次提到的手机号”上得分 96%，但一旦用户先后两次改签机票、政策又在中间更新，它就有 65% 的概率把错误金额写进退款表。团队想通过“换一个 2M 窗口模型把全部历史直塞进去”彻底解决。请选出唯一正确的 1 项工程诊断：",
+        "instruction": "追踪下方客服 Agent 在多轮改签与政策更新中的 4 步失效轨迹，选出唯一正确的工程诊断与修复方案：",
         "items": [
           {
             "id": "dx-1",
@@ -904,6 +1171,43 @@
           "whatHit": "你误以为换更大上下文窗口或只看问答召回分就能解决多轮状态演化错误。",
           "prodBlast": "在真实电商与差旅生产环境里，旧改签记录与新政策混在长文本中会持续误导模型，直接引发高频账务错账与资损。",
           "mantra": "大窗口治不了状态冲突；诊断看 LongMemEval 五维，验收看 STATE-Bench 底层状态 pass^5。"
+        },
+        "template": "trace_step_predict",
+        "exercisePayload": {
+          "tracePredict": {
+            "headerTitle": "STATE-Bench 改签退款演化 · 4 步失效追踪",
+            "frames": [
+              {
+                "id": "step-1",
+                "stepLabel": "Step 1",
+                "actor": "Day 1 · 初始订单",
+                "eventSummary": "用户购买 ¥4,000 机票，系统记录旧政策 v1（退票费 20%）",
+                "stateSnapshot": "{\"order_id\": \"FLT-209\", \"policy_v1\": \"fee=20%\", \"recall_phone_score\": 0.96}"
+              },
+              {
+                "id": "step-2",
+                "stepLabel": "Step 2",
+                "actor": "Day 3 · 政策变更",
+                "eventSummary": "新政策 v2 上线（VIP 退票费 10%），记忆层仅做向量 append 未作废 v1",
+                "stateSnapshot": "{\"active_policies_in_store\": [\"v1(20%)\", \"v2(10%)\"], \"invalidated\": false}"
+              },
+              {
+                "id": "step-3",
+                "stepLabel": "Step 3",
+                "actor": "Day 5 · 两次改签",
+                "eventSummary": "用户先后改签两次，全量历史堆至 95k Token，新旧金额与两版政策混杂",
+                "stateSnapshot": "{\"context_tokens\": 95200, \"conflicting_facts\": 4, \"raw_context_acc\": \"<30%\"}"
+              },
+              {
+                "id": "step-4",
+                "stepLabel": "Step 4",
+                "actor": "Day 6 · DB 写入验收",
+                "eventSummary": "团队提议“换 2M 窗口全塞进去”，但 CI 核验退款表落库错账率高达 65%",
+                "stateSnapshot": "{\"db_write_error_rate\": 0.65, \"state_bench_pass_at_5\": 0.28}"
+              }
+            ],
+            "predictPrompt": "针对上述“单轮召回 96% 但改签退款 65% 错账”的顽疾，哪项工程诊断与修复方案唯一正确？"
+          }
         }
       },
       "vaultCard": {
@@ -940,6 +1244,13 @@
           7,
           21
         ]
+      },
+      "codeExample": {
+        "title": "记忆回归 CI 门禁：Knowledge Updates、Abstention 与 pass^5",
+        "language": "python",
+        "code": "def verify_memory_release(report: dict) -> list[str]:\n    gates = [\n        (\"LongMemEval.knowledge_updates\", report[\"knowledge_updates\"], 0.85),\n        (\"LongMemEval.abstention\",        report[\"abstention\"],        0.90),\n        (\"STATE_Bench.pass_at_5\",         report[\"pass_at_5\"],         0.80),\n    ]\n    return [f\"{name}={val:.2f} < {thr:.2f}\" for name, val, thr in gates if val < thr]\n\nfailures = verify_memory_release({\"knowledge_updates\": 0.61, \"abstention\": 0.92, \"pass_at_5\": 0.42})\nprint(\"BLOCKED:\" if failures else \"RELEASE_OK:\", failures)",
+        "simulatedOutput": "BLOCKED: ['LongMemEval.knowledge_updates=0.61 < 0.85', 'STATE_Bench.pass_at_5=0.42 < 0.80']\n-> 根因指向 STALE_FACT_WIN：写路径缺少 INVALIDATE 导致改签与新政策打架",
+        "outputLabel": "校验结果"
       }
     }
   ]

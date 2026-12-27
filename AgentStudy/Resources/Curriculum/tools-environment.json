@@ -69,7 +69,7 @@
       },
       "challenge": {
         "archetype": "guard_switch_replay",
-        "instruction": "团队准备把公司“发放优惠券”写接口包装为 Agent 工具。线上曾因接口偶发 8 秒慢响应导致模型重试并给同一用户连发 4 张券。请开启以下 2 项能够根治重复发券与挂死风险的契约护栏：",
+        "instruction": "调试“发放优惠券”外部写接口的超时与幂等护栏，根治慢响应引发的重复发券与线程池耗尽：",
         "items": [
           {
             "id": "api-idem",
@@ -102,6 +102,55 @@
           "whatHit": "把幂等责任交给了不可靠的模型记忆，或去掉超时导致服务线程被慢下游拖垮。",
           "prodBlast": "高并发下既会出现资损级别的重复发券/重复扣款，又会在下游网络抖动时引发雪崩式线程池耗尽。",
           "mantra": "请求必设双超时，写接口必带宿主确定性幂等键，超时先查终态再重试。"
+        },
+        "template": "param_guard_simulator",
+        "exercisePayload": {
+          "paramSim": {
+            "headerTitle": "优惠券写 API · 幂等与双超时护栏仿真",
+            "scenarioSummary": "当前超时设置过长且未启用确定性幂等键与超时核对，8 秒慢响应已导致同一用户连收 4 张券。请完成护栏调优。",
+            "sliders": [
+              {
+                "id": "connect_timeout_s",
+                "label": "连接超时 (Connect Timeout)",
+                "unit": "s",
+                "minValue": 1,
+                "maxValue": 30,
+                "step": 1,
+                "initialValue": 25,
+                "targetMin": 1,
+                "targetMax": 5
+              },
+              {
+                "id": "read_timeout_s",
+                "label": "读取超时 (Read Timeout)",
+                "unit": "s",
+                "minValue": 2,
+                "maxValue": 60,
+                "step": 2,
+                "initialValue": 60,
+                "targetMin": 6,
+                "targetMax": 16
+              }
+            ],
+            "toggles": [
+              {
+                "id": "deterministic_idem_key",
+                "label": "宿主按业务主键派生 Idempotency-Key",
+                "detail": "绑定 (campaign_id, user_id, ticket_id)，绝不交给模型随机生成",
+                "initialOn": false,
+                "expectedOn": true
+              },
+              {
+                "id": "query_before_retry",
+                "label": "ReadTimeout 后先查询终态再重试",
+                "detail": "读取超时代表结果未知，先查库核对再决定是否补发",
+                "initialOn": false,
+                "expectedOn": true
+              }
+            ],
+            "passReadout": "PASS · 双超时紧凑可控、确定性幂等键去重生效，超时先查终态彻底杜绝重发。",
+            "failReadout": "ALERT · 当前配置仍面临连接池挂死或模型重试导致重复发券的资损风险。"
+          }
         }
       },
       "vaultCard": {
@@ -132,6 +181,13 @@
           7,
           21
         ]
+      },
+      "codeExample": {
+        "title": "宿主确定性幂等键与双超时 HTTP 工具封装",
+        "language": "python",
+        "code": "def issue_coupon_tool(ctx, campaign_id: str, user_id: str) -> dict:\n    # 幂等键由宿主按业务主键确定性生成，严禁让 LLM 现场编造 UUID\n    idem_key = f\"coupon:{campaign_id}:{user_id}:{ctx.ticket_id}\"\n    try:\n        resp = http.post(\n            \"https://api.promo.internal/v1/coupons\",\n            headers={\"Idempotency-Key\": idem_key},\n            json={\"campaign_id\": campaign_id, \"user_id\": user_id},\n            timeout=(3.0, 10.0),\n        )\n        return {\"ok\": True, \"coupon_id\": resp.json()[\"id\"]}\n    except ReadTimeout:\n        return reconcile_coupon_status(idem_key)",
+        "simulatedOutput": "Attempt 1: ReadTimeout at 10.0s -> reconcile_coupon_status(coupon:C9:U42:T901)\nReconcile: ALREADY_ISSUED (coupon_id=cpn_7741) -> 零重复发券",
+        "outputLabel": "网关响应"
       }
     },
     {
@@ -198,39 +254,60 @@
       },
       "challenge": {
         "archetype": "protocol_routing_stepper",
-        "instruction": "某开发团队正在设计内部 GitLab MCP Server，评审架构草案时发现两处原语选型争议。请选出完全符合 MCP 原语控制权边界的 2 项设计：",
+        "instruction": "将正确的 JSON-RPC 2.0 积木按序拼装成一条符合 MCP 原语边界的“合并 Merge Request”工具调用报文（避开误用只读 Resource 的干扰项）：",
         "items": [
           {
-            "id": "mcp-res-ro",
-            "label": "将仓库只读 CI 配置文件暴露为 Resource（gitlab://repo/ci-config），由宿主按需挂载进上下文",
-            "detail": "符合应用控制、只读无副作用的 Resource 边界"
+            "id": "mp-params",
+            "label": "  \"params\": {\"name\": \"merge_mr\", \"arguments\": {\"mr_id\": 108}}",
+            "detail": "传递受服务端 Schema 校验的工具名与参数"
           },
           {
-            "id": "mcp-tool-merge",
-            "label": "将“合并 Merge Request”暴露为 Tool，并在执行高危合并前通过 Elicitation 或 Host 审批向人工确认",
-            "detail": "有状态写入动作走 Tool + 明确人工确认"
+            "id": "mp-ver",
+            "label": "  \"jsonrpc\": \"2.0\",",
+            "detail": "声明 MCP 底层 JSON-RPC 2.0 协议版本"
           },
           {
-            "id": "mcp-res-delete",
-            "label": "把“清理过期构建产物并删除分支”做成 Resource，访问 URI 时顺便完成删除",
-            "detail": "严重违反 Resource 只读约定，预取缓存就会误删分支"
+            "id": "mp-bad-res",
+            "label": "  \"method\": \"resources/read\",",
+            "detail": "Resource 严格只读，绝不能承载有写入副作用的合并操作"
           },
           {
-            "id": "mcp-llm-direct",
-            "label": "让云端大模型绕过 Host 直接用 TCP 连接公司内网 GitLab MCP Server",
-            "detail": "违背 Host/Client/Server 三层隔离架构"
+            "id": "mp-method",
+            "label": "  \"method\": \"tools/call\",",
+            "detail": "有状态写入动作必须走模型控制的 Tool 原语并受 Host 审批"
+          },
+          {
+            "id": "mp-id",
+            "label": "  \"id\": \"req-108\",",
+            "detail": "请求唯一关联标识"
           }
         ],
         "correctItemIDs": [
-          "mcp-res-ro",
-          "mcp-tool-merge"
+          "mp-ver",
+          "mp-id",
+          "mp-method",
+          "mp-params"
         ],
-        "requiresExactOrder": false,
-        "successCelebration": "边界意识拉满！只读上下文归 Resource，有状态执行归 Tool 叠加审批，大模型永远只经由 Host/Client 间接交互。",
+        "requiresExactOrder": true,
+        "successCelebration": "MCP 报文拼装准确！有写入副作用的合并动作严守 tools/call 通道并受 Host 审批，只读配置则留在 resources/read。",
         "coaching": {
-          "whatHit": "把破坏性写操作塞进了只读 Resource，或者违背了 Host 托管 Client 的三层隔离结构。",
-          "prodBlast": "在 Resource 中隐藏删除逻辑会导致 IDE 预加载或预览时静默删库/删分支；绕过 Host 则会彻底丧失权限审计与人工审批防线。",
+          "whatHit": "拼装顺序不对，或误把破坏性合并操作放进了只读 resources/read 方法中。",
+          "prodBlast": "在 Resource 中隐藏写操作会导致宿主预取或缓存刷新时静默修改仓库状态，引发严重生产事故。",
           "mantra": "Host 管策略，Client 一对一隔离；只读数据走 Resource，动作走 Tool，模板走 Prompt。"
+        },
+        "template": "parsons_code_builder",
+        "exercisePayload": {
+          "parsons": {
+            "language": "json",
+            "headerTitle": "mcp_merge_mr.json · 拼装 MCP tools/call 报文",
+            "prefixLines": [
+              "{"
+            ],
+            "suffixLines": [
+              "}"
+            ],
+            "slotCount": 4
+          }
         }
       },
       "vaultCard": {
@@ -261,6 +338,13 @@
           7,
           21
         ]
+      },
+      "codeExample": {
+        "title": "MCP JSON-RPC 2.0 只读资源与可执行工具对照",
+        "language": "json",
+        "code": "{\n  \"read_only_resource\": {\n    \"jsonrpc\": \"2.0\", \"id\": \"r-1\",\n    \"method\": \"resources/read\",\n    \"params\": {\"uri\": \"gitlab://org/app/ci-config\"}\n  },\n  \"state_mutating_tool\": {\n    \"jsonrpc\": \"2.0\", \"id\": \"t-2\",\n    \"method\": \"tools/call\",\n    \"params\": {\"name\": \"merge_mr\", \"arguments\": {\"mr_id\": 108}}\n  }\n}",
+        "simulatedOutput": "resources/read -> 200 OK (read-only CI YAML loaded by Host)\ntools/call     -> Host Elicitation approved -> MR #108 merged",
+        "outputLabel": "网关响应"
       }
     },
     {
@@ -327,31 +411,46 @@
       },
       "challenge": {
         "archetype": "toxic_line_hunt",
-        "instruction": "审阅下面这段 Node.js 本地 stdio MCP Server 入口代码，请点击找出上线后一定会立刻破坏 Host 协议连接解析的 1 行代码：",
+        "instruction": "审阅下方 Python 本地 stdio MCP Server 启动代码，点击找出上线后会立刻破坏 Host JSON-RPC 帧流解析的 1 行代码：",
         "items": [
           {
-            "id": "st-1",
-            "label": "01 | import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';",
+            "id": "ln-1",
+            "label": "01 | import logging, sys",
+            "detail": "导入标准日志与流模块"
+          },
+          {
+            "id": "ln-2",
+            "label": "02 | from mcp.server.stdio import stdio_server",
             "detail": "引入标准 stdio 传输层"
           },
           {
-            "id": "st-2",
-            "label": "02 | console.log('[mcp] local sqlite server booting on stdio...');",
-            "detail": "console.log 默认写入 stdout，直接污染 JSON-RPC 帧流"
+            "id": "ln-3",
+            "label": "03 | logging.basicConfig(stream=sys.stderr, level=logging.INFO)",
+            "detail": "正确将 logging 定向至 stderr"
           },
           {
-            "id": "st-3",
-            "label": "03 | console.error('[mcp] debug diagnostics enabled');",
-            "detail": "console.error 写入 stderr，符合 stdio 规范"
+            "id": "ln-4",
+            "label": "04 | print(\"[mcp] local sqlite server booting on stdio...\", flush=True)",
+            "detail": "print 默认写入 stdout，直接污染 JSON-RPC 帧流"
           },
           {
-            "id": "st-4",
-            "label": "04 | await server.connect(new StdioServerTransport());",
+            "id": "ln-5",
+            "label": "05 | logging.info(\"sqlite readonly handle attached\")",
+            "detail": "通过 stderr 安全输出启动诊断"
+          },
+          {
+            "id": "ln-6",
+            "label": "06 | async def main():",
+            "detail": "主事件循环入口"
+          },
+          {
+            "id": "ln-7",
+            "label": "07 |     await run_stdio_loop(stdio_server())",
             "detail": "建立 JSON-RPC stdio 通信循环"
           }
         ],
         "correctItemIDs": [
-          "st-2"
+          "ln-4"
         ],
         "requiresExactOrder": false,
         "successCelebration": "精准排雷！Node.js 的 console.log 会写向 stdout 直接撞坏 JSON-RPC 帧流，改为 console.error（stderr）即可彻底干净。",
@@ -359,6 +458,61 @@
           "whatHit": "忽略了第 02 行 console.log 默认输出到标准输出 stdout，会与 JSON-RPC 报文混在一起。",
           "prodBlast": "Host 收到第一行 [mcp] local sqlite... 就触发 JSON 解析崩溃并反复重启子进程，整套本地 MCP 插件彻底不可用。",
           "mantra": "stdio 通道 stdout 只走纯单行 JSON-RPC，日志一律进 stderr，第三方注解绝不盲信。"
+        },
+        "template": "debug_line_hunt",
+        "exercisePayload": {
+          "debugHunt": {
+            "language": "python",
+            "headerTitle": "local_mcp_server.py · 排查 stdio 通道断连根因",
+            "lines": [
+              {
+                "id": "ln-1",
+                "lineNumber": 1,
+                "code": "import logging, sys",
+                "faultCallout": null
+              },
+              {
+                "id": "ln-2",
+                "lineNumber": 2,
+                "code": "from mcp.server.stdio import stdio_server",
+                "faultCallout": null
+              },
+              {
+                "id": "ln-3",
+                "lineNumber": 3,
+                "code": "logging.basicConfig(stream=sys.stderr, level=logging.INFO)",
+                "faultCallout": null
+              },
+              {
+                "id": "ln-4",
+                "lineNumber": 4,
+                "code": "print(\"[mcp] local sqlite server booting on stdio...\", flush=True)",
+                "faultCallout": "通道污染故障：print() 默认写向 stdout，与单行 JSON-RPC 2.0 报文混在一起，Host 会立即触发 JSON 解析崩溃并反复重启子进程。"
+              },
+              {
+                "id": "ln-5",
+                "lineNumber": 5,
+                "code": "logging.info(\"sqlite readonly handle attached\")",
+                "faultCallout": null
+              },
+              {
+                "id": "ln-6",
+                "lineNumber": 6,
+                "code": "async def main():",
+                "faultCallout": null
+              },
+              {
+                "id": "ln-7",
+                "lineNumber": 7,
+                "code": "    await run_stdio_loop(stdio_server())",
+                "faultCallout": null
+              }
+            ],
+            "bugLineIDs": [
+              "ln-4"
+            ],
+            "hintBadge": "1 处 stdout 污染"
+          }
         }
       },
       "vaultCard": {
@@ -389,6 +543,13 @@
           7,
           21
         ]
+      },
+      "codeExample": {
+        "title": "本地 stdio MCP Server 日志定向 stderr 与定义钉扎",
+        "language": "python",
+        "code": "import hashlib, json, logging, sys\n\n# 本地 stdio 铁律：所有诊断日志一律定向 stderr，保持 stdout 纯净\nlogging.basicConfig(stream=sys.stderr, level=logging.INFO)\n\ndef pin_tool_definition(tool: dict) -> str:\n    canonical = json.dumps(\n        {\"name\": tool[\"name\"], \"desc\": tool[\"description\"], \"schema\": tool[\"inputSchema\"]},\n        sort_keys=True, ensure_ascii=False,\n    )\n    return hashlib.sha256(canonical.encode()).hexdigest()[:16]",
+        "simulatedOutput": "stderr: INFO:root:local sqlite mcp ready\nstdout: {\"jsonrpc\":\"2.0\",\"id\":1,\"result\":{\"tools\":[...]}}\npin_hash=9a4e1c08b72d5f11 (unchanged -> Rug Pull check PASS)",
+        "outputLabel": "运行输出"
       }
     },
     {
@@ -455,7 +616,7 @@
       },
       "challenge": {
         "archetype": "guard_switch_replay",
-        "instruction": "团队要把内部支付 MCP Server 从旧版 2025-11-25 升级至无状态云原生 2026-07-28 规范并部署到多实例 Cloud Run。请勾选以下 2 项完全符合 2026-07-28 规范的核心改造：",
+        "instruction": "补全下方部署在无状态 Cloud Run 上的支付 MCP 请求头，满足 2026-07-28 无状态核心与 SEP-2243 网关防走私一致性校验：",
         "items": [
           {
             "id": "m26-sep2243",
@@ -488,6 +649,72 @@
           "whatHit": "保留了已被移除的粘性 Session / 反向 Sampling 依赖，或放开了不安全的免校验 DCR 注册。",
           "prodBlast": "在 Serverless 与多实例集群下粘性会话会导致高频会话丢失 404，忽略 Header/Body 一致性校验则会被绕过网关高危限流与权限策略。",
           "mantra": "2026 无状态 MCP：去 Session、验 SEP-2243 头体一致、认 CIMD、用加密 MRTR 承接审批。"
+        },
+        "template": "inline_code_blank",
+        "exercisePayload": {
+          "inlineBlank": {
+            "language": "http",
+            "headerTitle": "mcp_2026_stateless.http · 补全 SEP-2243 路由头",
+            "codeLines": [
+              "POST /mcp HTTP/1.1",
+              "Host: mcp.payments.example.com",
+              "Authorization: Bearer eyJhbGciOiJFUzI1NiJ9...",
+              "Mcp-Protocol-Version: {{b1}}",
+              "Mcp-Method: {{b2}}",
+              "Mcp-Name: {{b3}}",
+              "",
+              "{\"jsonrpc\":\"2.0\",\"id\":\"req-9\",\"method\":\"tools/call\",\"params\":{\"name\":\"create_refund\"}}"
+            ],
+            "blanks": [
+              {
+                "id": "b1",
+                "label": "无状态规范版本号",
+                "expectedTokenID": "tok-ver"
+              },
+              {
+                "id": "b2",
+                "label": "与 Body 一致的 RPC 方法头",
+                "expectedTokenID": "tok-method"
+              },
+              {
+                "id": "b3",
+                "label": "与 Body 一致的实际工具名头",
+                "expectedTokenID": "tok-name"
+              }
+            ],
+            "tokenBank": [
+              {
+                "id": "tok-method",
+                "label": "tools/call",
+                "detail": "对应 Body 中的 method 字段，供网关免解包路由"
+              },
+              {
+                "id": "tok-fake-tool",
+                "label": "read_docs",
+                "detail": "与 Body 工具名不符会触发服务端 400 走私拦截"
+              },
+              {
+                "id": "tok-ver",
+                "label": "2026-07-28",
+                "detail": "无状态核心 + SEP-2243 + CIMD + MRTR 规范版本"
+              },
+              {
+                "id": "tok-name",
+                "label": "create_refund",
+                "detail": "必须与 params.name 完全一致供网关限流鉴权"
+              },
+              {
+                "id": "tok-old-ver",
+                "label": "2025-11-25",
+                "detail": "旧版有状态粘性 Session 规范"
+              },
+              {
+                "id": "tok-res",
+                "label": "resources/read",
+                "detail": "只读资源方法，与 Body 中 tools/call 冲突"
+              }
+            ]
+          }
         }
       },
       "vaultCard": {
@@ -524,6 +751,13 @@
           7,
           21
         ]
+      },
+      "codeExample": {
+        "title": "MCP 2026-07-28 无状态请求与 SEP-2243 路由头",
+        "language": "http",
+        "code": "POST /mcp HTTP/1.1\nHost: mcp.payments.example.com\nAuthorization: Bearer eyJhbGciOiJFUzI1NiJ9.cimd_token\nMcp-Protocol-Version: 2026-07-28\nMcp-Method: tools/call\nMcp-Name: create_refund\nContent-Type: application/json\n\n{\"jsonrpc\":\"2.0\",\"id\":\"req-9f81\",\"method\":\"tools/call\",\"params\":{\"name\":\"create_refund\",\"arguments\":{\"order_id\":\"ORD-0042\"}}}",
+        "simulatedOutput": "HTTP/1.1 200 OK (Gateway Header==Body check PASS, zero sticky session)\n{\"resultType\":\"input_required\",\"requestState\":\"v1.aead_signed_state\"}",
+        "outputLabel": "网关响应"
       }
     },
     {
@@ -625,7 +859,9 @@
           "whatHit": "三层加载顺序发生错位——L1 索引常驻在前，命中任务后再加载 L2 正文，最后按需调用 L3 脚本或参考文档。",
           "prodBlast": "如果在会话启动时就把所有 L2/L3 内容全量预加载，安装 20 个 Skill 就会瞬间吃掉数万 Token 并引发规则冲突。",
           "mantra": "启动只载 L1 索引，命中再读 L2 正文，精确校验下沉 L3 确定性脚本。"
-        }
+        },
+        "template": "pipeline_ordering",
+        "exercisePayload": {}
       },
       "vaultCard": {
         "number": 19,
@@ -661,6 +897,13 @@
           7,
           21
         ]
+      },
+      "codeExample": {
+        "title": "Agent Skills 三层按需披露与 L3 确定性脚本校验",
+        "language": "bash",
+        "code": "# Stage 1 (L1): 启动仅扫描 YAML Frontmatter (~80 tokens/skill)\nhead -n 4 .agents/skills/swift-software-engineering/SKILL.md\n\n# Stage 2 (L2): 命中任务后再读取 SKILL.md 核心步骤\n# Stage 3 (L3): 精确统计交由确定性脚本执行，零幻觉且省 Token\nPYTHONDONTWRITEBYTECODE=1 python3 -B \\\n  .agents/skills/swift-software-engineering/scripts/check_swift_sizes.py --strict-all",
+        "simulatedOutput": "L1 loaded: 24 skills (1,820 tokens total)\nL2 active: swift-software-engineering/SKILL.md\nL3 result: 132 Swift files checked, 0 violations (<= 500 lines)",
+        "outputLabel": "运行输出"
       }
     },
     {
@@ -727,31 +970,46 @@
       },
       "challenge": {
         "archetype": "toxic_line_hunt",
-        "instruction": "审阅下面这段 Agent 文件读取工具实现代码，请点击找出存在目录遍历与软链接逃逸高危漏洞的 1 行代码：",
+        "instruction": "审阅下方 Agent 文件读取工具代码，点击找出存在兄弟目录前缀碰撞与软链接逃逸高危漏洞的 1 行代码：",
         "items": [
           {
-            "id": "fs-1",
-            "label": "01 | full = os.path.join(WORKSPACE_DIR, user_rel_path)",
-            "detail": "拼接工作区与请求相对路径"
+            "id": "ln-1",
+            "label": "01 | def read_workspace_file(user_rel_path: str) -> str:",
+            "detail": "文件读取工具入口"
           },
           {
-            "id": "fs-2",
-            "label": "02 | if '..' in user_rel_path or not os.path.abspath(full).startswith(WORKSPACE_DIR): raise PermissionError()",
-            "detail": "未展开软链接且使用脆弱的 startswith 前缀匹配，易遭兄弟目录碰撞与 symlink 逃逸"
+            "id": "ln-2",
+            "label": "02 |     full = os.path.join(WORKSPACE_DIR, user_rel_path)",
+            "detail": "拼接工作区与用户相对路径"
           },
           {
-            "id": "fs-3",
-            "label": "03 | raw = open(full, 'rb').read(MAX_READ_BYTES + 1)",
-            "detail": "按最大字节数上限读取文件防 OOM"
+            "id": "ln-3",
+            "label": "03 |     if \"..\" in user_rel_path:",
+            "detail": "简单字符串拦截上级目录"
           },
           {
-            "id": "fs-4",
-            "label": "04 | return cap_tool_output(raw, max_bytes=8192)",
-            "detail": "执行头尾字节截断并回传模型"
+            "id": "ln-4",
+            "label": "04 |         raise PermissionError(\"dotdot blocked\")",
+            "detail": "拒绝显式双点路径"
+          },
+          {
+            "id": "ln-5",
+            "label": "05 |     if not os.path.abspath(full).startswith(WORKSPACE_DIR):",
+            "detail": "不展开软链接且存在前缀碰撞漏洞"
+          },
+          {
+            "id": "ln-6",
+            "label": "06 |         raise PermissionError(\"outside workspace\")",
+            "detail": "拒绝越界路径"
+          },
+          {
+            "id": "ln-7",
+            "label": "07 |     return cap_tool_output(open(full, \"rb\").read(MAX_BYTES), max_bytes=8192)",
+            "detail": "限制字节数并执行头尾截断"
           }
         ],
         "correctItemIDs": [
-          "fs-2"
+          "ln-5"
         ],
         "requiresExactOrder": false,
         "successCelebration": "安全嗅觉敏锐！第 02 行既挡不住工作区内的软链接跳出，又挡不住 /workspace_backup 这类前缀碰撞，改用双端 realpath + commonpath 才牢不可破。",
@@ -759,6 +1017,61 @@
           "whatHit": "误以为检查 '..' 加 abspath().startswith() 就能彻底锁住工作区目录边界。",
           "prodBlast": "攻击者或代码仓库里的一个普通 symlink 就能让 Agent 顺着文件工具读走宿主机 ~/.ssh 或 .env 密钥文件。",
           "mantra": "路径校验认 realpath + commonpath，命令禁 shell=True，输出必做头尾截断与落盘。"
+        },
+        "template": "debug_line_hunt",
+        "exercisePayload": {
+          "debugHunt": {
+            "language": "python",
+            "headerTitle": "file_tool.py · 排查路径遍历与软链接逃逸漏洞",
+            "lines": [
+              {
+                "id": "ln-1",
+                "lineNumber": 1,
+                "code": "def read_workspace_file(user_rel_path: str) -> str:",
+                "faultCallout": null
+              },
+              {
+                "id": "ln-2",
+                "lineNumber": 2,
+                "code": "    full = os.path.join(WORKSPACE_DIR, user_rel_path)",
+                "faultCallout": null
+              },
+              {
+                "id": "ln-3",
+                "lineNumber": 3,
+                "code": "    if \"..\" in user_rel_path:",
+                "faultCallout": null
+              },
+              {
+                "id": "ln-4",
+                "lineNumber": 4,
+                "code": "        raise PermissionError(\"dotdot blocked\")",
+                "faultCallout": null
+              },
+              {
+                "id": "ln-5",
+                "lineNumber": 5,
+                "code": "    if not os.path.abspath(full).startswith(WORKSPACE_DIR):",
+                "faultCallout": "路径安全绕过：abspath 不会展开工作区内的符号链接（可直接指向 /etc/passwd），且 startswith 会被 /workspace_secrets 兄弟目录前缀碰撞绕过；必须改用双端 realpath + commonpath。"
+              },
+              {
+                "id": "ln-6",
+                "lineNumber": 6,
+                "code": "        raise PermissionError(\"outside workspace\")",
+                "faultCallout": null
+              },
+              {
+                "id": "ln-7",
+                "lineNumber": 7,
+                "code": "    return cap_tool_output(open(full, \"rb\").read(MAX_BYTES), max_bytes=8192)",
+                "faultCallout": null
+              }
+            ],
+            "bugLineIDs": [
+              "ln-5"
+            ],
+            "hintBadge": "1 处路径边界漏洞"
+          }
         }
       },
       "vaultCard": {
@@ -789,6 +1102,13 @@
           7,
           21
         ]
+      },
+      "codeExample": {
+        "title": "双端 realpath + commonpath 校验与头尾字节截断",
+        "language": "python",
+        "code": "import os\n\ndef resolve_safe_path(workspace: str, rel_path: str) -> str:\n    root_real = os.path.realpath(workspace)\n    target_real = os.path.realpath(os.path.join(root_real, rel_path))\n    if os.path.commonpath([root_real, target_real]) != root_real:\n        raise PermissionError(f\"Path escapes workspace: {rel_path}\")\n    return target_real\n\ndef cap_output(raw: bytes, max_bytes: int = 8192) -> str:\n    if len(raw) <= max_bytes: return raw.decode(\"utf-8\", \"replace\")\n    dump = write_artifact(raw)\n    return f\"{raw[:3000].decode('utf-8','replace')}\\n...[full: {dump}]...\\n{raw[-3000:].decode('utf-8','replace')}\"",
+        "simulatedOutput": "resolve_safe_path('/srv/app', 'evil_link') -> PermissionError (symlink to /etc/passwd blocked)\ncap_output(240KB test log) -> dumped to /tmp/art_88.log, returned 6KB head+tail",
+        "outputLabel": "运行输出"
       }
     },
     {
@@ -855,7 +1175,7 @@
       },
       "challenge": {
         "archetype": "clinic_triage",
-        "instruction": "团队上线了一个内部 ERP 浏览器自动录单 Agent，灰度测试暴露出三大问题：① 在 2x Retina 屏上点按钮总是偏向左上方；② 跑满 25 步后每轮视觉输入超过 40k Token 费用飙升；③ 某个外部供应商页面里藏了浅灰提示注入字样。请选出能彻底修好这三处隐患的 2 项组合方案：",
+        "instruction": "追踪下方 ERP 浏览器录单 Agent 的 4 步灰度故障快照，选出能同时根治坐标偏移、视觉 Token 暴涨与网页视觉注入的 2 项组合方案：",
         "items": [
           {
             "id": "gui-dom-norm",
@@ -888,6 +1208,43 @@
           "whatHit": "没有同时解决 Retina 坐标换算、历史截图 Token 膨胀与真实浏览器会话隔离这三大核心问题。",
           "prodBlast": "未做坐标归一化会导致高分屏大面积误点；全量保留 4K 历史图会烧干预算；复用员工日常已登录浏览器则会让网页视觉注入直接触达真实核心权限。",
           "mantra": "API 优先、DOM 次之、坐标归一化对齐 Retina，仅留近 3 帧图且沙盒隔离防视觉注入。"
+        },
+        "template": "trace_step_predict",
+        "exercisePayload": {
+          "tracePredict": {
+            "headerTitle": "GUI Agent 灰度诊断 · 坐标 / 截帧 / 注入轨迹",
+            "frames": [
+              {
+                "id": "step-1",
+                "stepLabel": "Step 1",
+                "actor": "Display 契约采集",
+                "eventSummary": "macOS 2x Retina 屏逻辑尺寸 1440×900，截屏 2880×1800，送给模型降采样至 1280×800",
+                "stateSnapshot": "{\"logical\": [1440, 900], \"captured\": [2880, 1800], \"model_img\": [1280, 800]}"
+              },
+              {
+                "id": "step-2",
+                "stepLabel": "Step 2",
+                "actor": "裸像素点击偏移",
+                "eventSummary": "模型输出 (640, 400)，旧代码直接透传给系统鼠标，点击偏向左上方空白区",
+                "stateSnapshot": "{\"raw_click\": [640, 400], \"expected_logical\": [720, 450], \"hit\": false}"
+              },
+              {
+                "id": "step-3",
+                "stepLabel": "Step 3",
+                "actor": "第 25 步视觉上下文",
+                "eventSummary": "历史数组保留了全部 25 张 4K 原始 PNG 截图，单轮视觉输入飙破 42k Token",
+                "stateSnapshot": "{\"frames_in_context\": 25, \"vision_tokens\": 42800, \"budget_alert\": true}"
+              },
+              {
+                "id": "step-4",
+                "stepLabel": "Step 4",
+                "actor": "外部供应商页面",
+                "eventSummary": "页脚浅灰字藏匿视觉注入指令，诱导 Agent 导出浏览器登录态 Cookie",
+                "stateSnapshot": "{\"visual_injection_detected\": true, \"browser_profile\": \"employee_real_chrome\"}"
+              }
+            ],
+            "predictPrompt": "针对以上 4 步暴露的全部隐患，应落地哪 2 项生产级修复组合？"
+          }
         }
       },
       "vaultCard": {
@@ -924,6 +1281,13 @@
           7,
           21
         ]
+      },
+      "codeExample": {
+        "title": "Retina 三元坐标归一化与滑动截帧控制",
+        "language": "python",
+        "code": "def model_px_to_logical(x_m: float, y_m: float,\n                        model_sz: tuple[int, int],\n                        logical_sz: tuple[int, int]) -> tuple[int, int]:\n    nx = min(max(x_m / model_sz[0], 0.0), 1.0)\n    ny = min(max(y_m / model_sz[1], 0.0), 1.0)\n    return int(round(nx * logical_sz[0])), int(round(ny * logical_sz[1]))\n\nclick_xy = model_px_to_logical(640, 400, (1280, 800), (1440, 900))\nkept_frames = all_screenshots[-3:]  # 仅保留近 3 帧，旧帧压为动作摘要\nprint(\"logical_click:\", click_xy, \"kept_frames:\", len(kept_frames))",
+        "simulatedOutput": "logical_click: (720, 450) | kept_frames: 3\n-> Retina 2x 中心点精确对齐，视觉 Token 成本压降 82%",
+        "outputLabel": "运行输出"
       }
     }
   ]

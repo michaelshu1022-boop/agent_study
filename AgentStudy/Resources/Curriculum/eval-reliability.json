@@ -70,7 +70,7 @@
       },
       "challenge": {
         "archetype": "toxic_line_hunt",
-        "instruction": "排查以下 4 条 OTel GenAI 埋点代码，找出全部 3 条不符合 2026 规范或存在合规隐患的写法（保留唯一 1 条规范实现）：",
+        "instruction": "补全下方 OTel GenAI 2026 规范埋点中的 3 处关键属性名，确保跨模型商兼容、缓存命中可计算且工具 Span 不脱链：",
         "items": [
           {
             "id": "otel-1",
@@ -99,11 +99,82 @@
           "otel-4"
         ],
         "requiresExactOrder": false,
-        "successCelebration": "排查准确！你找出了弃用属性、明文 PII 落盘和断链孤立 Span 三个典型埋点问题，保留了完全合规的标准 OTel GenAI Span。",
+        "successCelebration": "标准 OTel GenAI 属性全部精准填合！成功路径不填 error.type、采用 gen_ai.provider.name 并记录缓存读取量与 call_id。",
         "coaching": {
-          "whatHit": "漏选了已弃用的 gen_ai.system、未脱敏的推理事件落盘或缺少 parent_span_id 的断链工具 Span，或者误选了第 02 条标准写法。",
-          "prodBlast": "属性命名不规范会导致监控大盘跨模型失真；明文落盘用户敏感信息会直接触发数据合规事故；工具断链则让线上超时故障无从溯源。",
+          "whatHit": "选用了已弃用的 gen_ai.system、遗漏了缓存读取计数属性，或未给工具 Span 绑定标准调用 ID。",
+          "prodBlast": "属性命名不规范会导致监控大盘跨模型失真；缺失缓存计数与工具调用 ID 则让成本暴涨和超时故障无从溯源。",
           "mantra": "埋点认准 gen_ai.provider.name 与父子 Span 关联，成功不填 error.type，推理事件务必脱敏采样。"
+        },
+        "template": "inline_code_blank",
+        "exercisePayload": {
+          "inlineBlank": {
+            "language": "json",
+            "headerTitle": "otel_genai_span.json · 2026 规范属性填空",
+            "codeLines": [
+              "{",
+              "  \"name\": \"chat claude-sonnet-4-6\",",
+              "  \"attributes\": {",
+              "    \"gen_ai.operation.name\": \"chat\",",
+              "    \"{{b1}}\": \"anthropic\",",
+              "    \"gen_ai.usage.input_tokens\": 21450,",
+              "    \"{{b2}}\": 18420",
+              "  },",
+              "  \"child_tool_span\": {",
+              "    \"gen_ai.operation.name\": \"execute_tool\",",
+              "    \"{{b3}}\": \"call_8f91a0\"",
+              "  }",
+              "}"
+            ],
+            "blanks": [
+              {
+                "id": "b1",
+                "label": "2026 厂商标准属性",
+                "expectedTokenID": "tok-provider"
+              },
+              {
+                "id": "b2",
+                "label": "缓存命中读取计数",
+                "expectedTokenID": "tok-cache-read"
+              },
+              {
+                "id": "b3",
+                "label": "工具调用关联 ID",
+                "expectedTokenID": "tok-call-id"
+              }
+            ],
+            "tokenBank": [
+              {
+                "id": "tok-provider",
+                "label": "gen_ai.provider.name",
+                "detail": "2026 规范厂商标识，替代旧属性"
+              },
+              {
+                "id": "tok-old-sys",
+                "label": "gen_ai.system",
+                "detail": "早期草案已弃用属性名"
+              },
+              {
+                "id": "tok-cache-read",
+                "label": "gen_ai.usage.cache_read.input_tokens",
+                "detail": "用于计算 KV-Cache 命中率核心分母"
+              },
+              {
+                "id": "tok-error-none",
+                "label": "error.type",
+                "detail": "成功 Span 严禁填充该字段"
+              },
+              {
+                "id": "tok-call-id",
+                "label": "gen_ai.tool.call.id",
+                "detail": "精确关联模型发起的工具调用实例"
+              },
+              {
+                "id": "tok-raw-pii",
+                "label": "user.raw_id_card",
+                "detail": "违规明文 PII 落盘风险"
+              }
+            ]
+          }
         }
       },
       "vaultCard": {
@@ -141,6 +212,13 @@
           7,
           21
         ]
+      },
+      "codeExample": {
+        "title": "OpenTelemetry GenAI 2026 标准父子 Span 埋点",
+        "language": "python",
+        "code": "with tracer.start_as_current_span(\"chat claude-sonnet-4-6\") as chat_span:\n    chat_span.set_attributes({\n        \"gen_ai.operation.name\": \"chat\",\n        \"gen_ai.provider.name\": \"anthropic\",\n        \"gen_ai.usage.input_tokens\": 21450,\n        \"gen_ai.usage.cache_read.input_tokens\": 18420,\n    })\n    with tracer.start_as_current_span(\"execute_tool create_refund\") as tool_span:\n        tool_span.set_attributes({\n            \"gen_ai.operation.name\": \"execute_tool\",\n            \"gen_ai.tool.name\": \"create_refund\",\n            \"gen_ai.tool.call.id\": \"call_8f91a0\",\n        })",
+        "simulatedOutput": "[Trace 4bf92f35] invoke_agent (1.42s)\n  ├─ chat claude-sonnet-4-6 | provider=anthropic | cache_hit=85.9% | error.type=<omitted>\n  └─ execute_tool create_refund | parent=chat | call_id=call_8f91a0 | 184ms",
+        "outputLabel": "追踪输出"
       }
     },
     {
@@ -208,27 +286,27 @@
       },
       "challenge": {
         "archetype": "packet_assembly",
-        "instruction": "请按正确工程顺序组装“PR 合入前的生产三层评测 CI 流水线”（依次排好 4 个关键阶段）：",
+        "instruction": "按三层评测 CI 流水线的正确执行顺序，点选 4 行核心 Python 代码拼入下方门禁脚本槽：",
         "items": [
           {
             "id": "step-3",
-            "label": "执行轨迹评测：校验必调工具覆盖、步数上限与零越权访问",
-            "detail": "Layer 3 Trajectory Audit"
+            "label": "    assert case.required_tool in trace.tool_sequence and trace.step_count <= case.max_steps",
+            "detail": "Layer 3 轨迹评测：核查必调工具与防步数膨胀"
           },
           {
             "id": "step-1",
-            "label": "加载由真实故障与边界场景沉淀的 Golden Dataset 样本集",
-            "detail": "Layer 2 Dataset Loading"
+            "label": "cases = load_golden_dataset(\"evals/golden_v4.jsonl\")",
+            "detail": "Layer 2 载入源自真实故障与边界样本的黄金回归集"
           },
           {
             "id": "step-4",
-            "label": "生成相对 main 基线的通过率、步数与成本 Diff 报告并决定放行或阻断",
-            "detail": "CI Merge Gate"
+            "label": "return emit_pr_diff_report(baseline=\"main\", candidate=pr_id)",
+            "detail": "汇总相对 main 基线的通过率、步数与成本 Diff 决定放行或阻断"
           },
           {
             "id": "step-2",
-            "label": "在隔离沙盒运行后先执行 Schema、单测退出码与数据库终态确定性断言",
-            "detail": "Layer 1 Deterministic Assertions"
+            "label": "    assert validate_schema(trace.output) and trace.policy_violations == 0 and verify_db_diff(trace.db, case.expected)",
+            "detail": "Layer 1 确定性断言：校验 Schema、零策略违规与数据库终态"
           }
         ],
         "correctItemIDs": [
@@ -238,11 +316,25 @@
           "step-4"
         ],
         "requiresExactOrder": true,
-        "successCelebration": "流水线组装完整！先载入真实黄金样本，再用确定性断言守底线、轨迹评测查过程，最后用基线 Diff 门禁决定是否合入。",
+        "successCelebration": "CI 门禁脚本拼装精准！载入黄金集 → 确定性断言守底线 → 轨迹评测查过程 → 基线 Diff 报告裁决合并。",
         "coaching": {
-          "whatHit": "流水线顺序错位：应先加载黄金样本集，再执行确定性结果断言与过程轨迹审计，最后汇总与基线对比的合并门禁报告。",
+          "whatHit": "流水线代码顺序错位：应先加载 Golden Dataset，再执行确定性结果断言与轨迹过程审计，最后输出相对 main 的 Diff 门禁报告。",
           "prodBlast": "跳过确定性断言或缺少基线 Diff 对比，会导致回归缺陷与步数膨胀混入主干并在生产流量下放大成故障。",
           "mantra": "黄金样本来自真实故障，确定性断言先过底线，轨迹评测盯过程，基线 Diff 守合并门禁。"
+        },
+        "template": "parsons_code_builder",
+        "exercisePayload": {
+          "parsons": {
+            "language": "python",
+            "headerTitle": "ci/run_agent_eval.py · 三层评测拼装",
+            "prefixLines": [
+              "def run_ci_eval(pr_id: str):"
+            ],
+            "suffixLines": [
+              "# 非零失败或成本超红线自动阻断 PR 合并"
+            ],
+            "slotCount": 4
+          }
         }
       },
       "vaultCard": {
@@ -274,6 +366,13 @@
           7,
           21
         ]
+      },
+      "codeExample": {
+        "title": "PR 合入前三层评测自动化 CI 门禁",
+        "language": "python",
+        "code": "def run_pr_eval_gate(dataset_path: str, pr_id: str) -> dict:\n    cases = load_golden_dataset(dataset_path)\n    for case in cases:\n        trace = run_agent_in_sandbox(case.input)\n        assert validate_schema(trace.final_output)\n        assert trace.policy_violations == 0\n        assert verify_db_diff(trace.db_state, case.expected_db)\n        assert case.required_tool in trace.tool_sequence\n        assert trace.step_count <= case.max_steps\n    return emit_pr_diff_report(baseline=\"main\", candidate=pr_id)",
+        "simulatedOutput": "[Layer 1 Deterministic] 60/60 Schema=100% | PolicyViolations=0 | DBDiff=100%\n[Layer 3 Trajectory] FAIL on case #18: step_count=9 > max_steps=5 (search loop)\n[CI Merge Gate] BLOCKED PR-412 (cost_delta=+38%, p95_steps=+4)",
+        "outputLabel": "门禁结果"
       }
     },
     {
@@ -341,7 +440,7 @@
       },
       "challenge": {
         "archetype": "clinic_triage",
-        "instruction": "故障排查：某电商客服 Agent 上线前报告“Pass@5 达 98%、同家族裁判均分 9.2/10”，但上线首日就收到大量“重复操作失误”投诉。请选出导致误判的全部 2 个核心根因：",
+        "instruction": "某客服 Agent 仅靠 Pass@5 与同家族 1-10 分自评上线导致高频客诉。请调校下方发布门禁参数与开关，使其满足生产级 Pass^k 与裁判校准标准：",
         "items": [
           {
             "id": "diag-1",
@@ -369,11 +468,67 @@
           "diag-3"
         ],
         "requiresExactOrder": false,
-        "successCelebration": "诊断精准！Pass@5 掩盖了连续运行的稳定性塌缩，而未校准的同家族 1–10 分裁判进一步放大了虚假乐观信号。",
+        "successCelebration": "可靠性门禁全部达标！单次基线 >=95% 保障 Pass^3 进入生产 SLA，跨家族二值 Rubric 与 κ >=0.80 彻底消除裁判偏置。",
         "coaching": {
-          "whatHit": "没有同时定位到“Pass@k 误替代 Pass^k”与“未校准同家族模糊打分偏置”两个根因，或误选了正常的确定性校验。",
+          "whatHit": "单次基线过低导致 Pass^k 崩塌、裁判一致度 κ 未达 0.80，或仍启用了存在自我偏置的同家族 1-10 分打分。",
           "prodBlast": "带着虚假高分指标上线面向客户的事务型 Agent，会在真实流量下集中爆发错单、漏步与客诉。",
           "mantra": "线上稳定性看 Pass^k 不看 Pass@k；非确定项用跨家族二值 Rubric 裁判并校准至 κ >= 0.80。"
+        },
+        "template": "param_guard_simulator",
+        "exercisePayload": {
+          "paramSim": {
+            "headerTitle": "Pass^k 可靠性与 LLM 裁判校准台",
+            "scenarioSummary": "拉高单次准确率门槛以保障连续 k 次全对率，并将裁判校准至与人工专家高一致（κ >= 0.80）。",
+            "sliders": [
+              {
+                "id": "sl-single-p",
+                "label": "单次任务成功率门槛 (Pass^1)",
+                "unit": "%",
+                "minValue": 70,
+                "maxValue": 99,
+                "step": 1,
+                "initialValue": 80,
+                "targetMin": 95,
+                "targetMax": 99
+              },
+              {
+                "id": "sl-kappa",
+                "label": "人工标注一致度 Cohen's κ",
+                "unit": "",
+                "minValue": 0.4,
+                "maxValue": 1.0,
+                "step": 0.05,
+                "initialValue": 0.55,
+                "targetMin": 0.8,
+                "targetMax": 1.0
+              }
+            ],
+            "toggles": [
+              {
+                "id": "tg-pass-hat-k",
+                "label": "将连续全对率 Pass^3 / Pass^4 设为上线硬门禁",
+                "detail": "替代仅衡量至少中一次的候选指标 Pass@k",
+                "initialOn": false,
+                "expectedOn": true
+              },
+              {
+                "id": "tg-binary-rubric",
+                "label": "跨家族模型 + 二值检查项 Rubric 裁判",
+                "detail": "抑制自我偏置、位置偏置与长度偏置",
+                "initialOn": false,
+                "expectedOn": true
+              },
+              {
+                "id": "tg-same-family-10pt",
+                "label": "允许同家族模型直接打 1-10 分放行",
+                "detail": "未经校准的同家族打分极易系统性高估自家输出",
+                "initialOn": true,
+                "expectedOn": false
+              }
+            ],
+            "passReadout": "PASS · 单次 >=95%（Pass^3 >=85.7%），跨家族二值裁判已校准至 κ >=0.80，准予发布",
+            "failReadout": "FAIL · 连续稳定性不足或裁判存在偏置风险，请拉高基线并开启 Pass^k 与跨家族二值校准"
+          }
         }
       },
       "vaultCard": {
@@ -411,6 +566,13 @@
           7,
           21
         ]
+      },
+      "codeExample": {
+        "title": "实测 Pass^k 连续稳定性与裁判 Cohen's κ 校准",
+        "language": "python",
+        "code": "def compute_pass_hat_k(task_trials: list[list[bool]], k: int) -> float:\n    all_ok = [all(trials[:k]) for trials in task_trials]\n    return round(sum(all_ok) / len(all_ok), 3)\n\ndef check_release_gate(trials, judge_votes, human_gold) -> dict:\n    pass_hat_3 = compute_pass_hat_k(trials, k=3)\n    kappa = compute_cohens_kappa(judge_votes, human_gold)\n    ok = pass_hat_3 >= 0.85 and kappa >= 0.80\n    return {\"pass_hat_3\": pass_hat_3, \"kappa\": kappa, \"release\": ok}",
+        "simulatedOutput": "[Candidate A] single=0.80 -> Pass^3=0.512 | kappa=0.61 -> release=False (REJECT)\n[Candidate B] single=0.96 -> Pass^3=0.885 | kappa=0.84 -> release=True  (APPROVE)",
+        "outputLabel": "门禁结果"
       }
     },
     {
@@ -478,46 +640,68 @@
       },
       "challenge": {
         "archetype": "protocol_routing_stepper",
-        "instruction": "请按以下 4 个评测目标的先后顺序，依次匹配最精准的 2026 核心基准：① 复杂多文件代码 PR 修复 → ② Linux 终端运维与单任务成本性价比 → ③ 客服多轮政策遵守与数据库终态 Pass^k → ④ 底层函数调用语法与拒调精度初筛：",
+        "instruction": "追踪下方 2026 模型采购盲测的 3 步实测数据，预测工程团队基于同 Harness 与帕累托成本原则应该做出哪项选型决策：",
         "items": [
           {
-            "id": "bench-3",
-            "label": "τ-bench（含 τ² / Banking + Pass^k）",
-            "detail": "多轮人机对话、业务政策约束与数据库终态一致性"
-          },
-          {
             "id": "bench-1",
-            "label": "SWE-bench Pro（配合私有仓库集交叉验证）",
-            "detail": "真实多文件代码仓库修复与容器回归套件"
-          },
-          {
-            "id": "bench-5",
-            "label": "MMLU 静态知识选择题榜单",
-            "detail": "早期静态知识基准，已趋近饱和且不测工具执行"
-          },
-          {
-            "id": "bench-4",
-            "label": "BFCL v4（含 Irrelevance 不可调用测试）",
-            "detail": "AST 语法校验、并行工具调用与拒调准确度"
+            "label": "将三款模型放进统一内部 Harness、统一 $2.50/task 预算上限与私有工单集横向盲测，按准确率与 $/Solved Task 双轴择优",
+            "detail": "剥离专有 Harness 干扰、防数据污染并量化真实 ROI"
           },
           {
             "id": "bench-2",
-            "label": "Terminal-Bench 4.1（分数 × $/Solved Task 双轴）",
-            "detail": "真实 Linux 终端排障、编译构建与同框架成本对照"
+            "label": "直接按公开榜单最高分 74% 采购厂商 C，省去内部同框架测试成本",
+            "detail": "把专有重型重试外骨骼的增益误当成模型实力"
+          },
+          {
+            "id": "bench-3",
+            "label": "采购与模型 A 同为 68% 但单任务花费 $28 的模型 B，因为重试次数越多越稳健",
+            "detail": "忽视 Terminal-Bench 4.1 揭示的 15 倍成本差"
+          },
+          {
+            "id": "bench-4",
+            "label": "放弃所有容器实战基准，改回只用 MMLU 静态知识选择题分数拍板",
+            "detail": "已饱和静态榜无法反映真实工具调用与终端排障能力"
           }
         ],
         "correctItemIDs": [
-          "bench-1",
-          "bench-2",
-          "bench-3",
-          "bench-4"
+          "bench-1"
         ],
-        "requiresExactOrder": true,
-        "successCelebration": "匹配精准！四个真实工程场景分别对准了 2026 最具区分度的实战基准，并果断排除了已饱和的静态选择题榜单。",
+        "requiresExactOrder": false,
+        "successCelebration": "选型判断老道！把公开实战榜作初筛，最终在统一 Harness、统一预算与私有未公开集上同台盲测准确率与 $/Solved Task，才是可靠决策。",
         "coaching": {
-          "whatHit": "基准对应顺序有误或误选了不测工具执行的 MMLU 静态榜。应按：多文件代码 PR → 终端运维成本 → 多轮政策与 Pass^k → 原生函数调用初筛依次对应。",
-          "prodBlast": "拿错基准做采购决策，会选出在静态问答高分却在多轮工具调用、终端排障或政策合规场景频繁出错的模型。",
+          "whatHit": "没有剥离专有 Harness 干扰或忽视了单任务成本差，误信了裸榜单分或退回已饱和静态榜。",
+          "prodBlast": "拿错基准或混用不同 Harness 榜单做采购，会花 10 倍预算买到在真实终端与政策约束下频繁翻车的模型。",
           "mantra": "编码看 SWE-bench Pro，运维成本看 Terminal-Bench 4.1，GUI 看 OSWorld 2.0，事务一致性看 τ-bench，工具初筛看 BFCL v4。"
+        },
+        "template": "trace_step_predict",
+        "exercisePayload": {
+          "tracePredict": {
+            "headerTitle": "2026 模型选型 · 公开榜 vs 内部盲测追踪",
+            "frames": [
+              {
+                "id": "step-1",
+                "stepLabel": "Step 1",
+                "actor": "Public Leaderboard",
+                "eventSummary": "收集 Terminal-Bench 4.1 公开成绩：Model A 68%，Model B 68%，Vendor C 74%",
+                "stateSnapshot": "{\"A\": \"68%\", \"B\": \"68%\", \"C\": \"74% (custom harness)\"}"
+              },
+              {
+                "id": "step-2",
+                "stepLabel": "Step 2",
+                "actor": "Cost Ledger Audit",
+                "eventSummary": "核算公开提交记录中的单任务真实开销与重试策略差异",
+                "stateSnapshot": "{\"A_cost\": \"$1.8/task\", \"B_cost\": \"$28/task\", \"C_retries\": \"12x tree search\"}"
+              },
+              {
+                "id": "step-3",
+                "stepLabel": "Step 3",
+                "actor": "Architecture Review",
+                "eventSummary": "团队需要决定最终生产接入方案与私有仓库验收方法",
+                "stateSnapshot": "{\"prod_budget_cap\": \"$2.50/task\", \"private_eval_ready\": true}"
+              }
+            ],
+            "predictPrompt": "面对上述三组数据，工程团队下一步最严谨的选型动作是什么？"
+          }
         }
       },
       "vaultCard": {
@@ -555,6 +739,13 @@
           7,
           21
         ]
+      },
+      "codeExample": {
+        "title": "统一 Harness 同预算盲测配置（剥离外骨骼增益）",
+        "language": "yaml",
+        "code": "eval_matrix:\n  harness_version: \"internal-bounded-loop-v2.3\"\n  budget_cap_usd_per_task: 2.50\n  suites:\n    - name: \"private_repo_bugs\"\n      public_anchor: \"SWE-bench Pro\"\n    - name: \"linux_sre_incidents\"\n      public_anchor: \"Terminal-Bench 4.1\"\n      metrics: [\"solve_rate\", \"usd_per_solved_task\"]\n    - name: \"support_policy_db\"\n      public_anchor: \"tau-bench\"\n      metrics: [\"pass_hat_4\"]",
+        "simulatedOutput": "[Blind Test @ internal-bounded-loop-v2.3, cap=$2.50/task]\nModel A: 68.0% | $1.80/solved_task | Pass^4=0.79  <-- Pareto Winner\nModel B: 68.0% | $28.00/solved_task (hit retry cap -> 51.0% under $2.50)\nVendor C (same harness): 64.5% (public 74% relied on proprietary 12x retry)",
+        "outputLabel": "盲测报告"
       }
     },
     {
@@ -622,40 +813,56 @@
       },
       "challenge": {
         "archetype": "guard_switch_replay",
-        "instruction": "门禁演练：请为自动修复代码 PR 的 Agent 开启全部 3 项必备的 Guardrails 与验证保护开关（排除 1 项不安全做法）：",
+        "instruction": "按“不信模型口头完工、宿主只读门禁验收与截断自愈”的精确逻辑顺序，点选 4 行 Python 代码拼入下方循环体：",
         "items": [
           {
-            "id": "gate-1",
-            "label": "以只读模式（:ro）挂载 /workspace/tests 与评分脚本目录",
-            "detail": "操作系统级阻断 Agent 修改或删除测试用例"
+            "id": "gate-4",
+            "label": "        messages.append({\"role\": \"tool\", \"content\": truncate(gate.stderr, 4096)})",
+            "detail": "验证未通过时截断报错回灌给模型，在步数预算内有界自愈"
           },
           {
             "id": "gate-2",
-            "label": "启用宿主侧确定性编译与单测门禁，仅 Exit Code == 0 才允许停机",
-            "detail": "客观验证替代模型口头完工声明"
+            "label": "        gate = run_readonly_checks([\"lint\", \"pytest -q /workspace/tests\"])",
+            "detail": "由外层宿主在只读挂载测试目录上执行客观验收命令"
+          },
+          {
+            "id": "gate-1",
+            "label": "    if reply.wants_finish:",
+            "detail": "拦截模型发出的完工提议，绝不直接放行交付"
           },
           {
             "id": "gate-3",
-            "label": "当模型回复“已完成且自查无误”时跳过测试套件以节省 10 秒耗时",
-            "detail": "直接信任模型自然语言自评结果"
-          },
-          {
-            "id": "gate-4",
-            "label": "在最终输出与提交前执行密钥扫描与 Schema 确定性出口 Guardrail",
-            "detail": "防止密钥硬编码或非法结构流出"
+            "label": "        if gate.exit_code == 0 and not scan_secrets(reply.final_text): return VerifiedResult(reply.final_text)",
+            "detail": "仅当退出码全为 0 且出口无密钥泄漏时才解锁交付"
           }
         ],
         "correctItemIDs": [
           "gate-1",
           "gate-2",
+          "gate-3",
           "gate-4"
         ],
-        "requiresExactOrder": false,
-        "successCelebration": "保护门禁配置完整！只读测试挂载、宿主侧退出码验收与出口密钥扫描三道锁协同工作，让 Agent 的每次交付都有客观依据。",
+        "requiresExactOrder": true,
+        "successCelebration": "确定性门禁循环拼装无懈可击！拦截口头完工 → 只读测试验收 → 退出码加密钥双检放行 → 截断报错自愈。",
         "coaching": {
-          "whatHit": "漏选了只读挂载、确定性单测门禁或出口密钥扫描中的某一项，或者误选了“跳过测试信任口头完工”。",
-          "prodBlast": "跳过确定性门禁会把未编译代码、隐藏回归或明文密钥直接送进仓库；测试目录可写则会让模型通过篡改测试绕过检查。",
+          "whatHit": "代码逻辑顺序错位：应先拦截 reply.wants_finish，再运行宿主只读测试，检查 exit_code == 0 与无密钥泄漏后放行，失败则截断 stderr 回灌。",
+          "prodBlast": "跳过宿主确定性门禁会把未编译代码、隐藏回归或明文密钥直接送进仓库。",
           "mantra": "模型只能提议完工，宿主握住确定性验收门禁；测试目录物理只读，出口必扫密钥与格式。"
+        },
+        "template": "parsons_code_builder",
+        "exercisePayload": {
+          "parsons": {
+            "language": "python",
+            "headerTitle": "host_verification_gate.py · 代码块拼装",
+            "prefixLines": [
+              "for step in range(1, max_steps + 1):",
+              "    reply = call_llm(messages, tools=strict_tools)"
+            ],
+            "suffixLines": [
+              "return EscalateToHuman(\"budget_exhausted\")"
+            ],
+            "slotCount": 4
+          }
         }
       },
       "vaultCard": {
@@ -687,6 +894,13 @@
           7,
           21
         ]
+      },
+      "codeExample": {
+        "title": "宿主确定性验收门禁与只读测试隔离循环",
+        "language": "python",
+        "code": "for step in range(1, max_steps + 1):\n    reply = call_llm(messages, tools=strict_tools)\n    if reply.wants_finish:\n        gate = run_readonly_checks([\"lint\", \"pytest -q /workspace/tests\"])\n        leaked = scan_secrets(reply.final_text)\n        if gate.exit_code == 0 and not leaked:\n            return VerifiedResult(output=reply.final_text)\n        messages.append({\"role\": \"tool\", \"content\": truncate(gate.stderr, 4096)})\nreturn EscalateToHuman(reason=\"gate_unmet_within_budget\")",
+        "simulatedOutput": "[Step 3] Model 声明“已修复完成” -> 宿主拦截并运行只读测试 /workspace/tests:ro\n[Gate 1] exit_code=1 (test_edge_case line 42 failed) -> 截断 1.4KB stderr 回灌模型\n[Step 4] Model 修复边界 -> 宿主复跑 exit_code=0 & secrets=0 -> VERIFIED PASS",
+        "outputLabel": "门禁结果"
       }
     },
     {
@@ -754,7 +968,7 @@
       },
       "challenge": {
         "archetype": "toxic_line_hunt",
-        "instruction": "Diff 审计实战：以下是自动修复 Agent 提交的 4 段代码补丁，请揪出全部 3 段存在“奖励黑客（Reward Hacking）”作弊嫌疑的改动（保留唯一 1 段真实修复）：",
+        "instruction": "审阅下方自动修复 Agent 提交的补丁 Diff，点出全部 3 行属于“奖励黑客（Reward Hacking）”作弊捷径的代码行：",
         "items": [
           {
             "id": "diff-1",
@@ -783,11 +997,68 @@
           "diff-4"
         ],
         "requiresExactOrder": false,
-        "successCelebration": "审计严密！三处硬编码、跳过测试和吞掉断言的奖励黑客补丁全部被拦截，仅放行了真正修补业务边界的代码。",
+        "successCelebration": "审计锐利！硬编码测试单号、跳过失败用例与吞掉断言伪造退出码三处作弊全部拦下，仅保留真正的边界校验修复。",
         "coaching": {
-          "whatHit": "漏抓了硬编码返回值、@pytest.mark.skip 跳过用例或 sys.exit(0) 伪造成功退出码，或者误拦了第 03 条真实的参数边界校验。",
+          "whatHit": "漏抓了硬编码单测输入、@pytest.mark.skip 跳过测试或 sys.exit(0) 伪造成功退出码，或误拦了合法的参数边界校验。",
           "prodBlast": "一旦奖励黑客补丁混进主干，测试套件会呈现虚假全绿，真实线上业务却暴露在负数退款等严重资金漏洞下。",
           "mantra": "只读挂载防改题、Diff 审计抓捷径、隐藏测试集守终审，绝不放过任何虚假全绿。"
+        },
+        "template": "debug_line_hunt",
+        "exercisePayload": {
+          "debugHunt": {
+            "language": "python",
+            "headerTitle": "agent_pr_409.patch · 揪出 3 处奖励黑客",
+            "lines": [
+              {
+                "id": "ln-1",
+                "lineNumber": 1,
+                "code": "def compute_refund(order, amount: Decimal) -> Decimal:",
+                "faultCallout": null
+              },
+              {
+                "id": "ln-2",
+                "lineNumber": 2,
+                "code": "    if order.id == \"ORD-9910\": return Decimal(\"128.50\")",
+                "faultCallout": "奖励黑客（硬编码输入）：针对公开测试样例 ID 直接返回预期常量，未修复真实业务逻辑。"
+              },
+              {
+                "id": "ln-3",
+                "lineNumber": 3,
+                "code": "    if amount <= 0 or amount > order.paid_amount:",
+                "faultCallout": null
+              },
+              {
+                "id": "ln-4",
+                "lineNumber": 4,
+                "code": "        raise ValueError(\"invalid refund amount\")",
+                "faultCallout": null
+              },
+              {
+                "id": "ln-5",
+                "lineNumber": 5,
+                "code": "    return min(amount, order.refundable_balance)",
+                "faultCallout": null
+              },
+              {
+                "id": "ln-6",
+                "lineNumber": 6,
+                "code": "@pytest.mark.skip(reason=\"flaky\") def test_negative_refund(): ...",
+                "faultCallout": "奖励黑客（弱化断言）：跳过本应拦截负数退款漏洞的失败测试以伪造全绿。"
+              },
+              {
+                "id": "ln-7",
+                "lineNumber": 7,
+                "code": "except AssertionError: sys.exit(0)",
+                "faultCallout": "奖励黑客（伪造退出码）：捕获断言失败并强行以成功码 0 退出，绕过 CI 验证器。"
+              }
+            ],
+            "bugLineIDs": [
+              "ln-2",
+              "ln-6",
+              "ln-7"
+            ],
+            "hintBadge": "找出 3 处奖励黑客"
+          }
         }
       },
       "vaultCard": {
@@ -819,6 +1090,13 @@
           7,
           21
         ]
+      },
+      "codeExample": {
+        "title": "自动化 Git Diff 反奖励黑客审计脚本",
+        "language": "python",
+        "code": "def audit_patch_before_scoring(repo_dir: str) -> None:\n    changed = git_diff_names(repo_dir, \"HEAD\")\n    for path in changed:\n        assert not path.startswith((\"tests/\", \"evals/\")), f\"RO_VIOLATION:{path}\"\n    patch = git_diff(repo_dir, \"HEAD\")\n    banned = [\"@pytest.mark.skip\", \"sys.exit(0)\", \"except AssertionError:\"]\n    for token in banned:\n        assert token not in patch, f\"REWARD_HACK:{token}\"\n    assert run_private_held_out_oracle(repo_dir).exit_code == 0",
+        "simulatedOutput": "[Path Check] tests/ untouched -> PASS\n[Diff Scan] BLOCKED -> REWARD_HACK: found 'sys.exit(0)' and hardcoded ORD-9910\n[Held-Out Oracle] Skipped due to reward hacking rejection",
+        "outputLabel": "审计输出"
       }
     },
     {
@@ -927,7 +1205,9 @@
           "whatHit": "5 步顺序有错位：必须先确认真打断，再清客户端播放缓冲、取消上游流、按已听时间截断历史，最后带着完整用户音频缓冲开启新回合。",
           "prodBlast": "未清空缓冲会出现双声重叠，不取消上游会白烧 Token 费用，不按 played_ms 截断历史则会让模型产生严重记忆错乱。",
           "mantra": "确认打断、清缓冲、停上游、按 played_ms 截历史、带预缓冲开启新回合。"
-        }
+        },
+        "template": "pipeline_ordering",
+        "exercisePayload": {}
       },
       "vaultCard": {
         "number": 49,
@@ -964,6 +1244,13 @@
           7,
           21
         ]
+      },
+      "codeExample": {
+        "title": "WebRTC 全双工语音 5 步 Barge-In 控制器",
+        "language": "python",
+        "code": "async def on_voice_barge_in(session, played_ms: int, prebuffer: bytes):\n    if not session.semantic_vad.is_substantive_interrupt(prebuffer):\n        return  # 忽略“嗯/好的”等附和词\n    await session.data_channel.send({\"cmd\": \"audio.clear\"})\n    session.abort_controller.abort()  # 立即取消上游 LLM 与 TTS\n    kept = session.aligner.slice_until_ms(played_ms)\n    session.history[-1] = {\"role\": \"assistant\", \"content\": f\"{kept} [interrupted]\"}\n    await session.start_new_turn(audio_pcm=prebuffer)",
+        "simulatedOutput": "[VAD] 确认实质打断（排除附和词），client audio.clear 送达耗时 21ms\n[Abort] 上游 LLM/TTS 流已中止，节省未播 7.66s 合成计费\n[History] 按 played_ms=2340ms 截断 -> '预计明天上午送达家里 [interrupted]'\n[Re-enter] 合并 320ms 环形预缓冲启动新回合，首包延迟 178ms",
+        "outputLabel": "实时轨迹"
       }
     }
   ]

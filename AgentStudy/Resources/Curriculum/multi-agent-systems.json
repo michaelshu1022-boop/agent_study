@@ -69,7 +69,7 @@
       },
       "challenge": {
         "archetype": "protocol_routing_stepper",
-        "instruction": "以下 4 个研发任务中，请选出全部 3 项真正满足「多智能体引入三条件」、适合拆分协作的任务（跳过 1 项适合单 Agent 直接完成的紧耦合任务）：",
+        "instruction": "某团队把 6 行单文件 Bug 修复硬拆成 5 个 Agent 导致 Token 涨了 5 倍。请调校下方多智能体准入参数与护栏开关，避免过度拆分并压低协调税：",
         "items": [
           {
             "id": "ma-1",
@@ -98,11 +98,67 @@
           "ma-4"
         ],
         "requiresExactOrder": false,
-        "successCelebration": "边界拿捏准确！单文件常量修改交给单 Agent 一步到位，而上下文隔离、正交并行与独立盲审则是多智能体真正产生正收益的三大战场。",
+        "successCelebration": "准入门禁调校精准！单循环工具阈值、<=2KB 精简摘要与三条件准入门禁协同生效，再也不会为小改动白交协调税。",
         "coaching": {
-          "whatHit": "你把 1 行常量修改误判为需要多智能体协作，或者漏选了满足三条准入条件之一的场景。",
-          "prodBlast": "对小改动滥用多智能体会白白消耗数倍 Token 与等待延迟；反之在 150KB 调研或高危鉴权审查中死守单上下文，则会引发注意力稀释与自我盲区漏检。",
+          "whatHit": "工具阈值过大、交接摘要体积过高或仍允许无条件拆多智能体，协调税尚未压入健康区间。",
+          "prodBlast": "对小改动滥用多智能体会白白消耗数倍 Token 与等待延迟；反之在重探索或高危审计中死守单上下文会引发注意力稀释。",
           "mantra": "紧耦合改动守单 Agent 配门禁；命中隔离、并行或盲审三条件之一，再上多智能体。"
+        },
+        "template": "param_guard_simulator",
+        "exercisePayload": {
+          "paramSim": {
+            "headerTitle": "多智能体准入与协调税控制面板",
+            "scenarioSummary": "收紧单 Agent 承接上限与子代理回传摘要体积，确保仅在命中“隔离/并行/盲审”三条件之一时才拆分多智能体。",
+            "sliders": [
+              {
+                "id": "sl-tool-cap",
+                "label": "单 Agent 推荐工具上限",
+                "unit": "个",
+                "minValue": 5,
+                "maxValue": 40,
+                "step": 5,
+                "initialValue": 35,
+                "targetMin": 10,
+                "targetMax": 15
+              },
+              {
+                "id": "sl-summary-kb",
+                "label": "子代理回传摘要体积上限",
+                "unit": "KB",
+                "minValue": 1,
+                "maxValue": 20,
+                "step": 1,
+                "initialValue": 14,
+                "targetMin": 1,
+                "targetMax": 2
+              }
+            ],
+            "toggles": [
+              {
+                "id": "tg-three-bar",
+                "label": "强制三条件或门准入（隔离 / 并行 / 盲审）",
+                "detail": "三条均不满足时一律走单 Agent 配确定性校验门禁",
+                "initialOn": false,
+                "expectedOn": true
+              },
+              {
+                "id": "tg-readonly-sub",
+                "label": "重探索调研下沉给只读子代理",
+                "detail": "隔离 50KB 网页与源码噪音，只向编码 Agent 交付精炼蓝图",
+                "initialOn": false,
+                "expectedOn": true
+              },
+              {
+                "id": "tg-split-smallfix",
+                "label": "允许单文件 6 行小改默认拆 4 个 Agent",
+                "detail": "紧耦合小改动强拆只会放大协调税和信息折损",
+                "initialOn": true,
+                "expectedOn": false
+              }
+            ],
+            "passReadout": "PASS · 协调税受控：单循环承接 <=15 工具任务，跨代理摘要 <=2KB，仅命中三条件之一才拆分",
+            "failReadout": "FAIL · 协调税过高：存在过度拆分或上下文噪音穿透风险，请调低阈值并开启三条件准入"
+          }
         }
       },
       "vaultCard": {
@@ -133,6 +189,13 @@
           7,
           21
         ]
+      },
+      "codeExample": {
+        "title": "协调税估算与多智能体三条件准入门禁",
+        "language": "python",
+        "code": "def admit_multi_agent(task: dict) -> str:\n    hops = task[\"planned_agents\"]\n    tax = (hops - 1) * (task[\"handoff_kb\"] * 350)\n    needs_split = (\n        task[\"context_isolation\"]\n        or task[\"disjoint_parallel\"]\n        or task[\"independent_audit\"]\n    )\n    if task[\"tool_count\"] <= 15 and not needs_split:\n        return f\"SINGLE_BOUNDED_LOOP (saved_tax={tax} tok)\"\n    return f\"MULTI_AGENT_ADMITTED (est_tax={tax} tok)\"",
+        "simulatedOutput": "Case A (6行空指针修复, tools=4): SINGLE_BOUNDED_LOOP (saved_tax=2800 tok)\nCase B (读45份源码+3模块并行, handoff=2KB): MULTI_AGENT_ADMITTED (est_tax=1400 tok)",
+        "outputLabel": "门禁结果"
       }
     },
     {
@@ -199,7 +262,7 @@
       },
       "challenge": {
         "archetype": "clinic_triage",
-        "instruction": "架构处置：M3 审查员报告一份 600 行视图文件里的按钮间距偏移，Orchestrator 正准备亲自打开这 600 行源码就地修改。请选出唯一正确的 1 项工程处置方案：",
+        "instruction": "追踪下方 Orchestrator-Worker 两波次流水线的运行轨迹，预测当审查员报告 600 行视图文件存在间距偏移时，Orchestrator 下一步应执行哪项处置：",
         "items": [
           {
             "id": "ow-1",
@@ -231,6 +294,36 @@
           "whatHit": "你打破了编排器的 Dispatch-Only 边界、破坏了独占文件归属，或者把大段源码塞进群发协调消息污染了上下文。",
           "prodBlast": "一旦中控编排器开始读大段业务源码与反复编译日志，其全局上下文会迅速退化，导致后续派单遗漏约束或跨模块契约撕裂。",
           "mantra": "中控只管契约与派单、绝不下场改业务码；并行靠独占切片，对齐靠扇入屏障。"
+        },
+        "template": "trace_step_predict",
+        "exercisePayload": {
+          "tracePredict": {
+            "headerTitle": "Orchestrator-Worker · 缺陷回流追踪",
+            "frames": [
+              {
+                "id": "step-1",
+                "stepLabel": "Step 1",
+                "actor": "Wave 1 Explorers (x3)",
+                "eventSummary": "3 路只读调研员完成扫描，各自落盘报告并回报结论路径",
+                "stateSnapshot": "{\"fan_in\": \"3/3\", \"contract\": \"PROJECT.md frozen\"}"
+              },
+              {
+                "id": "step-2",
+                "stepLabel": "Step 2",
+                "actor": "Wave 2 UI Worker",
+                "eventSummary": "在独占路径内完成 600 行视图改造并提交交接报告",
+                "stateSnapshot": "{\"owner\": \"ui_worker\", \"path\": \"Views/NodeCardView.swift\"}"
+              },
+              {
+                "id": "step-3",
+                "stepLabel": "Step 3",
+                "actor": "Independent Reviewer",
+                "eventSummary": "检出 NodeCardView.swift 第 240 行按钮间距偏移，报告路径已发给 Orchestrator",
+                "stateSnapshot": "{\"orchestrator_mode\": \"DISPATCH_ONLY\", \"defect\": \"NodeCardView.swift:240\"}"
+              }
+            ],
+            "predictPrompt": "Orchestrator 收到审查员缺陷报告后，下一步最符合工程纪律的动作是什么？"
+          }
         }
       },
       "vaultCard": {
@@ -261,6 +354,13 @@
           7,
           21
         ]
+      },
+      "codeExample": {
+        "title": "Orchestrator-Worker 独占派单与扇入契约",
+        "language": "json",
+        "code": "{\n  \"wave\": \"M3-UI-Fix\",\n  \"orchestrator_policy\": \"DISPATCH_ONLY_NO_APP_SOURCE_EDIT\",\n  \"fan_in_barrier\": \"contract_frozen_v3\",\n  \"dispatch_ticket\": {\n    \"worker_id\": \"worker_ui_spacing\",\n    \"exclusive_paths\": [\"AgentStudy/Features/PathMap/NodeCardView.swift\"],\n    \"defect_report_path\": \".agents/teamwork/reviewer/handoff.md\",\n    \"acceptance_cmd\": \"python3 -B check_swift_sizes.py --strict-all\"\n  }\n}",
+        "simulatedOutput": "[Orchestrator] 保持 Dispatch-Only，未读入 600 行源码，上下文占用仅 18%\n[Dispatch] worker_ui_spacing 获得唯一写入权，路径冲突检查=0\n[Fan-In] 收到 handoff.md 验证全绿 -> 放行集成波次",
+        "outputLabel": "调度输出"
       }
     },
     {
@@ -327,7 +427,7 @@
       },
       "challenge": {
         "archetype": "guard_switch_replay",
-        "instruction": "将一套多专职客服 Swarm 接力系统从 Demo 升级到生产级 OpenAI Agents SDK。请开启全部 3 项必配生产护栏（跳过 1 项会造成死循环与数据污染的危险配置）：",
+        "instruction": "补全下方 OpenAI Agents SDK 客服接力代码的 3 处生产护栏空位，隔离上游冗余工具输出、锁死单向有向图并限制最大轮次：",
         "items": [
           {
             "id": "swm-1",
@@ -356,11 +456,78 @@
           "swm-4"
         ],
         "requiresExactOrder": false,
-        "successCelebration": "生产护栏齐备！有向白名单防乒乓、input_filter 提纯交接上下文、max_turns + Guardrails + Tracing 兜底，让 Swarm 既敏捷又可控。",
+        "successCelebration": "Swarm 生产护栏填合到位！上下文过滤、单向有向图与 max_turns 熔断同时生效，接力既敏捷又可控。",
         "coaching": {
-          "whatHit": "你开启了全连通无上限互踢皮球的危险模式，或漏选了有向白名单、上下文过滤与步数/Guardrails 防线之一。",
+          "whatHit": "空位选择有误：需要用 input_filter 过滤冗余工具载荷，下游禁止回传总机，并在 Runner 锁死 max_turns。",
           "prodBlast": "全连通无上限的 Swarm 在面对跨界模糊问题时，两位专家会在几秒内来回移交十几跳，迅速耗尽预算并让用户等待超时。",
           "mantra": "Swarm 接力要走有向白名单、交接过 input_filter 摘要、全局锁 max_turns 与 Guardrails。"
+        },
+        "template": "inline_code_blank",
+        "exercisePayload": {
+          "inlineBlank": {
+            "language": "python",
+            "headerTitle": "OpenAI Agents SDK · 受控 Handoff 填空",
+            "codeLines": [
+              "ALLOWED_EDGES = {",
+              "    \"FrontDeskRouter\": [\"BillingSpecialist\"],",
+              "    \"BillingSpecialist\": [\"{{b1}}\"],",
+              "}",
+              "front_desk = Agent(",
+              "    name=\"FrontDeskRouter\",",
+              "    handoffs=[handoff(billing_agent, {{b2}}=handoff_filters.remove_all_tools)],",
+              ")",
+              "result = await Runner.run(front_desk, user_input, {{b3}}=8)"
+            ],
+            "blanks": [
+              {
+                "id": "b1",
+                "label": "单向出口节点",
+                "expectedTokenID": "tok-escalate"
+              },
+              {
+                "id": "b2",
+                "label": "交接过滤参数",
+                "expectedTokenID": "tok-input-filter"
+              },
+              {
+                "id": "b3",
+                "label": "全局步数上限",
+                "expectedTokenID": "tok-max-turns"
+              }
+            ],
+            "tokenBank": [
+              {
+                "id": "tok-escalate",
+                "label": "HumanEscalation",
+                "detail": "单向升级人工出口，不回踢总机"
+              },
+              {
+                "id": "tok-loop-back",
+                "label": "FrontDeskRouter",
+                "detail": "反向回踢总机，易形成 A->B->A 乒乓环"
+              },
+              {
+                "id": "tok-input-filter",
+                "label": "input_filter",
+                "detail": "移交控制权时裁剪上游冗余工具日志"
+              },
+              {
+                "id": "tok-raw-dump",
+                "label": "copy_all_raw_logs",
+                "detail": "非法且会污染接棒专家上下文"
+              },
+              {
+                "id": "tok-max-turns",
+                "label": "max_turns",
+                "detail": "锁死多跳与工具执行总轮次上限"
+              },
+              {
+                "id": "tok-infinite",
+                "label": "allow_unlimited_hops",
+                "detail": "取消步数上限，存在预算打穿风险"
+              }
+            ]
+          }
         }
       },
       "vaultCard": {
@@ -397,6 +564,13 @@
           7,
           21
         ]
+      },
+      "codeExample": {
+        "title": "OpenAI Agents SDK 受控 Handoff 与步数熔断",
+        "language": "python",
+        "code": "from agents import Agent, handoff, Runner\nfrom agents.extensions import handoff_filters\n\nbilling_agent = Agent(\n    name=\"BillingSpecialist\",\n    instructions=\"处理重复扣款核查，无法解决时升级人工，禁止回转总机。\",\n    tools=[query_invoice, draft_refund],\n)\nfront_desk = Agent(\n    name=\"FrontDeskRouter\",\n    handoffs=[handoff(billing_agent, input_filter=handoff_filters.remove_all_tools)],\n)\nres = await Runner.run(front_desk, user_msg, max_turns=8)",
+        "simulatedOutput": "[Hop 1] FrontDeskRouter -> handoff(BillingSpecialist)\n[Filter] remove_all_tools 已裁剪上游 6 条冗余工具日志，仅保留结构化摘要\n[Hop 2] BillingSpecialist -> query_invoice(ORD-552) -> 输出退款草案 (turns=3/8)",
+        "outputLabel": "轨迹输出"
       }
     },
     {
@@ -498,7 +672,9 @@
           "whatHit": "协议步骤顺序错位：例如未先验签 Agent Card 就提交任务，或在终态封存前就发起同 contextId 的新任务追问。",
           "prodBlast": "跳过 JWS 验签可能把敏感业务数据发往被劫持的仿冒端点；违反终态不可变规则则会破坏跨组织审计日志与幂等对账。",
           "mantra": "先查名片验 JWS、再跑 Task 状态机、中断补料可恢复、终态封存换新单带同 contextId。"
-        }
+        },
+        "template": "pipeline_ordering",
+        "exercisePayload": {}
       },
       "vaultCard": {
         "number": 39,
@@ -534,6 +710,13 @@
           7,
           21
         ]
+      },
+      "codeExample": {
+        "title": "A2A v1.0 Agent Card 签名与 Task 状态流转",
+        "language": "json",
+        "code": "{\n  \"name\": \"Billing Dispute Agent\",\n  \"supportedInterfaces\": [\n    {\"url\": \"https://billing.example.com/a2a/v1\", \"protocolBinding\": \"JSONRPC\", \"protocolVersion\": \"1.0\"}\n  ],\n  \"signatures\": [{\"protected\": \"eyJhbGciOiJFUzI1NiJ9\", \"signature\": \"MEUCIQDf...\"}],\n  \"taskLifecycle\": {\n    \"contextId\": \"ctx_992\",\n    \"states\": [\"TASK_STATE_SUBMITTED\", \"TASK_STATE_WORKING\", \"TASK_STATE_AUTH_REQUIRED\", \"TASK_STATE_COMPLETED\"],\n    \"terminalImmutable\": true\n  }\n}",
+        "simulatedOutput": "[Discovery] GET /.well-known/agent-card.json -> JWS ES256 验签通过\n[Task #1] SUBMITTED -> WORKING -> AUTH_REQUIRED -> 补齐 OAuth -> COMPLETED (封存不可变)\n[Follow-up] 携带同 contextId=ctx_992 新建 Task #2 查询税费明细",
+        "outputLabel": "状态输出"
       }
     },
     {
@@ -600,7 +783,7 @@
       },
       "challenge": {
         "archetype": "toxic_line_hunt",
-        "instruction": "安全审计以下跨组织 A2A 网关的异步回调与鉴权实现。请找出全部 3 处存在严重 SSRF、伪造回调或凭据泄漏风险的高危代码行：",
+        "instruction": "审计下方跨组织 A2A 网关代码，点选全部 3 处存在 SSRF 穿透、内部高权令牌泄漏或未验签回调打款的高危代码行：",
         "items": [
           {
             "id": "sec-1",
@@ -629,11 +812,68 @@
           "sec-4"
         ],
         "requiresExactOrder": false,
-        "successCelebration": "高危漏洞全部揪出！封死 Webhook SSRF、切断内部高权 Token 透传、在回调入口强制验签与防重放，才守得住跨组织 A2A 边界。",
+        "successCelebration": "3 处 P0 安全漏洞全部命中！封死 Webhook SSRF、切断内部高权 Token 透传、回调强制验签防重放，边界固若金汤。",
         "coaching": {
-          "whatHit": "你漏掉了 SSRF 直连、内部管理员凭证外泄或未验签回调触发打款中的高危漏洞，或误判了最小权限短时效 OAuth 令牌。",
+          "whatHit": "漏掉了未校验私网 IP 且允许重定向的 Webhook、透传内部管理员令牌，或零验签直接打款的回调入口。",
           "prodBlast": "这三处缺陷分别对应云元数据窃密（SSRF）、跨组织权限沦陷（ASI03/ASI07）与伪造回调直接骗款，均属于 P0 级安全事故。",
           "mantra": "Webhook 必防 SSRF 与 DNS Rebinding，回调必验签防重放，内部凭证永不跨组织透传。"
+        },
+        "template": "debug_line_hunt",
+        "exercisePayload": {
+          "debugHunt": {
+            "language": "python",
+            "headerTitle": "a2a_webhook_gateway.py · 排查 3 处 P0 漏洞",
+            "lines": [
+              {
+                "id": "ln-1",
+                "lineNumber": 1,
+                "code": "def dispatch_a2a_task(remote_url: str, webhook_url: str, artifact: dict):",
+                "faultCallout": null
+              },
+              {
+                "id": "ln-2",
+                "lineNumber": 2,
+                "code": "    scoped_tok = oauth.issue_scoped(aud=\"billing-a2a\", scope=\"a2a:invoke\", ttl=300)",
+                "faultCallout": null
+              },
+              {
+                "id": "ln-3",
+                "lineNumber": 3,
+                "code": "    headers = {\"Authorization\": f\"Bearer {INTERNAL_DB_ADMIN_TOKEN}\"}",
+                "faultCallout": "凭据隔离击穿：严禁将内部高权管理员令牌透传给外部黑盒 Agent，必须使用上方 scoped_tok。"
+              },
+              {
+                "id": "ln-4",
+                "lineNumber": 4,
+                "code": "    requests.post(webhook_url, json=artifact, allow_redirects=True)",
+                "faultCallout": "严重 SSRF 漏洞：未拦截私网与 169.254.169.254，未固定解析 IP，且 allow_redirects=True 可被 302 跳进内网。"
+              },
+              {
+                "id": "ln-5",
+                "lineNumber": 5,
+                "code": "",
+                "faultCallout": null
+              },
+              {
+                "id": "ln-6",
+                "lineNumber": 6,
+                "code": "@app.post(\"/a2a/webhook\")",
+                "faultCallout": null
+              },
+              {
+                "id": "ln-7",
+                "lineNumber": 7,
+                "code": "def on_callback(body: dict): return mark_refund_paid(body[\"taskId\"])",
+                "faultCallout": "伪造回调风险：未校验 X-A2A-Signature 签名与时间戳防重放，任意公网请求都可伪造打款完成。"
+              }
+            ],
+            "bugLineIDs": [
+              "ln-3",
+              "ln-4",
+              "ln-7"
+            ],
+            "hintBadge": "找出 3 处高危漏洞"
+          }
         }
       },
       "vaultCard": {
@@ -670,6 +910,13 @@
           7,
           21
         ]
+      },
+      "codeExample": {
+        "title": "A2A Webhook 防 SSRF 固定 IP 拨号与验签",
+        "language": "python",
+        "code": "def push_a2a_webhook(url: str, body: bytes, secret: bytes):\n    parsed = urlparse(url)\n    assert parsed.scheme == \"https\"\n    ips = resolve_all_ips(parsed.hostname)\n    assert ips and all(ip.is_global and not ip.is_private and not ip.is_link_local for ip in ips)\n    ts = str(int(time.time()))\n    sig = hmac_sha256(secret, f\"{ts}.\".encode() + body)\n    return http_post_pinned_ip(\n        ip=ips[0], host=parsed.hostname, path=parsed.path,\n        body=body, headers={\"X-A2A-Timestamp\": ts, \"X-A2A-Signature\": sig},\n        allow_redirects=False, timeout=10.0,\n    )",
+        "simulatedOutput": "[Test 1] url=http://169.254.169.254/latest -> BLOCKED (non-https + link-local)\n[Test 2] url=https://partner.example/cb -> 公网 IP 固定拨号 + HMAC-SHA256 签名 -> 200 OK",
+        "outputLabel": "审计输出"
       }
     },
     {
@@ -736,40 +983,56 @@
       },
       "challenge": {
         "archetype": "guard_switch_replay",
-        "instruction": "团队准备并发启动 3 个编码 Agent 同时开发支付、鉴权与日志三个独立模块。请开启全部 3 项保障零冲突并行与高质量接力的工程规范（跳过 1 项反模式）：",
+        "instruction": "按多编码 Agent 零冲突并行研发的正确生命周期顺序，点选 4 条命令拼入下方流水线槽：",
         "items": [
           {
-            "id": "wt-1",
-            "label": "使用 git worktree add 为每个并行编码 Agent 分配独立分支与物理目录，隔离工作区文件与暂存区",
-            "detail": "彻底消除 .git/index 竞态锁死与相互覆盖"
-          },
-          {
-            "id": "wt-2",
-            "label": "要求每个 Agent 完工时交付含 Observation / Logic Chain / Caveats / Conclusion / Verification Method 的五段式 handoff.md",
-            "detail": "保证集成方与审查方能够独立复现验证"
-          },
-          {
             "id": "wt-3",
-            "label": "让 3 个编码 Agent 共用同一个主仓库目录，谁先改完谁直接 git add . && git commit -m 'fix'",
-            "detail": "极易把其他 Agent 改到一半的脏文件打包误提交或触发锁冲突"
+            "label": "git merge --no-ff feat/worker-auth && git merge --no-ff feat/worker-billing",
+            "detail": "集成波次在主仓按序合入已完成验收的特性分支"
+          },
+          {
+            "id": "wt-1",
+            "label": "git worktree add ../wt-auth -b feat/worker-auth main",
+            "detail": "创建物理隔离工作树与独占分支，消除 .git/index 竞态"
           },
           {
             "id": "wt-4",
-            "label": "合并阶段按波次顺序合入特性分支、执行全量回归校验，通过后及时执行 git worktree remove 清理临时目录",
-            "detail": "避免合并冲突失控与磁盘临时工作树堆积"
+            "label": "pytest && git worktree remove ../wt-auth && git worktree prune",
+            "detail": "合入后执行全量回归校验，确认全绿再清理临时工作树"
+          },
+          {
+            "id": "wt-2",
+            "label": "pytest tests/auth && write_five_part_handoff ../wt-auth/handoff.md",
+            "detail": "在独立 worktree 内完成单测并交付五段式自包含交接报告"
           }
         ],
         "correctItemIDs": [
           "wt-1",
           "wt-2",
+          "wt-3",
           "wt-4"
         ],
-        "requiresExactOrder": false,
-        "successCelebration": "协作工程拉满！git worktree 物理隔离、五段式可验真交接契约加上受控合并清理，让并行多智能体开发稳如流水线。",
+        "requiresExactOrder": true,
+        "successCelebration": "命令流水线拼装无误！建隔离工作树 → 独立验证写五段式交接 → 按序合入 → 全量回归清场，零冲突闭环。",
         "coaching": {
-          "whatHit": "你允许多个 Agent 共用同一工作目录执行 git add . 盲目提交，或漏选了 worktree 隔离、五段式交接与受控合并清理之一。",
-          "prodBlast": "共用目录并发 git add . 会把隔壁 Agent 写了一半编译不过的半成品混进你的提交，还会频繁撞上 .git/index.lock 报错导致流水线崩溃。",
+          "whatHit": "工作树创建、独立验证交接、按序合并与回归清理的先后顺序错位。",
+          "prodBlast": "共用目录并发 git add . 会把隔壁 Agent 写了一半的半成品混进你的提交，还会撞上 .git/index.lock 报错。",
           "mantra": "并行编码靠 git worktree 分工位，跨棒交接写五段式自包含契约，合并前跑全量回归再清场。"
+        },
+        "template": "parsons_code_builder",
+        "exercisePayload": {
+          "parsons": {
+            "language": "bash",
+            "headerTitle": "git worktree 并行流水线 · 命令拼装",
+            "prefixLines": [
+              "#!/usr/bin/env bash",
+              "set -euo pipefail"
+            ],
+            "suffixLines": [
+              "echo \"Integration wave complete\""
+            ],
+            "slotCount": 4
+          }
         }
       },
       "vaultCard": {
@@ -800,6 +1063,13 @@
           7,
           21
         ]
+      },
+      "codeExample": {
+        "title": "并行编码 git worktree 隔离与合并流水线",
+        "language": "bash",
+        "code": "# 1. 为两名并行编码 Agent 分配独立工作目录与特性分支\ngit worktree add ../wt-auth -b feat/auth main\ngit worktree add ../wt-billing -b feat/billing main\n\n# 2. 各自在独立目录内单测并通过五段式 handoff.md 交付\n(cd ../wt-auth && pytest tests/auth) && (cd ../wt-billing && pytest tests/billing)\n\n# 3. 集成波次按序合并、全量回归并清理临时 worktree\ngit merge --no-ff feat/auth && git merge --no-ff feat/billing\npytest && git worktree remove ../wt-auth && git worktree remove ../wt-billing",
+        "simulatedOutput": "Preparing worktree (new branch 'feat/auth') -> ../wt-auth\nPreparing worktree (new branch 'feat/billing') -> ../wt-billing\ntests/auth: 18 passed | tests/billing: 22 passed | index.lock conflicts: 0\nMerged cleanly -> Full suite 146 passed -> Temporary worktrees removed",
+        "outputLabel": "终端输出"
       }
     },
     {
@@ -866,7 +1136,7 @@
       },
       "challenge": {
         "archetype": "clinic_triage",
-        "instruction": "故障处置：凌晨两点监控告警显示，Coder Agent 与 Reviewer Agent 因一处 API 字段命名规范已互相退单 3 轮，双方各自上下文使用率均达 82%，且 Token 预算已消耗 70%。请选出唯一正确的 1 项系统自动处置策略：",
+        "instruction": "补全下方多智能体防乒乓与软交接守卫函数中的 3 处关键阈值与动作，防止编码与审查 Agent 彻夜互踢皮球：",
         "items": [
           {
             "id": "esc-1",
@@ -893,11 +1163,77 @@
           "esc-3"
         ],
         "requiresExactOrder": false,
-        "successCelebration": "处置堪称教科书级别！及时熔断止损、保全安全现场、交付可快速拍板的结构化升级包并在决策后换棒落地，是成熟多智能体系统的核心韧性。",
+        "successCelebration": "防线精准填合！同缺陷连退 2 次立熔断、75% 水位写 Remaining Work 换清爽继任者、僵局交付结构化升级包。",
         "coaching": {
-          "whatHit": "你选择了继续烧钱硬辩、强行跳过审查合码或直接销毁现场的极端做法。",
-          "prodBlast": "在 82% 高水位上下文中继续互踢皮球几乎不可能收敛，强行跳过审查则会把未对齐接口推上生产，而销毁现场会白白浪费夜间全部计算成果。",
+          "whatHit": "退单熔断次数、软交接水位或升级动作选择有误，未能及时拦截乒乓死循环或避免上下文退化。",
+          "prodBlast": "在 82% 高水位上下文中继续互踢皮球几乎不可能收敛，最终只会把整夜预算烧光并丢失安全现场。",
           "mantra": "同缺陷连退立熔断，高水位写软交接换新棒，卡死必出结构化升级包让人快速拍板。"
+        },
+        "template": "inline_code_blank",
+        "exercisePayload": {
+          "inlineBlank": {
+            "language": "python",
+            "headerTitle": "guard_transition.py · 防乒乓与软交接填空",
+            "codeLines": [
+              "def guard_transition(state, next_agent: str, issue_sig: str):",
+              "    edge = (state.current_agent, next_agent, issue_sig)",
+              "    if state.bounce_counts[edge] >= {{b1}}:",
+              "        return {{b2}}(state, reason=\"PING_PONG_CYCLE\")",
+              "    if state.context_usage_ratio >= {{b3}}:",
+              "        write_soft_handoff(state, include_remaining_work=True)",
+              "        return spawn_fresh_successor(next_agent, state.handoff_path)",
+              "    return dispatch(next_agent)"
+            ],
+            "blanks": [
+              {
+                "id": "b1",
+                "label": "同缺陷退单熔断线",
+                "expectedTokenID": "tok-bounce-2"
+              },
+              {
+                "id": "b2",
+                "label": "僵局安全收敛动作",
+                "expectedTokenID": "tok-escalate-pkg"
+              },
+              {
+                "id": "b3",
+                "label": "软交接水位线",
+                "expectedTokenID": "tok-ratio-75"
+              }
+            ],
+            "tokenBank": [
+              {
+                "id": "tok-bounce-2",
+                "label": "2",
+                "detail": "同一缺陷连退 2 轮无收敛即果断熔断"
+              },
+              {
+                "id": "tok-bounce-20",
+                "label": "20",
+                "detail": "放任互踢 20 轮空烧整夜预算"
+              },
+              {
+                "id": "tok-escalate-pkg",
+                "label": "escalate_structured_packet",
+                "detail": "保全现场并输出含选项与证据的升级包"
+              },
+              {
+                "id": "tok-force-merge",
+                "label": "force_merge_skip_review",
+                "detail": "跳过审查强合主分支，引入线上事故"
+              },
+              {
+                "id": "tok-ratio-75",
+                "label": "0.75",
+                "detail": "70%-80% 黄金水位提前换棒防上下文退化"
+              },
+              {
+                "id": "tok-ratio-99",
+                "label": "0.99",
+                "detail": "拖到窗口爆满截断崩溃才处理"
+              }
+            ]
+          }
         }
       },
       "vaultCard": {
@@ -928,6 +1264,13 @@
           7,
           21
         ]
+      },
+      "codeExample": {
+        "title": "防乒乓熔断 + 75% 水位软交接状态机",
+        "language": "python",
+        "code": "def guard_transition(state, next_agent: str, issue_sig: str):\n    if state.hop_count >= state.max_hops:\n        return escalate_packet(state, reason=\"MAX_HOPS_EXCEEDED\")\n    edge = (state.current_agent, next_agent, issue_sig)\n    if state.bounce_counts[edge] >= 2:\n        return escalate_packet(state, reason=f\"PING_PONG:{edge}\")\n    if state.context_usage_ratio >= 0.75:\n        write_soft_handoff(state, include_remaining_work=True)\n        return spawn_fresh_successor(next_agent, state.handoff_path)\n    state.record_hop(next_agent, edge)\n    return dispatch(next_agent)",
+        "simulatedOutput": "[Check 1] edge=(coder, reviewer, auth_schema) bounce=2 -> 触发 PING_PONG 熔断\n[Escalate] 已保全 feat/auth 分支现场，生成含 2 个决策选项的结构化升级包\n[Check 2] 另一长任务 context_ratio=0.78 -> 写入 Remaining Work 并切换全新继任者",
+        "outputLabel": "熔断输出"
       }
     }
   ]

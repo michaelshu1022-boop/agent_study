@@ -39,6 +39,13 @@ public struct MicroLesson: Codable, Hashable, Identifiable, Sendable {
     public let vaultCard: VaultCardPayload
     public let evolutionTip: EvolutionTip?
     public let fsrsSeed: FSRSSeedCard
+    public let codeExample: CodeExampleBlock?
+
+    private enum CodingKeys: String, CodingKey {
+        case id, pillar, code, slug, title, estimatedMinutes, tags
+        case hookBlock, conceptBlock, quickCheck, protocolDrawer
+        case challenge, vaultCard, evolutionTip, fsrsSeed, codeExample
+    }
 
     public init(
         id: String, pillar: PillarID, code: String, slug: String, title: String,
@@ -46,23 +53,64 @@ public struct MicroLesson: Codable, Hashable, Identifiable, Sendable {
         conceptBlock: ConceptBlock, quickCheck: QuickCheckItem,
         protocolDrawer: ProtocolDrawerBlock, challenge: LessonChallenge,
         vaultCard: VaultCardPayload, evolutionTip: EvolutionTip? = nil,
-        fsrsSeed: FSRSSeedCard
+        fsrsSeed: FSRSSeedCard, codeExample: CodeExampleBlock? = nil
     ) {
-        self.id = id
-        self.pillar = pillar
-        self.code = code
-        self.slug = slug
-        self.title = title
-        self.estimatedMinutes = estimatedMinutes
-        self.tags = tags
-        self.hookBlock = hookBlock
-        self.conceptBlock = conceptBlock
-        self.quickCheck = quickCheck
-        self.protocolDrawer = protocolDrawer
-        self.challenge = challenge
-        self.vaultCard = vaultCard
-        self.evolutionTip = evolutionTip
-        self.fsrsSeed = fsrsSeed
+        self.id = id; self.pillar = pillar; self.code = code; self.slug = slug
+        self.title = title; self.estimatedMinutes = estimatedMinutes; self.tags = tags
+        self.hookBlock = hookBlock; self.conceptBlock = conceptBlock
+        self.quickCheck = quickCheck; self.protocolDrawer = protocolDrawer
+        self.challenge = challenge; self.vaultCard = vaultCard
+        self.evolutionTip = evolutionTip; self.fsrsSeed = fsrsSeed
+        self.codeExample = codeExample
+    }
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        id = try c.decode(String.self, forKey: .id)
+        pillar = try c.decode(PillarID.self, forKey: .pillar)
+        code = try c.decode(String.self, forKey: .code)
+        slug = try c.decode(String.self, forKey: .slug)
+        title = try c.decode(String.self, forKey: .title)
+        estimatedMinutes = try c.decode(Int.self, forKey: .estimatedMinutes)
+        tags = try c.decode([String].self, forKey: .tags)
+        hookBlock = try c.decode(HookBlock.self, forKey: .hookBlock)
+        conceptBlock = try c.decode(ConceptBlock.self, forKey: .conceptBlock)
+        quickCheck = try c.decode(QuickCheckItem.self, forKey: .quickCheck)
+        protocolDrawer = try c.decode(ProtocolDrawerBlock.self, forKey: .protocolDrawer)
+        challenge = try c.decode(LessonChallenge.self, forKey: .challenge)
+        vaultCard = try c.decode(VaultCardPayload.self, forKey: .vaultCard)
+        evolutionTip = try c.decodeIfPresent(EvolutionTip.self, forKey: .evolutionTip)
+        fsrsSeed = try c.decode(FSRSSeedCard.self, forKey: .fsrsSeed)
+        codeExample = try c.decodeIfPresent(CodeExampleBlock.self, forKey: .codeExample)
+    }
+
+    /// Returns authored `codeExample` if present, or synthesizes a dark code card from `conceptBlock` + `protocolDrawer`.
+    public var resolvedCodeExample: CodeExampleBlock {
+        if let codeExample { return codeExample }
+        let primaryCode = conceptBlock.modelViewMono.trimmingCharacters(in: .whitespacesAndNewlines)
+        let snippet = primaryCode.isEmpty ? protocolDrawer.monoPayload : primaryCode
+        let label = conceptBlock.modelViewLabel.trimmingCharacters(in: .whitespacesAndNewlines)
+        let annotationLines = protocolDrawer.annotations.map { "[\($0.marker)] \($0.label): \($0.detail)" }
+        return CodeExampleBlock(
+            title: label.isEmpty ? protocolDrawer.drawerTitle : label,
+            language: Self.inferCodeLanguage(snippet: snippet, label: protocolDrawer.protocolLabel),
+            code: snippet,
+            simulatedOutput: annotationLines.isEmpty ? protocolDrawer.monoPayload : annotationLines.joined(separator: "\n"),
+            outputLabel: "运行输出"
+        )
+    }
+
+    private static func inferCodeLanguage(snippet: String, label: String) -> String {
+        let lower = label.lowercased()
+        let trimmed = snippet.trimmingCharacters(in: .whitespacesAndNewlines)
+        if lower.contains("http") || trimmed.hasPrefix("POST ") || trimmed.hasPrefix("GET ")
+            || trimmed.hasPrefix("HTTP/") || trimmed.contains("Mcp-Method:") { return "http" }
+        if lower.contains("python") || trimmed.contains("def ") || trimmed.contains("while ")
+            || trimmed.contains("import ") { return "python" }
+        if lower.contains("yaml") || trimmed.hasPrefix("---") { return "yaml" }
+        if lower.contains("bash") || lower.contains("shell") || trimmed.hasPrefix("$ ")
+            || trimmed.hasPrefix("curl ") || trimmed.hasPrefix("git ") { return "bash" }
+        return "json"
     }
 }
 
@@ -192,11 +240,20 @@ public struct LessonChallenge: Codable, Hashable, Sendable {
     public let requiresExactOrder: Bool
     public let successCelebration: String
     public let coaching: CoachingFeedback
+    public let template: ExerciseTemplateKind?
+    public let exercisePayload: ExerciseTemplatePayload?
+
+    private enum CodingKeys: String, CodingKey {
+        case archetype, instruction, items, correctItemIDs, requiresExactOrder
+        case successCelebration, coaching, template, exercisePayload
+    }
 
     public init(
         archetype: ChallengeArchetype, instruction: String, items: [ChallengeItem],
         correctItemIDs: [String], requiresExactOrder: Bool,
-        successCelebration: String, coaching: CoachingFeedback
+        successCelebration: String, coaching: CoachingFeedback,
+        template: ExerciseTemplateKind? = nil,
+        exercisePayload: ExerciseTemplatePayload? = nil
     ) {
         self.archetype = archetype
         self.instruction = instruction
@@ -205,6 +262,33 @@ public struct LessonChallenge: Codable, Hashable, Sendable {
         self.requiresExactOrder = requiresExactOrder
         self.successCelebration = successCelebration
         self.coaching = coaching
+        self.template = template
+        self.exercisePayload = exercisePayload
+    }
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        archetype = try c.decode(ChallengeArchetype.self, forKey: .archetype)
+        instruction = try c.decode(String.self, forKey: .instruction)
+        items = try c.decode([ChallengeItem].self, forKey: .items)
+        correctItemIDs = try c.decode([String].self, forKey: .correctItemIDs)
+        requiresExactOrder = try c.decode(Bool.self, forKey: .requiresExactOrder)
+        successCelebration = try c.decode(String.self, forKey: .successCelebration)
+        coaching = try c.decode(CoachingFeedback.self, forKey: .coaching)
+        template = try c.decodeIfPresent(ExerciseTemplateKind.self, forKey: .template)
+        exercisePayload = try c.decodeIfPresent(ExerciseTemplatePayload.self, forKey: .exercisePayload)
+    }
+
+    /// Returns explicit `template` when authored, or deterministically maps from legacy `archetype`.
+    public var resolvedTemplate: ExerciseTemplateKind {
+        if let template { return template }
+        return switch archetype {
+        case .packetAssembly: .parsonsCodeBuilder
+        case .toxicLineHunt: .debugLineHunt
+        case .protocolRoutingStepper: .traceStepPredict
+        case .guardSwitchReplay: .paramGuardSimulator
+        case .clinicTriage: .pipelineOrdering
+        }
     }
 }
 

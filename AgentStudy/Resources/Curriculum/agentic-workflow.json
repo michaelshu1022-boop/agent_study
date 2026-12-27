@@ -69,40 +69,68 @@
       },
       "challenge": {
         "archetype": "protocol_routing_stepper",
-        "instruction": "以下是 4 个生产系统的架构方案，请选出全部 3 项正确遵循 Anthropic Workflows 与 Hybrid 混合架构原则的设计（排除 1 项过度自主化的反模式）：",
+        "instruction": "追踪下方 Hybrid 合同审查工作流的 3 步运行轨迹，预测当第 3 步发现 1 条模糊免责条款时，系统接下来会执行哪项动作：",
         "items": [
           {
             "id": "wf-1",
-            "label": "客服入口先用 Routing 分类器把 70% 常规 FAQ 分流给低成本小模型，复杂账单争议转入专属工具链",
-            "detail": "按复杂度路由控本提速"
+            "label": "仅针对模糊免责条款进入有界 Agent 节点（max_steps=4, max_cost_usd=0.25），其余确定性结果保留不变",
+            "detail": "Production Hybrid：确定性外层锁边界，局部开放节点按需启用有界循环"
           },
           {
             "id": "wf-2",
-            "label": "内容合规审核采用 Parallelization 并行运行“敏感词、版权、隐私”三个检查分支再聚合判定",
-            "detail": "通过 Sectioning 降低墙钟延迟并隔离关注点"
+            "label": "清空前 3 步所有确定性校验结果，改由无步骤上限的全自主 Agent 从头重审整份合同",
+            "detail": "过度自主化反模式，成本与路径不可控"
           },
           {
             "id": "wf-3",
-            "label": "把固定 4 步财务报销发票核验交给无步骤约束的自主 Agent，允许它自由决定要不要跳过金额校验",
-            "detail": "用无界自主循环替代确定性合规流程"
+            "label": "直接跳过免责条款检查并自动盖章放行，以压缩平均响应延迟",
+            "detail": "破坏合规底线门禁"
           },
           {
             "id": "wf-4",
-            "label": "代码修复采用 Production Hybrid：外层确定性工作流锁分支隔离与 CI 验收，仅在定位修 Bug 节点内嵌有界 Agent 循环",
-            "detail": "外层控边界与验收、局部释放语义探索能力"
+            "label": "无限并发派生 50 个投票分支反复重跑 OCR 提取",
+            "detail": "无扇出上限且定位错环节"
           }
         ],
         "correctItemIDs": [
-          "wf-1",
-          "wf-2",
-          "wf-4"
+          "wf-1"
         ],
         "requiresExactOrder": false,
-        "successCelebration": "架构判断精准！确定性合规流程绝不能交给无界自主 Agent 随意跳步，路由、并行化与外层确定性 + 局部有界循环才是生产正道。",
+        "successCelebration": "预测精准！Hybrid 架构只在真正出现语义模糊的局部节点启用有界 Agent 循环，既保住确定性外框的合规与成本，又发挥了模型推理能力。",
         "coaching": {
-          "whatHit": "你放行了用无界自主 Agent 跑固定财务核验的危险方案，或漏选了路由、并行化与混合架构中的合理实践。",
-          "prodBlast": "把刚性合规校验交给无界自主 Agent，一旦模型跳过关键校验或绕进死循环，轻则延迟失控，重则触发资损与审计事故。",
+          "whatHit": "没有沿着 Hybrid 混合架构原则判断下一步，误选了推倒重来、跳过门禁或无界并发。",
+          "prodBlast": "把固定合规步骤交给无界自主 Agent 会导致跳步漏检与账单翻倍；跳过模糊条款则会直接酿成法务事故。",
           "mantra": "路径已知用 Workflow，开放难题嵌有界循环；确定性外框保底线，混合架构上生产。"
+        },
+        "template": "trace_step_predict",
+        "exercisePayload": {
+          "tracePredict": {
+            "headerTitle": "Hybrid 合同审查 · 运行时状态追踪",
+            "frames": [
+              {
+                "id": "step-1",
+                "stepLabel": "Step 1",
+                "actor": "Deterministic OCR",
+                "eventSummary": "抽取合同文本为 14 条结构化条款并通过必填 Schema Gate",
+                "stateSnapshot": "{\"clauses\": 14, \"schema_valid\": true, \"cost_usd\": 0.002}"
+              },
+              {
+                "id": "step-2",
+                "stepLabel": "Step 2",
+                "actor": "Parallel Sectioning",
+                "eventSummary": "并发执行价格、免责、隐私 3 组规则检查，汇总结果",
+                "stateSnapshot": "{\"pricing\": \"PASS\", \"liability\": \"AMBIGUOUS\", \"privacy\": \"PASS\"}"
+              },
+              {
+                "id": "step-3",
+                "stepLabel": "Step 3",
+                "actor": "Outer Hybrid Router",
+                "eventSummary": "检测到 1 项语义模糊风险，读取路由策略准备派发下一节点",
+                "stateSnapshot": "{\"ambiguous_count\": 1, \"max_steps\": 4, \"max_cost_usd\": 0.25}"
+              }
+            ],
+            "predictPrompt": "基于当前状态快照，Outer Hybrid Router 下一步应该触发什么操作？"
+          }
         }
       },
       "vaultCard": {
@@ -139,6 +167,13 @@
           7,
           21
         ]
+      },
+      "codeExample": {
+        "title": "Hybrid 混合编排：确定性外框 + 局部有界探索",
+        "language": "python",
+        "code": "def review_contract(doc_bytes: bytes) -> dict:\n    clauses = ocr_extract(doc_bytes)\n    if not validate_clause_schema(clauses):\n        return {\"status\": \"REJECTED\", \"reason\": \"schema_invalid\"}\n    checks = run_parallel([\n        lambda: check_pricing(clauses),\n        lambda: check_liability(clauses),\n        lambda: check_privacy(clauses),\n    ])\n    if any(c.ambiguous for c in checks):\n        return bounded_legal_agent(clauses, max_steps=4, max_cost_usd=0.25)\n    return build_approval_packet(checks)",
+        "simulatedOutput": "[Gate 1] OCR + Schema 校验通过 (14 条款, 180ms)\n[Parallel] pricing=PASS | liability=AMBIGUOUS | privacy=PASS (420ms)\n[Bounded Loop] 仅对 liability 条款启动有界 Agent (steps=2/4, cost=$0.04)\n[Output] status=READY_FOR_SIGN, total_latency=1.18s",
+        "outputLabel": "运行输出"
       }
     },
     {
@@ -205,7 +240,7 @@
       },
       "challenge": {
         "archetype": "packet_assembly",
-        "instruction": "请按高可靠“意图路由 + 带 Gate 顺序链”的正确执行顺序，排列以下 4 个运行时阶段：",
+        "instruction": "补全下方路由分流与步间校验 Gate 代码中的 3 处关键空位，确保低置信度走兜底、未知意图穷尽映射且金额异常不穿透下游：",
         "items": [
           {
             "id": "r-2",
@@ -235,11 +270,78 @@
           "r-4"
         ],
         "requiresExactOrder": true,
-        "successCelebration": "流程排布无懈可击！结构化路由分流加上步间确定性 Gate，能在兼顾低成本与低延迟的同时把误差死死拦在执行前。",
+        "successCelebration": "3 处路由与门禁空位全部精准填合！低置信拦截、兜底映射与步间校验三者齐备，误差再难向下游蔓延。",
         "coaching": {
-          "whatHit": "阶段顺序错位：例如在完成路由分流前就跑下游执行，或在未经过步间确定性 Gate 校验前直接放行到下游节点。",
-          "prodBlast": "跳过置信度分流会让模糊咨询误入退款工具链；省略步间 Gate 则会让一步抽取幻觉放大成整条链路的数据污染。",
+          "whatHit": "置信度阈值、兜底分支名或金额合法性判断存在偏差，可能导致低把握请求误入写操作或脏数据透传。",
+          "prodBlast": "缺少置信度拦截和步间确定性 Gate 时，模糊输入会被硬派进退款工具链，造成误操作与级联幻觉。",
           "mantra": "入口枚举路由带置信度，低把握走兜底，链内每步加纯代码 Gate 拦幻觉。"
+        },
+        "template": "inline_code_blank",
+        "exercisePayload": {
+          "inlineBlank": {
+            "language": "python",
+            "headerTitle": "意图路由与步间 Gate · 行内填空",
+            "codeLines": [
+              "def route_by_intent(state: RouterState) -> str:",
+              "    if state[\"confidence\"] < {{b1}} or state[\"intent\"] == \"unknown\":",
+              "        return \"{{b2}}\"",
+              "    return state[\"intent\"]",
+              "",
+              "def schema_gate(state: RouterState) -> str:",
+              "    if not is_valid_order_id(state[\"order_id\"]) or state[\"amount\"] {{b3}}:",
+              "        return \"retry_extract\" if state[\"retries\"] < 2 else \"clarify_fallback\"",
+              "    return \"execute_refund_draft\""
+            ],
+            "blanks": [
+              {
+                "id": "b1",
+                "label": "置信度阈值",
+                "expectedTokenID": "tok-conf-75"
+              },
+              {
+                "id": "b2",
+                "label": "低把握兜底节点",
+                "expectedTokenID": "tok-fallback"
+              },
+              {
+                "id": "b3",
+                "label": "非法金额判定",
+                "expectedTokenID": "tok-amt-le0"
+              }
+            ],
+            "tokenBank": [
+              {
+                "id": "tok-conf-75",
+                "label": "0.75",
+                "detail": "拦截低置信模糊意图的合理阈值"
+              },
+              {
+                "id": "tok-conf-01",
+                "label": "0.05",
+                "detail": "过低，几乎放行所有乱猜分类"
+              },
+              {
+                "id": "tok-fallback",
+                "label": "clarify_fallback",
+                "detail": "安全转向澄清或人工兜底分支"
+              },
+              {
+                "id": "tok-direct-pay",
+                "label": "execute_refund_draft",
+                "detail": "直接进入写操作，高危误放行"
+              },
+              {
+                "id": "tok-amt-le0",
+                "label": "<= 0",
+                "detail": "拦截零元或负数异常金额"
+              },
+              {
+                "id": "tok-amt-gt0",
+                "label": "> 0",
+                "detail": "逻辑反转，会误拦截正常金额"
+              }
+            ]
+          }
         }
       },
       "vaultCard": {
@@ -270,6 +372,13 @@
           7,
           21
         ]
+      },
+      "codeExample": {
+        "title": "意图路由条件边与步间确定性 Gate",
+        "language": "python",
+        "code": "def route_by_intent(state: dict) -> str:\n    if state[\"confidence\"] < 0.75:\n        return \"clarify_fallback\"\n    return state[\"intent\"]\n\ndef refund_schema_gate(state: dict) -> str:\n    valid_id = state[\"order_id\"].startswith(\"ORD-\")\n    if not valid_id or state[\"amount\"] <= 0:\n        if state[\"retries\"] < 2:\n            return \"retry_extract\"\n        return \"clarify_fallback\"\n    return \"execute_refund_draft\"",
+        "simulatedOutput": "Input #1: {intent: 'refund_dispute', confidence: 0.61} -> clarify_fallback\nInput #2: {intent: 'refund_dispute', confidence: 0.92, order_id: 'BAD', retries: 0} -> retry_extract\nInput #3: {intent: 'refund_dispute', confidence: 0.92, order_id: 'ORD-802', amount: 49.0} -> execute_refund_draft",
+        "outputLabel": "路由输出"
       }
     },
     {
@@ -336,7 +445,7 @@
       },
       "challenge": {
         "archetype": "toxic_line_hunt",
-        "instruction": "审查以下 SQL 自检优化工作流的缺陷代码。请找出全部 3 处会导致死循环、盲审失效或成本失控的问题代码行：",
+        "instruction": "下方 SQL 反思优化器正陷入礼貌自夸死循环且成本飙升。请调整滑块与护栏开关，使其达到生产级 Evaluator-Optimizer 安全门槛：",
         "items": [
           {
             "id": "e-1",
@@ -365,11 +474,67 @@
           "e-4"
         ],
         "requiresExactOrder": false,
-        "successCelebration": "排错精准！无上限 while 循环、同会话主观自夸评估以及丢弃 EXPLAIN 报错盲目重生成，正是反思闭环在生产中失控的三大典型病灶。",
+        "successCelebration": "护栏全部达标！确定性 EXPLAIN 先验、无历史包袱盲审与双收敛停机已锁定，彻底杜绝空转烧钱。",
         "coaching": {
-          "whatHit": "你漏掉了无上限循环、同源主观自评或丢弃报错重生成中的问题，或者误判了客观只读 EXPLAIN 校验。",
+          "whatHit": "当前配置仍存在过高迭代上限、缺少重复报错熔断，或仍在依赖同会话主观自评。",
           "prodBlast": "缺少 max_iterations 和报错反馈的反思循环会在生产里空转数十轮，直到触发 API 限流或把可用 SQL 改坏。",
           "mantra": "反思必锚客观报错、评估必做盲审清单、循环必配步数上限与停滞熔断。"
+        },
+        "template": "param_guard_simulator",
+        "exercisePayload": {
+          "paramSim": {
+            "headerTitle": "Evaluator-Optimizer 反思护栏仿真台",
+            "scenarioSummary": "SQL 自动生成与修订流水线连续出现 12 轮空转，请收紧迭代上限并切换为确定性优先的盲审评估。",
+            "sliders": [
+              {
+                "id": "sl-max-iters",
+                "label": "最大迭代轮数 max_iterations",
+                "unit": "轮",
+                "minValue": 1,
+                "maxValue": 12,
+                "step": 1,
+                "initialValue": 10,
+                "targetMin": 2,
+                "targetMax": 4
+              },
+              {
+                "id": "sl-stall-limit",
+                "label": "同错误签名熔断阈值",
+                "unit": "次",
+                "minValue": 1,
+                "maxValue": 6,
+                "step": 1,
+                "initialValue": 5,
+                "targetMin": 1,
+                "targetMax": 2
+              }
+            ],
+            "toggles": [
+              {
+                "id": "tg-det-explain",
+                "label": "前置只读 DB EXPLAIN 确定性校验",
+                "detail": "先由数据库给出客观语法与表列报错，通过后再进入语义审校",
+                "initialOn": false,
+                "expectedOn": true
+              },
+              {
+                "id": "tg-blind-eval",
+                "label": "独立空白上下文盲审 Rubric",
+                "detail": "隔离生成器历史辩解，按结构化清单给出定位修改项",
+                "initialOn": false,
+                "expectedOn": true
+              },
+              {
+                "id": "tg-same-chat-praise",
+                "label": "允许同会话自评“够不够优雅”",
+                "detail": "易受同源确认偏误影响，反复润色空烧 Token",
+                "initialOn": true,
+                "expectedOn": false
+              }
+            ],
+            "passReadout": "PASS · 确定性校验先行，盲审无偏误，最多 2-4 轮且遇重复报错即停滞收敛",
+            "failReadout": "FAIL · 存在礼貌死循环或无界空转风险，请收紧上限并启用确定性优先与盲审"
+          }
         }
       },
       "vaultCard": {
@@ -400,6 +565,13 @@
           7,
           21
         ]
+      },
+      "codeExample": {
+        "title": "确定性优先 + 盲审 Rubric 反思闭环",
+        "language": "python",
+        "code": "def eval_optimize_sql(task: str, max_iters: int = 3) -> str:\n    seen_errors, notes = set(), []\n    for step in range(1, max_iters + 1):\n        sql = generate_sql(task, reflections=notes)\n        err = db_readonly.explain_validate(sql)\n        if err:\n            sig = hash_error(err)\n            if sig in seen_errors: return escalate(\"stalled\", sql)\n            seen_errors.add(sig)\n            notes.append(f\"Iter {step}: {err[:300]}\")\n            continue\n        if blind_rubric_eval(task, sql).passed: return sql\n    return escalate(\"max_iters_reached\", sql)",
+        "simulatedOutput": "Iter 1: EXPLAIN 报错 -> column 'refund_amt' does not exist (已记录签名 a4f1)\nIter 2: EXPLAIN 通过 -> 盲审 Rubric 检出缺少时间索引过滤\nIter 3: EXPLAIN 通过 -> 盲审 Rubric PASS (cost=$0.018, converged)",
+        "outputLabel": "闭环输出"
       }
     },
     {
@@ -466,27 +638,27 @@
       },
       "challenge": {
         "archetype": "packet_assembly",
-        "instruction": "请按 LangGraph v1.x 动态 Map-Reduce 并行审查工作流的正确搭建与运行顺序，依次排列以下 4 个核心步骤：",
+        "instruction": "按 LangGraph v1.x 动态 Map-Reduce 的正确执行顺序，点选 4 行核心代码拼入下方代码槽（确保无并发覆盖冲突与无界扇出）：",
         "items": [
           {
-            "id": "lg-4",
-            "label": "编译时绑定 Checkpointer，并在 invoke 配置中显式传入 thread_id 与 recursion_limit",
-            "detail": "赋予状态图持久化断点恢复与超步上限防环能力"
-          },
-          {
-            "id": "lg-2",
-            "label": "在 Planner 节点拆解待审文件列表，并在条件边通过 Send 列表按最大扇出上限动态派发 Worker",
-            "detail": "按运行时任务量动态并发拉起隔离的子分支"
+            "id": "lg-3",
+            "label": "    return {\"findings\": [audit_single_file(state[\"path\"])]}",
+            "detail": "Worker 只返回局部增量字典，由超步 Reducer 自动合流"
           },
           {
             "id": "lg-1",
-            "label": "定义 StateGraph 状态结构，并为并行汇聚字段声明 Reducer（如 Annotated[list, operator.add]）",
-            "detail": "从数据结构层消除并行分支写入冲突"
+            "label": "    findings: Annotated[list[dict], operator.add]",
+            "detail": "为并发汇聚字段声明 Reducer，根除 InvalidUpdateError"
           },
           {
-            "id": "lg-3",
-            "label": "各并行 Worker 仅返回局部增量字典（Partial Update），由超步边界 Reducer 自动合流至 Synthesizer",
-            "detail": "不原地修改全局状态，确保确定性汇总"
+            "id": "lg-4",
+            "label": "app.invoke(init_state, config={\"configurable\": {\"thread_id\": \"pr-9\"}, \"recursion_limit\": 25})",
+            "detail": "绑定 thread_id 与 recursion_limit 运行编译后的持久化状态图"
+          },
+          {
+            "id": "lg-2",
+            "label": "    return [Send(\"worker\", {\"path\": f}) for f in state[\"files\"][:8]]",
+            "detail": "在条件边用 Send 列表按最大扇出帽 [:8] 动态派发并行分支"
           }
         ],
         "correctItemIDs": [
@@ -496,11 +668,26 @@
           "lg-4"
         ],
         "requiresExactOrder": true,
-        "successCelebration": "编排顺序满分！先锁带 Reducer 的状态契约、再借 Send 有界扇出与局部增量合流、最后挂 Checkpointer 与 recursion_limit 运行，这就是工业级 LangGraph 写法。",
+        "successCelebration": "代码拼装完全正确！带 Reducer 的状态契约、有界 Send 扇出、局部增量返回与 recursion_limit 一气呵成。",
         "coaching": {
-          "whatHit": "步骤顺序打乱：例如先派发 Send 才定义 Reducer，或在汇聚前未明确并行扇出规则。",
+          "whatHit": "代码块拼装顺序有误：应先声明带 Reducer 的状态字段，再做有界 Send 扇出，Worker 返回局部增量，最后带 thread_id 与 recursion_limit 启动。",
           "prodBlast": "未先规划 Reducer 与扇出上限的图编排，一旦上线并发跑多分支就会直接报 InvalidUpdateError 或把账单打穿。",
           "mantra": "先定带 Reducer 的状态，再用 Send 限流扇出，节点只交局部增量，运行必带 Checkpointer 和 recursion_limit。"
+        },
+        "template": "parsons_code_builder",
+        "exercisePayload": {
+          "parsons": {
+            "language": "python",
+            "headerTitle": "LangGraph 动态 Map-Reduce · 代码块拼装",
+            "prefixLines": [
+              "class MapReduceState(TypedDict):",
+              "    files: list[str]"
+            ],
+            "suffixLines": [
+              "# 每个超步结束后快照自动写入 PostgresSaver"
+            ],
+            "slotCount": 4
+          }
         }
       },
       "vaultCard": {
@@ -537,6 +724,13 @@
           7,
           21
         ]
+      },
+      "codeExample": {
+        "title": "LangGraph v1.x Reducer + Send 有界扇出",
+        "language": "python",
+        "code": "from typing import Annotated, TypedDict\nimport operator\nfrom langgraph.graph import StateGraph, START, END\nfrom langgraph.types import Send\n\nclass ReviewState(TypedDict):\n    files: list[str]\n    findings: Annotated[list[dict], operator.add]\n\ndef dispatch_workers(state: ReviewState):\n    return [Send(\"review_file\", {\"path\": f}) for f in state[\"files\"][:6]]",
+        "simulatedOutput": "[Superstep 1] planner -> 拆出 9 个待审文件，按扇出帽截断至前 6 个并发\n[Superstep 2] Send x6 -> 6 个 review_file 并行完成，Reducer 自动合流 11 条 findings\n[Superstep 3] synthesizer -> 生成汇总报告 (recursion_steps=3/25)",
+        "outputLabel": "超步输出"
       }
     },
     {
@@ -603,7 +797,7 @@
       },
       "challenge": {
         "archetype": "toxic_line_hunt",
-        "instruction": "排查以下包含 HITL 审批的 LangGraph 退款节点。请找出全部 3 处存在重复扣款、重放副作用或审批缺失隐患的问题代码行：",
+        "instruction": "点击下方代码编辑器中的 3 处故障行：找出导致恢复重放双倍扣款、重试不幂等以及绕过大额人工审批的缺陷代码：",
         "items": [
           {
             "id": "hitl-1",
@@ -632,11 +826,68 @@
           "hitl-4"
         ],
         "requiresExactOrder": false,
-        "successCelebration": "风险全数清零！把非幂等副作用挪出 interrupt() 前置区、给资金写操作强制加幂等键、守住大额审批红线，才是生产级 HITL。",
+        "successCelebration": "3 处资金风险全部清除！副作用后置、业务幂等键与大额强审批三道防线守住了生产底线。",
         "coaching": {
-          "whatHit": "你漏掉了 interrupt() 前置非幂等扣款、缺少幂等键或大额跳过人工审批的漏洞，或误伤了正常的 interrupt() 挂起调用。",
+          "whatHit": "漏点或误点了代码行：请紧盯 interrupt() 之前的非幂等写库、缺少 idempotency_key 的转账以及大额免审后门。",
           "prodBlast": "这三处漏洞会在审批恢复重放、下游超时重试和大额异常请求下直接触发双倍扣款与无审批大额资损。",
           "mantra": "interrupt() 前只做纯读，副作用后置或拆节点，外部写必带幂等键，大额高危永不免审。"
+        },
+        "template": "debug_line_hunt",
+        "exercisePayload": {
+          "debugHunt": {
+            "language": "python",
+            "headerTitle": "refund_approval_node.py · 排查 3 处资损隐患",
+            "lines": [
+              {
+                "id": "ln-1",
+                "lineNumber": 1,
+                "code": "def refund_approval_node(state: RefundState):",
+                "faultCallout": null
+              },
+              {
+                "id": "ln-2",
+                "lineNumber": 2,
+                "code": "    proposal = {\"order_id\": state[\"order_id\"], \"amount\": state[\"amount\"]}",
+                "faultCallout": null
+              },
+              {
+                "id": "ln-3",
+                "lineNumber": 3,
+                "code": "    db.debit_wallet(state[\"user_id\"], state[\"amount\"])",
+                "faultCallout": "致命重放漏洞：恢复 interrupt() 会从节点第 1 行重跑，前置扣款会被连续执行两次！"
+              },
+              {
+                "id": "ln-4",
+                "lineNumber": 4,
+                "code": "    if state[\"amount\"] > 50000: return auto_approve_without_human(state)",
+                "faultCallout": "风险分级失守：超大额不可逆资金操作绕过人工审批直接放行，违反 L3 复核红线。"
+              },
+              {
+                "id": "ln-5",
+                "lineNumber": 5,
+                "code": "    decision = interrupt({\"action\": \"approve_refund\", \"proposal\": proposal})",
+                "faultCallout": null
+              },
+              {
+                "id": "ln-6",
+                "lineNumber": 6,
+                "code": "    if decision.get(\"approved\"):",
+                "faultCallout": null
+              },
+              {
+                "id": "ln-7",
+                "lineNumber": 7,
+                "code": "        return bank_api.transfer(amount=state[\"amount\"])",
+                "faultCallout": "缺少业务幂等键 idempotency_key：若网络超时触发重试，下游银行接口会重复打款。"
+              }
+            ],
+            "bugLineIDs": [
+              "ln-3",
+              "ln-4",
+              "ln-7"
+            ],
+            "hintBadge": "找出 3 处资损隐患"
+          }
         }
       },
       "vaultCard": {
@@ -673,6 +924,13 @@
           7,
           21
         ]
+      },
+      "codeExample": {
+        "title": "幂等 interrupt() 审批与 Time-Travel 分叉",
+        "language": "python",
+        "code": "from langgraph.types import interrupt, Command\n\ndef refund_node(state: RefundState):\n    # 仅保留纯只读摘要组装在 interrupt() 之前\n    proposal = {\"order\": state[\"order_id\"], \"amt\": state[\"amount\"]}\n    decision = interrupt({\"action\": \"approve_refund\", \"proposal\": proposal})\n    if not decision.get(\"approved\"):\n        return {\"status\": \"rejected\"}\n    receipt = pay_api.refund(\n        order_id=state[\"order_id\"],\n        idempotency_key=state[\"idem_key\"],\n    )\n    return {\"status\": \"refunded\", \"receipt\": receipt}",
+        "simulatedOutput": "[Run 1] interrupt() 触发 -> 快照落盘 checkpoint_id=cp_041 (等待财务审批)\n[Resume] Command(resume={'approved': True}) -> 节点重放纯读区 -> 调用 refund(idem_key=rf_771)\n[Result] status=refunded, duplicate_charge=0",
+        "outputLabel": "审批输出"
       }
     },
     {
@@ -774,7 +1032,9 @@
           "whatHit": "AG-UI 事件时序有误：例如在推送基线 STATE_SNAPSHOT 之前先发增量补丁，或在前端未返回审批结果前就直接执行了高危变更。",
           "prodBlast": "缺少基线快照就直接打 RFC 6902 Patch 会导致 JSON Pointer 路径不存在报错；审批流不走标准前端工具闭环则会造成前后端状态不同步撕裂。",
           "mantra": "先立 SNAPSHOT 基线，再推 RFC 6902 DELTA 增量，高危确认走 Frontend Tool，批准结果带入下一 Run。"
-        }
+        },
+        "template": "pipeline_ordering",
+        "exercisePayload": {}
       },
       "vaultCard": {
         "number": 34,
@@ -810,6 +1070,13 @@
           7,
           21
         ]
+      },
+      "codeExample": {
+        "title": "AG-UI SSE 事件流与 RFC 6902 增量补丁",
+        "language": "http",
+        "code": "HTTP/1.1 200 OK\nContent-Type: text/event-stream\n\ndata: {\"type\":\"RUN_STARTED\",\"threadId\":\"th_88\",\"runId\":\"run_1\"}\ndata: {\"type\":\"STATE_SNAPSHOT\",\"snapshot\":{\"step\":\"sql\",\"status\":\"running\"}}\ndata: {\"type\":\"STATE_DELTA\",\"delta\":[{\"op\":\"replace\",\"path\":\"/status\",\"value\":\"ready\"}]}\ndata: {\"type\":\"TOOL_CALL_START\",\"toolCallId\":\"tc_1\",\"toolCallName\":\"confirm_sql\"}\ndata: {\"type\":\"TOOL_CALL_ARGS\",\"toolCallId\":\"tc_1\",\"delta\":\"{\\\"risk\\\":\\\"medium\\\"}\"}\ndata: {\"type\":\"TOOL_CALL_END\",\"toolCallId\":\"tc_1\"}\ndata: {\"type\":\"RUN_FINISHED\",\"threadId\":\"th_88\",\"runId\":\"run_1\"}",
+        "simulatedOutput": "[UI] 收到 STATE_SNAPSHOT -> 初始化草稿面板\n[UI] 应用 RFC 6902 Patch (/status -> ready)，仅重绘 1 个徽章，节省 92% 载荷\n[UI] 弹出原生 confirm_sql 确认卡片 -> 等待用户点击[批准]触发 run_2",
+        "outputLabel": "前端事件流"
       }
     },
     {
@@ -876,7 +1143,7 @@
       },
       "challenge": {
         "archetype": "guard_switch_replay",
-        "instruction": "将一套跨天运行的采购审批 Agent 迁入 Temporal / Restate 持久化执行引擎。请开启全部 3 项符合确定性重放规范的工程措施（跳过 1 项会击穿重放机制的反模式）：",
+        "instruction": "下方 Temporal 持久化工作流在容器重启重放时触发了 Non-Determinism Error 并重复发出了催办邮件。请点出全部 2 处违规代码行：",
         "items": [
           {
             "id": "de-1",
@@ -905,11 +1172,67 @@
           "de-4"
         ],
         "requiresExactOrder": false,
-        "successCelebration": "配置滴水不漏！I/O 隔离进 Activity/ctx.run()、原生信号挂起加上业务幂等键，让跨天 Agent 面对发版重启与网络抖动都能稳如磐石。",
+        "successCelebration": "排查精准！Workflow 重放区绝不能直接读系统时钟或发起裸 HTTP 请求，全部非确定性操作必须使用引擎时钟或封装进 Activity。",
         "coaching": {
-          "whatHit": "你允许在 Workflow 重放主函数里直接调裸时间与裸网络请求，或漏选了步骤封装、原生挂起与幂等键之一。",
+          "whatHit": "漏掉了 Workflow 主函数里直接调用 datetime.now() 或裸 requests.post() 的违规代码行。",
           "prodBlast": "在 Workflow 重放路径中直接调 datetime.now() 与裸 HTTP 会直接触发 Non-Determinism Error 卡死任务，或者在每次 Worker 重启重放时给客户狂发重复邮件。",
           "mantra": "Workflow 保绝对确定性，一切外部 I/O 进 Activity/ctx.run()，等待走原生信号，写入配幂等键。"
+        },
+        "template": "debug_line_hunt",
+        "exercisePayload": {
+          "debugHunt": {
+            "language": "python",
+            "headerTitle": "purchase_workflow.py · 定位 2 处重放违规行",
+            "lines": [
+              {
+                "id": "ln-1",
+                "lineNumber": 1,
+                "code": "@workflow.defn",
+                "faultCallout": null
+              },
+              {
+                "id": "ln-2",
+                "lineNumber": 2,
+                "code": "class ProcurementWorkflow:",
+                "faultCallout": null
+              },
+              {
+                "id": "ln-3",
+                "lineNumber": 3,
+                "code": "    async def run(self, order_id: str):",
+                "faultCallout": null
+              },
+              {
+                "id": "ln-4",
+                "lineNumber": 4,
+                "code": "        plan = await workflow.execute_activity(llm_plan, order_id)",
+                "faultCallout": null
+              },
+              {
+                "id": "ln-5",
+                "lineNumber": 5,
+                "code": "        if datetime.now().hour >= 18:",
+                "faultCallout": "非确定性时钟违规：重启重放时系统时间变化会导致分支偏离历史日志，必须改用 workflow.now()。"
+              },
+              {
+                "id": "ln-6",
+                "lineNumber": 6,
+                "code": "            requests.post(\"https://mail.internal/remind\", json=plan)",
+                "faultCallout": "裸外部 I/O 违规：未封装进 Activity 且无幂等键，Worker 每次重放都会重复发送催办邮件！"
+              },
+              {
+                "id": "ln-7",
+                "lineNumber": 7,
+                "code": "        await workflow.wait_condition(lambda: self.approved is not None)",
+                "faultCallout": null
+              }
+            ],
+            "bugLineIDs": [
+              "ln-5",
+              "ln-6"
+            ],
+            "hintBadge": "定位 2 处重放违规"
+          }
         }
       },
       "vaultCard": {
@@ -946,6 +1269,13 @@
           7,
           21
         ]
+      },
+      "codeExample": {
+        "title": "Temporal 确定性工作流与 Activity 隔离",
+        "language": "python",
+        "code": "@workflow.defn\nclass PurchaseApprovalWorkflow:\n    @workflow.run\n    async def run(self, req_id: str) -> str:\n        draft = await workflow.execute_activity(\n            llm_draft_activity, req_id, start_to_close_timeout=timedelta(seconds=45)\n        )\n        await workflow.wait_condition(lambda: self.decision is not None)\n        if not self.decision.approved: return \"rejected\"\n        return await workflow.execute_activity(\n            commit_po_activity, args=[draft, req_id], start_to_close_timeout=timedelta(seconds=30)\n        )",
+        "simulatedOutput": "[Day 1 10:02] Activity llm_draft_activity 完成并记入 Event History\n[Day 1 10:03] Worker 容器发版重启 -> Workflow 休眠零内存占用\n[Day 3 09:15] 收到人工 Signal(approved=True) -> 重放跳过 LLM 缓存 -> 执行 commit_po",
+        "outputLabel": "重放轨迹"
       }
     }
   ]

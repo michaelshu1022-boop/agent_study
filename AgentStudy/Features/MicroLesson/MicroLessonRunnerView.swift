@@ -282,26 +282,48 @@ public struct MicroLessonRunnerView: View {
         case .quickCheck:
             hookAndConceptView(lesson: lesson, palette: palette, mode: .quickCheckOnly)
         case .challenge:
-            MicroLessonChallengeView(
-                challenge: lesson.challenge,
-                selectionMode: store.challengeSelectionMode,
-                palette: palette,
-                selectedItemIDs: store.selectedChallengeItemIDs,
-                isPassed: store.hasPassedChallenge,
-                isHistoricallyCompleted: store.isCurrentLessonCompleted,
-                onSelectItem: { store.selectChallengeItem($0) },
-                onResetSelection: { store.resetChallengeSelection() }
-            )
+            challengeStepView(lesson: lesson, palette: palette)
             protocolExampleDisclosure(lesson: lesson, palette: palette, isExpanded: isProtocolDrawerExpanded)
         case .summary:
             takeawayView(lesson: lesson, isEmbedded: true)
         }
     }
 
+    private func challengeStepView(
+        lesson: MicroLesson,
+        palette: SharedDesignTokens.WorldSpacePalette
+    ) -> some View {
+        MicroLessonChallengeView(
+            challenge: lesson.challenge,
+            palette: palette,
+            orderedItems: store.orderedChallengeItems,
+            shuffledInlineTokens: store.shuffledInlineTokens,
+            selectedItemIDs: store.selectedChallengeItemIDs,
+            inlineBlankSelections: store.inlineBlankSelections,
+            simSliderValues: store.simSliderValues,
+            simEnabledToggles: store.simEnabledToggles,
+            hasSubmitted: store.hasSubmittedChallenge,
+            isPassed: store.hasPassedChallenge,
+            isHistoricallyCompleted: store.isCurrentLessonCompleted,
+            hasActiveInput: store.hasActiveChallengeInput,
+            onSelectItem: { store.selectChallengeItem($0) },
+            onAssignInlineBlank: { blankID, tokenID in
+                store.assignInlineBlank(blankID: blankID, tokenID: tokenID)
+            },
+            onUpdateSimSlider: { sliderID, value in
+                store.updateSimSlider(id: sliderID, value: value)
+            },
+            onToggleSimGuard: { toggleID in
+                store.toggleSimGuard(id: toggleID)
+            },
+            onResetSelection: { store.resetChallengeSelection() }
+        )
+    }
+
     private func hookAndConceptView(
         lesson: MicroLesson,
         palette: SharedDesignTokens.WorldSpacePalette,
-        mode: CraftHookAndConceptView<ThreeLayerConceptCardView>.DisplayMode
+        mode: CraftHookAndConceptView.DisplayMode
     ) -> some View {
         CraftHookAndConceptView(
             lesson: lesson,
@@ -310,9 +332,7 @@ public struct MicroLessonRunnerView: View {
             displayMode: mode,
             onSelectQuickCheck: { store.selectQuickCheckOption($0) },
             onResetQuickCheck: { store.resetQuickCheck() },
-            onLayerExplored: { layer in
-                if layer != .oneSentence { store.markConceptInspected() }
-            }
+            onRunCodePreview: { store.markConceptInspected() }
         )
     }
 
@@ -350,7 +370,7 @@ public struct MicroLessonRunnerView: View {
             case .quickCheck:
                 primaryActionButton(title: "继续", isEnabled: true, useVerifiedFill: store.isQuickCheckAnswered) { advanceWithSpring() }
             case .challenge:
-                challengeStepCTA(lesson: lesson)
+                challengeStepCTA
             case .summary:
                 summaryStepCTA
             }
@@ -359,13 +379,10 @@ public struct MicroLessonRunnerView: View {
         .frame(maxWidth: .infinity)
     }
 
-    private func challengeStepCTA(lesson: MicroLesson) -> some View {
+    private var challengeStepCTA: some View {
         let isPassed = store.hasPassedChallenge
         let isEnabled = (isPassed || store.canSubmitChallenge) && !store.isCompletingLesson
-        let title = isPassed ? "查看本节总结" : (store.selectedChallengeItemIDs.isEmpty
-            ? store.challengeSelectionMode.emptySubmitPrompt
-            : store.challengeSelectionMode.submitButtonTitle(for: lesson.challenge.archetype))
-        return primaryActionButton(title: title, isEnabled: isEnabled, useVerifiedFill: isPassed) {
+        return primaryActionButton(title: store.challengeSubmitButtonTitle, isEnabled: isEnabled, useVerifiedFill: isPassed) {
             if isPassed {
                 Task { await store.completeLessonAndPresentTakeaway() }
             } else if store.submitChallengeAttempt(bundledFlashcards: appState.flashcards)?.isPassed == true {

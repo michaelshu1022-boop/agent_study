@@ -2,27 +2,19 @@ import Foundation
 import Observation
 
 /// Main-actor session state engine for the Duolingo-style 4-step micro-lesson flow.
-/// Coordinates async lesson loading, 4-step focused progression (`核心原理` → `快速自测` →
-/// `动手练习` → `要点总结`), quick check, collapsible protocol example disclosure, 3-mode
-/// challenge selection, deterministic evaluation via `PracticeAttemptEvaluator`, and
-/// collision-free coaching feedback transitions.
+/// Coordinates async lesson loading, 4-step progression (`核心原理` → `快速自测` →
+/// `动手练习` → `要点总结`), session-seeded randomization across all 6 IT-native challenge
+/// templates, deterministic evaluation via `PracticeAttemptEvaluator`, and mistake remediation.
 @MainActor
 @Observable
 public final class MicroLessonSessionStore {
     public enum LoadState: Equatable, Sendable {
-        case loading
-        case loaded(MicroLesson)
-        case failed(String)
-
-        public var lesson: MicroLesson? {
-            if case .loaded(let lesson) = self { return lesson }
-            return nil
-        }
+        case loading, loaded(MicroLesson), failed(String)
+        public var lesson: MicroLesson? { if case .loaded(let lesson) = self { return lesson }; return nil }
     }
 
     public enum LessonStep: Int, CaseIterable, Comparable, Hashable, Identifiable, Sendable {
         case concept = 1, quickCheck = 2, challenge = 3, summary = 4
-
         public var id: Int { rawValue }
         public static func < (lhs: LessonStep, rhs: LessonStep) -> Bool { lhs.rawValue < rhs.rawValue }
         public var title: String {
@@ -37,7 +29,6 @@ public final class MicroLessonSessionStore {
 
     public enum LessonSegment: Int, CaseIterable, Comparable, Hashable, Identifiable, Sendable {
         case readHook = 1, inspectConcept = 2, quickCheck = 3, protocolDrawer = 4, challenge = 5, vaultCard = 6
-
         public var id: Int { rawValue }
         public static func < (lhs: LessonSegment, rhs: LessonSegment) -> Bool { lhs.rawValue < rhs.rawValue }
         public var shortTitle: String {
@@ -54,47 +45,12 @@ public final class MicroLessonSessionStore {
 
     public enum ChallengeSelectionMode: Hashable, Sendable {
         case singleSelect, multiSelect(expectedCount: Int), orderedSequence(expectedCount: Int)
-
-        public var ruleHeadline: String {
-            switch self {
-            case .singleSelect: "单选 · 选出 1 项"
-            case .multiSelect(let n): "多选 · 选出 \(n) 项（顺序不限）"
-            case .orderedSequence(let n): "按序点选 · 依次选出 \(n) 步"
-            }
-        }
-
-        public var ruleSymbolName: String {
-            switch self {
-            case .singleSelect: "largecircle.fill.circle"
-            case .multiSelect: "checklist"
-            case .orderedSequence: "list.number"
-            }
-        }
-
         public var expectedCount: Int {
             switch self {
             case .singleSelect: 1
-            case .multiSelect(let n), .orderedSequence(let n): n
+            case .multiSelect(let count), .orderedSequence(let count): count
             }
         }
-
-        public var emptySubmitPrompt: String {
-            switch self {
-            case .singleSelect: "请选择 1 项"
-            case .multiSelect(let n): "请选择 \(n) 项"
-            case .orderedSequence(let n): "请依次选择 \(n) 步"
-            }
-        }
-
-        public func counterLabel(selectedCount: Int) -> String {
-            switch self {
-            case .singleSelect: "已选 \(selectedCount)/1"
-            case .multiSelect(let n): "已选 \(selectedCount)/\(n)"
-            case .orderedSequence(let n): "已排 \(selectedCount)/\(n)"
-            }
-        }
-
-        public func submitButtonTitle(for archetype: ChallengeArchetype) -> String { "检查答案" }
     }
 
     public private(set) var chapter: ChapterIndexEntry
@@ -111,7 +67,15 @@ public final class MicroLessonSessionStore {
     public var isProtocolDrawerExpanded: Bool = false
     public private(set) var protocolDrawerFocusTrigger: Int = 0
 
+    public private(set) var sessionSeed: UInt64 = 0
+    public private(set) var orderedChallengeItems: [ChallengeItem] = []
+    public private(set) var shuffledInlineTokens: [ChallengeItem] = []
+
     public private(set) var selectedChallengeItemIDs: [String] = []
+    public private(set) var inlineBlankSelections: [String: String] = [:]
+    public private(set) var simSliderValues: [String: Double] = [:]
+    public private(set) var simEnabledToggles: Set<String> = []
+    public private(set) var hasSubmittedChallenge: Bool = false
     public private(set) var challengeAttemptCount: Int = 0
     public private(set) var hasPassedChallenge: Bool = false
 
@@ -139,7 +103,6 @@ public final class MicroLessonSessionStore {
     public var totalSegmentCount: Int { LessonSegment.allCases.count }
     public var progressFraction: Double { Double(completedSegmentCount) / Double(totalSegmentCount) }
     public var isQuickCheckAnswered: Bool { selectedQuickCheckIndex != nil }
-    public var canSubmitChallenge: Bool { currentLesson != nil && !selectedChallengeItemIDs.isEmpty }
     public var currentCardNumber: Int { currentLesson?.vaultCard.number ?? chapter.vaultCardNumber }
     public var isCurrentCardFavorited: Bool { appState.isCardFavorited(currentCardNumber) }
     public var isCurrentCardUnlocked: Bool { appState.isCardUnlocked(currentCardNumber) }
@@ -153,14 +116,61 @@ public final class MicroLessonSessionStore {
         return selected == lesson.quickCheck.correctIndex
     }
 
+    public var hasActiveChallengeInput: Bool {
+        guard let challenge = currentLesson?.challenge else { return false }
+        switch challenge.resolvedTemplate {
+        case .inlineCodeBlank where challenge.exercisePayload?.inlineBlank != nil: return !inlineBlankSelections.isEmpty
+        case .paramGuardSimulator where challenge.exercisePayload?.paramSim != nil: return true
+        default: return !selectedChallengeItemIDs.isEmpty
+        }
+    }
+
+    public var canSubmitChallenge: Bool {
+        guard let challenge = currentLesson?.challenge else { return false }
+        switch challenge.resolvedTemplate {
+        case .inlineCodeBlank:
+            if let inlineBlank = challenge.exercisePayload?.inlineBlank {
+                return !inlineBlank.blanks.isEmpty && inlineBlank.blanks.allSatisfy { inlineBlankSelections[$0.id] != nil }
+            }
+            return !selectedChallengeItemIDs.isEmpty
+        case .paramGuardSimulator:
+            return challenge.exercisePayload?.paramSim != nil ? true : !selectedChallengeItemIDs.isEmpty
+        case .parsonsCodeBuilder, .debugLineHunt, .traceStepPredict, .pipelineOrdering:
+            return !selectedChallengeItemIDs.isEmpty
+        }
+    }
+
+    public var challengeSubmitButtonTitle: String {
+        if hasPassedChallenge { return "查看本节总结" }
+        guard let challenge = currentLesson?.challenge else { return "检查答案" }
+        if !canSubmitChallenge {
+            switch challenge.resolvedTemplate {
+            case .parsonsCodeBuilder: return "请先拼装代码块"
+            case .inlineCodeBlank: return challenge.exercisePayload?.inlineBlank != nil ? "请填满全部代码空位" : "请先选择选项"
+            case .debugLineHunt: return "请点选问题代码行"
+            case .traceStepPredict: return "请选择预测结果"
+            case .paramGuardSimulator: return "验证参数配置"
+            case .pipelineOrdering: return "请按序排列步骤"
+            }
+        }
+        return challenge.resolvedTemplate == .paramGuardSimulator && challenge.exercisePayload?.paramSim != nil
+            ? "验证参数配置" : "检查答案"
+    }
+
     public var challengeSelectionMode: ChallengeSelectionMode {
         guard let challenge = currentLesson?.challenge else { return .singleSelect }
-        if challenge.requiresExactOrder {
+        switch challenge.resolvedTemplate {
+        case .parsonsCodeBuilder, .pipelineOrdering:
             return .orderedSequence(expectedCount: max(1, challenge.correctItemIDs.count))
+        case .debugLineHunt:
+            let expectedBugs = challenge.exercisePayload?.debugHunt?.bugLineIDs.count ?? challenge.correctItemIDs.count
+            return expectedBugs <= 1 ? .singleSelect : .multiSelect(expectedCount: expectedBugs)
+        case .traceStepPredict, .inlineCodeBlank, .paramGuardSimulator:
+            if challenge.requiresExactOrder {
+                return .orderedSequence(expectedCount: max(1, challenge.correctItemIDs.count))
+            }
+            return challenge.correctItemIDs.count <= 1 ? .singleSelect : .multiSelect(expectedCount: challenge.correctItemIDs.count)
         }
-        return challenge.correctItemIDs.count <= 1
-            ? .singleSelect
-            : .multiSelect(expectedCount: challenge.correctItemIDs.count)
     }
 
     public var currentFormattedCardNumber: String {
@@ -185,13 +195,13 @@ public final class MicroLessonSessionStore {
             guard !Task.isCancelled, generation == loadGeneration else { return }
             loadState = .loaded(lesson)
             takeawayCard = lesson.vaultCard
+            configureExerciseState(for: lesson, reshuffle: true)
             appState.selectPillar(lesson.pillar)
         } catch is CancellationError {
             return
         } catch {
             guard !Task.isCancelled, generation == loadGeneration else { return }
-            let message = (error as? LocalizedError)?.errorDescription ?? "加载本课内容失败，请点击重试。"
-            loadState = .failed(message)
+            loadState = .failed((error as? LocalizedError)?.errorDescription ?? "加载本课内容失败，请点击重试。")
         }
     }
 
@@ -207,24 +217,12 @@ public final class MicroLessonSessionStore {
         }
     }
 
-    public func advanceStep() {
-        if let next = LessonStep(rawValue: activeStep.rawValue + 1) {
-            goToStep(next)
-        }
-    }
-
-    public func goToPreviousStep() {
-        if let previous = LessonStep(rawValue: activeStep.rawValue - 1) {
-            activeStep = previous
-        }
-    }
-
-    public func markSegmentReached(_ segment: LessonSegment) {
-        guard segment > highestReachedSegment else { return }
-        highestReachedSegment = segment
-    }
-
+    public func advanceStep() { if let next = LessonStep(rawValue: activeStep.rawValue + 1) { goToStep(next) } }
+    public func goToPreviousStep() { if let prev = LessonStep(rawValue: activeStep.rawValue - 1) { activeStep = prev } }
+    public func markSegmentReached(_ segment: LessonSegment) { if segment > highestReachedSegment { highestReachedSegment = segment } }
     public func markConceptInspected() { markSegmentReached(.inspectConcept) }
+    public func resetQuickCheck() { selectedQuickCheckIndex = nil }
+    public func toggleProtocolDrawer() { setProtocolDrawerExpanded(!isProtocolDrawerExpanded) }
 
     public func selectQuickCheckOption(_ index: Int) {
         guard let lesson = currentLesson, lesson.quickCheck.options.indices.contains(index) else { return }
@@ -235,66 +233,81 @@ public final class MicroLessonSessionStore {
         if isCorrect { markSegmentReached(.quickCheck) }
         recordAttempt(
             for: lesson, source: .quickCheck, isCorrect: isCorrect,
-            matchedCount: isCorrect ? 1 : 0, expectedCount: 1,
-            mistakeTag: isCorrect ? nil : "quick-check"
+            matchedCount: isCorrect ? 1 : 0, expectedCount: 1, mistakeTag: isCorrect ? nil : "quick-check"
         )
     }
-
-    public func resetQuickCheck() { selectedQuickCheckIndex = nil }
 
     public func setProtocolDrawerExpanded(_ expanded: Bool) {
         if isProtocolDrawerExpanded != expanded { isProtocolDrawerExpanded = expanded }
         if expanded { markSegmentReached(.protocolDrawer) }
     }
 
-    public func toggleProtocolDrawer() { setProtocolDrawerExpanded(!isProtocolDrawerExpanded) }
-
     public func openProtocolDrawerFromCoaching() {
-        pendingTakeawayAfterCoachingDismiss = false
-        coachingResult = nil
-        activeStep = .challenge
-        setProtocolDrawerExpanded(true)
-        protocolDrawerFocusTrigger += 1
+        pendingTakeawayAfterCoachingDismiss = false; coachingResult = nil
+        activeStep = .challenge; setProtocolDrawerExpanded(true); protocolDrawerFocusTrigger += 1
     }
 
     public func isChallengeItemSelected(_ itemID: String) -> Bool { selectedChallengeItemIDs.contains(itemID) }
     public func selectionOrderIndex(for itemID: String) -> Int? { selectedChallengeItemIDs.firstIndex(of: itemID) }
 
     public func selectChallengeItem(_ itemID: String) {
-        guard let challenge = currentLesson?.challenge,
-              challenge.items.contains(where: { $0.id == itemID }) else { return }
-        let previousSelection = selectedChallengeItemIDs
+        guard let challenge = currentLesson?.challenge, isValidChallengeSelectableID(itemID, in: challenge) else { return }
+        let previous = selectedChallengeItemIDs
         markSegmentReached(.challenge)
-
         switch challengeSelectionMode {
         case .singleSelect:
             selectedChallengeItemIDs = selectedChallengeItemIDs == [itemID] ? [] : [itemID]
-        case .multiSelect:
-            if selectedChallengeItemIDs.contains(itemID) {
-                selectedChallengeItemIDs.removeAll { $0 == itemID }
-            } else {
-                selectedChallengeItemIDs.append(itemID)
-            }
-        case .orderedSequence:
+        case .multiSelect, .orderedSequence:
             if let existing = selectedChallengeItemIDs.firstIndex(of: itemID) {
                 selectedChallengeItemIDs.remove(at: existing)
             } else {
                 selectedChallengeItemIDs.append(itemID)
             }
         }
-        if selectedChallengeItemIDs != previousSelection { hasPassedChallenge = false }
+        if selectedChallengeItemIDs != previous { hasPassedChallenge = false; hasSubmittedChallenge = false }
     }
 
-    public func removeChallengeItem(_ itemID: String) {
-        let previousSelection = selectedChallengeItemIDs
-        selectedChallengeItemIDs.removeAll { $0 == itemID }
-        if selectedChallengeItemIDs != previousSelection { hasPassedChallenge = false }
+    public func assignInlineBlank(blankID: String, tokenID: String?) {
+        guard let inlineBlank = currentLesson?.challenge.exercisePayload?.inlineBlank,
+              inlineBlank.blanks.contains(where: { $0.id == blankID }) else { return }
+        markSegmentReached(.challenge)
+        if let tokenID {
+            guard inlineBlank.tokenBank.contains(where: { $0.id == tokenID }) else { return }
+            inlineBlankSelections[blankID] = tokenID
+        } else {
+            inlineBlankSelections.removeValue(forKey: blankID)
+        }
+        hasPassedChallenge = false
+        hasSubmittedChallenge = false
+    }
+
+    public func updateSimSlider(id: String, value: Double) {
+        guard let rule = currentLesson?.challenge.exercisePayload?.paramSim?.sliders.first(where: { $0.id == id }) else { return }
+        markSegmentReached(.challenge)
+        simSliderValues[id] = min(max(value, rule.minValue), rule.maxValue)
+        hasPassedChallenge = false
+        hasSubmittedChallenge = false
+    }
+
+    public func toggleSimGuard(id: String) {
+        guard let toggles = currentLesson?.challenge.exercisePayload?.paramSim?.toggles,
+              toggles.contains(where: { $0.id == id }) else { return }
+        markSegmentReached(.challenge)
+        if simEnabledToggles.contains(id) { simEnabledToggles.remove(id) } else { simEnabledToggles.insert(id) }
+        hasPassedChallenge = false
+        hasSubmittedChallenge = false
     }
 
     public func resetChallengeSelection() {
-        guard !selectedChallengeItemIDs.isEmpty || hasPassedChallenge else { return }
-        selectedChallengeItemIDs = []
-        hasPassedChallenge = false
+        selectedChallengeItemIDs = []; inlineBlankSelections = [:]
+        hasSubmittedChallenge = false; hasPassedChallenge = false
+        initializeSimulatorDefaults(from: currentLesson?.challenge.exercisePayload?.paramSim)
+    }
+
+    public func retryChallenge() {
+        selectedChallengeItemIDs = []; inlineBlankSelections = [:]
+        hasSubmittedChallenge = false; hasPassedChallenge = false
+        if let lesson = currentLesson { configureExerciseState(for: lesson, reshuffle: true) }
     }
 
     @discardableResult
@@ -302,12 +315,13 @@ public final class MicroLessonSessionStore {
         guard let lesson = currentLesson else { return nil }
         markSegmentReached(.challenge)
         challengeAttemptCount += 1
+        hasSubmittedChallenge = true
 
-        let result = PracticeAttemptEvaluator.evaluate(challenge: lesson.challenge, selectedItemIDs: selectedChallengeItemIDs)
+        let result = evaluateCurrentChallenge(lesson.challenge)
         recordAttempt(
             for: lesson, source: .lessonChallenge, isCorrect: result.isPassed,
             matchedCount: result.matchedCount, expectedCount: max(1, result.expectedCount),
-            mistakeTag: result.isPassed ? nil : lesson.challenge.archetype.rawValue
+            mistakeTag: result.isPassed ? nil : lesson.challenge.resolvedTemplate.rawValue
         )
 
         if result.isPassed {
@@ -331,7 +345,7 @@ public final class MicroLessonSessionStore {
 
     public func completeRemediationLoop(passedVerification: Bool) {
         isShowingRemediationSheet = false
-        resetChallengeSelection()
+        retryChallenge()
         guard let remediationCase = activeRemediationCase,
               completedRemediationCaseID != remediationCase.id else { return }
         completedRemediationCaseID = remediationCase.id
@@ -339,26 +353,17 @@ public final class MicroLessonSessionStore {
     }
 
     public func handleRemediationSheetDismissed() {
-        if !isShowingRemediationSheet {
-            activeRemediationCase = nil
-            completedRemediationCaseID = nil
-        }
+        if !isShowingRemediationSheet { activeRemediationCase = nil; completedRemediationCaseID = nil }
     }
 
     public func retryChallengeFromCoaching() {
-        pendingTakeawayAfterCoachingDismiss = false
-        coachingResult = nil
-        resetChallengeSelection()
+        pendingTakeawayAfterCoachingDismiss = false; coachingResult = nil; retryChallenge()
     }
 
-    /// Synchronously arms the post-dismiss Step 4 summary handoff before `CoachingFeedbackSheetView`
-    /// completes its dismiss transition, preventing modal sheet collision races on iOS 17–26.
     public func prepareTakeawayFromCoaching() {
         guard let lesson = currentLesson else { return }
-        takeawayCard = lesson.vaultCard
-        markSegmentReached(.vaultCard)
-        pendingTakeawayAfterCoachingDismiss = true
-        coachingResult = nil
+        takeawayCard = lesson.vaultCard; markSegmentReached(.vaultCard)
+        pendingTakeawayAfterCoachingDismiss = true; coachingResult = nil
     }
 
     public func persistLessonCompletionIfNeeded() async {
@@ -373,26 +378,17 @@ public final class MicroLessonSessionStore {
 
     public func completeLessonAndPresentTakeaway() async {
         guard let lesson = currentLesson else { return }
-        takeawayCard = lesson.vaultCard
-        markSegmentReached(.vaultCard)
+        takeawayCard = lesson.vaultCard; markSegmentReached(.vaultCard)
         await persistLessonCompletionIfNeeded()
-        if coachingResult != nil {
-            pendingTakeawayAfterCoachingDismiss = true
-            coachingResult = nil
-        } else {
-            activeStep = .summary
-        }
+        if coachingResult != nil { pendingTakeawayAfterCoachingDismiss = true; coachingResult = nil } else { activeStep = .summary }
     }
 
     public func handleCoachingSheetDismissed() {
         guard pendingTakeawayAfterCoachingDismiss else { return }
-        pendingTakeawayAfterCoachingDismiss = false
-        activeStep = .summary
+        pendingTakeawayAfterCoachingDismiss = false; activeStep = .summary
     }
 
-    public func toggleCurrentCardFavorite() async {
-        await appState.toggleFavorite(cardNumber: currentCardNumber)
-    }
+    public func toggleCurrentCardFavorite() async { await appState.toggleFavorite(cardNumber: currentCardNumber) }
 
     public func nextChapter(in appState: AppStateStore) -> ChapterIndexEntry? {
         guard let world = appState.manifest?.worlds.first(where: { $0.id == chapter.pillar }),
@@ -415,6 +411,48 @@ public final class MicroLessonSessionStore {
         }
     }
 
+    private func evaluateCurrentChallenge(_ challenge: LessonChallenge) -> AttemptEvaluationResult {
+        switch challenge.resolvedTemplate {
+        case .inlineCodeBlank where challenge.exercisePayload?.inlineBlank != nil:
+            return PracticeAttemptEvaluator.evaluateInlineBlanks(challenge: challenge, selections: inlineBlankSelections)
+        case .paramGuardSimulator where challenge.exercisePayload?.paramSim != nil:
+            return PracticeAttemptEvaluator.evaluateParamSimulator(
+                challenge: challenge, sliderValues: simSliderValues, enabledToggles: simEnabledToggles
+            )
+        case .debugLineHunt where challenge.exercisePayload?.debugHunt != nil:
+            return PracticeAttemptEvaluator.evaluateDebugLines(challenge: challenge, selectedLineIDs: selectedChallengeItemIDs)
+        default:
+            return PracticeAttemptEvaluator.evaluate(challenge: challenge, selectedItemIDs: selectedChallengeItemIDs)
+        }
+    }
+
+    private func configureExerciseState(for lesson: MicroLesson, reshuffle: Bool) {
+        if reshuffle {
+            let seed = LessonExerciseRandomizer.sessionSeed(lessonID: lesson.id, attemptCount: challengeAttemptCount)
+            sessionSeed = seed
+            orderedChallengeItems = LessonExerciseRandomizer.seededShuffle(lesson.challenge.items, seed: seed)
+            if let inlineBlank = lesson.challenge.exercisePayload?.inlineBlank {
+                shuffledInlineTokens = LessonExerciseRandomizer.seededShuffle(inlineBlank.tokenBank, seed: seed &+ 17)
+            } else {
+                shuffledInlineTokens = []
+            }
+        }
+        initializeSimulatorDefaults(from: lesson.challenge.exercisePayload?.paramSim)
+    }
+
+    private func initializeSimulatorDefaults(from paramSim: ParamSimPayload?) {
+        guard let paramSim else { simSliderValues = [:]; simEnabledToggles = []; return }
+        simSliderValues = Dictionary(uniqueKeysWithValues: paramSim.sliders.map { ($0.id, $0.initialValue) })
+        simEnabledToggles = Set(paramSim.toggles.filter(\.initialOn).map(\.id))
+    }
+
+    private func isValidChallengeSelectableID(_ itemID: String, in challenge: LessonChallenge) -> Bool {
+        if challenge.resolvedTemplate == .debugLineHunt, let lines = challenge.exercisePayload?.debugHunt?.lines {
+            return lines.contains(where: { $0.id == itemID })
+        }
+        return challenge.items.contains(where: { $0.id == itemID })
+    }
+
     private func recordAttempt(
         for lesson: MicroLesson, source: LearningAttemptSource, isCorrect: Bool,
         matchedCount: Int, expectedCount: Int, mistakeTag: String?
@@ -430,21 +468,13 @@ public final class MicroLessonSessionStore {
     }
 
     private func resetForNewChapter(_ newChapter: ChapterIndexEntry) {
-        chapter = newChapter
-        activeStep = .concept
-        highestReachedSegment = .readHook
-        selectedQuickCheckIndex = nil
-        quickCheckAttemptCount = 0
-        isProtocolDrawerExpanded = false
-        selectedChallengeItemIDs = []
-        challengeAttemptCount = 0
-        hasPassedChallenge = false
-        coachingResult = nil
-        activeRemediationCase = nil
-        completedRemediationCaseID = nil
-        isShowingRemediationSheet = false
-        takeawayCard = nil
-        isTakeawaySheetPresented = false
+        chapter = newChapter; activeStep = .concept; highestReachedSegment = .readHook
+        selectedQuickCheckIndex = nil; quickCheckAttemptCount = 0; isProtocolDrawerExpanded = false
+        sessionSeed = 0; orderedChallengeItems = []; shuffledInlineTokens = []
+        selectedChallengeItemIDs = []; inlineBlankSelections = [:]; simSliderValues = [:]; simEnabledToggles = []
+        hasSubmittedChallenge = false; challengeAttemptCount = 0; hasPassedChallenge = false
+        coachingResult = nil; activeRemediationCase = nil; completedRemediationCaseID = nil
+        isShowingRemediationSheet = false; takeawayCard = nil; isTakeawaySheetPresented = false
         pendingTakeawayAfterCoachingDismiss = false
     }
 }

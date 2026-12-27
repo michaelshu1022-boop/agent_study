@@ -104,7 +104,9 @@
           "whatHit": "步骤顺序有误——常见疏漏是忘了先将含 tool_calls 的 assistant 消息追加进历史，直接把 tool 结果贴在 user 后面。",
           "prodBlast": "若历史中出现孤立的 tool 消息（缺少前序带同 ID tool_calls 的 assistant 消息），绝大多数 LLM API 会直接拒绝请求并返回 400 Bad Request。",
           "mantra": "先推理存意图，再由宿主执行工具，最后按 ID 回填观测进下一轮。"
-        }
+        },
+        "template": "pipeline_ordering",
+        "exercisePayload": {}
       },
       "vaultCard": {
         "number": 8,
@@ -134,6 +136,13 @@
           7,
           21
         ]
+      },
+      "codeExample": {
+        "title": "最小 ReAct 有界循环骨架",
+        "language": "python",
+        "code": "def run_react_loop(history: list[dict], tools: list[dict], max_steps: int = 12) -> str:\n    for step in range(max_steps):\n        resp = llm.chat(messages=history, tools=tools)\n        history.append(resp.assistant_message)\n        if not resp.tool_calls:\n            return resp.content\n        for call in resp.tool_calls:\n            obs = runtime.execute_tool(call.name, call.arguments)\n            history.append({\"role\": \"tool\", \"tool_call_id\": call.id, \"content\": obs})\n    return graceful_stop(\"MAX_STEPS_REACHED\", history)",
+        "simulatedOutput": "step=0 -> tool_call get_order(id='8841') -> CARD_EXPIRED\nstep=1 -> tool_call get_retry_policy(code='CARD_EXPIRED') -> retryable=false\nstep=2 -> no tool_calls -> 返回最终排障结论",
+        "outputLabel": "追踪日志"
       }
     },
     {
@@ -200,38 +209,60 @@
       },
       "challenge": {
         "archetype": "toxic_line_hunt",
-        "instruction": "下面这段处理模型并行 tool_calls 的宿主代码上线后频繁触发 API 400（An assistant message with 'tool_calls' must be followed by tool messages responding to each 'tool_call_id'）。请点击找出引发该故障的 1 行代码：",
+        "instruction": "把正确的代码块按序填入 Tool Call JSON 结构中，完成合法的函数工具声明与参数契约（避开非 JSON 原始字符串干扰项）：",
         "items": [
           {
-            "id": "tc-1",
-            "label": "01 | history.append(assistant_msg)",
-            "detail": "记录含并行调用的 assistant 消息"
+            "id": "tc-args",
+            "label": "  \"arguments\": \"{\\\"query\\\": \\\"MCP\\\"}\",",
+            "detail": "必须为合法 JSON 字符串供宿主安全反序列化"
           },
           {
-            "id": "tc-2",
-            "label": "02 | for call in assistant_msg.tool_calls:",
-            "detail": "遍历本轮模型发起的全部工具调用"
+            "id": "tc-strict",
+            "label": "  \"strict\": true",
+            "detail": "开启约束解码锁定参数 Schema"
           },
           {
-            "id": "tc-3",
-            "label": "03 |     if not is_valid_json(call.arguments): continue",
-            "detail": "参数解析失败时直接 continue 跳过，未回传该 tool_call_id"
+            "id": "tc-type",
+            "label": "  \"type\": \"function\",",
+            "detail": "声明标准函数工具调用类型"
           },
           {
-            "id": "tc-4",
-            "label": "04 |     history.append({'role': 'tool', 'tool_call_id': call.id, 'content': run(call)})",
-            "detail": "回灌正常工具执行结果"
+            "id": "tc-bad-args",
+            "label": "  \"arguments\": \"query=MCP\",",
+            "detail": "非 JSON 查询串会直接触发反序列化失败"
+          },
+          {
+            "id": "tc-name",
+            "label": "  \"name\": \"search_docs\",",
+            "detail": "指向已注册的文档检索工具名称"
           }
         ],
         "correctItemIDs": [
-          "tc-3"
+          "tc-type",
+          "tc-name",
+          "tc-args",
+          "tc-strict"
         ],
-        "requiresExactOrder": false,
-        "successCelebration": "一针见血！遇到坏参数直接 continue 导致对应 tool_call_id 缺少 tool 回执，下一轮调用立刻报 400；正确做法是仍追加一条带该 id 的错误回执。",
+        "requiresExactOrder": true,
+        "successCelebration": "Tool Call JSON 结构拼装完美！type、name、合法 JSON arguments 与 strict 约束缺一不可，宿主回灌时再按 tool_call_id 严格配对即可杜绝 400。",
         "coaching": {
-          "whatHit": "忽略了第 03 行 continue 会导致某个 tool_call_id 悬空无应答。",
-          "prodBlast": "只要并行调用中有任意一次参数异常或超时被跳过，整条会话历史立即损坏，后续所有重试都会持续触发 400 彻底卡死用户会话。",
-          "mantra": "每个 tool_call_id 必有回执，参数错或超时也回灌结构化错误。"
+          "whatHit": "块顺序有误，或误选了非 JSON 格式的 query=MCP 干扰参数。",
+          "prodBlast": "arguments 非合法 JSON 或漏回某个 tool_call_id 都会导致下一轮 API 请求稳定触发 400 Bad Request 并卡死整个会话。",
+          "mantra": "Tool Call 结构严守 Schema，arguments 安全反序列化，每个 tool_call_id 必有回执。"
+        },
+        "template": "parsons_code_builder",
+        "exercisePayload": {
+          "parsons": {
+            "language": "json",
+            "headerTitle": "tool_call.json · 拼装 Tool Call 参数",
+            "prefixLines": [
+              "{"
+            ],
+            "suffixLines": [
+              "}"
+            ],
+            "slotCount": 4
+          }
         }
       },
       "vaultCard": {
@@ -262,6 +293,13 @@
           7,
           21
         ]
+      },
+      "codeExample": {
+        "title": "Tool Calling 结构示例与配对回灌",
+        "language": "json",
+        "code": "{\n  \"role\": \"assistant\",\n  \"tool_calls\": [\n    {\n      \"id\": \"call_9a1f\",\n      \"type\": \"function\",\n      \"function\": {\n        \"name\": \"search_docs\",\n        \"arguments\": \"{\\\"query\\\": \\\"MCP\\\"}\"\n      }\n    }\n  ]\n}",
+        "simulatedOutput": "{\"role\": \"tool\", \"tool_call_id\": \"call_9a1f\", \"content\": \"{\\\"ok\\\":true,\\\"hits\\\":3}\"}\n-> tool_call_id 1:1 配对校验通过，安全进入下一轮推理",
+        "outputLabel": "网关响应"
       }
     },
     {
@@ -328,31 +366,41 @@
       },
       "challenge": {
         "archetype": "toxic_line_hunt",
-        "instruction": "审阅下面这段即将上线的自动化排障 Agent 核心循环代码，请点击找出其中最致命、会导致无限死循环烧钱的 1 行代码：",
+        "instruction": "找出这版 Agent 核心循环代码中最致命、会导致无限死循环烧钱的 1 行 Bug 代码：",
         "items": [
           {
-            "id": "bl-1",
-            "label": "01 | recent_hashes = []",
-            "detail": "初始化历史调用指纹数组"
+            "id": "ln-1",
+            "label": "01 | def run_agent(task: str) -> dict:",
+            "detail": "定义 Agent 运行入口"
           },
           {
-            "id": "bl-2",
-            "label": "02 | while True:  # 等待模型自行停止调用工具",
-            "detail": "缺少 max_steps、预算、时间与重复熔断的无界循环"
+            "id": "ln-2",
+            "label": "02 |     state = initial_state(task)",
+            "detail": "初始化任务状态"
           },
           {
-            "id": "bl-3",
-            "label": "03 |     msg = call_llm(messages, tools=TOOLS)",
-            "detail": "发起模型推理"
+            "id": "ln-3",
+            "label": "03 |     # 循环执行步骤",
+            "detail": "循环注释说明"
           },
           {
-            "id": "bl-4",
-            "label": "04 |     if not msg.tool_calls: return msg.content",
-            "detail": "模型主动停止时的正常退出分支"
+            "id": "ln-4",
+            "label": "04 |     while True:  # 缺少 max_steps 熔断",
+            "detail": "无步数、费用、墙钟与重复熔断的无界循环"
+          },
+          {
+            "id": "ln-5",
+            "label": "05 |         action = agent.predict(state)",
+            "detail": "调用模型预测下一步行动"
+          },
+          {
+            "id": "ln-6",
+            "label": "06 |         state = step(action)",
+            "detail": "执行工具并推进状态"
           }
         ],
         "correctItemIDs": [
-          "bl-2"
+          "ln-4"
         ],
         "requiresExactOrder": false,
         "successCelebration": "精准排雷！生产代码严禁裸奔 while True，必须以 max_steps、max_cost_usd、max_wall_time_s 与 Doom-Loop 检测共同锁死循环边界。",
@@ -360,6 +408,55 @@
           "whatHit": "放过了第 02 行毫无上限保护的 while True 循环。",
           "prodBlast": "一旦外部接口持续返回不可恢复错误或模型陷入自我怀疑，while True 会在无人值守时持续调用高价 API 直至触发账户欠费停机。",
           "mantra": "生产无裸奔 while True：步数、费用、墙钟、重复指纹四锁齐备。"
+        },
+        "template": "debug_line_hunt",
+        "exercisePayload": {
+          "debugHunt": {
+            "language": "python",
+            "headerTitle": "agent_loop.py · 找出这版 Agent 循环的致命 Bug",
+            "lines": [
+              {
+                "id": "ln-1",
+                "lineNumber": 1,
+                "code": "def run_agent(task: str) -> dict:",
+                "faultCallout": null
+              },
+              {
+                "id": "ln-2",
+                "lineNumber": 2,
+                "code": "    state = initial_state(task)",
+                "faultCallout": null
+              },
+              {
+                "id": "ln-3",
+                "lineNumber": 3,
+                "code": "    # 循环执行步骤",
+                "faultCallout": null
+              },
+              {
+                "id": "ln-4",
+                "lineNumber": 4,
+                "code": "    while True:  # 等待模型自行停止",
+                "faultCallout": "致命隐患：缺少 max_steps、max_cost_usd、max_wall_time_s 与 Doom-Loop 重复调用熔断，一旦工具持续报错将无限循环烧光预算。"
+              },
+              {
+                "id": "ln-5",
+                "lineNumber": 5,
+                "code": "        action = agent.predict(state)",
+                "faultCallout": null
+              },
+              {
+                "id": "ln-6",
+                "lineNumber": 6,
+                "code": "        state = step(action)",
+                "faultCallout": null
+              }
+            ],
+            "bugLineIDs": [
+              "ln-4"
+            ],
+            "hintBadge": "1 处无界死循环 Bug"
+          }
         }
       },
       "vaultCard": {
@@ -390,6 +487,13 @@
           7,
           21
         ]
+      },
+      "codeExample": {
+        "title": "四重停机守卫与 Doom-Loop 指纹熔断",
+        "language": "python",
+        "code": "def canonical_sig(name: str, args: dict) -> str:\n    return f\"{name}:{json.dumps(args, sort_keys=True)}\"\n\nwhile step < max_steps:\n    if cost_usd >= max_cost_usd:\n        return graceful_stop(\"BUDGET_EXCEEDED\", state)\n    if time.monotonic() - started >= max_wall_time_s:\n        return graceful_stop(\"WALL_TIME_EXCEEDED\", state)\n    sig = canonical_sig(call.name, call.args)\n    if recent_sigs[-2:] == [sig, sig]:\n        return graceful_stop(\"DOOM_LOOP_DETECTED\", state)\n    recent_sigs.append(sig); step += 1",
+        "simulatedOutput": "step=4 | stop_reason='DOOM_LOOP_DETECTED' | cost_usd=0.062\n-> 已优雅降级返回已采集线索，避免无界循环烧穿预算",
+        "outputLabel": "运行输出"
       }
     },
     {
@@ -456,7 +560,7 @@
       },
       "challenge": {
         "archetype": "protocol_routing_stepper",
-        "instruction": "为下面 2 个典型工程场景分别匹配最合适的架构思路：场景 X 为“同时拉取订单库、物流 API、风控评分和优惠券记录，汇总生成客服核查卡”（子查询彼此独立、要求 < 2 秒返回）；场景 Y 为“排查一台线上机器 CPU 飙高但原因完全未知的故障”。请选出描述完全正确的 2 项：",
+        "instruction": "追踪下方 ReWOO 并行 DAG 的 4 步执行轨迹，结合“独立多源聚合（场景 X）”与“未知 CPU 飙高排障（场景 Y）”选出 2 项正确架构判断：",
         "items": [
           {
             "id": "plan-x-rewoo",
@@ -489,6 +593,43 @@
           "whatHit": "混淆了“依赖已知、可并行聚合”与“路径未知、需动态观测”两种问题结构的适配模式。",
           "prodBlast": "在高频聚合场景硬用串行 ReAct 会让延迟翻倍超时；在未知排障场景强推静态无观测计划则会一路跑偏彻底失效。",
           "mantra": "未知探索用 ReAct，长程防偏用 Plan-and-Solve，独立多源用 ReWOO 并行省往返。"
+        },
+        "template": "trace_step_predict",
+        "exercisePayload": {
+          "tracePredict": {
+            "headerTitle": "ReWOO DAG vs ReAct · 执行轨迹对比",
+            "frames": [
+              {
+                "id": "step-1",
+                "stepLabel": "Step 1",
+                "actor": "Planner LLM (第 1 次调用)",
+                "eventSummary": "一次性规划出 4 个独立数据源占位符 #E1..#E4",
+                "stateSnapshot": "{\"llm_calls\": 1, \"pending_vars\": [\"#E1\", \"#E2\", \"#E3\", \"#E4\"]}"
+              },
+              {
+                "id": "step-2",
+                "stepLabel": "Step 2",
+                "actor": "Runtime 并发执行器",
+                "eventSummary": "不经过 LLM，直接并发拉取订单、物流、风控与优惠券 4 个只读接口",
+                "stateSnapshot": "{\"llm_calls\": 1, \"parallel_wall_ms\": 340, \"resolved\": 4}"
+              },
+              {
+                "id": "step-3",
+                "stepLabel": "Step 3",
+                "actor": "Solver LLM (第 2 次调用)",
+                "eventSummary": "一次性汇总全部变量生成客服核查卡，零中间观测重传",
+                "stateSnapshot": "{\"llm_calls\": 2, \"total_latency_ms\": 1180, \"sla_pass\": true}"
+              },
+              {
+                "id": "step-4",
+                "stepLabel": "Step 4",
+                "actor": "对照场景 Y · 未知 CPU 飙高",
+                "eventSummary": "无法在执行前静态写死排查命令，下一步强依赖当前火焰图与报错日志",
+                "stateSnapshot": "{\"static_dag_possible\": false, \"requires_dynamic_observation\": true}"
+              }
+            ],
+            "predictPrompt": "基于以上轨迹，选出对场景 X 与场景 Y 架构选型完全正确的 2 项结论："
+          }
         }
       },
       "vaultCard": {
@@ -519,6 +660,13 @@
           7,
           21
         ]
+      },
+      "codeExample": {
+        "title": "ReWOO 占位符 DAG 并行规划示例",
+        "language": "json",
+        "code": "{\n  \"planner_dag\": [\n    {\"var\": \"#E1\", \"tool\": \"fetch_order\",     \"args\": {\"id\": \"ORD-88\"}},\n    {\"var\": \"#E2\", \"tool\": \"fetch_logistics\", \"args\": {\"id\": \"ORD-88\"}},\n    {\"var\": \"#E3\", \"tool\": \"fetch_risk\",      \"args\": {\"id\": \"ORD-88\"}},\n    {\"var\": \"#E4\", \"tool\": \"calc_sla_badge\",  \"args\": {\"o\": \"#E1\", \"l\": \"#E2\"}}\n  ],\n  \"solver\": \"单次调用汇总 #E1..#E4 输出客服核查卡\"\n}",
+        "simulatedOutput": "Parallel batch [#E1, #E2, #E3]: 320ms | Local #E4: 1ms | Solver LLM: 780ms\nTotal: 2 LLM calls (1.1s) vs 5 serial ReAct calls (4.6s)",
+        "outputLabel": "追踪日志"
       }
     },
     {
@@ -585,7 +733,7 @@
       },
       "challenge": {
         "archetype": "clinic_triage",
-        "instruction": "线上数据分析 Agent 出现两个顽疾：① 每次 SQL 报错后代码都会 pop() 删掉刚才失败的调用消息再让模型重试，导致模型连续 5 次写出完全一模一样的错 SQL；② 上游数据库密码过期返回 401 时，代码依然把 401 丢给模型让它反复改 SQL 重试。请选出对应的 2 项根治方案：",
+        "instruction": "补全下方状态归约定义与工具错误分级网关的 3 处关键代码槽，实现并发安全归约与异常分流：",
         "items": [
           {
             "id": "rec-keep-err",
@@ -618,6 +766,68 @@
           "whatHit": "没有按“模型可自愈”与“基础设施不可自愈”做好错误分流，或误以为隐藏报错能提升稳定性。",
           "prodBlast": "擦除错误导致死循环复错，放行 401 导致无意义烧预算，而伪造空列表成功会直接把错误数据写进生产报表。",
           "mantra": "业务状态显式归约，可自愈错误留精简负样本，系统故障由宿主直接熔断。"
+        },
+        "template": "inline_code_blank",
+        "exercisePayload": {
+          "inlineBlank": {
+            "language": "python",
+            "headerTitle": "state_recovery.py · 补全 Reducer 与错误分流",
+            "codeLines": [
+              "class AgentState(TypedDict):",
+              "    messages: Annotated[list[dict], {{b1}}]",
+              "    approved_refund: bool",
+              "",
+              "def route_tool_error(err: Exception) -> str:",
+              "    if isinstance(err, (ValidationError, SQLSyntaxError)):",
+              "        return {{b2}}",
+              "    if isinstance(err, (AuthExpiredError, Upstream503Error)):",
+              "        return {{b3}}"
+            ],
+            "blanks": [
+              {
+                "id": "b1",
+                "label": "消息列表并发安全归约器",
+                "expectedTokenID": "tok-add-msg"
+              },
+              {
+                "id": "b2",
+                "label": "SQL 语法/参数错误处理策略",
+                "expectedTokenID": "tok-keep-hint"
+              },
+              {
+                "id": "b3",
+                "label": "401 鉴权/503 基础设施故障策略",
+                "expectedTokenID": "tok-break"
+              }
+            ],
+            "tokenBank": [
+              {
+                "id": "tok-keep-hint",
+                "label": "\"keep_error_and_hint\"",
+                "detail": "保留精简负样本与修复建议供模型自愈"
+              },
+              {
+                "id": "tok-pop",
+                "label": "\"pop_failed_turn\"",
+                "detail": "擦除失败轨迹会导致模型原地复错"
+              },
+              {
+                "id": "tok-add-msg",
+                "label": "add_messages",
+                "detail": "按消息 ID 不可变追加归约，防并发覆盖"
+              },
+              {
+                "id": "tok-break",
+                "label": "\"runtime_circuit_break\"",
+                "detail": "宿主直接拦截熔断并告警，不让模型空转"
+              },
+              {
+                "id": "tok-fake",
+                "label": "\"return_fake_empty_list\"",
+                "detail": "伪造成功会诱导模型输出虚假报表"
+              }
+            ]
+          }
         }
       },
       "vaultCard": {
@@ -648,6 +858,13 @@
           7,
           21
         ]
+      },
+      "codeExample": {
+        "title": "强类型 State 归约与工具错误分级网关",
+        "language": "python",
+        "code": "def handle_tool_exception(err: Exception, tool_name: str) -> dict:\n    if isinstance(err, (ValidationError, SQLSyntaxError)):\n        return {\n            \"recoverable\": True,\n            \"content\": json.dumps({\n                \"ok\": False, \"error\": str(err)[:300],\n                \"hint\": \"请修正字段名或语法后重试\"\n            }, ensure_ascii=False),\n        }\n    if isinstance(err, (AuthExpiredError, UpstreamCircuitOpenError)):\n        raise RuntimeError(f\"INFRA_BREAK:{tool_name}:{err}\")",
+        "simulatedOutput": "SQLSyntaxError   -> recoverable=True (负样本留痕，模型下一轮自动修正)\nAuthExpiredError -> INFRA_BREAK (宿主熔断告警，停止无效重试)",
+        "outputLabel": "运行输出"
       }
     },
     {
@@ -714,7 +931,7 @@
       },
       "challenge": {
         "archetype": "guard_switch_replay",
-        "instruction": "你的团队决定基于极简四工具内核（read/write/edit/bash）搭建内部自动化代码修复助手，准备接入真实研发仓库。请开启以下 2 项最关键的工程落地策略：",
+        "instruction": "调试内部代码修复 Agent 的极简内核参数与扩展安全护栏，使其同时满足轻前缀高缓存与企业生产安全底线：",
         "items": [
           {
             "id": "pi-ext-guard",
@@ -747,6 +964,55 @@
           "whatHit": "要么把几十个工具重新塞回内核导致臃肿，要么忽略了 bash 裸跑在宿主机的致命安全隐患。",
           "prodBlast": "60 个冗余工具会让每轮基础输入暴涨数万 Token 且选错率飙升；宿主机 root 裸跑 bash 一旦误删或泄密后果不堪设想。",
           "mantra": "四工具正交保轻量，扩展 Hook 加守卫，真实执行进沙盒。"
+        },
+        "template": "param_guard_simulator",
+        "exercisePayload": {
+          "paramSim": {
+            "headerTitle": "极简四工具内核 · 轻量与生产安全仿真",
+            "scenarioSummary": "当前配置常驻了 32 个冗余工具与 4800 Token 前缀，且 bash 直接裸跑在宿主机。请收敛内核并补齐扩展守卫与沙盒。",
+            "sliders": [
+              {
+                "id": "prefix_tokens",
+                "label": "常驻前缀 Token 预算",
+                "unit": "tok",
+                "minValue": 400,
+                "maxValue": 6000,
+                "step": 200,
+                "initialValue": 4800,
+                "targetMin": 400,
+                "targetMax": 1000
+              },
+              {
+                "id": "core_tool_count",
+                "label": "常驻核心工具数量",
+                "unit": "个",
+                "minValue": 2,
+                "maxValue": 40,
+                "step": 2,
+                "initialValue": 32,
+                "targetMin": 4,
+                "targetMax": 6
+              }
+            ],
+            "toggles": [
+              {
+                "id": "extension_bash_guard",
+                "label": "开启 Extension 危险命令守卫 Hook",
+                "detail": "拦截 rm -rf /、curl | sh 与敏感凭证读取并记审计日志",
+                "initialOn": false,
+                "expectedOn": true
+              },
+              {
+                "id": "sandbox_isolation",
+                "label": "将 bash 与文件修改限定在隔离沙盒",
+                "detail": "禁止以宿主机高权限裸跑命令，配合 Steering Queue 支持人工纠偏",
+                "initialOn": false,
+                "expectedOn": true
+              }
+            ],
+            "passReadout": "PASS · 前缀 <= 1k Token、四正交工具精炼高效，Extension 守卫与沙盒隔离全部就绪。",
+            "failReadout": "ALERT · 工具前缀臃肿或 bash 缺少扩展守卫与沙盒隔离，存在高成本与宿主机安全风险。"
+          }
         }
       },
       "vaultCard": {
@@ -783,6 +1049,13 @@
           7,
           21
         ]
+      },
+      "codeExample": {
+        "title": "PiAgent 极简四工具内核与 Extension 守卫配置",
+        "language": "yaml",
+        "code": "kernel:\n  prefix_token_budget: 950\n  core_tools: [read, write, edit, bash]\n  session_store: append_only_jsonl_tree\nextensions:\n  - name: bash_security_guard\n    hook: on_before_tool_call\n    block_patterns: [\"rm -rf /\", \"curl .*\\\\| sh\", \"cat \\\\.env\"]\nruntime:\n  isolation: firecracker_sandbox\n  steering_queue: enabled",
+        "simulatedOutput": "prefix_tokens=840 (<1k budget) | KV-Cache hit=94.2%\nguard_hook blocked 'cat .env' in 0.4ms | sandbox workspace clean",
+        "outputLabel": "校验结果"
       }
     },
     {
@@ -849,31 +1122,46 @@
       },
       "challenge": {
         "archetype": "toxic_line_hunt",
-        "instruction": "团队把已有通用 OpenAI 适配器直接切到 DeepSeek 思考模式跑多步工具循环，结果刚回灌完第 1 步工具结果就稳定触发 400 Bad Request。请点击找出导致故障的 1 行适配器代码：",
+        "instruction": "团队切到 DeepSeek 思考模式跑多步工具循环，刚回灌第 1 步工具结果就报 400 Bad Request。点击找出导致故障的 1 行适配器代码：",
         "items": [
           {
-            "id": "ds-1",
-            "label": "01 | resp = client.chat.completions.create(model='deepseek-reasoner', messages=msgs, tools=TOOLS)",
-            "detail": "发起思考模式首轮工具调用请求"
+            "id": "ln-1",
+            "label": "01 | def run_deepseek_step(msgs: list[dict], tools: list[dict]):",
+            "detail": "执行单步思考模型调用"
           },
           {
-            "id": "ds-2",
-            "label": "02 | asst = {'role': 'assistant', 'content': resp.content, 'tool_calls': resp.tool_calls}",
-            "detail": "手工重组 assistant 字典时遗漏了同轮次必需的 reasoning_content 字段"
+            "id": "ln-2",
+            "label": "02 |     resp = client.chat.completions.create(model=\"deepseek-reasoner\", messages=msgs, tools=tools)",
+            "detail": "发起思考模式首轮请求"
           },
           {
-            "id": "ds-3",
-            "label": "03 | msgs.append(asst)",
-            "detail": "将重组后的消息写入历史"
+            "id": "ln-3",
+            "label": "03 |     msg = resp.choices[0].message",
+            "detail": "读取返回消息对象"
           },
           {
-            "id": "ds-4",
-            "label": "04 | msgs.append({'role': 'tool', 'tool_call_id': tc.id, 'content': run_tool(tc)})",
-            "detail": "按 tool_call_id 回灌工具执行结果"
+            "id": "ln-4",
+            "label": "04 |     asst = {\"role\": \"assistant\", \"content\": msg.content, \"tool_calls\": msg.tool_calls}",
+            "detail": "重组字典时遗漏同轮次必需的 reasoning_content"
+          },
+          {
+            "id": "ln-5",
+            "label": "05 |     msgs.append(asst)",
+            "detail": "将 assistant 消息追加进历史"
+          },
+          {
+            "id": "ln-6",
+            "label": "06 |     for tc in msg.tool_calls:",
+            "detail": "遍历本轮工具调用"
+          },
+          {
+            "id": "ln-7",
+            "label": "07 |         msgs.append({\"role\": \"tool\", \"tool_call_id\": tc.id, \"content\": run_tool(tc)})",
+            "detail": "按 ID 回灌工具观测"
           }
         ],
         "correctItemIDs": [
-          "ds-2"
+          "ln-4"
         ],
         "requiresExactOrder": false,
         "successCelebration": "精准定位外骨骼适配坑！第 02 行丢掉了 resp.reasoning_content，同轮次多步循环回传时直接触发 400，补回该字段即可恢复连贯推理。",
@@ -881,6 +1169,61 @@
           "whatHit": "没有发现第 02 行在序列化 assistant 消息时悄悄丢弃了 DeepSeek 思考模式同轮次必需的 reasoning_content。",
           "prodBlast": "通用 OpenAI 适配器在接入思考模型时若丢弃 reasoning_content，会导致所有多步工具 Agent 100% 在第 2 步报错中断，或在私有部署引擎中静默停摆。",
           "mantra": "同轮原样传 reasoning_content，跨轮及时清草稿，响应后置防 DSML 泄漏。"
+        },
+        "template": "debug_line_hunt",
+        "exercisePayload": {
+          "debugHunt": {
+            "language": "python",
+            "headerTitle": "deepseek_adapter.py · 排查第 2 步工具循环 400 报错",
+            "lines": [
+              {
+                "id": "ln-1",
+                "lineNumber": 1,
+                "code": "def run_deepseek_step(msgs: list[dict], tools: list[dict]):",
+                "faultCallout": null
+              },
+              {
+                "id": "ln-2",
+                "lineNumber": 2,
+                "code": "    resp = client.chat.completions.create(model=\"deepseek-reasoner\", messages=msgs, tools=tools)",
+                "faultCallout": null
+              },
+              {
+                "id": "ln-3",
+                "lineNumber": 3,
+                "code": "    msg = resp.choices[0].message",
+                "faultCallout": null
+              },
+              {
+                "id": "ln-4",
+                "lineNumber": 4,
+                "code": "    asst = {\"role\": \"assistant\", \"content\": msg.content, \"tool_calls\": msg.tool_calls}",
+                "faultCallout": "外骨骼契约断裂：手写字典剥离了 msg.reasoning_content，DeepSeek 思考模式在同用户回合多步工具循环中缺此字段会直接报 400。"
+              },
+              {
+                "id": "ln-5",
+                "lineNumber": 5,
+                "code": "    msgs.append(asst)",
+                "faultCallout": null
+              },
+              {
+                "id": "ln-6",
+                "lineNumber": 6,
+                "code": "    for tc in msg.tool_calls:",
+                "faultCallout": null
+              },
+              {
+                "id": "ln-7",
+                "lineNumber": 7,
+                "code": "        msgs.append({\"role\": \"tool\", \"tool_call_id\": tc.id, \"content\": run_tool(tc)})",
+                "faultCallout": null
+              }
+            ],
+            "bugLineIDs": [
+              "ln-4"
+            ],
+            "hintBadge": "1 处思考字段丢失"
+          }
         }
       },
       "vaultCard": {
@@ -917,6 +1260,13 @@
           7,
           21
         ]
+      },
+      "codeExample": {
+        "title": "DeepSeek 同轮 reasoning_content 续传与 DSML 清洗",
+        "language": "python",
+        "code": "DSML_TAG = \"<｜DSML｜\"\n\ndef append_deepseek_turn(messages: list[dict], msg, new_user_turn: bool):\n    if new_user_turn:\n        for m in messages:\n            if m[\"role\"] == \"assistant\":\n                m.pop(\"reasoning_content\", None)\n    if DSML_TAG in (msg.content or \"\"):\n        metrics.increment(\"deepseek.dsml_leak\")\n    messages.append({\"role\": \"assistant\", \"reasoning_content\": msg.reasoning_content,\n                     \"content\": msg.content, \"tool_calls\": msg.tool_calls})",
+        "simulatedOutput": "Same-turn step 2: HTTP 200 OK | disk_cache_hit=3,200 tok\nNext user turn: dropped 1,420 historical reasoning_tokens | dsml_leak=0",
+        "outputLabel": "运行输出"
       }
     }
   ]
