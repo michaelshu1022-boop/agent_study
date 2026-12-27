@@ -71,21 +71,23 @@ public final class CustomizationStudioStore {
         let currentBase = appState.makeWidgetSnapshot(now: .now)
         let pinnedMood = initialPreference.previewMoodOverride ?? savedSnapshot.previewMoodOverride
 
+        let resolvedMood: PandaStreakMood
         if let pinnedMood {
             initialPreference.previewMoodOverride = pinnedMood
-            self.selectedPreviewMood = pinnedMood
+            resolvedMood = pinnedMood
             self.isAutoFollowMood = false
         } else {
             initialPreference.previewMoodOverride = nil
-            self.selectedPreviewMood = PandaStreakMood.resolve(
+            resolvedMood = PandaStreakMood.resolve(
                 from: currentBase.updatingPreviewMood(nil),
                 at: .now
             )
             self.isAutoFollowMood = true
         }
 
+        self.selectedPreviewMood = resolvedMood
         self.draftPreference = initialPreference
-        self.selectedMotionAsset = Self.motionAsset(for: self.selectedPreviewMood)
+        self.selectedMotionAsset = Self.motionAsset(for: resolvedMood)
     }
 
     public var topLevelMode: TopLevelStudioMode {
