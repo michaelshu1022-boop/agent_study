@@ -86,10 +86,10 @@ public struct ProfileOverviewScreenView: View {
             }
         }
         .sheet(isPresented: $isDiagnosticPresented) {
-            PlacementDiagnosticSheetView(appState: appState)
+            PandaPlacementOnboardingView(appState: appState, isFirstLaunchFlow: false)
         }
         .sheet(isPresented: $isPaceSheetPresented) {
-            TodayPacePickerCardView(appState: appState, showsDismissHeader: true)
+            StudyPacePickerSheetView(appState: appState, showsDismissHeader: true)
         }
         .sheet(isPresented: $isCurriculumUpdatePresented) {
             CurriculumUpdateSheetView(activePillar: appState.activePillar)

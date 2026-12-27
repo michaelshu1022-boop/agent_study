@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// Application entry point for AgentStudy.
-/// Hoists `AppStateStore` above `horizontalSizeClass` and exposes iPadOS `⌘1`–`⌘5` keyboard shortcuts.
+/// Hoists `AppStateStore` above `horizontalSizeClass` and exposes iPadOS `⌘1`–`⌘4` keyboard shortcuts.
 @main
 public struct AgentStudyApp: App {
     @State private var appState = AppStateStore(
@@ -26,11 +26,13 @@ public struct AgentStudyApp: App {
                     appState.openCommandPalette()
                 }
                 .keyboardShortcut("k", modifiers: .command)
+                .disabled(isShortcutNavigationDisabled)
 
                 Button("打开小组件设置") {
                     appState.push(.customizationStudio, on: appState.selectedTab)
                 }
                 .keyboardShortcut(",", modifiers: .command)
+                .disabled(isShortcutNavigationDisabled)
 
                 Divider()
 
@@ -39,8 +41,13 @@ public struct AgentStudyApp: App {
                         appState.selectTab(tab)
                     }
                     .keyboardShortcut(KeyEquivalent(tab.shortcutDigit), modifiers: .command)
+                    .disabled(isShortcutNavigationDisabled)
                 }
             }
         }
+    }
+
+    private var isShortcutNavigationDisabled: Bool {
+        !appState.hasLoadedInitialProgress || appState.shouldPresentFirstLaunchOnboarding
     }
 }

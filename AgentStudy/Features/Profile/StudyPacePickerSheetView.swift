@@ -1,8 +1,8 @@
 import SwiftUI
 
 /// Daily learning pace selector (`5 分钟` / `15 分钟` / `30 分钟`) and zero-guilt goal pause switch.
-/// Reusable both as a modal sheet from `TodayHomeScreenView` and inline inside `ProfileOverviewScreenView`.
-public struct TodayPacePickerCardView: View {
+/// Reusable both as a modal sheet and inline inside `ProfileOverviewScreenView`.
+public struct StudyPacePickerSheetView: View {
     @Environment(AppStateStore.self) private var environmentAppState: AppStateStore?
     @Environment(\.dismiss) private var dismiss
     @Environment(\.colorScheme) private var colorScheme
@@ -14,7 +14,7 @@ public struct TodayPacePickerCardView: View {
 
     @State private var isPausedDraft: Bool = false
 
-    public init(appState: AppStateStore? = nil, showsDismissHeader: Bool = true) {
+    public init(appState: AppStateStore? = nil, showsDismissHeader: Bool = false) {
         self.injectedAppState = appState
         self.showsDismissHeader = showsDismissHeader
     }

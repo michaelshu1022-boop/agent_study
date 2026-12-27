@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// Regular-width adaptive split shell tailored for iPad Pro 10.5" (`iPadOS 17.7`)
-/// with a three-stage sidebar for all 9 units, live completion counts, and `⌘K` / `⌘1–⌘5` access.
+/// with a three-stage sidebar, live completion counts, and `⌘K` / `⌘1–⌘4` access.
 public struct RegularSplitShellView: View {
     @Environment(\.accessibilityDifferentiateWithoutColor) private var differentiateWithoutColor
     private let appState: AppStateStore
@@ -39,8 +39,6 @@ public struct RegularSplitShellView: View {
     @ViewBuilder
     private func tabRootView(for tab: PrimaryTab) -> some View {
         switch tab {
-        case .today:
-            TodayHomeScreenView(appState: appState)
         case .pathMap:
             PathMapScreenView(appState: appState, showsCompactWorldStrip: false)
         case .practiceLab:
@@ -83,9 +81,12 @@ public struct RegularSplitShellView: View {
             appState.selectTab(tab)
         } label: {
             HStack(spacing: SharedDesignTokens.Space.compact12) {
-                Image(systemName: AppDestinationRouterView.displaySymbolName(for: tab))
-                    .foregroundStyle(isSelected ? activeAccent : SharedDesignTokens.inkSecondary)
-                    .accessibilityHidden(true)
+                CustomTabGlyphView(
+                    tab: tab,
+                    isSelected: isSelected,
+                    accent: activeAccent,
+                    size: 22
+                )
 
                 Text(AppDestinationRouterView.displayTitle(for: tab))
                     .font(SharedTypography.cardTitle)
@@ -240,7 +241,7 @@ public struct RegularSplitShellView: View {
                 appState.setPath([], for: .pathMap)
             }
             appState.selectPillar(pillar)
-            if appState.selectedTab == .today || appState.selectedTab == .profile {
+            if appState.selectedTab == .profile {
                 appState.selectTab(.pathMap)
             }
         } label: {

@@ -9,7 +9,7 @@ import OSLog
 public final class AppStateStore {
     private static let logger = Logger(subsystem: "com.michaelshu.agentstudy", category: "AppStatePersistence")
 
-    public var selectedTab: PrimaryTab = .today
+    public var selectedTab: PrimaryTab = .pathMap
     public var activePillar: PillarID = PillarID.learningOrder.first ?? .reactLoopLangGraph
     public var tabPaths: [PrimaryTab: [AppDestination]] = [:]
     public var selectedPracticeSegment: PracticeHubSegment = .flashcardReview
@@ -52,6 +52,7 @@ public final class AppStateStore {
     public private(set) var vaultCards: [VaultCardCatalogEntry] = []
     public private(set) var isLoadingCurriculum = false
     public private(set) var curriculumLoadMessage: String?
+    public private(set) var hasLoadedInitialProgress = false
 
     internal let dataService: any CurriculumDataServing
     private let progressService: (any ProgressPersistenceServing)?
@@ -74,6 +75,15 @@ public final class AppStateStore {
 
     public var activeWorldSummary: WorldSummary? {
         manifest?.worlds.first { $0.id == activePillar }
+    }
+
+    public var shouldPresentFirstLaunchOnboarding: Bool {
+        hasLoadedInitialProgress
+            && learnerProfile.shouldOfferQuickDiagnostic
+            && completedChapterIDs.isEmpty
+            && attemptRecords.isEmpty
+            && fsrsCardStates.isEmpty
+            && streakDays == 0
     }
 
     public var currentProgressSnapshot: StudyProgressSnapshot {
@@ -119,6 +129,7 @@ public final class AppStateStore {
                 Self.logger.error("读取本地个人笔记失败：\(error.localizedDescription, privacy: .public)")
             }
             hasLoadedPersistedProgress = true
+            hasLoadedInitialProgress = true
         }
 
         let needsCurriculum = manifest == nil || flashcards.isEmpty || vaultCards.isEmpty
@@ -320,7 +331,7 @@ public final class AppStateStore {
         guard let link = AppDeepLink.parse(url) else { return false }
         switch link {
         case .today:
-            setPath([], for: .today); selectTab(.today)
+            setPath([], for: .pathMap); selectTab(.pathMap)
         case .profile:
             setPath([], for: .profile); selectTab(.profile)
         case .resumeNextLesson:

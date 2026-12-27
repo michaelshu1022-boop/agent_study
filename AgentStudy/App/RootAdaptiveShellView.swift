@@ -17,11 +17,17 @@ public struct RootAdaptiveShellView: View {
     public var body: some View {
         @Bindable var bindableState = appState
 
-        Group {
-            if horizontalSizeClass == .regular {
-                RegularSplitShellView(appState: appState, studioStore: studioStore)
+        ZStack {
+            if !appState.hasLoadedInitialProgress {
+                SharedDesignTokens.canvasPrimary.ignoresSafeArea()
+            } else if appState.shouldPresentFirstLaunchOnboarding {
+                PandaPlacementOnboardingView(appState: appState, isFirstLaunchFlow: true)
+                    .transition(.opacity)
+                    .zIndex(1)
             } else {
-                CompactTabShellView(appState: appState, studioStore: studioStore)
+                adaptiveWorkspaceShell
+                    .transition(.opacity)
+                    .zIndex(0)
             }
         }
         .environment(appState)
@@ -31,6 +37,10 @@ public struct RootAdaptiveShellView: View {
         .overlay(alignment: .bottomTrailing) {
             floatingCapsuleOverlay
         }
+        .animation(
+            SharedDesignTokens.standardSpring(reduceMotion: reduceMotion),
+            value: appState.shouldPresentFirstLaunchOnboarding
+        )
         .animation(
             SharedDesignTokens.standardSpring(reduceMotion: reduceMotion),
             value: studioStore.activeCapsuleSession?.sessionID
@@ -50,6 +60,15 @@ public struct RootAdaptiveShellView: View {
             CommandPaletteSheetView(appState: appState)
                 .presentationDetents([.medium, .large])
                 .presentationDragIndicator(.visible)
+        }
+    }
+
+    @ViewBuilder
+    private var adaptiveWorkspaceShell: some View {
+        if horizontalSizeClass == .regular {
+            RegularSplitShellView(appState: appState, studioStore: studioStore)
+        } else {
+            CompactTabShellView(appState: appState, studioStore: studioStore)
         }
     }
 
@@ -74,7 +93,8 @@ public struct RootAdaptiveShellView: View {
 
     @ViewBuilder
     private var floatingCapsuleOverlay: some View {
-        if horizontalSizeClass == .regular,
+        if appState.hasLoadedInitialProgress && !appState.shouldPresentFirstLaunchOnboarding,
+           horizontalSizeClass == .regular,
            studioStore.draftPreference.showFloatingCapsuleOnPad,
            let session = studioStore.activeCapsuleSession {
             FloatingStudyCapsuleView(

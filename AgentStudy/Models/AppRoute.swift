@@ -1,9 +1,8 @@
 import Foundation
 
-/// Top-level primary navigation tabs aligned with the 5-bar adaptive shell
-/// and iPadOS keyboard shortcuts (`⌘1`–`⌘5`).
+/// Top-level primary navigation tabs aligned with the 4-tab custom shell
+/// and iPadOS keyboard shortcuts (`⌘1`–`⌘4`).
 public enum PrimaryTab: String, CaseIterable, Hashable, Identifiable, Sendable {
-    case today
     case pathMap
     case practiceLab
     case craftVault
@@ -13,7 +12,6 @@ public enum PrimaryTab: String, CaseIterable, Hashable, Identifiable, Sendable {
 
     public var title: String {
         switch self {
-        case .today: "今日"
         case .pathMap: "课程"
         case .practiceLab: "练习"
         case .craftVault: "笔记"
@@ -23,8 +21,7 @@ public enum PrimaryTab: String, CaseIterable, Hashable, Identifiable, Sendable {
 
     public var accessibilityLabel: String {
         switch self {
-        case .today: "今日学习，查看每日学习计划与推荐任务"
-        case .pathMap: "课程路线，浏览全部 9 个学习单元"
+        case .pathMap: "课程路线，浏览全部学习单元"
         case .practiceLab: "专项练习，闪卡间隔复习与互动实验"
         case .craftVault: "知识笔记，检索与收藏课程卡片"
         case .profile: "我的成长，查看掌握进度、节奏与设置"
@@ -33,7 +30,6 @@ public enum PrimaryTab: String, CaseIterable, Hashable, Identifiable, Sendable {
 
     public var symbolName: String {
         switch self {
-        case .today: "calendar"
         case .pathMap: "map.fill"
         case .practiceLab: "dumbbell.fill"
         case .craftVault: "text.book.closed.fill"
@@ -43,11 +39,10 @@ public enum PrimaryTab: String, CaseIterable, Hashable, Identifiable, Sendable {
 
     public var shortcutDigit: Character {
         switch self {
-        case .today: "1"
-        case .pathMap: "2"
-        case .practiceLab: "3"
-        case .craftVault: "4"
-        case .profile: "5"
+        case .pathMap: "1"
+        case .practiceLab: "2"
+        case .craftVault: "3"
+        case .profile: "4"
         }
     }
 }

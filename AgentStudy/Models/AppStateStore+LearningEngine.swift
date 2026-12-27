@@ -100,6 +100,8 @@ extension AppStateStore {
         learnerProfile.updatedAt = now
         skippedUnitPillars.formUnion(outcome.suggestedSkippedPillars)
         selectPillar(outcome.recommendedPillar)
+        setPath([], for: .pathMap)
+        selectTab(.pathMap)
         await persistAndSync(now: now, forceWidgetReload: true)
     }
 
@@ -107,6 +109,8 @@ extension AppStateStore {
         let now = Date.now
         learnerProfile.hasSkippedOnboardingDiagnostic = true
         learnerProfile.updatedAt = now
+        setPath([], for: .pathMap)
+        selectTab(.pathMap)
         await persistAndSync(now: now, forceWidgetReload: false)
     }
 
@@ -233,18 +237,6 @@ extension AppStateStore {
         selectedPracticeSegment = .flashcardReview
         setPath([], for: .practiceLab)
         selectTab(.practiceLab)
-    }
-
-    public func openChapterFromToday(_ chapter: ChapterIndexEntry) {
-        guard isPillarUnlocked(chapter.pillar) else {
-            selectPillar(chapter.pillar)
-            setPath([], for: .pathMap)
-            selectTab(.pathMap)
-            return
-        }
-        selectPillar(chapter.pillar)
-        setPath([.microLesson(chapter)], for: .pathMap)
-        selectTab(.pathMap)
     }
 
     private func nextUnlockedPillar(after pillar: PillarID) -> PillarID? {

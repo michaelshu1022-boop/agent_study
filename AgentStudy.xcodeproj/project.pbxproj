@@ -133,9 +133,6 @@
 		BB87375152B05461230F4ACC /* PlacementDiagnosticEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = D7A7ADF237E2AA7AF3B86C51 /* PlacementDiagnosticEngine.swift */; };
 		E8E1E86870A61A071D99E536 /* MistakeRemediationEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = 43876F66D87782CBE9659F0D /* MistakeRemediationEngine.swift */; };
 		AF938F58223D85B2920C4C4A /* PersistenceErrorBannerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 453A687691C5C54D431CA248 /* PersistenceErrorBannerView.swift */; };
-		B22154310E0495985E8442FF /* TodayHomeScreenView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E737F5F5EEA41C06B6CE0932 /* TodayHomeScreenView.swift */; };
-		7D8AD836A101B7B253A04E30 /* TodayPacePickerCardView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C10207B05B11D12AEA0E74B9 /* TodayPacePickerCardView.swift */; };
-		80FDEB549034D7D48B8D2664 /* PlacementDiagnosticSheetView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7EEBDF2FDC1B685A8606D603 /* PlacementDiagnosticSheetView.swift */; };
 		1480DA500A6CDA3785FD3C04 /* ProfileOverviewScreenView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5694042071621991DE5E11FE /* ProfileOverviewScreenView.swift */; };
 		3E355FB2D16F37DB4ADF2CE0 /* PracticeHubScreenView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3BAE0224E9BC99D592DA072A /* PracticeHubScreenView.swift */; };
 		3C3DF8A7B2AC85980345AA87 /* ThreeLayerConceptCardView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4FC07FE3364ED8953182E8A7 /* ThreeLayerConceptCardView.swift */; };
@@ -165,6 +162,11 @@
 		041ED03A502D7D078AC978F7 /* CurriculumUpdateCheckService.swift in Sources */ = {isa = PBXBuildFile; fileRef = F267833705047648CFFEE553 /* CurriculumUpdateCheckService.swift */; };
 		30A477CB939BAEC46C267A92 /* CurriculumUpdateSheetView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3F00CE417D5EAE2F1DE389A6 /* CurriculumUpdateSheetView.swift */; };
 		30B11CC2E2EAA0293C174389 /* AppStateStore+Capstones.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8D8D9A3FAA90A4A5B2B911D7 /* AppStateStore+Capstones.swift */; };
+		06B3BE2A5924BC2E685E57AB /* CustomTabGlyphView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E15C62E9CC6E06AF56FA82A4 /* CustomTabGlyphView.swift */; };
+		67D05EC80E93C64013EBA8F5 /* CustomTabBarView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5EDA952EF871452D4B4266C7 /* CustomTabBarView.swift */; };
+		0AE9C1C58EC0C4BE421A9C10 /* PandaMascotView.swift in Sources */ = {isa = PBXBuildFile; fileRef = DD524C95A2FE431D67E30176 /* PandaMascotView.swift */; };
+		83D1DAB5FE17B99E6154C1ED /* PandaPlacementOnboardingView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 74EECD4EB4C38AA130B6560C /* PandaPlacementOnboardingView.swift */; };
+		D7CE505D5B9DD6DD29CE310E /* StudyPacePickerSheetView.swift in Sources */ = {isa = PBXBuildFile; fileRef = DD9754BD496FF488785713FC /* StudyPacePickerSheetView.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -311,9 +313,6 @@
 		D7A7ADF237E2AA7AF3B86C51 /* PlacementDiagnosticEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlacementDiagnosticEngine.swift; sourceTree = "<group>"; };
 		43876F66D87782CBE9659F0D /* MistakeRemediationEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MistakeRemediationEngine.swift; sourceTree = "<group>"; };
 		453A687691C5C54D431CA248 /* PersistenceErrorBannerView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PersistenceErrorBannerView.swift; sourceTree = "<group>"; };
-		E737F5F5EEA41C06B6CE0932 /* TodayHomeScreenView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TodayHomeScreenView.swift; sourceTree = "<group>"; };
-		C10207B05B11D12AEA0E74B9 /* TodayPacePickerCardView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TodayPacePickerCardView.swift; sourceTree = "<group>"; };
-		7EEBDF2FDC1B685A8606D603 /* PlacementDiagnosticSheetView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlacementDiagnosticSheetView.swift; sourceTree = "<group>"; };
 		5694042071621991DE5E11FE /* ProfileOverviewScreenView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProfileOverviewScreenView.swift; sourceTree = "<group>"; };
 		3BAE0224E9BC99D592DA072A /* PracticeHubScreenView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PracticeHubScreenView.swift; sourceTree = "<group>"; };
 		4FC07FE3364ED8953182E8A7 /* ThreeLayerConceptCardView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ThreeLayerConceptCardView.swift; sourceTree = "<group>"; };
@@ -343,6 +342,11 @@
 		F267833705047648CFFEE553 /* CurriculumUpdateCheckService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CurriculumUpdateCheckService.swift; sourceTree = "<group>"; };
 		3F00CE417D5EAE2F1DE389A6 /* CurriculumUpdateSheetView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CurriculumUpdateSheetView.swift; sourceTree = "<group>"; };
 		8D8D9A3FAA90A4A5B2B911D7 /* AppStateStore+Capstones.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "AppStateStore+Capstones.swift"; sourceTree = "<group>"; };
+		E15C62E9CC6E06AF56FA82A4 /* CustomTabGlyphView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CustomTabGlyphView.swift; sourceTree = "<group>"; };
+		5EDA952EF871452D4B4266C7 /* CustomTabBarView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CustomTabBarView.swift; sourceTree = "<group>"; };
+		DD524C95A2FE431D67E30176 /* PandaMascotView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PandaMascotView.swift; sourceTree = "<group>"; };
+		74EECD4EB4C38AA130B6560C /* PandaPlacementOnboardingView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PandaPlacementOnboardingView.swift; sourceTree = "<group>"; };
+		DD9754BD496FF488785713FC /* StudyPacePickerSheetView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StudyPacePickerSheetView.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -416,6 +420,9 @@
 				25D8AE86AE9CE190787093E0 /* SemanticStatusBadgeView.swift */,
 				D8C5F3C07BEDA28DCADFFE85 /* TactilePressButtonStyle.swift */,
 				453A687691C5C54D431CA248 /* PersistenceErrorBannerView.swift */,
+				E15C62E9CC6E06AF56FA82A4 /* CustomTabGlyphView.swift */,
+				5EDA952EF871452D4B4266C7 /* CustomTabBarView.swift */,
+				DD524C95A2FE431D67E30176 /* PandaMascotView.swift */,
 			);
 			path = DesignSystem;
 			sourceTree = "<group>";
@@ -612,7 +619,7 @@
 				272BA87EBA91A521FC52706E /* PathMap */,
 				F49623BEA97104CAC71E3E40 /* PracticeLab */,
 				5205C0903752BAA3138B8DA0 /* ReviewDesk */,
-				034042F587C6A3C5CFEDAF66 /* Today */,
+				54CE5F436D44C428F966BE5D /* Onboarding */,
 				F4B8C66C197E3CD2C74EBC74 /* Profile */,
 			);
 			path = Features;
@@ -697,14 +704,12 @@
 			path = LearningEngine;
 			sourceTree = "<group>";
 		};
-		034042F587C6A3C5CFEDAF66 /* Today */ = {
+		54CE5F436D44C428F966BE5D /* Onboarding */ = {
 			isa = PBXGroup;
 			children = (
-				E737F5F5EEA41C06B6CE0932 /* TodayHomeScreenView.swift */,
-				C10207B05B11D12AEA0E74B9 /* TodayPacePickerCardView.swift */,
-				7EEBDF2FDC1B685A8606D603 /* PlacementDiagnosticSheetView.swift */,
+				74EECD4EB4C38AA130B6560C /* PandaPlacementOnboardingView.swift */,
 			);
-			path = Today;
+			path = Onboarding;
 			sourceTree = "<group>";
 		};
 		F4B8C66C197E3CD2C74EBC74 /* Profile */ = {
@@ -716,6 +721,7 @@
 				93EEF358B732D45BFCC97081 /* BuildProjectsHubView.swift */,
 				B3B7A4F88D0E3F0ED9068CDC /* BuildProjectDetailView.swift */,
 				3F00CE417D5EAE2F1DE389A6 /* CurriculumUpdateSheetView.swift */,
+				DD9754BD496FF488785713FC /* StudyPacePickerSheetView.swift */,
 			);
 			path = Profile;
 			sourceTree = "<group>";
@@ -931,9 +937,6 @@
 				BB87375152B05461230F4ACC,
 				E8E1E86870A61A071D99E536,
 				AF938F58223D85B2920C4C4A,
-				B22154310E0495985E8442FF,
-				7D8AD836A101B7B253A04E30,
-				80FDEB549034D7D48B8D2664,
 				1480DA500A6CDA3785FD3C04,
 				3E355FB2D16F37DB4ADF2CE0,
 				3C3DF8A7B2AC85980345AA87,
@@ -963,6 +966,11 @@
 				041ED03A502D7D078AC978F7 /* CurriculumUpdateCheckService.swift in Sources */,
 				30A477CB939BAEC46C267A92 /* CurriculumUpdateSheetView.swift in Sources */,
 				30B11CC2E2EAA0293C174389 /* AppStateStore+Capstones.swift in Sources */,
+				06B3BE2A5924BC2E685E57AB /* CustomTabGlyphView.swift in Sources */,
+				67D05EC80E93C64013EBA8F5 /* CustomTabBarView.swift in Sources */,
+				0AE9C1C58EC0C4BE421A9C10 /* PandaMascotView.swift in Sources */,
+				83D1DAB5FE17B99E6154C1ED /* PandaPlacementOnboardingView.swift in Sources */,
+				D7CE505D5B9DD6DD29CE310E /* StudyPacePickerSheetView.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
