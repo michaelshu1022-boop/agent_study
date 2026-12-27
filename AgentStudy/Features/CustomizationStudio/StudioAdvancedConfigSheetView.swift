@@ -58,7 +58,7 @@ public struct StudioAdvancedConfigSheetView: View {
                 Text("外观风格")
                     .font(SharedTypography.cardTitle)
                     .foregroundStyle(SharedDesignTokens.inkPrimary)
-                Text("选择桌面小组件的视觉风格，在不同系统版本上均保持清晰易读。")
+                Text("应用于锁屏组件与辅助卡片质感；连胜熊猫桌面小组件自动采用全出血表情渐变背景。")
                     .font(SharedTypography.footnote)
                     .foregroundStyle(SharedDesignTokens.inkSecondary)
 

@@ -19,6 +19,11 @@ public struct WidgetStudySnapshot: Codable, Hashable, Sendable {
     public let nextChapterTitle: String
     public let totalFlashcards: Int
     public let studioPreference: StudioPreference
+    public let lastStudyDayKey: String?
+    public let lastShieldConsumedDayKey: String?
+    public let previousStreakBeforeBreak: Int
+    public let weekendShieldSnooze: Bool
+    public let previewMoodOverride: PandaStreakMood?
 
     public init(
         updatedAt: Date = .now,
@@ -32,8 +37,13 @@ public struct WidgetStudySnapshot: Codable, Hashable, Sendable {
         isFlashcardFlipped: Bool = false,
         nextChapterCode: String = "1.1",
         nextChapterTitle: String = "大模型推理本质：Token、分词与计费成本",
-        totalFlashcards: Int = 36,
-        studioPreference: StudioPreference = .default
+        totalFlashcards: Int = 0,
+        studioPreference: StudioPreference = .default,
+        lastStudyDayKey: String? = nil,
+        lastShieldConsumedDayKey: String? = nil,
+        previousStreakBeforeBreak: Int = 0,
+        weekendShieldSnooze: Bool = false,
+        previewMoodOverride: PandaStreakMood? = nil
     ) {
         self.updatedAt = updatedAt
         self.activePillar = activePillar
@@ -46,8 +56,38 @@ public struct WidgetStudySnapshot: Codable, Hashable, Sendable {
         self.isFlashcardFlipped = isFlashcardFlipped
         self.nextChapterCode = nextChapterCode
         self.nextChapterTitle = nextChapterTitle
-        self.totalFlashcards = max(1, totalFlashcards)
+        self.totalFlashcards = max(0, totalFlashcards)
         self.studioPreference = studioPreference
+        self.lastStudyDayKey = lastStudyDayKey
+        self.lastShieldConsumedDayKey = lastShieldConsumedDayKey
+        self.previousStreakBeforeBreak = max(0, previousStreakBeforeBreak)
+        self.weekendShieldSnooze = weekendShieldSnooze
+        self.previewMoodOverride = previewMoodOverride
+    }
+
+    public func updatingPreviewMood(_ override: PandaStreakMood?) -> WidgetStudySnapshot {
+        var syncedPreference = studioPreference
+        syncedPreference.previewMoodOverride = override
+        return WidgetStudySnapshot(
+            updatedAt: .now,
+            activePillar: activePillar,
+            streakDays: streakDays,
+            freezeShields: freezeShields,
+            completedChapters: completedChapters,
+            totalChapters: totalChapters,
+            dueReviewCount: dueReviewCount,
+            activeFlashcardIndex: activeFlashcardIndex,
+            isFlashcardFlipped: isFlashcardFlipped,
+            nextChapterCode: nextChapterCode,
+            nextChapterTitle: nextChapterTitle,
+            totalFlashcards: totalFlashcards,
+            studioPreference: syncedPreference,
+            lastStudyDayKey: lastStudyDayKey,
+            lastShieldConsumedDayKey: lastShieldConsumedDayKey,
+            previousStreakBeforeBreak: previousStreakBeforeBreak,
+            weekendShieldSnooze: weekendShieldSnooze,
+            previewMoodOverride: override
+        )
     }
 
     public var effectiveThemeKey: String {
@@ -59,51 +99,33 @@ public struct WidgetStudySnapshot: Codable, Hashable, Sendable {
     }
 
     private enum CodingKeys: String, CodingKey {
-        case updatedAt
-        case activePillar
-        case streakDays
-        case freezeShields
-        case completedChapters
-        case totalChapters
-        case dueReviewCount
-        case activeFlashcardIndex
-        case isFlashcardFlipped
-        case nextChapterCode
-        case nextChapterTitle
-        case totalFlashcards
-        case studioPreference
+        case updatedAt, activePillar, streakDays, freezeShields, completedChapters, totalChapters
+        case dueReviewCount, activeFlashcardIndex, isFlashcardFlipped, nextChapterCode, nextChapterTitle
+        case totalFlashcards, studioPreference, lastStudyDayKey, lastShieldConsumedDayKey
+        case previousStreakBeforeBreak, weekendShieldSnooze, previewMoodOverride
     }
 
     public init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
-        let updatedAt = try container.decode(Date.self, forKey: .updatedAt)
-        let activePillar = (try? container.decodeIfPresent(PillarID.self, forKey: .activePillar)) ?? .llmFoundations
-        let streakDays = try container.decode(Int.self, forKey: .streakDays)
-        let freezeShields = try container.decode(Int.self, forKey: .freezeShields)
-        let completedChapters = try container.decode(Int.self, forKey: .completedChapters)
-        let totalChapters = try container.decode(Int.self, forKey: .totalChapters)
-        let dueReviewCount = try container.decode(Int.self, forKey: .dueReviewCount)
-        let activeFlashcardIndex = try container.decode(Int.self, forKey: .activeFlashcardIndex)
-        let isFlashcardFlipped = try container.decode(Bool.self, forKey: .isFlashcardFlipped)
-        let nextChapterCode = try container.decode(String.self, forKey: .nextChapterCode)
-        let nextChapterTitle = try container.decode(String.self, forKey: .nextChapterTitle)
-        let decodedFlashcards = try container.decodeIfPresent(Int.self, forKey: .totalFlashcards) ?? 36
-        let decodedPreference = try container.decodeIfPresent(StudioPreference.self, forKey: .studioPreference) ?? .default
-
         self.init(
-            updatedAt: updatedAt,
-            activePillar: activePillar,
-            streakDays: streakDays,
-            freezeShields: freezeShields,
-            completedChapters: completedChapters,
-            totalChapters: totalChapters,
-            dueReviewCount: dueReviewCount,
-            activeFlashcardIndex: activeFlashcardIndex,
-            isFlashcardFlipped: isFlashcardFlipped,
-            nextChapterCode: nextChapterCode,
-            nextChapterTitle: nextChapterTitle,
-            totalFlashcards: decodedFlashcards,
-            studioPreference: decodedPreference
+            updatedAt: try container.decodeIfPresent(Date.self, forKey: .updatedAt) ?? .now,
+            activePillar: (try? container.decodeIfPresent(PillarID.self, forKey: .activePillar)) ?? .llmFoundations,
+            streakDays: try container.decodeIfPresent(Int.self, forKey: .streakDays) ?? 0,
+            freezeShields: try container.decodeIfPresent(Int.self, forKey: .freezeShields) ?? 1,
+            completedChapters: try container.decodeIfPresent(Int.self, forKey: .completedChapters) ?? 0,
+            totalChapters: try container.decodeIfPresent(Int.self, forKey: .totalChapters) ?? 56,
+            dueReviewCount: try container.decodeIfPresent(Int.self, forKey: .dueReviewCount) ?? 0,
+            activeFlashcardIndex: try container.decodeIfPresent(Int.self, forKey: .activeFlashcardIndex) ?? 0,
+            isFlashcardFlipped: try container.decodeIfPresent(Bool.self, forKey: .isFlashcardFlipped) ?? false,
+            nextChapterCode: try container.decodeIfPresent(String.self, forKey: .nextChapterCode) ?? "1.1",
+            nextChapterTitle: try container.decodeIfPresent(String.self, forKey: .nextChapterTitle) ?? "大模型推理本质：Token、分词与计费成本",
+            totalFlashcards: try container.decodeIfPresent(Int.self, forKey: .totalFlashcards) ?? 0,
+            studioPreference: try container.decodeIfPresent(StudioPreference.self, forKey: .studioPreference) ?? .default,
+            lastStudyDayKey: try container.decodeIfPresent(String.self, forKey: .lastStudyDayKey),
+            lastShieldConsumedDayKey: try container.decodeIfPresent(String.self, forKey: .lastShieldConsumedDayKey),
+            previousStreakBeforeBreak: try container.decodeIfPresent(Int.self, forKey: .previousStreakBeforeBreak) ?? 0,
+            weekendShieldSnooze: try container.decodeIfPresent(Bool.self, forKey: .weekendShieldSnooze) ?? false,
+            previewMoodOverride: try container.decodeIfPresent(PandaStreakMood.self, forKey: .previewMoodOverride)
         )
     }
 
@@ -113,7 +135,7 @@ public struct WidgetStudySnapshot: Codable, Hashable, Sendable {
 public extension WidgetStudySnapshot {
     /// First-principles primary 2-second action presented on Home Screen & Lock Screen widgets.
     enum FocusActionMode: String, CaseIterable, Codable, Hashable, Identifiable, Sendable {
-        case flashcardFlip = "flashcard-flip"
+        case streakCompanion = "streak-companion"
         case nextLesson = "next-lesson"
         case quickReview30s = "quick-review-30s"
 
@@ -121,7 +143,7 @@ public extension WidgetStudySnapshot {
 
         public var displayTitle: String {
             switch self {
-            case .flashcardFlip: "每日闪卡"
+            case .streakCompanion: "连胜熊猫"
             case .nextLesson: "继续学习"
             case .quickReview30s: "快速复习"
             }
@@ -129,7 +151,7 @@ public extension WidgetStudySnapshot {
 
         public var conciseActionLabel: String {
             switch self {
-            case .flashcardFlip: "查看答案"
+            case .streakCompanion: "去学习"
             case .nextLesson: "继续学习"
             case .quickReview30s: "开始复习"
             }
@@ -137,7 +159,7 @@ public extension WidgetStudySnapshot {
 
         public var symbolName: String {
             switch self {
-            case .flashcardFlip: "rectangle.portrait.and.arrow.right"
+            case .streakCompanion: "flame.fill"
             case .nextLesson: "play.circle.fill"
             case .quickReview30s: "bolt.circle.fill"
             }
@@ -145,9 +167,24 @@ public extension WidgetStudySnapshot {
 
         public var deepLinkPath: String {
             switch self {
-            case .flashcardFlip: "agentstudy://review"
+            case .streakCompanion: "agentstudy://resume"
             case .nextLesson: "agentstudy://resume"
             case .quickReview30s: "agentstudy://review/drill"
+            }
+        }
+
+        public init(from decoder: Decoder) throws {
+            let container = try decoder.singleValueContainer()
+            let raw = (try? container.decode(String.self)) ?? ""
+            switch raw {
+            case Self.streakCompanion.rawValue, "flashcard-flip":
+                self = .streakCompanion
+            case Self.nextLesson.rawValue:
+                self = .nextLesson
+            case Self.quickReview30s.rawValue:
+                self = .quickReview30s
+            default:
+                self = .streakCompanion
             }
         }
     }
@@ -177,16 +214,18 @@ public extension WidgetStudySnapshot {
         public var preferredWorkflow: StudyActivityWorkflow
         public var showFloatingCapsuleOnPad: Bool
         public var showTimerInIsland: Bool
+        public var previewMoodOverride: PandaStreakMood?
 
         public static let `default` = StudioPreference()
 
         public init(
-            focusMode: FocusActionMode = .flashcardFlip,
+            focusMode: FocusActionMode = .streakCompanion,
             surfaceFinish: SurfaceFinish = .atelierPaper,
             accentWorldKey: String? = nil,
             preferredWorkflow: StudyActivityWorkflow = .microLessonPomodoro,
             showFloatingCapsuleOnPad: Bool = true,
-            showTimerInIsland: Bool = true
+            showTimerInIsland: Bool = true,
+            previewMoodOverride: PandaStreakMood? = nil
         ) {
             self.focusMode = focusMode
             self.surfaceFinish = surfaceFinish
@@ -194,6 +233,37 @@ public extension WidgetStudySnapshot {
             self.preferredWorkflow = preferredWorkflow
             self.showFloatingCapsuleOnPad = showFloatingCapsuleOnPad
             self.showTimerInIsland = showTimerInIsland
+            self.previewMoodOverride = previewMoodOverride
+        }
+
+        private enum CodingKeys: String, CodingKey {
+            case focusMode
+            case surfaceFinish
+            case accentWorldKey
+            case preferredWorkflow
+            case showFloatingCapsuleOnPad
+            case showTimerInIsland
+            case previewMoodOverride
+        }
+
+        public init(from decoder: Decoder) throws {
+            let container = try decoder.container(keyedBy: CodingKeys.self)
+            let focusMode = try container.decodeIfPresent(FocusActionMode.self, forKey: .focusMode) ?? .streakCompanion
+            let surfaceFinish = try container.decodeIfPresent(SurfaceFinish.self, forKey: .surfaceFinish) ?? .atelierPaper
+            let accentWorldKey = try container.decodeIfPresent(String.self, forKey: .accentWorldKey)
+            let preferredWorkflow = try container.decodeIfPresent(StudyActivityWorkflow.self, forKey: .preferredWorkflow) ?? .microLessonPomodoro
+            let showFloatingCapsuleOnPad = try container.decodeIfPresent(Bool.self, forKey: .showFloatingCapsuleOnPad) ?? true
+            let showTimerInIsland = try container.decodeIfPresent(Bool.self, forKey: .showTimerInIsland) ?? true
+            let previewMoodOverride = try container.decodeIfPresent(PandaStreakMood.self, forKey: .previewMoodOverride)
+            self.init(
+                focusMode: focusMode,
+                surfaceFinish: surfaceFinish,
+                accentWorldKey: accentWorldKey,
+                preferredWorkflow: preferredWorkflow,
+                showFloatingCapsuleOnPad: showFloatingCapsuleOnPad,
+                showTimerInIsland: showTimerInIsland,
+                previewMoodOverride: previewMoodOverride
+            )
         }
     }
 
@@ -251,3 +321,5 @@ public enum SharedWidgetSnapshotStore: Sendable {
         }
     }
 }
+
+public typealias WidgetSnapshotStore = SharedWidgetSnapshotStore

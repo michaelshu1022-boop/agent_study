@@ -85,7 +85,6 @@ public enum AppDestination: Hashable, Sendable {
 
 /// Strictly validated `agentstudy://` deep links shared across Widgets, Dynamic Island, and Control Center.
 public enum AppDeepLink: Equatable, Hashable, Sendable {
-    case today
     case profile
     case resumeNextLesson
     case microLesson(chapterID: String)
@@ -106,7 +105,7 @@ public enum AppDeepLink: Equatable, Hashable, Sendable {
         let segments = url.pathComponents.filter { $0 != "/" && !$0.isEmpty }
         switch host {
         case "today":
-            return segments.isEmpty ? .today : nil
+            return segments.isEmpty ? .resumeNextLesson : nil
         case "profile":
             return segments.isEmpty ? .profile : nil
         case "resume":
@@ -142,8 +141,6 @@ public enum AppDeepLink: Equatable, Hashable, Sendable {
         let segmentAllowed = CharacterSet.urlPathAllowed.subtracting(CharacterSet(charactersIn: "/"))
         let raw: String
         switch self {
-        case .today:
-            raw = "agentstudy://today"
         case .profile:
             raw = "agentstudy://profile"
         case .resumeNextLesson:

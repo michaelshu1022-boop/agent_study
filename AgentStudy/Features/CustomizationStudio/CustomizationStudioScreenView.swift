@@ -1,10 +1,10 @@
 import SwiftUI
 
-/// Single-Focus Widget & Dynamic Island Settings (`小组件设置`).
+/// Single-Focus 10-Mood Panda Streak Widget & Dynamic Island Studio (`小组件设置`).
 /// 4-step hierarchy:
 /// 1. Compact 3-segment mode switcher (`小组件` / `灵动岛` / `悬浮窗`)
-/// 2. Live WYSIWYG preview stage (`StudioPreviewStageView` + `LottieMotionView` preview chip)
-/// 3. Focus picker (`闪卡` / `继续` / `复习`) + 1 secondary `"高级设置"` sheet trigger
+/// 2. Live WYSIWYG preview stage (`StudioPreviewStageView` + 10-Mood Panda Strip + Lottie preview)
+/// 3. Focus picker (`连胜熊猫` / `继续学习` / `快速复习`) + 1 secondary `"高级设置"` sheet trigger
 /// 4. Sticky `.adaptiveBottomActionBar` with one Primary CTA (`"同步到小组件"`).
 public struct CustomizationStudioScreenView: View {
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
@@ -121,11 +121,11 @@ public struct CustomizationStudioScreenView: View {
         CraftSurfaceCardView {
             VStack(alignment: .leading, spacing: SharedDesignTokens.Space.compact12) {
                 HStack(alignment: .firstTextBaseline) {
-                    Text("小组件默认显示")
+                    Text("小组件默认模式")
                         .font(SharedTypography.cardTitle)
                         .foregroundStyle(SharedDesignTokens.inkPrimary)
                     Spacer(minLength: SharedDesignTokens.Space.xs8)
-                    Text(store.draftPreference.surfaceFinish.displayTitle)
+                    Text(store.isAutoFollowMood ? "自动跟随" : store.activePreviewMood.shortBadgeLabel)
                         .font(SharedTypography.protocolBadge)
                         .foregroundStyle(SharedDesignTokens.inkSecondary)
                 }
@@ -183,6 +183,8 @@ public struct CustomizationStudioScreenView: View {
                 Text(shortFocusLabel(for: mode))
                     .font(SharedTypography.subheadline.weight(.semibold))
                     .foregroundStyle(isSelected ? SharedDesignTokens.inkPrimary : SharedDesignTokens.inkSecondary)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.85)
             }
             .frame(maxWidth: .infinity, minHeight: SharedDesignTokens.minimumTapTarget + 8)
             .background(
@@ -198,7 +200,7 @@ public struct CustomizationStudioScreenView: View {
             )
         }
         .buttonStyle(TactilePressButtonStyle())
-        .accessibilityLabel("设置小组件默认显示为\(mode.displayTitle)")
+        .accessibilityLabel("设置小组件默认模式为\(mode.displayTitle)")
     }
 
     private var primarySyncActionBar: some View {
@@ -235,9 +237,9 @@ public struct CustomizationStudioScreenView: View {
 
     private func shortFocusLabel(for mode: WidgetStudySnapshot.FocusActionMode) -> String {
         switch mode {
-        case .flashcardFlip: "闪卡"
-        case .nextLesson: "继续"
-        case .quickReview30s: "复习"
+        case .streakCompanion: "连胜熊猫"
+        case .nextLesson: "继续学习"
+        case .quickReview30s: "快速复习"
         }
     }
 }

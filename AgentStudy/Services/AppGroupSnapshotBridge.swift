@@ -38,6 +38,7 @@ public actor AppGroupSnapshotBridge: WidgetSnapshotPublishing {
         let dueReviewCount = progress.unlockedCardNumbers
             .subtracting(progress.masteredCardNumbers)
             .count
+        let existing = SharedWidgetSnapshotStore.load()
 
         return WidgetStudySnapshot(
             updatedAt: now,
@@ -51,7 +52,13 @@ public actor AppGroupSnapshotBridge: WidgetSnapshotPublishing {
             isFlashcardFlipped: false,
             nextChapterCode: nextChapter.code,
             nextChapterTitle: nextChapter.title,
-            totalFlashcards: max(1, flashcards.count)
+            totalFlashcards: max(0, flashcards.count),
+            studioPreference: existing.studioPreference,
+            lastStudyDayKey: progress.lastStudyDayKey,
+            lastShieldConsumedDayKey: progress.lastShieldConsumedDayKey,
+            previousStreakBeforeBreak: progress.previousStreakBeforeBreak,
+            weekendShieldSnooze: progress.weekendShieldSnooze,
+            previewMoodOverride: existing.previewMoodOverride
         )
     }
 

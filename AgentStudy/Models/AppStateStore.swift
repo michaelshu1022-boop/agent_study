@@ -23,6 +23,8 @@ public final class AppStateStore {
     public private(set) var masteredCardNumbers: Set<Int> = []
     public private(set) var lastStudiedChapterID: String?
     public private(set) var lastStudyDayKey: String?
+    public private(set) var lastShieldConsumedDayKey: String?
+    public private(set) var previousStreakBeforeBreak: Int = 0
     public internal(set) var fsrsCardStates: [String: FSRSCardState] = [:]
     public internal(set) var dailyReviewLedger: DailyReviewLedger?
     public private(set) var weekendShieldSnooze = false
@@ -330,8 +332,6 @@ public final class AppStateStore {
     public func handleDeepLink(_ url: URL) -> Bool {
         guard let link = AppDeepLink.parse(url) else { return false }
         switch link {
-        case .today:
-            setPath([], for: .pathMap); selectTab(.pathMap)
         case .profile:
             setPath([], for: .profile); selectTab(.profile)
         case .resumeNextLesson:
@@ -390,6 +390,7 @@ public final class AppStateStore {
             favoriteCardNumbers: favoriteCardNumbers, masteredCardNumbers: masteredCardNumbers,
             streakDays: streakDays, freezeShields: freezeShields, activePillar: activePillar,
             lastStudiedChapterID: lastStudiedChapterID, lastStudyDayKey: lastStudyDayKey,
+            lastShieldConsumedDayKey: lastShieldConsumedDayKey, previousStreakBeforeBreak: previousStreakBeforeBreak,
             updatedAt: updatedAt, fsrsCardStates: fsrsCardStates, dailyReviewLedger: dailyReviewLedger,
             weekendShieldSnooze: weekendShieldSnooze, careerSelfAuditIDs: careerSelfAuditIDs,
             learnerProfile: learnerProfile, skillMasteryStates: skillMasteryStates,
@@ -416,6 +417,8 @@ public final class AppStateStore {
         activePillar = isUntouchedInitial ? (PillarID.learningOrder.first ?? .llmFoundations) : snapshot.activePillar
         lastStudiedChapterID = snapshot.lastStudiedChapterID
         lastStudyDayKey = snapshot.lastStudyDayKey
+        lastShieldConsumedDayKey = snapshot.lastShieldConsumedDayKey
+        previousStreakBeforeBreak = snapshot.previousStreakBeforeBreak
         fsrsCardStates = snapshot.fsrsCardStates
         dailyReviewLedger = snapshot.dailyReviewLedger
         weekendShieldSnooze = snapshot.weekendShieldSnooze
@@ -430,6 +433,8 @@ public final class AppStateStore {
 
     internal func advanceStreak(completedAt: Date, calendar: Calendar) {
         let todayKey = Self.dayKey(for: completedAt, calendar: calendar)
+        let priorStreak = streakDays
+        let dayGap = PandaStreakMood.missedDays(from: lastStudyDayKey, at: completedAt, calendar: calendar)
         let outcome = FSRSShieldOutcome.evaluate(
             streakDays: streakDays, lastStudyDayKey: lastStudyDayKey,
             freezeShields: freezeShields, weekendSnoozeEnabled: weekendShieldSnooze,
@@ -439,13 +444,19 @@ public final class AppStateStore {
         if pauseProtectsStreak && (!outcome.preservedStreak || outcome.consumedShields > 0) {
             streakDays = max(streakDays, 1)
         } else {
+            if outcome.consumedShields > 0,
+               let yesterday = calendar.date(byAdding: .day, value: -1, to: calendar.startOfDay(for: completedAt)) {
+                lastShieldConsumedDayKey = PandaStreakMood.dayKey(for: yesterday, calendar: calendar)
+            } else if !outcome.preservedStreak && priorStreak > 0 {
+                previousStreakBeforeBreak = priorStreak
+            } else if outcome.preservedStreak && dayGap > 0 {
+                previousStreakBeforeBreak = 0
+            }
             streakDays = outcome.updatedStreakDays
             freezeShields = outcome.remainingShields
         }
         if lastStudyDayKey == nil || (lastStudyDayKey ?? "") < todayKey { lastStudyDayKey = todayKey }
-        if !learnerProfile.isGoalPaused && learnerProfile.pausedSince != nil {
-            learnerProfile.pausedSince = nil
-        }
+        if !learnerProfile.isGoalPaused && learnerProfile.pausedSince != nil { learnerProfile.pausedSince = nil }
     }
 
     internal func bridgePausedStreakOnResume(resumedAt: Date, calendar: Calendar = .current) {

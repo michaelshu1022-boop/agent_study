@@ -12,7 +12,7 @@ public enum ProductionFrameworkGuardEngine: Sendable {
             protocolLabel: "LangGraph v1.x · interrupt()",
             uiSurfaceSummary: "审批节点在测试环境只点一次就能通过，但生产环境人工批准恢复后竟然扣了两次款。",
             uiBadgeText: "checkpointer: PostgresSaver（恢复时从节点头部重放）",
-            instruction: "找出导致 `interrupt()` 恢复重放时触发重复扣款的危险副作用代码行。",
+            instruction: "找出导致 interrupt() 恢复重放时触发重复扣款的危险副作用代码行。",
             lines: [
                 ChallengeItem(id: "lg-1", label: "def approve_payout(state: PayoutState):", detail: "LangGraph 审批节点入口"),
                 ChallengeItem(id: "lg-2", label: "    payment_api.charge_now(state[\"order_id\"])", detail: "直接写在 interrupt() 之前的非幂等外部扣款"),
@@ -20,9 +20,9 @@ public enum ProductionFrameworkGuardEngine: Sendable {
                 ChallengeItem(id: "lg-4", label: "    return {\"approved\": decision[\"ok\"]}", detail: "写回图状态供下游路由使用")
             ],
             correctLineIDs: ["lg-2"],
-            successCelebration: "回答正确！将 `charge_now` 移出 `interrupt()` 之前并放入幂等节点后，恢复重放不会再重复扣款。",
+            successCelebration: "回答正确！将 charge_now 移出 interrupt() 之前并放入幂等节点后，恢复重放不会再重复扣款。",
             coaching: CoachingFeedback(
-                whatHit: "第 02 行把不可逆外部扣款直接写在了 `interrupt()` 之前，恢复执行时会重跑整段节点。",
+                whatHit: "第 02 行把不可逆外部扣款直接写在了 interrupt() 之前，恢复执行时会重跑整段节点。",
                 prodBlast: "只要进入人工审批并点击继续，同一笔订单会被重复扣款或打款，直接造成资金风险。",
                 mantra: "不要在 interrupt() 之前直接执行外部副作用，应拆分为独立下游节点或幂等 @task。"
             ),
@@ -43,10 +43,10 @@ public enum ProductionFrameworkGuardEngine: Sendable {
                 ChallengeItem(id: "ds-4", label: "payload = {\"model\": \"deepseek-reasoner\", \"tools\": schemas}", detail: "使用官方标准 tools Schema 声明")
             ],
             correctLineIDs: ["ds-1", "ds-3"],
-            successCelebration: "回答正确！两处问题已全部定位：同回合保留 `reasoning_content` 并改用官方 tools 字段，推理工具链即可稳定运行。",
+            successCelebration: "回答正确！两处问题已全部定位：同回合保留 reasoning_content 并改用官方 tools 字段，推理工具链即可稳定运行。",
             coaching: CoachingFeedback(
-                whatHit: "第 01 行回传工具调用时丢了 `reasoning_content`，第 03 行又在提示词里硬拼了内部 DSML 标签。",
-                prodBlast: "多轮工具调用会返回 HTTP 400 中断，或触发模型输出畸形 `<｜DSML｜invoke>` 文本导致解析失败。",
+                whatHit: "第 01 行回传工具调用时丢了 reasoning_content，第 03 行又在提示词里硬拼了内部 DSML 标签。",
+                prodBlast: "多轮工具调用会返回 HTTP 400 中断，或触发模型输出畸形 <｜DSML｜invoke> 文本导致解析失败。",
                 mantra: "同回合工具循环原样带回 reasoning_content，工具声明统一走官方 tools 字段。"
             ),
             forensicNote: "DeepSeek 推理模型要求同回合内回传 reasoning_content，并禁止在提示词手工伪造 DSML 调用标签。"

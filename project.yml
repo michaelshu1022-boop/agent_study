@@ -97,13 +97,11 @@ targets:
           - AgentStudyWidget.entitlements
       - path: AgentStudy/SharedDesignTokens
       - path: AgentStudy/Models/PillarID.swift
-      - path: AgentStudy/Models/FlashcardItem.swift
+      - path: AgentStudy/Models/PandaStreakMoodModels.swift
       - path: AgentStudy/Models/StudySessionAttributes.swift
       - path: AgentStudy/Models/WidgetSnapshotModels.swift
       - path: AgentStudy/Models/WidgetAppIntents.swift
       - path: AgentStudy/Resources/Assets.xcassets
-        buildPhase: resources
-      - path: AgentStudy/Resources/Curriculum/flashcards.json
         buildPhase: resources
     dependencies:
       - sdk: WidgetKit.framework

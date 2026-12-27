@@ -105,8 +105,8 @@
 		0C16B2D44CC94028385578F9 /* AppIntents.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 2309C3B7C142F788C36A9772 /* AppIntents.framework */; };
 		228FA7FF1D2E96503F084BDB /* AgentStudyWidgetExtension.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = BE36D747DDCC29859187C809 /* AgentStudyWidgetExtension.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		E9D051485A311F790914042E /* AgentStudyWidgetBundle.swift in Sources */ = {isa = PBXBuildFile; fileRef = 018B48E7E148BFD156ADE67F /* AgentStudyWidgetBundle.swift */; };
-		3C705DAED0E20EB86D3AF896 /* DailyFlashcardWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = DA3B83FB7D995040A15AF52C /* DailyFlashcardWidget.swift */; };
-		B4491E88EFC1A748BE3AB6F8 /* DailyFlashcardWidgetViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6E3427B50FCD29E5EE2C4D61 /* DailyFlashcardWidgetViews.swift */; };
+		18293A4B5C6D7E8F90A1B2C3 /* PandaStreakWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0718293A4B5C6D7E8F90A1B2 /* PandaStreakWidget.swift */; };
+		3A4B5C6D7E8F90A1B2C3D4E5 /* PandaStreakWidgetViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 293A4B5C6D7E8F90A1B2C3D4 /* PandaStreakWidgetViews.swift */; };
 		981E017BB4336790F811FE7D /* QuickFocusLockScreenWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBCA61F5CF6D7DE448FA6D8D /* QuickFocusLockScreenWidget.swift */; };
 		807D7F81BF87C773A7C9BA54 /* QuickReviewControlWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6E1FEEE95B208792619B81FC /* QuickReviewControlWidget.swift */; };
 		44588EBBCC29501DEA1F365F /* StudySessionLiveActivityWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED1E5BED22DBF324E9FF94E0 /* StudySessionLiveActivityWidget.swift */; };
@@ -114,13 +114,13 @@
 		E6D21A2EFA609702D6A08237 /* WidgetSurfaceModifiers.swift in Sources */ = {isa = PBXBuildFile; fileRef = 40CB8E9F77C03234A1B173E1 /* WidgetSurfaceModifiers.swift */; };
 		3487CFBC019326865DCFD346 /* SharedDesignTokens.swift in Sources */ = {isa = PBXBuildFile; fileRef = 38DB99705CB0393C3B88C24A /* SharedDesignTokens.swift */; };
 		46499E9B2CC9ACBDB72ADAA5 /* SharedTypography.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7D4E3247E1DBA5A2F4EB75A0 /* SharedTypography.swift */; };
+		F60718293A4B5C6D7E8F90A1 /* PandaStreakVisualPalette.swift in Sources */ = {isa = PBXBuildFile; fileRef = D4E5F60718293A4B5C6D7E8F /* PandaStreakVisualPalette.swift */; };
 		85854A0C5961A7BD584EC41F /* PillarID.swift in Sources */ = {isa = PBXBuildFile; fileRef = 462B9898DF24B0254EEE6658 /* PillarID.swift */; };
-		6B43063A36C90E6E73F2D20F /* FlashcardItem.swift in Sources */ = {isa = PBXBuildFile; fileRef = A93762B98FB3871F252CFD8A /* FlashcardItem.swift */; };
+		C3D4E5F60718293A4B5C6D7E /* PandaStreakMoodModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D4E5F60718293A4B5C /* PandaStreakMoodModels.swift */; };
 		63FCFFC55C45095F2E87FB4F /* StudySessionAttributes.swift in Sources */ = {isa = PBXBuildFile; fileRef = CA8DC2278ED5DE87780E5F64 /* StudySessionAttributes.swift */; };
 		E5C93244054CB7B92B604DF7 /* WidgetSnapshotModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8FE3E78837DAA1597FC6C29E /* WidgetSnapshotModels.swift */; };
 		E0F0E9072746C65FD8DC8BFB /* WidgetAppIntents.swift in Sources */ = {isa = PBXBuildFile; fileRef = 591DCE84D6CFD06EDAC54985 /* WidgetAppIntents.swift */; };
 		6CEC0A3689965E0A8258C2D6 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = CBF07499E12FE393659A9FD4 /* Assets.xcassets */; };
-		D9707D9C8A214DECA63316B9 /* flashcards.json in Resources */ = {isa = PBXBuildFile; fileRef = 39BA765F1A41836D1FE722E6 /* flashcards.json */; };
 		E14F2F86120524A3515948B0 /* WidgetKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = D4118E30C50E71E237EAA274 /* WidgetKit.framework */; };
 		2271C02CE761F15FE3F8146B /* ActivityKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 991048BCCC7C700B726DD5FA /* ActivityKit.framework */; };
 		6DCF3CDDCF5BA72379D80912 /* SwiftUI.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 319E01704AC695488B7B121E /* SwiftUI.framework */; };
@@ -176,6 +176,8 @@
 		01147682F902B74BFE1AE5A8 /* TraceStepPredictView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F672707FFE44B0374FAA52A3 /* TraceStepPredictView.swift */; };
 		4F7E33D30B1F5D9F94B54E16 /* ParamGuardSimulatorView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 527E75F73D47BF0E08A572AC /* ParamGuardSimulatorView.swift */; };
 		BDD5EEB687D678E73BF3282E /* PipelineOrderingView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 97BEDA3EEA6656A174578A48 /* PipelineOrderingView.swift */; };
+		B2C3D4E5F60718293A4B5C6D /* PandaStreakMoodModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D4E5F60718293A4B5C /* PandaStreakMoodModels.swift */; };
+		E5F60718293A4B5C6D7E8F90 /* PandaStreakVisualPalette.swift in Sources */ = {isa = PBXBuildFile; fileRef = D4E5F60718293A4B5C6D7E8F /* PandaStreakVisualPalette.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -223,7 +225,6 @@
 		34A2E2C4786A6BB2CD2FFF48 /* PathMapScreenView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PathMapScreenView.swift; sourceTree = "<group>"; };
 		36F9F826FE35A0E4F6BCFE32 /* shield_crystallize.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = shield_crystallize.json; sourceTree = "<group>"; };
 		38DB99705CB0393C3B88C24A /* SharedDesignTokens.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SharedDesignTokens.swift; sourceTree = "<group>"; };
-		39BA765F1A41836D1FE722E6 /* flashcards.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; name = flashcards.json; path = "AgentStudy/Resources/Curriculum/flashcards.json"; sourceTree = SOURCE_ROOT; };
 		3B7AC147178B74A2F7F014EC /* CurriculumRepository.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CurriculumRepository.swift; sourceTree = "<group>"; };
 		3F43B142F535E5F6BEB42ADD /* FloatingStudyCapsuleView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FloatingStudyCapsuleView.swift; sourceTree = "<group>"; };
 		40CB8E9F77C03234A1B173E1 /* WidgetSurfaceModifiers.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WidgetSurfaceModifiers.swift; sourceTree = "<group>"; };
@@ -247,7 +248,6 @@
 		68448B34517375569B44FCD7 /* WindingSkillPathView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WindingSkillPathView.swift; sourceTree = "<group>"; };
 		68940BEAE0D2FD5BC9FF6999 /* ProgressPersistenceService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProgressPersistenceService.swift; sourceTree = "<group>"; };
 		6E1FEEE95B208792619B81FC /* QuickReviewControlWidget.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QuickReviewControlWidget.swift; sourceTree = "<group>"; };
-		6E3427B50FCD29E5EE2C4D61 /* DailyFlashcardWidgetViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DailyFlashcardWidgetViews.swift; sourceTree = "<group>"; };
 		70805B8BAD0AF0FCB09F5ED3 /* RaycastSquircleIconView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RaycastSquircleIconView.swift; sourceTree = "<group>"; };
 		75D763094D0BC9AD74F11232 /* ReviewDeskStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReviewDeskStore.swift; sourceTree = "<group>"; };
 		76B445B8383F087B99D552BD /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
@@ -300,7 +300,6 @@
 		D4118E30C50E71E237EAA274 /* WidgetKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = WidgetKit.framework; path = "System/Library/Frameworks/WidgetKit.framework"; sourceTree = SDKROOT; };
 		D7E265B5B68A8495F0C3294C /* AppRoute.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppRoute.swift; sourceTree = "<group>"; };
 		D8C5F3C07BEDA28DCADFFE85 /* TactilePressButtonStyle.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TactilePressButtonStyle.swift; sourceTree = "<group>"; };
-		DA3B83FB7D995040A15AF52C /* DailyFlashcardWidget.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DailyFlashcardWidget.swift; sourceTree = "<group>"; };
 		DC0B72D5E0AAE88941512B0B /* StudioDynamicIslandPreviewView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StudioDynamicIslandPreviewView.swift; sourceTree = "<group>"; };
 		DF32AEF90CDCFAA0FF4A2553 /* CommandPaletteSheetView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CommandPaletteSheetView.swift; sourceTree = "<group>"; };
 		E0053E5FFFDBD49B47CC9708 /* IncidentReplayModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IncidentReplayModels.swift; sourceTree = "<group>"; };
@@ -365,6 +364,10 @@
 		F672707FFE44B0374FAA52A3 /* TraceStepPredictView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TraceStepPredictView.swift; sourceTree = "<group>"; };
 		527E75F73D47BF0E08A572AC /* ParamGuardSimulatorView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ParamGuardSimulatorView.swift; sourceTree = "<group>"; };
 		97BEDA3EEA6656A174578A48 /* PipelineOrderingView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PipelineOrderingView.swift; sourceTree = "<group>"; };
+		A1B2C3D4E5F60718293A4B5C /* PandaStreakMoodModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PandaStreakMoodModels.swift; sourceTree = "<group>"; };
+		D4E5F60718293A4B5C6D7E8F /* PandaStreakVisualPalette.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PandaStreakVisualPalette.swift; sourceTree = "<group>"; };
+		0718293A4B5C6D7E8F90A1B2 /* PandaStreakWidget.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PandaStreakWidget.swift; sourceTree = "<group>"; };
+		293A4B5C6D7E8F90A1B2C3D4 /* PandaStreakWidgetViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PandaStreakWidgetViews.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -465,6 +468,7 @@
 			children = (
 				38DB99705CB0393C3B88C24A /* SharedDesignTokens.swift */,
 				7D4E3247E1DBA5A2F4EB75A0 /* SharedTypography.swift */,
+				D4E5F60718293A4B5C6D7E8F /* PandaStreakVisualPalette.swift */,
 			);
 			path = SharedDesignTokens;
 			sourceTree = "<group>";
@@ -485,9 +489,8 @@
 			children = (
 				BDA1E0E09E3A2CEF08EC15A6 /* AgentStudyWidget.entitlements */,
 				018B48E7E148BFD156ADE67F /* AgentStudyWidgetBundle.swift */,
-				DA3B83FB7D995040A15AF52C /* DailyFlashcardWidget.swift */,
-				6E3427B50FCD29E5EE2C4D61 /* DailyFlashcardWidgetViews.swift */,
-				39BA765F1A41836D1FE722E6 /* flashcards.json */,
+				0718293A4B5C6D7E8F90A1B2 /* PandaStreakWidget.swift */,
+				293A4B5C6D7E8F90A1B2C3D4 /* PandaStreakWidgetViews.swift */,
 				647A40A100372235F1749084 /* Info.plist */,
 				BBCA61F5CF6D7DE448FA6D8D /* QuickFocusLockScreenWidget.swift */,
 				6E1FEEE95B208792619B81FC /* QuickReviewControlWidget.swift */,
@@ -616,6 +619,7 @@
 				8D8D9A3FAA90A4A5B2B911D7 /* AppStateStore+Capstones.swift */,
 				888415E2867F9405E3F267E5 /* CurriculumMigrationEngine.swift */,
 				8F1AEC81421F997E71AEA5BD /* LessonExerciseModels.swift */,
+				A1B2C3D4E5F60718293A4B5C /* PandaStreakMoodModels.swift */,
 			);
 			path = Models;
 			sourceTree = "<group>";
@@ -860,7 +864,6 @@
 			buildActionMask = 2147483647;
 			files = (
 				6CEC0A3689965E0A8258C2D6,
-				D9707D9C8A214DECA63316B9,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -1007,6 +1010,8 @@
 				01147682F902B74BFE1AE5A8 /* TraceStepPredictView.swift in Sources */,
 				4F7E33D30B1F5D9F94B54E16 /* ParamGuardSimulatorView.swift in Sources */,
 				BDD5EEB687D678E73BF3282E /* PipelineOrderingView.swift in Sources */,
+				B2C3D4E5F60718293A4B5C6D /* PandaStreakMoodModels.swift in Sources */,
+				E5F60718293A4B5C6D7E8F90 /* PandaStreakVisualPalette.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -1014,21 +1019,22 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				E9D051485A311F790914042E,
-				3C705DAED0E20EB86D3AF896,
-				B4491E88EFC1A748BE3AB6F8,
-				981E017BB4336790F811FE7D,
-				807D7F81BF87C773A7C9BA54,
-				44588EBBCC29501DEA1F365F,
-				762E22C615D0B209E456E110,
-				E6D21A2EFA609702D6A08237,
-				3487CFBC019326865DCFD346,
-				46499E9B2CC9ACBDB72ADAA5,
-				85854A0C5961A7BD584EC41F,
-				6B43063A36C90E6E73F2D20F,
-				63FCFFC55C45095F2E87FB4F,
-				E5C93244054CB7B92B604DF7,
-				E0F0E9072746C65FD8DC8BFB,
+				E9D051485A311F790914042E /* AgentStudyWidgetBundle.swift in Sources */,
+				18293A4B5C6D7E8F90A1B2C3 /* PandaStreakWidget.swift in Sources */,
+				3A4B5C6D7E8F90A1B2C3D4E5 /* PandaStreakWidgetViews.swift in Sources */,
+				981E017BB4336790F811FE7D /* QuickFocusLockScreenWidget.swift in Sources */,
+				807D7F81BF87C773A7C9BA54 /* QuickReviewControlWidget.swift in Sources */,
+				44588EBBCC29501DEA1F365F /* StudySessionLiveActivityWidget.swift in Sources */,
+				762E22C615D0B209E456E110 /* WidgetControlIntents.swift in Sources */,
+				E6D21A2EFA609702D6A08237 /* WidgetSurfaceModifiers.swift in Sources */,
+				3487CFBC019326865DCFD346 /* SharedDesignTokens.swift in Sources */,
+				46499E9B2CC9ACBDB72ADAA5 /* SharedTypography.swift in Sources */,
+				F60718293A4B5C6D7E8F90A1 /* PandaStreakVisualPalette.swift in Sources */,
+				85854A0C5961A7BD584EC41F /* PillarID.swift in Sources */,
+				C3D4E5F60718293A4B5C6D7E /* PandaStreakMoodModels.swift in Sources */,
+				63FCFFC55C45095F2E87FB4F /* StudySessionAttributes.swift in Sources */,
+				E5C93244054CB7B92B604DF7 /* WidgetSnapshotModels.swift in Sources */,
+				E0F0E9072746C65FD8DC8BFB /* WidgetAppIntents.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

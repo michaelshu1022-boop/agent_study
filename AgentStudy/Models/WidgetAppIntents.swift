@@ -4,67 +4,47 @@ import Foundation
 import WidgetKit
 #endif
 
-/// Interactive iOS 17.0+ Widget intent flipping the currently displayed FSRS flashcard
+/// Interactive iOS 17.0+ Widget intent cycling through all 10 Panda streak preview moods
 /// directly on the Home Screen without opening the main app.
-public struct FlipDailyCardIntent: AppIntent {
-    public static let title: LocalizedStringResource = "翻转每日闪卡"
-    public static let description = IntentDescription("在桌面小组件直接翻转当前学习闪卡，查看协议要点与核心结论。")
+public struct CycleStreakPreviewMoodIntent: AppIntent {
+    public static let title: LocalizedStringResource = "切换熊猫连胜表情"
+    public static let description = IntentDescription("循环预览 10 种熊猫连胜桌面表情，随时体验不同状态。")
 
     public init() {}
 
     public func perform() async throws -> some IntentResult {
         let current = SharedWidgetSnapshotStore.load()
-        let updated = WidgetStudySnapshot(
-            updatedAt: .now,
-            activePillar: current.activePillar,
-            streakDays: current.streakDays,
-            freezeShields: current.freezeShields,
-            completedChapters: current.completedChapters,
-            totalChapters: current.totalChapters,
-            dueReviewCount: current.dueReviewCount,
-            activeFlashcardIndex: current.activeFlashcardIndex,
-            isFlashcardFlipped: !current.isFlashcardFlipped,
-            nextChapterCode: current.nextChapterCode,
-            nextChapterTitle: current.nextChapterTitle,
-            totalFlashcards: current.totalFlashcards,
-            studioPreference: current.studioPreference
-        )
+        let nextMood: PandaStreakMood
+        if let override = current.previewMoodOverride {
+            nextMood = override.nextMood
+        } else {
+            nextMood = PandaStreakMood.resolve(from: current, at: .now).nextMood
+        }
+        let updated = current.updatingPreviewMood(nextMood)
         SharedWidgetSnapshotStore.save(updated)
         #if canImport(WidgetKit)
-        WidgetCenter.shared.reloadAllTimelines()
+        WidgetCenter.shared.reloadTimelines(ofKind: "PandaStreakWidget")
+        WidgetCenter.shared.reloadTimelines(ofKind: "QuickFocusLockScreenWidget")
         #endif
         return .result()
     }
 }
 
-/// Interactive iOS 17.0+ Widget intent advancing to the next FSRS flashcard.
-public struct NextFlashcardIntent: AppIntent {
-    public static let title: LocalizedStringResource = "切换下一张闪卡"
-    public static let description = IntentDescription("切换至下一张待复习的 Agent 工程学习闪卡。")
+/// Interactive iOS 17.0+ Widget intent clearing manual mood preview override so widgets
+/// automatically reflect real learning streak state again.
+public struct ResetStreakAutoMoodIntent: AppIntent {
+    public static let title: LocalizedStringResource = "恢复自动连胜表情"
+    public static let description = IntentDescription("恢复根据真实学习连胜天数自动切换熊猫表情。")
 
     public init() {}
 
     public func perform() async throws -> some IntentResult {
         let current = SharedWidgetSnapshotStore.load()
-        let flashcardCount = max(1, current.totalFlashcards)
-        let updated = WidgetStudySnapshot(
-            updatedAt: .now,
-            activePillar: current.activePillar,
-            streakDays: current.streakDays,
-            freezeShields: current.freezeShields,
-            completedChapters: current.completedChapters,
-            totalChapters: current.totalChapters,
-            dueReviewCount: current.dueReviewCount,
-            activeFlashcardIndex: (current.activeFlashcardIndex + 1) % flashcardCount,
-            isFlashcardFlipped: false,
-            nextChapterCode: current.nextChapterCode,
-            nextChapterTitle: current.nextChapterTitle,
-            totalFlashcards: flashcardCount,
-            studioPreference: current.studioPreference
-        )
+        let updated = current.updatingPreviewMood(nil)
         SharedWidgetSnapshotStore.save(updated)
         #if canImport(WidgetKit)
-        WidgetCenter.shared.reloadAllTimelines()
+        WidgetCenter.shared.reloadTimelines(ofKind: "PandaStreakWidget")
+        WidgetCenter.shared.reloadTimelines(ofKind: "QuickFocusLockScreenWidget")
         #endif
         return .result()
     }

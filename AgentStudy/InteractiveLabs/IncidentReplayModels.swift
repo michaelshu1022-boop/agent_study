@@ -144,7 +144,7 @@ public enum IncidentReplayEngine: Sendable {
             pillar: .agentCore,
             title: "DeepSeek reasoning_content 400 + DSML",
             severityLabel: "P1 · 协议报错",
-            symptomSummary: "接入 DeepSeek 推理模型执行多步工具调用时，第二轮突然返回 HTTP 400，且日志里出现半截畸形 `<｜DSML｜invoke>` 文本。",
+            symptomSummary: "接入 DeepSeek 推理模型执行多步工具调用时，第二轮突然返回 HTTP 400，且日志里出现半截畸形 <｜DSML｜invoke> 文本。",
             monoLogSnippet: "HTTP 400: Missing reasoning_content in assistant tool_call turn\nraw_tail=\"<|DSML|invoke name=search_doc>\"",
             options: [
                 IncidentOption(id: "inc04-a", label: "同一回合工具循环内完整保留 reasoning_content，并改用原生 tool schema 避免手工拼接 DSML", detail: "仅在开启新一轮用户提问时清理旧思考链"),
@@ -152,9 +152,9 @@ public enum IncidentReplayEngine: Sendable {
                 IncidentOption(id: "inc04-c", label: "把工具定义写成纯文本提示词让模型手写 DSML 标签", detail: "绕过官方 tools 参数协议")
             ],
             correctOptionID: "inc04-a",
-            successCelebration: "回答正确！同回合工具循环保留 `reasoning_content` 并使用原生 tools 协议，可彻底避免 400 与畸形标签。",
+            successCelebration: "回答正确！同回合工具循环保留 reasoning_content 并使用原生 tools 协议，可彻底避免 400 与畸形标签。",
             coaching: ChallengeCoaching(
-                whatHit: "在工具调用未结束前丢弃 `reasoning_content`，或通过提示词手工拼接 DSML，触发了 DeepSeek 协议报错。",
+                whatHit: "在工具调用未结束前丢弃 reasoning_content，或通过提示词手工拼接 DSML，触发了 DeepSeek 协议报错。",
                 prodBlast: "线上多步推理任务一调用工具就报 400 中断，或解析器将残缺 DSML 文本直接展示给用户。",
                 mantra: "同回合工具循环内完整保留 reasoning_content，工具声明统一使用官方 tools 参数。"
             ),
@@ -166,7 +166,7 @@ public enum IncidentReplayEngine: Sendable {
             pillar: .agenticWorkflow,
             title: "LangGraph 无界循环与 interrupt() 重复扣款",
             severityLabel: "P0 · 资金风险",
-            symptomSummary: "审批流节点在 `interrupt()` 前直接调用扣款接口，恢复执行时从节点头部重放触发二次扣款；同时报错循环无上限飙到第 10,007 步。",
+            symptomSummary: "审批流节点在 interrupt() 前直接调用扣款接口，恢复执行时从节点头部重放触发二次扣款；同时报错循环无上限飙到第 10,007 步。",
             monoLogSnippet: "node=approve_pay side_effect=charge_card(replayed=2x)\nstep_counter=10007 recursion_limit=unset",
             options: [
                 IncidentOption(id: "inc05-a", label: "把扣款拆进幂等 @task 或独立下游节点，并在图级强制设置 recursion_limit", detail: "保证 interrupt() 恢复重放不重复执行前置副作用且循环有界"),
@@ -176,7 +176,7 @@ public enum IncidentReplayEngine: Sendable {
             correctOptionID: "inc05-a",
             successCelebration: "回答正确！将副作用放进幂等节点并设置图级步数上限，既能防恢复重放双扣，也能避免死循环失控。",
             coaching: ChallengeCoaching(
-                whatHit: "忽略了 LangGraph `interrupt()` 恢复时会从当前节点开头重跑，且未给状态图设置递归上限。",
+                whatHit: "忽略了 LangGraph interrupt() 恢复时会从当前节点开头重跑，且未给状态图设置递归上限。",
                 prodBlast: "每次人工审批通过都会触发重复扣款或发券，遇到重试循环还会持续消耗调用预算。",
                 mantra: "不要在 interrupt() 前直接执行外部副作用，关键操作需放进幂等节点并配置 recursion_limit。"
             ),
@@ -198,7 +198,7 @@ public enum IncidentReplayEngine: Sendable {
             correctOptionID: "inc06-b",
             successCelebration: "回答正确！保持静态前缀不变并将动态时间放到消息末尾后，Prompt Cache 命中率可稳定回到 85% 以上。",
             coaching: ChallengeCoaching(
-                whatHit: "在 System Prompt 开头插入了每秒变化的 `datetime.now()`，任意一个字节变化都会导致前缀缓存失效。",
+                whatHit: "在 System Prompt 开头插入了每秒变化的 datetime.now()，任意一个字节变化都会导致前缀缓存失效。",
                 prodBlast: "长会话每轮都按全量输入重新计费，首字延迟变慢且推理费用大幅增加。",
                 mantra: "KV-Cache 要求前缀逐字节一致：静态提示词放最前，动态时间等变量放末尾。"
             ),

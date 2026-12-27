@@ -298,13 +298,16 @@ extension AppStateStore {
 
     public func makeWidgetSnapshot(now: Date = .now) -> WidgetStudySnapshot {
         let nextChapter = resolveNextUncompletedChapter()
-        let savedPreference = SharedWidgetSnapshotStore.load().studioPreference
+        let existing = SharedWidgetSnapshotStore.load()
         return WidgetStudySnapshot(
             updatedAt: now, activePillar: activePillar, streakDays: streakDays, freezeShields: freezeShields,
             completedChapters: completedChapterIDs.count, totalChapters: manifest?.totalChapters ?? 56,
             dueReviewCount: resolvedWidgetDueCount(now: now), activeFlashcardIndex: 0, isFlashcardFlipped: false,
             nextChapterCode: nextChapter.code, nextChapterTitle: nextChapter.title,
-            totalFlashcards: max(1, flashcards.count), studioPreference: savedPreference
+            totalFlashcards: max(0, flashcards.count), studioPreference: existing.studioPreference,
+            lastStudyDayKey: lastStudyDayKey, lastShieldConsumedDayKey: lastShieldConsumedDayKey,
+            previousStreakBeforeBreak: previousStreakBeforeBreak, weekendShieldSnooze: weekendShieldSnooze,
+            previewMoodOverride: existing.previewMoodOverride
         )
     }
 

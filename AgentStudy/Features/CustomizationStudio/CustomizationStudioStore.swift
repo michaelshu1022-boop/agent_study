@@ -1,8 +1,8 @@
 import Foundation
 import Observation
 
-/// Main-actor observable state coordinator for Widget & Dynamic Island Settings (`小组件设置`).
-/// Keeps preference drafting, live WYSIWYG previews, motion previews, iPad floating study window
+/// Main-actor observable state coordinator for the 10-Mood Panda Streak Widget & Dynamic Island Studio (`小组件设置`).
+/// Keeps preference drafting, live 10-mood animated previews, Lottie aura previews, iPad floating study window
 /// previews, and App Group sync under one single source of truth.
 @MainActor
 @Observable
@@ -32,24 +32,26 @@ public final class CustomizationStudioStore {
         }
     }
 
+    /// Widget families supported by `PandaStreakWidget` (`Small` / `Medium`) and `QuickFocusLockScreenWidget`.
     public static let widgetStageModes: [StudioPreviewStageMode] = [
         .widgetSmall,
         .widgetMedium,
-        .widgetLarge,
         .lockScreen
     ]
 
     public var selectedStageMode: StudioPreviewStageMode = .widgetMedium
     public var selectedIslandState: DynamicIslandPreviewState = .expanded
     public var draftPreference: WidgetStudySnapshot.StudioPreference
-    public var selectedMotionAsset: LottieMotionAsset = .masteryStamp
+    public var selectedPreviewMood: PandaStreakMood
+    public var isAutoFollowMood: Bool
+    public var selectedMotionAsset: LottieMotionAsset
     public private(set) var motionReplayTick: Int = 0
+    public private(set) var moodPulseTick: Int = 0
     public var isAdvancedSheetPresented: Bool = false
     public private(set) var activeCapsuleSession: FloatingStudyCapsuleSession?
     public private(set) var lastSavedAt: Date?
     public private(set) var saveStatusCaption: String = "调整完成后点击底部按钮，同步到桌面小组件"
     public private(set) var isSyncing: Bool = false
-    public private(set) var previewCardFlipped: Bool = false
     public private(set) var selectionFeedbackTick: Int = 0
     public private(set) var syncFeedbackTick: Int = 0
 
@@ -63,7 +65,27 @@ public final class CustomizationStudioStore {
     ) {
         self.appState = appState
         self.syncService = StudioPreferenceSyncService(snapshotBridge: snapshotBridge)
-        self.draftPreference = SharedWidgetSnapshotStore.load().studioPreference
+
+        let savedSnapshot = SharedWidgetSnapshotStore.load()
+        var initialPreference = savedSnapshot.studioPreference
+        let currentBase = appState.makeWidgetSnapshot(now: .now)
+        let pinnedMood = initialPreference.previewMoodOverride ?? savedSnapshot.previewMoodOverride
+
+        if let pinnedMood {
+            initialPreference.previewMoodOverride = pinnedMood
+            self.selectedPreviewMood = pinnedMood
+            self.isAutoFollowMood = false
+        } else {
+            initialPreference.previewMoodOverride = nil
+            self.selectedPreviewMood = PandaStreakMood.resolve(
+                from: currentBase.updatingPreviewMood(nil),
+                at: .now
+            )
+            self.isAutoFollowMood = true
+        }
+
+        self.draftPreference = initialPreference
+        self.selectedMotionAsset = Self.motionAsset(for: self.selectedPreviewMood)
     }
 
     public var topLevelMode: TopLevelStudioMode {
@@ -96,21 +118,37 @@ public final class CustomizationStudioStore {
         )
     }
 
-    public var activePreviewFlashcard: FlashcardItem {
-        if let matched = appState.flashcards.first(where: { $0.pillar == effectivePillar }) {
-            return matched
+    public var resolvedAutoMood: PandaStreakMood {
+        let liveSnapshot = appState.makeWidgetSnapshot(now: .now).updatingPreviewMood(nil)
+        return PandaStreakMood.resolve(from: liveSnapshot, at: .now)
+    }
+
+    public var activePreviewMood: PandaStreakMood {
+        isAutoFollowMood ? resolvedAutoMood : selectedPreviewMood
+    }
+
+    public var previewStreakDays: Int {
+        if isAutoFollowMood {
+            return previewSnapshot.streakDays
         }
-        if let first = appState.flashcards.first {
-            return first
+        return selectedPreviewMood.sampleStreakDays
+    }
+
+    public var previewMissedDays: Int {
+        if isAutoFollowMood {
+            return PandaStreakMood.missedDays(from: previewSnapshot.lastStudyDayKey, at: .now)
         }
-        return FlashcardItem(
-            id: "studio-sample-card",
-            pillar: effectivePillar,
-            chapterCode: "1.1",
-            prompt: "为什么 MCP 要把权限边界留在 Host，而不是交给远端 Server？",
-            takeaway: "Host 掌握用户授权与本地上下文，工具端只负责声明能力与执行白名单调用。",
-            protocolHint: "tools/list -> Host 审批 -> tools/call"
-        )
+        return selectedPreviewMood.sampleMissedDays
+    }
+
+    public var previewPreviousStreak: Int {
+        if isAutoFollowMood {
+            return previewSnapshot.previousStreakBeforeBreak
+        }
+        if selectedPreviewMood == .streakBroken {
+            return max(previewSnapshot.previousStreakBeforeBreak, 9)
+        }
+        return previewSnapshot.previousStreakBeforeBreak
     }
 
     public var previewCapsuleSession: FloatingStudyCapsuleSession {
@@ -122,21 +160,20 @@ public final class CustomizationStudioStore {
         preference: WidgetStudySnapshot.StudioPreference,
         now: Date = .now
     ) -> WidgetStudySnapshot {
-        WidgetStudySnapshot(
-            updatedAt: now,
-            activePillar: base.activePillar,
-            streakDays: base.streakDays,
-            freezeShields: base.freezeShields,
-            completedChapters: base.completedChapters,
-            totalChapters: base.totalChapters,
-            dueReviewCount: base.dueReviewCount,
-            activeFlashcardIndex: base.activeFlashcardIndex,
-            isFlashcardFlipped: base.isFlashcardFlipped,
-            nextChapterCode: base.nextChapterCode,
-            nextChapterTitle: base.nextChapterTitle,
-            totalFlashcards: base.totalFlashcards,
-            studioPreference: preference
-        )
+        StudioPreferenceSyncService.makeUpdatedSnapshot(from: base, applying: preference, now: now)
+    }
+
+    public static func motionAsset(for mood: PandaStreakMood) -> LottieMotionAsset {
+        switch mood {
+        case .legendaryCrown:
+            .masteryStamp
+        case .day1Spark, .momentumFire, .weekBlaze, .eveningHurry:
+            .streakFlame
+        case .freezeShielded:
+            .shieldCrystallize
+        case .streakBroken, .missed2Days, .missed5Days, .missed7PlusGhost:
+            .clinicDiagnosis
+        }
     }
 
     public func selectTopLevelMode(_ mode: TopLevelStudioMode) {
@@ -152,9 +189,10 @@ public final class CustomizationStudioStore {
     }
 
     public func selectStageMode(_ mode: StudioPreviewStageMode) {
-        selectedStageMode = mode
-        if mode.isWidgetFamilyMode {
-            lastWidgetStageMode = mode
+        let normalizedMode: StudioPreviewStageMode = mode == .widgetLarge ? .widgetMedium : mode
+        selectedStageMode = normalizedMode
+        if normalizedMode.isWidgetFamilyMode {
+            lastWidgetStageMode = normalizedMode
         }
         selectionFeedbackTick += 1
     }
@@ -164,9 +202,41 @@ public final class CustomizationStudioStore {
         selectionFeedbackTick += 1
     }
 
+    public func selectPreviewMood(_ mood: PandaStreakMood) {
+        selectedPreviewMood = mood
+        isAutoFollowMood = false
+        draftPreference.previewMoodOverride = mood
+        selectedMotionAsset = Self.motionAsset(for: mood)
+        motionReplayTick += 1
+        moodPulseTick += 1
+        selectionFeedbackTick += 1
+        saveStatusCaption = "已固定小组件表情为「\(mood.displayName)」，待同步"
+    }
+
+    public func cyclePreviewMood() {
+        selectPreviewMood(activePreviewMood.nextMood)
+    }
+
+    public func toggleAutoFollowMood(_ enabled: Bool) {
+        isAutoFollowMood = enabled
+        if enabled {
+            draftPreference.previewMoodOverride = nil
+            let liveMood = resolvedAutoMood
+            selectedPreviewMood = liveMood
+            selectedMotionAsset = Self.motionAsset(for: liveMood)
+            saveStatusCaption = "已切换为自动跟随真实学习状态，待同步"
+        } else {
+            draftPreference.previewMoodOverride = selectedPreviewMood
+            selectedMotionAsset = Self.motionAsset(for: selectedPreviewMood)
+            saveStatusCaption = "已固定小组件表情为「\(selectedPreviewMood.displayName)」，待同步"
+        }
+        motionReplayTick += 1
+        moodPulseTick += 1
+        selectionFeedbackTick += 1
+    }
+
     public func selectFocusMode(_ mode: WidgetStudySnapshot.FocusActionMode) {
         draftPreference.focusMode = mode
-        previewCardFlipped = false
         selectionFeedbackTick += 1
         saveStatusCaption = "已切换默认显示为「\(mode.displayTitle)」，待同步"
     }
@@ -213,11 +283,6 @@ public final class CustomizationStudioStore {
         selectionFeedbackTick += 1
     }
 
-    public func togglePreviewFlashcardFlip() {
-        previewCardFlipped.toggle()
-        selectionFeedbackTick += 1
-    }
-
     public func markPreferenceEdited() {
         selectionFeedbackTick += 1
         saveStatusCaption = "设置已更新，点击底部按钮同步生效"
@@ -228,9 +293,14 @@ public final class CustomizationStudioStore {
         isSyncing = true
         defer { isSyncing = false }
 
+        draftPreference.previewMoodOverride = isAutoFollowMood ? nil : selectedPreviewMood
         let base = appState.makeWidgetSnapshot(now: now)
-        let updated = Self.buildUpdatedSnapshot(base: base, preference: draftPreference, now: now)
-        let synced = await syncService.syncSnapshot(updated, forceReload: true)
+        let synced = await syncService.syncPreference(
+            draftPreference,
+            base: base,
+            now: now,
+            forceReload: true
+        )
 
         if let session = activeCapsuleSession {
             _ = await syncService.startOrUpdateLiveActivity(for: session)
@@ -239,7 +309,11 @@ public final class CustomizationStudioStore {
         if synced {
             lastSavedAt = now
             syncFeedbackTick += 1
-            saveStatusCaption = "已同步到小组件"
+            if isAutoFollowMood {
+                saveStatusCaption = "已同步到小组件（自动跟随真实状态）"
+            } else {
+                saveStatusCaption = "已同步到小组件（固定：\(selectedPreviewMood.displayName)）"
+            }
         } else {
             saveStatusCaption = "当前暂无法同步到小组件，设置已在应用内保存"
         }

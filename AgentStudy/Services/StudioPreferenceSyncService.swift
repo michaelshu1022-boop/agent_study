@@ -10,11 +10,55 @@ import ActivityKit
 /// Coordinates atomic App Group preference snapshots (`<= 16 KB`) and ActivityKit Live Activity
 /// lifecycles (`<= 2.5 KB` payload budget) for iPhone 17 Dynamic Island and iPadOS 17.7 fallback.
 public actor StudioPreferenceSyncService: Sendable {
+    public static let pandaStreakWidgetKind = "PandaStreakWidget"
+    public static let lockScreenWidgetKind = "QuickFocusLockScreenWidget"
+
     private let snapshotBridge: any WidgetSnapshotPublishing
     private static let logger = Logger(subsystem: "com.michaelshu.agentstudy", category: "StudioSync")
 
     public init(snapshotBridge: any WidgetSnapshotPublishing = AppGroupSnapshotBridge()) {
         self.snapshotBridge = snapshotBridge
+    }
+
+    /// Builds an updated `WidgetStudySnapshot` applying `preference` while preserving
+    /// all 5 streak timeline fields (`lastStudyDayKey`, `lastShieldConsumedDayKey`,
+    /// `previousStreakBeforeBreak`, `weekendShieldSnooze`, `previewMoodOverride`).
+    public static func makeUpdatedSnapshot(
+        from base: WidgetStudySnapshot,
+        applying preference: WidgetStudySnapshot.StudioPreference,
+        now: Date = .now
+    ) -> WidgetStudySnapshot {
+        WidgetStudySnapshot(
+            updatedAt: now,
+            activePillar: base.activePillar,
+            streakDays: base.streakDays,
+            freezeShields: base.freezeShields,
+            completedChapters: base.completedChapters,
+            totalChapters: base.totalChapters,
+            dueReviewCount: base.dueReviewCount,
+            activeFlashcardIndex: base.activeFlashcardIndex,
+            isFlashcardFlipped: base.isFlashcardFlipped,
+            nextChapterCode: base.nextChapterCode,
+            nextChapterTitle: base.nextChapterTitle,
+            totalFlashcards: base.totalFlashcards,
+            studioPreference: preference,
+            lastStudyDayKey: base.lastStudyDayKey,
+            lastShieldConsumedDayKey: base.lastShieldConsumedDayKey,
+            previousStreakBeforeBreak: base.previousStreakBeforeBreak,
+            weekendShieldSnooze: base.weekendShieldSnooze,
+            previewMoodOverride: preference.previewMoodOverride
+        )
+    }
+
+    @discardableResult
+    public func syncPreference(
+        _ preference: WidgetStudySnapshot.StudioPreference,
+        base: WidgetStudySnapshot,
+        now: Date = .now,
+        forceReload: Bool = true
+    ) async -> Bool {
+        let updated = Self.makeUpdatedSnapshot(from: base, applying: preference, now: now)
+        return await syncSnapshot(updated, forceReload: forceReload)
     }
 
     @discardableResult
@@ -24,7 +68,14 @@ public actor StudioPreferenceSyncService: Sendable {
             Self.logger.error("Snapshot byte budget exceeded: \(encodedBytes, privacy: .public) bytes")
             return false
         }
-        return await snapshotBridge.publish(snapshot, forceReload: forceReload)
+        let published = await snapshotBridge.publish(snapshot, forceReload: forceReload)
+        if published && forceReload {
+            #if canImport(WidgetKit)
+            WidgetCenter.shared.reloadTimelines(ofKind: Self.pandaStreakWidgetKind)
+            WidgetCenter.shared.reloadTimelines(ofKind: Self.lockScreenWidgetKind)
+            #endif
+        }
+        return published
     }
 
     @discardableResult

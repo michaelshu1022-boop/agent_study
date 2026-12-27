@@ -5,7 +5,7 @@ import AppIntents
 import Foundation
 import WidgetKit
 
-/// Launches the main app straight into the 30-second flashcard review drill from Control Center,
+/// Launches the main app straight into the 30-second review drill from Control Center,
 /// Lock Screen, or the Action Button.
 public struct LaunchQuickReviewIntent: AppIntent {
     public static let title: LocalizedStringResource = "开始快速复习"
@@ -22,42 +22,36 @@ public struct LaunchQuickReviewIntent: AppIntent {
             accentWorldKey: current.studioPreference.accentWorldKey,
             preferredWorkflow: .emergencyClinic30s,
             showFloatingCapsuleOnPad: current.studioPreference.showFloatingCapsuleOnPad,
-            showTimerInIsland: current.studioPreference.showTimerInIsland
+            showTimerInIsland: current.studioPreference.showTimerInIsland,
+            previewMoodOverride: current.studioPreference.previewMoodOverride
         )
-        let updated = WidgetStudySnapshot(
-            updatedAt: .now,
-            activePillar: current.activePillar,
-            streakDays: current.streakDays,
-            freezeShields: current.freezeShields,
-            completedChapters: current.completedChapters,
-            totalChapters: current.totalChapters,
-            dueReviewCount: current.dueReviewCount,
-            activeFlashcardIndex: current.activeFlashcardIndex,
+        let updated = WidgetControlSnapshotHelper.rebuilding(
+            current,
             isFlashcardFlipped: current.isFlashcardFlipped,
-            nextChapterCode: current.nextChapterCode,
-            nextChapterTitle: current.nextChapterTitle,
-            totalFlashcards: current.totalFlashcards,
             studioPreference: updatedPreference
         )
         SharedWidgetSnapshotStore.save(updated)
-        WidgetCenter.shared.reloadAllTimelines()
+        WidgetControlSnapshotHelper.reloadStreakWidgets()
         return .result()
     }
 }
 
-/// Cycles the widget display mode across daily flashcard, next lesson, and quick review,
-/// persisting atomically to the App Group snapshot and refreshing timelines.
+/// Cycles the widget focus mode across Panda streak companion, next lesson, and quick review,
+/// persisting atomically to the App Group snapshot and refreshing widget timelines.
 public struct AdvanceWidgetFocusIntent: AppIntent {
     public static let title: LocalizedStringResource = "切换小组件显示内容"
-    public static let description = IntentDescription("在每日闪卡、继续学习与快速复习之间切换小组件内容。")
+    public static let description = IntentDescription("在熊猫连胜、继续学习与快速复习之间切换小组件显示内容。")
 
     public init() {}
 
     public func perform() async throws -> some IntentResult {
         let current = SharedWidgetSnapshotStore.load()
         let allModes = WidgetStudySnapshot.FocusActionMode.allCases
-        let currentIndex = allModes.firstIndex(of: current.studioPreference.focusMode) ?? 0
-        let nextMode = allModes[(currentIndex + 1) % max(1, allModes.count)]
+        let nextMode: WidgetStudySnapshot.FocusActionMode = if let currentIndex = allModes.firstIndex(of: current.studioPreference.focusMode), !allModes.isEmpty {
+            allModes[(currentIndex + 1) % allModes.count]
+        } else {
+            .streakCompanion
+        }
 
         let updatedPreference = WidgetStudySnapshot.StudioPreference(
             focusMode: nextMode,
@@ -65,25 +59,16 @@ public struct AdvanceWidgetFocusIntent: AppIntent {
             accentWorldKey: current.studioPreference.accentWorldKey,
             preferredWorkflow: current.studioPreference.preferredWorkflow,
             showFloatingCapsuleOnPad: current.studioPreference.showFloatingCapsuleOnPad,
-            showTimerInIsland: current.studioPreference.showTimerInIsland
+            showTimerInIsland: current.studioPreference.showTimerInIsland,
+            previewMoodOverride: current.studioPreference.previewMoodOverride
         )
-        let updated = WidgetStudySnapshot(
-            updatedAt: .now,
-            activePillar: current.activePillar,
-            streakDays: current.streakDays,
-            freezeShields: current.freezeShields,
-            completedChapters: current.completedChapters,
-            totalChapters: current.totalChapters,
-            dueReviewCount: current.dueReviewCount,
-            activeFlashcardIndex: current.activeFlashcardIndex,
+        let updated = WidgetControlSnapshotHelper.rebuilding(
+            current,
             isFlashcardFlipped: false,
-            nextChapterCode: current.nextChapterCode,
-            nextChapterTitle: current.nextChapterTitle,
-            totalFlashcards: current.totalFlashcards,
             studioPreference: updatedPreference
         )
         SharedWidgetSnapshotStore.save(updated)
-        WidgetCenter.shared.reloadAllTimelines()
+        WidgetControlSnapshotHelper.reloadStreakWidgets()
         return .result()
     }
 }
@@ -120,7 +105,50 @@ public struct ToggleStudyPauseControlIntent: LiveActivityIntent {
             nonisolated(unsafe) let target = activity
             await target.update(content)
         }
+        let current = SharedWidgetSnapshotStore.load()
+        let refreshed = WidgetControlSnapshotHelper.rebuilding(
+            current,
+            isFlashcardFlipped: current.isFlashcardFlipped,
+            studioPreference: current.studioPreference
+        )
+        SharedWidgetSnapshotStore.save(refreshed)
+        WidgetControlSnapshotHelper.reloadStreakWidgets()
         return .result()
     }
 }
 #endif
+
+private enum WidgetControlSnapshotHelper: Sendable {
+    static func rebuilding(
+        _ current: WidgetStudySnapshot,
+        isFlashcardFlipped: Bool,
+        studioPreference: WidgetStudySnapshot.StudioPreference
+    ) -> WidgetStudySnapshot {
+        WidgetStudySnapshot(
+            updatedAt: .now,
+            activePillar: current.activePillar,
+            streakDays: current.streakDays,
+            freezeShields: current.freezeShields,
+            completedChapters: current.completedChapters,
+            totalChapters: current.totalChapters,
+            dueReviewCount: current.dueReviewCount,
+            activeFlashcardIndex: current.activeFlashcardIndex,
+            isFlashcardFlipped: isFlashcardFlipped,
+            nextChapterCode: current.nextChapterCode,
+            nextChapterTitle: current.nextChapterTitle,
+            totalFlashcards: current.totalFlashcards,
+            studioPreference: studioPreference,
+            lastStudyDayKey: current.lastStudyDayKey,
+            lastShieldConsumedDayKey: current.lastShieldConsumedDayKey,
+            previousStreakBeforeBreak: current.previousStreakBeforeBreak,
+            weekendShieldSnooze: current.weekendShieldSnooze,
+            previewMoodOverride: current.previewMoodOverride
+        )
+    }
+
+    static func reloadStreakWidgets() {
+        WidgetCenter.shared.reloadTimelines(ofKind: "PandaStreakWidget")
+        WidgetCenter.shared.reloadTimelines(ofKind: "QuickFocusLockScreenWidget")
+    }
+}
+

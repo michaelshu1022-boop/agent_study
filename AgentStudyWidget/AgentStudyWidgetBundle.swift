@@ -5,7 +5,7 @@ import WidgetKit
 @main
 struct AgentStudyWidgetBundle: WidgetBundle {
     var body: some Widget {
-        DailyFlashcardWidget()
+        PandaStreakWidget()
         QuickFocusLockScreenWidget()
         #if canImport(ActivityKit)
         StudySessionLiveActivityWidget()

@@ -38,6 +38,8 @@ public struct StudyProgressSnapshot: Codable, Hashable, Sendable {
     public var activePillar: PillarID
     public var lastStudiedChapterID: String?
     public var lastStudyDayKey: String?
+    public var lastShieldConsumedDayKey: String?
+    public var previousStreakBeforeBreak: Int
     public var updatedAt: Date
     public var fsrsCardStates: [String: FSRSCardState]
     public var dailyReviewLedger: DailyReviewLedger?
@@ -65,6 +67,8 @@ public struct StudyProgressSnapshot: Codable, Hashable, Sendable {
         activePillar: PillarID = .llmFoundations,
         lastStudiedChapterID: String? = nil,
         lastStudyDayKey: String? = nil,
+        lastShieldConsumedDayKey: String? = nil,
+        previousStreakBeforeBreak: Int = 0,
         updatedAt: Date = .now,
         fsrsCardStates: [String: FSRSCardState] = [:],
         dailyReviewLedger: DailyReviewLedger? = nil,
@@ -87,6 +91,8 @@ public struct StudyProgressSnapshot: Codable, Hashable, Sendable {
         self.activePillar = activePillar
         self.lastStudiedChapterID = lastStudiedChapterID
         self.lastStudyDayKey = lastStudyDayKey
+        self.lastShieldConsumedDayKey = lastShieldConsumedDayKey
+        self.previousStreakBeforeBreak = max(0, previousStreakBeforeBreak)
         self.updatedAt = updatedAt
         self.fsrsCardStates = fsrsCardStates
         self.dailyReviewLedger = dailyReviewLedger
@@ -111,6 +117,8 @@ public struct StudyProgressSnapshot: Codable, Hashable, Sendable {
         case activePillar
         case lastStudiedChapterID
         case lastStudyDayKey
+        case lastShieldConsumedDayKey
+        case previousStreakBeforeBreak
         case updatedAt
         case fsrsCardStates
         case dailyReviewLedger
@@ -140,6 +148,8 @@ public struct StudyProgressSnapshot: Codable, Hashable, Sendable {
         let decodedPillar = try container.decodeIfPresent(PillarID.self, forKey: .activePillar) ?? .llmFoundations
         var lastChapter = try container.decodeIfPresent(String.self, forKey: .lastStudiedChapterID)
         let decodedLastDayKey = try container.decodeIfPresent(String.self, forKey: .lastStudyDayKey)
+        let decodedLastShieldDayKey = try container.decodeIfPresent(String.self, forKey: .lastShieldConsumedDayKey)
+        let decodedPreviousStreak = try container.decodeIfPresent(Int.self, forKey: .previousStreakBeforeBreak) ?? 0
         let decodedUpdatedAt = try container.decodeIfPresent(Date.self, forKey: .updatedAt) ?? .now
         var fsrsStates = try container.decodeIfPresent([String: FSRSCardState].self, forKey: .fsrsCardStates) ?? [:]
         var ledger = try container.decodeIfPresent(DailyReviewLedger.self, forKey: .dailyReviewLedger)
@@ -194,6 +204,8 @@ public struct StudyProgressSnapshot: Codable, Hashable, Sendable {
             activePillar: decodedPillar,
             lastStudiedChapterID: lastChapter,
             lastStudyDayKey: decodedLastDayKey,
+            lastShieldConsumedDayKey: decodedLastShieldDayKey,
+            previousStreakBeforeBreak: decodedPreviousStreak,
             updatedAt: decodedUpdatedAt,
             fsrsCardStates: fsrsStates,
             dailyReviewLedger: ledger,
@@ -220,6 +232,8 @@ public struct StudyProgressSnapshot: Codable, Hashable, Sendable {
         try container.encode(activePillar, forKey: .activePillar)
         try container.encodeIfPresent(lastStudiedChapterID, forKey: .lastStudiedChapterID)
         try container.encodeIfPresent(lastStudyDayKey, forKey: .lastStudyDayKey)
+        try container.encodeIfPresent(lastShieldConsumedDayKey, forKey: .lastShieldConsumedDayKey)
+        try container.encode(previousStreakBeforeBreak, forKey: .previousStreakBeforeBreak)
         try container.encode(updatedAt, forKey: .updatedAt)
         try container.encode(fsrsCardStates, forKey: .fsrsCardStates)
         try container.encodeIfPresent(dailyReviewLedger, forKey: .dailyReviewLedger)
