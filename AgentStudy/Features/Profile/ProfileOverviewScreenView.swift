@@ -1,7 +1,8 @@
 import SwiftUI
 
-/// `我的` overview screen combining real `SkillMasteryState`-driven 9-unit mastery bars,
-/// inline daily pace & pause settings, diagnostic re-entry, and clean links to Career & Widgets.
+/// `我的 / 成长档案` overview screen combining a calm growth summary header,
+/// real 9-axis `MasteryRadarCardView`, 3-stage `StageMilestoneProgressCardView`,
+/// personal knowledge & practice asset links, and zero-guilt learning settings.
 public struct ProfileOverviewScreenView: View {
     @Environment(AppStateStore.self) private var environmentAppState: AppStateStore?
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
@@ -11,6 +12,8 @@ public struct ProfileOverviewScreenView: View {
     private let injectedAppState: AppStateStore?
 
     @State private var isDiagnosticPresented = false
+    @State private var isPaceSheetPresented = false
+    @State private var isGoalPausedDraft = false
 
     public init(appState: AppStateStore? = nil) {
         self.injectedAppState = appState
@@ -30,15 +33,31 @@ public struct ProfileOverviewScreenView: View {
 
     private func profileScaffold(appState: AppStateStore) -> some View {
         let summaries = appState.pillarMasterySummaries
+        let unlockedPillars = Set(PillarID.learningOrder.filter { appState.isPillarUnlocked($0) })
 
         return ArcSpaceFrameView(activePillar: appState.activePillar) {
             ScrollView {
                 VStack(alignment: .leading, spacing: SharedDesignTokens.Space.md24) {
-                    headerRow(appState: appState)
-                    overallProgressCard(summaries: summaries, appState: appState)
-                    unitMasterySection(summaries: summaries, appState: appState)
-                    TodayPacePickerCardView(appState: appState, showsDismissHeader: false)
-                    quickLinksSection(appState: appState)
+                    growthHeaderSection(summaries: summaries, appState: appState)
+                    MasteryRadarCardView(
+                        summaries: summaries,
+                        attemptCount: appState.attemptRecords.count,
+                        unlockedPillars: unlockedPillars,
+                        activePillar: appState.activePillar
+                    )
+                    StageMilestoneProgressCardView(
+                        summaries: summaries,
+                        unlockedPillars: unlockedPillars,
+                        skippedPillars: appState.skippedUnitPillars,
+                        unitExamScores: appState.unitExamScores,
+                        onSelectUnit: { pillar in
+                            appState.selectPillar(pillar)
+                            appState.setPath([], for: .pathMap)
+                            appState.selectTab(.pathMap)
+                        }
+                    )
+                    learningAssetsSection(appState: appState)
+                    settingsAndToolsSection(appState: appState)
                 }
                 .frame(maxWidth: horizontalSizeClass == .regular ? 720 : .infinity, alignment: .leading)
                 .frame(maxWidth: .infinity)
@@ -52,37 +71,28 @@ public struct ProfileOverviewScreenView: View {
         .task {
             await appState.loadInitialDataIfNeeded()
         }
+        .onAppear {
+            isGoalPausedDraft = appState.learnerProfile.isGoalPaused
+        }
+        .onChange(of: appState.learnerProfile.isGoalPaused) { _, newValue in
+            if isGoalPausedDraft != newValue {
+                isGoalPausedDraft = newValue
+            }
+        }
+        .onChange(of: isGoalPausedDraft) { _, newValue in
+            if newValue != appState.learnerProfile.isGoalPaused {
+                Task { await appState.setGoalPaused(newValue) }
+            }
+        }
         .sheet(isPresented: $isDiagnosticPresented) {
             PlacementDiagnosticSheetView(appState: appState)
         }
-    }
-
-    private func headerRow(appState: AppStateStore) -> some View {
-        let titleView = Text("我的")
-            .font(SharedTypography.displayTitle)
-            .foregroundStyle(SharedDesignTokens.inkPrimary)
-            .accessibilityAddTraits(.isHeader)
-
-        let levelBadge = SemanticStatusBadgeView(
-            label: appState.learnerProfile.experienceLevel.displayTitle,
-            tone: .neutral,
-            systemImage: "person.crop.circle.fill"
-        )
-
-        return ViewThatFits(in: .horizontal) {
-            HStack(alignment: .center, spacing: SharedDesignTokens.Space.compact12) {
-                titleView
-                Spacer(minLength: SharedDesignTokens.Space.xs8)
-                levelBadge
-            }
-            VStack(alignment: .leading, spacing: SharedDesignTokens.Space.xs8) {
-                titleView
-                levelBadge
-            }
+        .sheet(isPresented: $isPaceSheetPresented) {
+            TodayPacePickerCardView(appState: appState, showsDismissHeader: true)
         }
     }
 
-    private func overallProgressCard(
+    private func growthHeaderSection(
         summaries: [PillarMasterySummary],
         appState: AppStateStore
     ) -> some View {
@@ -91,172 +101,247 @@ public struct ProfileOverviewScreenView: View {
         let averageMastery = summaries.isEmpty
             ? Double(completedChapters) / Double(totalChapters)
             : summaries.reduce(0.0) { $0 + $1.averageMasteryScore } / Double(summaries.count)
-        let masteryPercent = Int(round(min(1, max(0, averageMastery)) * 100))
-        let accent = PathUnitVisualPalette.palette(for: appState.activePillar)
-            .readableForeground(for: colorScheme)
+        let masteryPercent = Int((min(1, max(0, averageMastery)) * 100).rounded())
+        let paceLabel = appState.learnerProfile.isGoalPaused ? "目标已暂停" : appState.learnerProfile.dailyPace.title
+        let accent = PathUnitVisualPalette.palette(for: appState.activePillar).readableForeground(for: colorScheme)
 
-        return CraftSurfaceCardView {
-            VStack(alignment: .leading, spacing: SharedDesignTokens.Space.sm16) {
-                HStack(alignment: .firstTextBaseline) {
-                    VStack(alignment: .leading, spacing: SharedDesignTokens.Space.xxs4) {
-                        Text("整体掌握度")
-                            .font(.system(.subheadline, design: .rounded).weight(.semibold))
-                            .foregroundStyle(SharedDesignTokens.inkSecondary)
+        return VStack(alignment: .leading, spacing: SharedDesignTokens.Space.compact12) {
+            headerTitleBar(appState: appState, paceLabel: paceLabel)
 
-                        Text("\(masteryPercent)%")
-                            .font(.system(.largeTitle, design: .rounded).weight(.bold))
-                            .monospacedDigit()
-                            .contentTransition(.numericText())
-                            .foregroundStyle(SharedDesignTokens.inkPrimary)
+            CraftSurfaceCardView {
+                VStack(alignment: .leading, spacing: SharedDesignTokens.Space.compact12) {
+                    ViewThatFits(in: .horizontal) {
+                        HStack(spacing: SharedDesignTokens.Space.compact12) {
+                            compactStatCell(
+                                value: "\(completedChapters)/\(totalChapters) 课",
+                                label: "已完成课程",
+                                symbol: "checkmark.circle.fill",
+                                tint: accent
+                            )
+                            compactStatCell(
+                                value: "\(appState.streakDays) 天",
+                                label: "连续学习",
+                                symbol: "flame.fill",
+                                tint: PathUnitVisualPalette.streakForeground(for: colorScheme)
+                            )
+                            compactStatCell(
+                                value: "\(masteryPercent)%",
+                                label: "平均掌握度",
+                                symbol: "chart.bar.fill",
+                                tint: SharedDesignTokens.statusVerified
+                            )
+                        }
+                        VStack(alignment: .leading, spacing: SharedDesignTokens.Space.xs8) {
+                            compactStatRow(value: "\(completedChapters)/\(totalChapters) 课", label: "已完成课程", symbol: "checkmark.circle.fill", tint: accent)
+                            compactStatRow(value: "\(appState.streakDays) 天", label: "连续学习", symbol: "flame.fill", tint: PathUnitVisualPalette.streakForeground(for: colorScheme))
+                            compactStatRow(value: "\(masteryPercent)%", label: "平均掌握度", symbol: "chart.bar.fill", tint: SharedDesignTokens.statusVerified)
+                        }
                     }
 
-                    Spacer()
-
-                    SemanticStatusBadgeView(
-                        label: "连胜 \(appState.streakDays) 天",
-                        tone: .accent(PathUnitVisualPalette.streakForeground(for: colorScheme)),
-                        systemImage: "flame.fill"
-                    )
-                }
-
-                GeometryReader { proxy in
                     ZStack(alignment: .leading) {
                         Capsule().fill(SharedDesignTokens.surfaceInset)
-                        Capsule()
+                        Rectangle()
                             .fill(accent)
-                            .frame(width: max(averageMastery > 0 ? 10 : 0, proxy.size.width * min(1, max(0, averageMastery))))
-                            .animation(SharedDesignTokens.standardSpring(reduceMotion: reduceMotion), value: averageMastery)
+                            .scaleEffect(x: min(1, max(0, averageMastery)), y: 1, anchor: .leading)
+                            .clipShape(Capsule())
                     }
-                }
-                .frame(height: 8)
-
-                ViewThatFits(in: .horizontal) {
-                    HStack(spacing: SharedDesignTokens.Space.sm16) {
-                        compactMetricLabel("已完成 \(completedChapters)/\(totalChapters) 课", systemImage: "checkmark.circle.fill")
-                        compactMetricLabel("已掌握 \(appState.masteredCardNumbers.count) 张知识卡", systemImage: "bookmark.fill")
-                    }
-                    VStack(alignment: .leading, spacing: SharedDesignTokens.Space.xs8) {
-                        compactMetricLabel("已完成 \(completedChapters)/\(totalChapters) 课", systemImage: "checkmark.circle.fill")
-                        compactMetricLabel("已掌握 \(appState.masteredCardNumbers.count) 张知识卡", systemImage: "bookmark.fill")
-                    }
+                    .frame(height: 6)
+                    .animation(SharedDesignTokens.standardSpring(reduceMotion: reduceMotion), value: averageMastery)
                 }
             }
         }
     }
 
-    private func compactMetricLabel(_ text: String, systemImage: String) -> some View {
-        Label(text, systemImage: systemImage)
-            .font(SharedTypography.footnote)
-            .monospacedDigit()
-            .foregroundStyle(SharedDesignTokens.inkSecondary)
-    }
-
-    private func unitMasterySection(
-        summaries: [PillarMasterySummary],
-        appState: AppStateStore
-    ) -> some View {
-        CraftSurfaceCardView {
-            VStack(alignment: .leading, spacing: SharedDesignTokens.Space.compact12) {
-                Text("9 个单元掌握进度")
-                    .font(.system(.headline, design: .rounded).weight(.bold))
-                    .foregroundStyle(SharedDesignTokens.inkPrimary)
-                    .accessibilityAddTraits(.isHeader)
-
-                VStack(spacing: SharedDesignTokens.Space.compact12) {
-                    ForEach(summaries) { summary in
-                        unitMasteryRow(summary: summary, appState: appState)
-                    }
-                }
-            }
-        }
-    }
-
-    private func unitMasteryRow(
-        summary: PillarMasterySummary,
-        appState: AppStateStore
-    ) -> some View {
-        let accent = PathUnitVisualPalette.palette(for: summary.pillar)
-            .readableForeground(for: colorScheme)
-        let scoreFraction = min(1, max(0, summary.averageMasteryScore))
-        let unitOrdinal = summary.pillar.learningOrderIndex + 1
-        let examScore = appState.unitExamScores[summary.pillar]
-        let statusMetric: String = if summary.isSkipped {
-            "已跳级 · \(summary.masteryPercentage)%"
-        } else if summary.examPassed, let examScore {
-            "测验 \(examScore)% · \(summary.completedLessons)/\(summary.totalLessons) 课"
-        } else {
-            "\(summary.completedLessons)/\(summary.totalLessons) 课 · \(summary.masteryPercentage)%"
-        }
-
-        return Button {
-            appState.selectPillar(summary.pillar)
-            appState.selectTab(.pathMap)
-        } label: {
-            VStack(alignment: .leading, spacing: 6) {
-                HStack(spacing: SharedDesignTokens.Space.xs8) {
-                    Image(systemName: summary.pillar.symbolName)
-                        .font(SharedTypography.footnote)
-                        .foregroundStyle(accent)
-                        .frame(width: 18)
-                        .accessibilityHidden(true)
-
-                    Text("\(unitOrdinal). \(summary.pillar.shortTitle)")
-                        .font(.system(.subheadline, design: .rounded).weight(.semibold))
-                        .foregroundStyle(SharedDesignTokens.inkPrimary)
-                        .lineLimit(1)
-
-                    Spacer(minLength: SharedDesignTokens.Space.xs8)
-
-                    Text(statusMetric)
-                        .font(SharedTypography.protocolBadge)
-                        .monospacedDigit()
-                        .foregroundStyle(
-                            (summary.isSkipped || summary.examPassed)
-                                ? SharedDesignTokens.statusVerified
-                                : SharedDesignTokens.inkSecondary
-                        )
-                }
-
-                GeometryReader { proxy in
-                    ZStack(alignment: .leading) {
-                        Capsule().fill(SharedDesignTokens.surfaceInset)
-                        Capsule()
-                            .fill(accent)
-                            .frame(width: max(scoreFraction > 0 ? 8 : 0, proxy.size.width * scoreFraction))
-                            .animation(SharedDesignTokens.standardSpring(reduceMotion: reduceMotion), value: scoreFraction)
-                    }
-                }
-                .frame(height: 6)
-            }
-            .padding(.vertical, SharedDesignTokens.Space.xxs4)
-            .frame(minHeight: SharedDesignTokens.minimumTapTarget)
-            .contentShape(.rect)
-        }
-        .buttonStyle(TactilePressButtonStyle(pressedScale: 0.99))
-        .accessibilityLabel(
-            "\(summary.pillar.learningUnitLabel)，\(summary.pillar.shortTitle)，\(statusMetric)"
-        )
-        .accessibilityHint("轻点前往该单元继续学习")
-    }
-
-    private func quickLinksSection(appState: AppStateStore) -> some View {
-        VStack(alignment: .leading, spacing: SharedDesignTokens.Space.compact12) {
-            Text("更多工具")
-                .font(.system(.headline, design: .rounded).weight(.bold))
+    private func headerTitleBar(appState: AppStateStore, paceLabel: String) -> some View {
+        let titleStack = VStack(alignment: .leading, spacing: 2) {
+            Text("成长档案")
+                .font(SharedTypography.displayTitle)
                 .foregroundStyle(SharedDesignTokens.inkPrimary)
                 .accessibilityAddTraits(.isHeader)
 
+            Text(appState.learnerProfile.experienceLevel.displayTitle)
+                .font(SharedTypography.footnote)
+                .foregroundStyle(SharedDesignTokens.inkSecondary)
+        }
+
+        let pacePill = Button {
+            isPaceSheetPresented = true
+        } label: {
+            HStack(spacing: SharedDesignTokens.Space.xxs4) {
+                Image(systemName: appState.learnerProfile.isGoalPaused ? "pause.circle.fill" : "clock.fill")
+                    .font(.system(.footnote, design: .rounded).weight(.semibold))
+                    .foregroundStyle(SharedDesignTokens.inkSecondary)
+                    .accessibilityHidden(true)
+                Text(paceLabel)
+                    .font(.system(.footnote, design: .rounded).weight(.semibold))
+                    .foregroundStyle(SharedDesignTokens.inkPrimary)
+            }
+            .padding(.horizontal, SharedDesignTokens.Space.compact12)
+            .frame(minHeight: SharedDesignTokens.minimumTapTarget)
+            .background { Capsule().fill(SharedDesignTokens.surfaceCard) }
+            .overlay { Capsule().strokeBorder(SharedDesignTokens.borderHairline, lineWidth: 1) }
+            .contentShape(.rect)
+        }
+        .buttonStyle(TactilePressButtonStyle())
+        .accessibilityLabel("每日学习节奏，当前 \(paceLabel)")
+        .accessibilityHint("轻点调整每日学习时长或暂停今日目标")
+
+        return ViewThatFits(in: .horizontal) {
+            HStack(alignment: .center, spacing: SharedDesignTokens.Space.compact12) {
+                titleStack
+                Spacer(minLength: SharedDesignTokens.Space.xs8)
+                pacePill
+            }
+            VStack(alignment: .leading, spacing: SharedDesignTokens.Space.xs8) {
+                titleStack
+                pacePill
+            }
+        }
+    }
+
+    private func compactStatCell(
+        value: String,
+        label: String,
+        symbol: String,
+        tint: Color
+    ) -> some View {
+        VStack(alignment: .leading, spacing: SharedDesignTokens.Space.xxs4) {
+            HStack(spacing: SharedDesignTokens.Space.xxs4) {
+                Image(systemName: symbol)
+                    .font(.system(.footnote, design: .rounded).weight(.bold))
+                    .foregroundStyle(tint)
+                    .accessibilityHidden(true)
+                Text(value)
+                    .font(.system(.headline, design: .rounded).weight(.bold))
+                    .monospacedDigit()
+                    .contentTransition(.numericText())
+                    .foregroundStyle(SharedDesignTokens.inkPrimary)
+                    .lineLimit(1)
+            }
+            Text(label)
+                .font(SharedTypography.footnote)
+                .foregroundStyle(SharedDesignTokens.inkSecondary)
+                .lineLimit(1)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel("\(label)，\(value)")
+    }
+
+    private func compactStatRow(
+        value: String,
+        label: String,
+        symbol: String,
+        tint: Color
+    ) -> some View {
+        HStack(spacing: SharedDesignTokens.Space.xs8) {
+            Image(systemName: symbol)
+                .font(.system(.footnote, design: .rounded).weight(.bold))
+                .foregroundStyle(tint)
+                .accessibilityHidden(true)
+            Text(label)
+                .font(SharedTypography.footnote)
+                .foregroundStyle(SharedDesignTokens.inkSecondary)
+            Spacer(minLength: SharedDesignTokens.Space.xs8)
+            Text(value)
+                .font(.system(.subheadline, design: .rounded).weight(.bold))
+                .monospacedDigit()
+                .foregroundStyle(SharedDesignTokens.inkPrimary)
+        }
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel("\(label)，\(value)")
+    }
+
+    private func learningAssetsSection(appState: AppStateStore) -> some View {
+        let passedExamUnits = PillarID.learningOrder.filter { pillar in
+            appState.skippedUnitPillars.contains(pillar)
+                || (appState.unitExamScores[pillar] ?? 0) >= UnitExamMode.unitMastery.passingPercentage
+        }.count
+        let masteredFlashcards = appState.fsrsCardStates.values.filter { state in
+            state.repetitions > 0 && state.intervalDays >= 3 && !state.needsLessonReview
+        }.count
+        let notesSubtitle = "\(appState.personalNotes.count) 篇笔记 · \(appState.noteCollections.count) 个收藏夹"
+        let practiceSubtitle = "已通过 \(passedExamUnits)/9 项单元测验 · 已熟练 \(masteredFlashcards) 张闪卡"
+
+        return VStack(alignment: .leading, spacing: SharedDesignTokens.Space.compact12) {
+            sectionTitle("学习资产与成果")
+
+            profileNavigationRow(
+                title: "个人知识空间",
+                subtitle: notesSubtitle,
+                symbolName: "text.book.closed.fill",
+                accent: PathUnitVisualPalette.palette(for: .mcp).readableForeground(for: colorScheme)
+            ) {
+                appState.setPath([], for: .craftVault)
+                appState.selectTab(.craftVault)
+            }
+
+            profileNavigationRow(
+                title: "实战与能力检验",
+                subtitle: practiceSubtitle,
+                symbolName: "checkmark.shield.fill",
+                accent: PathUnitVisualPalette.palette(for: .agentHarness).readableForeground(for: colorScheme)
+            ) {
+                appState.setPath([], for: .practiceLab)
+                appState.selectTab(.practiceLab)
+            }
+        }
+    }
+
+    private func settingsAndToolsSection(appState: AppStateStore) -> some View {
+        let accent = PathUnitVisualPalette.palette(for: appState.activePillar).readableForeground(for: colorScheme)
+        let paceSubtitle = appState.learnerProfile.isGoalPaused
+            ? "当前：目标已暂停（不中断连胜）"
+            : "当前：每日 \(appState.learnerProfile.dailyPace.title) · \(appState.learnerProfile.dailyPace.subtitle)"
+        let diagnosticSubtitle = appState.learnerProfile.hasCompletedOnboardingDiagnostic
+            ? "已完成基础评估，可随时重新校准起点"
+            : "用 30 秒评估当前基础并推荐学习起点"
+
+        return VStack(alignment: .leading, spacing: SharedDesignTokens.Space.compact12) {
+            sectionTitle("学习设置与工具")
+
+            profileNavigationRow(
+                title: "每日学习节奏",
+                subtitle: paceSubtitle,
+                symbolName: "clock.fill",
+                accent: accent
+            ) {
+                isPaceSheetPresented = true
+            }
+
+            CraftSurfaceCardView(isInset: true) {
+                VStack(alignment: .leading, spacing: SharedDesignTokens.Space.xxs4) {
+                    Toggle(isOn: $isGoalPausedDraft) {
+                        Text("暂停今日目标（不中断连胜）")
+                            .font(.system(.subheadline, design: .rounded).weight(.semibold))
+                            .foregroundStyle(SharedDesignTokens.inkPrimary)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    .tint(accent)
+                    .frame(minHeight: SharedDesignTokens.minimumTapTarget)
+
+                    Text(
+                        isGoalPausedDraft
+                            ? "今日目标已暂停，随时可以恢复，当前连胜记录会完整保留。"
+                            : "日程忙碌时可先暂停目标，按自己的节奏学习，不会扣分或清零进度。"
+                    )
+                    .font(SharedTypography.footnote)
+                    .foregroundStyle(SharedDesignTokens.inkSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+
             profileNavigationRow(
                 title: "重新进行水平诊断",
-                subtitle: "用 30 秒重新评估当前基础并更新推荐起点",
+                subtitle: diagnosticSubtitle,
                 symbolName: "slider.horizontal.3",
-                accent: PathUnitVisualPalette.palette(for: appState.activePillar).readableForeground(for: colorScheme)
+                accent: accent
             ) {
                 isDiagnosticPresented = true
             }
 
             profileNavigationRow(
-                title: "面试备考",
+                title: "就业能力档案",
                 subtitle: "能力维度自评、架构选型决策树与面试表达训练",
                 symbolName: "briefcase.fill",
                 accent: PathUnitVisualPalette.palette(for: .careerInterviewArena).readableForeground(for: colorScheme)
@@ -265,7 +350,7 @@ public struct ProfileOverviewScreenView: View {
             }
 
             profileNavigationRow(
-                title: "小组件设置",
+                title: "小组件与灵动岛工坊",
                 subtitle: "自定义桌面小组件、灵动岛与学习悬浮窗",
                 symbolName: "sparkles.rectangle.stack.fill",
                 accent: PathUnitVisualPalette.palette(for: .skills).readableForeground(for: colorScheme)
@@ -273,6 +358,13 @@ public struct ProfileOverviewScreenView: View {
                 appState.push(.customizationStudio, on: appState.selectedTab)
             }
         }
+    }
+
+    private func sectionTitle(_ text: String) -> some View {
+        Text(text)
+            .font(.system(.headline, design: .rounded).weight(.bold))
+            .foregroundStyle(SharedDesignTokens.inkPrimary)
+            .accessibilityAddTraits(.isHeader)
     }
 
     private func profileNavigationRow(
@@ -292,7 +384,7 @@ public struct ProfileOverviewScreenView: View {
                     .frame(width: 32, height: 32)
                     .background {
                         RoundedRectangle(cornerRadius: 8, style: .continuous)
-                            .fill(accent.opacity(0.12))
+                            .fill(accent.opacity(colorScheme == .dark ? 0.12 : 0.08))
                     }
                     .accessibilityHidden(true)
 
@@ -301,7 +393,6 @@ public struct ProfileOverviewScreenView: View {
                         .font(.system(.subheadline, design: .rounded).weight(.bold))
                         .foregroundStyle(SharedDesignTokens.inkPrimary)
                         .fixedSize(horizontal: false, vertical: true)
-
                     Text(subtitle)
                         .font(SharedTypography.footnote)
                         .foregroundStyle(SharedDesignTokens.inkSecondary)

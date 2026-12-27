@@ -303,4 +303,55 @@ extension AppStateStore {
 
         return nil
     }
+
+    public func makeWidgetSnapshot(now: Date = .now) -> WidgetStudySnapshot {
+        let nextChapter = resolveNextUncompletedChapter()
+        let savedPreference = SharedWidgetSnapshotStore.load().studioPreference
+        return WidgetStudySnapshot(
+            updatedAt: now, activePillar: activePillar, streakDays: streakDays, freezeShields: freezeShields,
+            completedChapters: completedChapterIDs.count, totalChapters: manifest?.totalChapters ?? 63,
+            dueReviewCount: resolvedWidgetDueCount(now: now), activeFlashcardIndex: 0, isFlashcardFlipped: false,
+            nextChapterCode: nextChapter.code, nextChapterTitle: nextChapter.title,
+            totalFlashcards: max(1, flashcards.count), studioPreference: savedPreference
+        )
+    }
+
+    internal func resolveNextUncompletedChapterEntry() -> ChapterIndexEntry? {
+        guard let manifest else { return nil }
+        let worldsByPillar = Dictionary(uniqueKeysWithValues: manifest.worlds.map { ($0.id, $0) })
+        let engine = LearningRecommendationEngine()
+        let planInput = dailyLearningPlanInput
+        if engine.isPillarUnlocked(activePillar, input: planInput), !skippedUnitPillars.contains(activePillar),
+           let nextInWorld = worldsByPillar[activePillar]?.chapters.first(where: { !completedChapterIDs.contains($0.id) }) {
+            return nextInWorld
+        }
+        for pillar in PillarID.learningOrder where engine.isPillarUnlocked(pillar, input: planInput) && !skippedUnitPillars.contains(pillar) {
+            if let next = worldsByPillar[pillar]?.chapters.first(where: { !completedChapterIDs.contains($0.id) }) { return next }
+        }
+        for pillar in PillarID.learningOrder where engine.isPillarUnlocked(pillar, input: planInput) {
+            if let next = worldsByPillar[pillar]?.chapters.first(where: { !completedChapterIDs.contains($0.id) }) { return next }
+        }
+        return nil
+    }
+
+    private func resolveNextUncompletedChapter() -> (code: String, title: String) {
+        guard let manifest else { return ("7.1", "ReAct 推理循环与常见失效模式") }
+        if let next = resolveNextUncompletedChapterEntry() { return (next.code, next.title) }
+        return ("\(manifest.totalChapters)/\(manifest.totalChapters)", "全部 9 个单元已完成")
+    }
+
+    private func resolvedWidgetDueCount(now: Date) -> Int {
+        guard !fsrsCardStates.isEmpty else {
+            return unlockedCardNumbers.subtracting(masteredCardNumbers).count
+        }
+        let ledger = DailyReviewLedger.active(from: dailyReviewLedger, dayKey: Self.dayKey(for: now))
+        let dueEligible = reviewableFlashcards.reduce(0) { count, card in
+            guard !ledger.completedFlashcardIDs.contains(card.id) else { return count }
+            if let state = fsrsCardStates[card.id] { return count + (state.dueAt <= now ? 1 : 0) }
+            return count + 1
+        }
+        let dailyCap = effectiveDailyReviewCap(overdueCount: dueEligible)
+        let remainingQuota = max(0, dailyCap - ledger.completedFlashcardIDs.count)
+        return min(remainingQuota, dueEligible)
+    }
 }

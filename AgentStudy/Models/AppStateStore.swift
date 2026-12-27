@@ -35,10 +35,16 @@ public final class AppStateStore {
     public private(set) var pendingPracticeLabID: String?
     public private(set) var untimedFaultDrillMode: Bool = false
 
-    public private(set) var persistenceSaveError: String?
-    public private(set) var hasPendingUnsavedChanges: Bool = false
+    public var personalNotes: [PersonalNote] = []
+    public var noteCollections: [NoteCollection] = []
+    public var savedCardCollections: [Int: Set<UUID>] = [:]
+
+    public internal(set) var persistenceSaveError: String?
+    public internal(set) var hasPendingUnsavedChanges: Bool = false
     public private(set) var isRetryingPersistence: Bool = false
-    public private(set) var lastPersistedAt: Date?
+    public internal(set) var lastPersistedAt: Date?
+    internal var hasPendingUnsavedProgress: Bool = false
+    internal var hasPendingUnsavedNotes: Bool = false
 
     public private(set) var manifest: CurriculumManifest?
     public private(set) var flashcards: [FlashcardItem] = []
@@ -49,17 +55,20 @@ public final class AppStateStore {
     internal let dataService: any CurriculumDataServing
     private let progressService: (any ProgressPersistenceServing)?
     private let snapshotBridge: (any WidgetSnapshotPublishing)?
+    internal let personalNotesService: any PersonalNotesPersisting
     @ObservationIgnored private var hasLoadedPersistedProgress = false
     @ObservationIgnored private var activeLoadTask: Task<Void, Never>?
 
     public init(
         dataService: any CurriculumDataServing,
         progressService: (any ProgressPersistenceServing)? = nil,
-        snapshotBridge: (any WidgetSnapshotPublishing)? = nil
+        snapshotBridge: (any WidgetSnapshotPublishing)? = nil,
+        personalNotesService: any PersonalNotesPersisting = PersonalNotesPersistenceService()
     ) {
         self.dataService = dataService
         self.progressService = progressService
         self.snapshotBridge = snapshotBridge
+        self.personalNotesService = personalNotesService
     }
 
     public var activeWorldSummary: WorldSummary? {
@@ -98,6 +107,15 @@ public final class AppStateStore {
         if !hasLoadedPersistedProgress {
             if let progressService {
                 applyProgressSnapshot(await progressService.loadProgress())
+            }
+            do {
+                if let notesSnapshot = try personalNotesService.loadSnapshot() {
+                    personalNotes = notesSnapshot.notes
+                    noteCollections = notesSnapshot.collections
+                    savedCardCollections = notesSnapshot.savedCardCollections
+                }
+            } catch {
+                Self.logger.error("读取本地个人笔记失败：\(error.localizedDescription, privacy: .public)")
             }
             hasLoadedPersistedProgress = true
         }
@@ -334,23 +352,16 @@ public final class AppStateStore {
         return true
     }
 
-    public func makeWidgetSnapshot(now: Date = .now) -> WidgetStudySnapshot {
-        let nextChapter = resolveNextUncompletedChapter()
-        let savedPreference = SharedWidgetSnapshotStore.load().studioPreference
-        return WidgetStudySnapshot(
-            updatedAt: now, activePillar: activePillar, streakDays: streakDays, freezeShields: freezeShields,
-            completedChapters: completedChapterIDs.count, totalChapters: manifest?.totalChapters ?? 63,
-            dueReviewCount: resolvedWidgetDueCount(now: now), activeFlashcardIndex: 0, isFlashcardFlipped: false,
-            nextChapterCode: nextChapter.code, nextChapterTitle: nextChapter.title,
-            totalFlashcards: max(1, flashcards.count), studioPreference: savedPreference
-        )
-    }
-
     public func retryPendingPersistence() async {
         guard !isRetryingPersistence else { return }
         isRetryingPersistence = true
         defer { isRetryingPersistence = false }
-        await persistAndSync(now: .now, forceWidgetReload: true)
+        if hasPendingUnsavedProgress || !hasPendingUnsavedNotes {
+            await persistAndSync(now: .now, forceWidgetReload: true)
+        }
+        if hasPendingUnsavedNotes {
+            await persistPersonalNotes(now: .now)
+        }
     }
 
     public func dismissPersistenceErrorBanner() {
@@ -428,32 +439,21 @@ public final class AppStateStore {
         if previousKey < yesterdayKey { lastStudyDayKey = yesterdayKey }
     }
 
-    private func resolvedWidgetDueCount(now: Date) -> Int {
-        guard !fsrsCardStates.isEmpty else {
-            return unlockedCardNumbers.subtracting(masteredCardNumbers).count
-        }
-        let ledger = DailyReviewLedger.active(from: dailyReviewLedger, dayKey: Self.dayKey(for: now))
-        let dueEligible = reviewableFlashcards.reduce(0) { count, card in
-            guard !ledger.completedFlashcardIDs.contains(card.id) else { return count }
-            if let state = fsrsCardStates[card.id] { return count + (state.dueAt <= now ? 1 : 0) }
-            return count + 1
-        }
-        let dailyCap = effectiveDailyReviewCap(overdueCount: dueEligible)
-        let remainingQuota = max(0, dailyCap - ledger.completedFlashcardIDs.count)
-        return min(remainingQuota, dueEligible)
-    }
-
     internal func persistAndSync(now: Date, forceWidgetReload: Bool) async {
         if let progressService {
             do {
                 try await progressService.saveProgress(makeProgressSnapshot(updatedAt: now))
-                persistenceSaveError = nil
-                hasPendingUnsavedChanges = false
+                hasPendingUnsavedProgress = false
+                hasPendingUnsavedChanges = hasPendingUnsavedNotes
                 lastPersistedAt = now
+                if !hasPendingUnsavedNotes {
+                    persistenceSaveError = nil
+                }
             } catch {
                 Self.logger.error("保存本地学习进度失败：\(error.localizedDescription, privacy: .public)")
-                persistenceSaveError = "学习进度保存失败，请检查设备存储空间后重试。"
+                hasPendingUnsavedProgress = true
                 hasPendingUnsavedChanges = true
+                persistenceSaveError = "学习进度保存失败，请检查设备存储空间后重试。"
             }
         }
         if let snapshotBridge {
@@ -462,29 +462,5 @@ public final class AppStateStore {
                 Self.logger.warning("桌面小组件快照同步未成功，将在下次学习后重试。")
             }
         }
-    }
-
-    private func resolveNextUncompletedChapterEntry() -> ChapterIndexEntry? {
-        guard let manifest else { return nil }
-        let worldsByPillar = Dictionary(uniqueKeysWithValues: manifest.worlds.map { ($0.id, $0) })
-        let engine = LearningRecommendationEngine()
-        let planInput = dailyLearningPlanInput
-        if engine.isPillarUnlocked(activePillar, input: planInput), !skippedUnitPillars.contains(activePillar),
-           let nextInWorld = worldsByPillar[activePillar]?.chapters.first(where: { !completedChapterIDs.contains($0.id) }) {
-            return nextInWorld
-        }
-        for pillar in PillarID.learningOrder where engine.isPillarUnlocked(pillar, input: planInput) && !skippedUnitPillars.contains(pillar) {
-            if let next = worldsByPillar[pillar]?.chapters.first(where: { !completedChapterIDs.contains($0.id) }) { return next }
-        }
-        for pillar in PillarID.learningOrder where engine.isPillarUnlocked(pillar, input: planInput) {
-            if let next = worldsByPillar[pillar]?.chapters.first(where: { !completedChapterIDs.contains($0.id) }) { return next }
-        }
-        return nil
-    }
-
-    private func resolveNextUncompletedChapter() -> (code: String, title: String) {
-        guard let manifest else { return ("7.1", "ReAct 推理循环与常见失效模式") }
-        if let next = resolveNextUncompletedChapterEntry() { return (next.code, next.title) }
-        return ("\(manifest.totalChapters)/\(manifest.totalChapters)", "全部 9 个单元已完成")
     }
 }

@@ -144,6 +144,16 @@
 		50DA6272C4CE1438A59E0005 /* UnitMasteryExamEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9D7561D95D104606F49CF9C9 /* UnitMasteryExamEngine.swift */; };
 		2A2BAD7CC68494C9CCAA12E6 /* FogOfWarOverlayView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5B9E1AF954F2851A6EAF6491 /* FogOfWarOverlayView.swift */; };
 		8B48F1FCDF14C45C3C181CE2 /* UnitMasteryExamSheetView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 33A07AD13D8555B83BD87A73 /* UnitMasteryExamSheetView.swift */; };
+		926232935D9E914B94829995 /* PersonalNoteModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = 38CDC27C95CC2746117A2F3B /* PersonalNoteModels.swift */; };
+		7BE93FEF9F9D96ED80A451B7 /* AppStateStore+PersonalNotes.swift in Sources */ = {isa = PBXBuildFile; fileRef = 293CDCB7796DF1E68912D0A3 /* AppStateStore+PersonalNotes.swift */; };
+		744AF4661B9049C4507E7EE1 /* PersonalNotesPersistenceService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 937177BBC27B17DD82587331 /* PersonalNotesPersistenceService.swift */; };
+		BB89571F22544F1684B694C7 /* KnowledgeLinkGraph.swift in Sources */ = {isa = PBXBuildFile; fileRef = 699C3D7BF8A8DACC86CE655C /* KnowledgeLinkGraph.swift */; };
+		FC8DDF415A736D4722DFC7D3 /* KnowledgeLinksStripView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5B40CEB7C9B3BB46046BCC38 /* KnowledgeLinksStripView.swift */; };
+		DC0E5732FEA32E1FDFB09274 /* NoteCollectionSheetView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D594A7B86B7E11B417D3DD95 /* NoteCollectionSheetView.swift */; };
+		5CFA786BFF4FB98A92F7EC2B /* MarkdownTransferSheetView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8EE93FC614195763DF5B593B /* MarkdownTransferSheetView.swift */; };
+		8E11CA31DDF8D8C9B075B210 /* PersonalNoteEditorView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A4DAD5936B8618150D1E6698 /* PersonalNoteEditorView.swift */; };
+		027AD281E6C3A0829CA2E4EE /* MasteryRadarCardView.swift in Sources */ = {isa = PBXBuildFile; fileRef = EC7F2D05840833D47E405ECC /* MasteryRadarCardView.swift */; };
+		A4CB458BFDDC26D7AFA67EE2 /* StageMilestoneProgressCardView.swift in Sources */ = {isa = PBXBuildFile; fileRef = DE113710014CF4422AE0552F /* StageMilestoneProgressCardView.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -301,6 +311,16 @@
 		9D7561D95D104606F49CF9C9 /* UnitMasteryExamEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UnitMasteryExamEngine.swift; sourceTree = "<group>"; };
 		5B9E1AF954F2851A6EAF6491 /* FogOfWarOverlayView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FogOfWarOverlayView.swift; sourceTree = "<group>"; };
 		33A07AD13D8555B83BD87A73 /* UnitMasteryExamSheetView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UnitMasteryExamSheetView.swift; sourceTree = "<group>"; };
+		38CDC27C95CC2746117A2F3B /* PersonalNoteModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PersonalNoteModels.swift; sourceTree = "<group>"; };
+		293CDCB7796DF1E68912D0A3 /* AppStateStore+PersonalNotes.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "AppStateStore+PersonalNotes.swift"; sourceTree = "<group>"; };
+		937177BBC27B17DD82587331 /* PersonalNotesPersistenceService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PersonalNotesPersistenceService.swift; sourceTree = "<group>"; };
+		699C3D7BF8A8DACC86CE655C /* KnowledgeLinkGraph.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KnowledgeLinkGraph.swift; sourceTree = "<group>"; };
+		5B40CEB7C9B3BB46046BCC38 /* KnowledgeLinksStripView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KnowledgeLinksStripView.swift; sourceTree = "<group>"; };
+		D594A7B86B7E11B417D3DD95 /* NoteCollectionSheetView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NoteCollectionSheetView.swift; sourceTree = "<group>"; };
+		8EE93FC614195763DF5B593B /* MarkdownTransferSheetView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MarkdownTransferSheetView.swift; sourceTree = "<group>"; };
+		A4DAD5936B8618150D1E6698 /* PersonalNoteEditorView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PersonalNoteEditorView.swift; sourceTree = "<group>"; };
+		EC7F2D05840833D47E405ECC /* MasteryRadarCardView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MasteryRadarCardView.swift; sourceTree = "<group>"; };
+		DE113710014CF4422AE0552F /* StageMilestoneProgressCardView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StageMilestoneProgressCardView.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -386,6 +406,7 @@
 				501DBEC5E8B5B38234900353 /* FSRSSchedulerService.swift */,
 				68940BEAE0D2FD5BC9FF6999 /* ProgressPersistenceService.swift */,
 				A6244DAB4C13908D65C8E520 /* StudioPreferenceSyncService.swift */,
+				937177BBC27B17DD82587331 /* PersonalNotesPersistenceService.swift */,
 			);
 			path = Services;
 			sourceTree = "<group>";
@@ -450,6 +471,10 @@
 				AFB8223CB62E9A289F5F6B6D /* EvolutionTipCardView.swift */,
 				33B1E6C9C851CF00862422FE /* VaultCardDetailView.swift */,
 				0602BFA1487D99A25E11E7DF /* VaultCardRowView.swift */,
+				5B40CEB7C9B3BB46046BCC38 /* KnowledgeLinksStripView.swift */,
+				D594A7B86B7E11B417D3DD95 /* NoteCollectionSheetView.swift */,
+				8EE93FC614195763DF5B593B /* MarkdownTransferSheetView.swift */,
+				A4DAD5936B8618150D1E6698 /* PersonalNoteEditorView.swift */,
 			);
 			path = CraftDeck;
 			sourceTree = "<group>";
@@ -537,6 +562,8 @@
 				591DCE84D6CFD06EDAC54985 /* WidgetAppIntents.swift */,
 				8FE3E78837DAA1597FC6C29E /* WidgetSnapshotModels.swift */,
 				9902AC694323799F0B62AAD5 /* AppStateStore+LearningEngine.swift */,
+				38CDC27C95CC2746117A2F3B /* PersonalNoteModels.swift */,
+				293CDCB7796DF1E68912D0A3 /* AppStateStore+PersonalNotes.swift */,
 			);
 			path = Models;
 			sourceTree = "<group>";
@@ -635,6 +662,7 @@
 				D7A7ADF237E2AA7AF3B86C51 /* PlacementDiagnosticEngine.swift */,
 				43876F66D87782CBE9659F0D /* MistakeRemediationEngine.swift */,
 				9D7561D95D104606F49CF9C9 /* UnitMasteryExamEngine.swift */,
+				699C3D7BF8A8DACC86CE655C /* KnowledgeLinkGraph.swift */,
 			);
 			path = LearningEngine;
 			sourceTree = "<group>";
@@ -653,6 +681,8 @@
 			isa = PBXGroup;
 			children = (
 				5694042071621991DE5E11FE /* ProfileOverviewScreenView.swift */,
+				EC7F2D05840833D47E405ECC /* MasteryRadarCardView.swift */,
+				DE113710014CF4422AE0552F /* StageMilestoneProgressCardView.swift */,
 			);
 			path = Profile;
 			sourceTree = "<group>";
@@ -879,6 +909,16 @@
 				50DA6272C4CE1438A59E0005,
 				2A2BAD7CC68494C9CCAA12E6,
 				8B48F1FCDF14C45C3C181CE2,
+				926232935D9E914B94829995 /* PersonalNoteModels.swift in Sources */,
+				7BE93FEF9F9D96ED80A451B7 /* AppStateStore+PersonalNotes.swift in Sources */,
+				744AF4661B9049C4507E7EE1 /* PersonalNotesPersistenceService.swift in Sources */,
+				BB89571F22544F1684B694C7 /* KnowledgeLinkGraph.swift in Sources */,
+				FC8DDF415A736D4722DFC7D3 /* KnowledgeLinksStripView.swift in Sources */,
+				DC0E5732FEA32E1FDFB09274 /* NoteCollectionSheetView.swift in Sources */,
+				5CFA786BFF4FB98A92F7EC2B /* MarkdownTransferSheetView.swift in Sources */,
+				8E11CA31DDF8D8C9B075B210 /* PersonalNoteEditorView.swift in Sources */,
+				027AD281E6C3A0829CA2E4EE /* MasteryRadarCardView.swift in Sources */,
+				A4CB458BFDDC26D7AFA67EE2 /* StageMilestoneProgressCardView.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
