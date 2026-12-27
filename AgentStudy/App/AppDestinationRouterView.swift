@@ -64,6 +64,10 @@ public struct AppDestinationRouterView: View {
                     appState.requestPracticeLab("agentParadigmLab", pillar: .multiAgent)
                 }
             )
+        case .buildProjectsHub:
+            BuildProjectsHubView(appState: appState)
+        case .buildProjectDetail(let pillar):
+            BuildProjectDetailView(pillar: pillar, appState: appState)
         }
     }
 }

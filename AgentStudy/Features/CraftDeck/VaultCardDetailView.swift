@@ -16,6 +16,7 @@ public struct VaultCardDetailView: View {
     @State private var hasAttemptedInitialLoad = false
     @State private var isCollectionSheetPresented = false
     @State private var editingNote: PersonalNote?
+    @State private var isAIExplainPresented = false
 
     public init(cardNumber: Int, appState: AppStateStore) {
         self.cardNumber = cardNumber
@@ -34,8 +35,14 @@ public struct VaultCardDetailView: View {
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             if let entry {
-                ToolbarItem(placement: .topBarTrailing) { markdownShareButton(for: entry) }
+                ToolbarItemGroup(placement: .topBarTrailing) {
+                    aiExplainToolbarButton(for: entry)
+                    markdownShareButton(for: entry)
+                }
             }
+        }
+        .sheet(isPresented: $isAIExplainPresented) {
+            if let entry { AIExplainDrawerView(context: AIExplainContext(card: entry)) }
         }
         .sheet(isPresented: $isCollectionSheetPresented) {
             NoteCollectionSheetView(appState: appState, cardNumber: cardNumber)
@@ -67,6 +74,23 @@ public struct VaultCardDetailView: View {
         let badge = entry?.card.formattedNumber
             ?? ((1...9).contains(cardNumber) ? "#0\(cardNumber)" : (cardNumber >= 10 ? "#\(cardNumber)" : "#--"))
         return "知识卡 \(badge)"
+    }
+
+    private func aiExplainToolbarButton(for entry: VaultCardCatalogEntry) -> some View {
+        let unitAccent = PathUnitVisualPalette.palette(for: entry.pillar).readableForeground(for: colorScheme)
+        return Button { isAIExplainPresented = true } label: {
+            HStack(spacing: SharedDesignTokens.Space.xxs4) {
+                Image(systemName: "sparkles").font(SharedTypography.footnote.weight(.semibold))
+                Text("AI 解析").font(SharedTypography.footnote.weight(.semibold))
+            }
+            .foregroundStyle(unitAccent)
+            .padding(.horizontal, SharedDesignTokens.Space.xs8)
+            .frame(minWidth: SharedDesignTokens.minimumTapTarget, minHeight: SharedDesignTokens.minimumTapTarget)
+            .contentShape(.rect)
+        }
+        .buttonStyle(TactilePressButtonStyle())
+        .accessibilityLabel("打开 \(entry.card.formattedNumber) AI 解析")
+        .accessibilityHint("查看该知识卡的分步拆解、协议示例与常见误区")
     }
 
     private func markdownShareButton(for entry: VaultCardCatalogEntry) -> some View {

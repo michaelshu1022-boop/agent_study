@@ -48,6 +48,7 @@ public struct StudyProgressSnapshot: Codable, Hashable, Sendable {
     public var attemptRecords: [LearningAttemptRecord]
     public var skippedUnitPillars: Set<PillarID>
     public var unitExamScores: [PillarID: Int]
+    public var completedCapstoneChecks: [String: Set<String>]
 
     public static var initial: StudyProgressSnapshot {
         StudyProgressSnapshot()
@@ -73,7 +74,8 @@ public struct StudyProgressSnapshot: Codable, Hashable, Sendable {
         skillMasteryStates: [String: SkillMasteryState] = [:],
         attemptRecords: [LearningAttemptRecord] = [],
         skippedUnitPillars: Set<PillarID> = [],
-        unitExamScores: [PillarID: Int] = [:]
+        unitExamScores: [PillarID: Int] = [:],
+        completedCapstoneChecks: [String: Set<String>] = [:]
     ) {
         self.schemaVersion = max(1, schemaVersion)
         self.completedChapterIDs = completedChapterIDs
@@ -95,6 +97,7 @@ public struct StudyProgressSnapshot: Codable, Hashable, Sendable {
         self.attemptRecords = attemptRecords
         self.skippedUnitPillars = skippedUnitPillars
         self.unitExamScores = Self.sanitizedExamScores(unitExamScores)
+        self.completedCapstoneChecks = Self.sanitizedCapstoneChecks(completedCapstoneChecks)
     }
 
     private enum CodingKeys: String, CodingKey {
@@ -118,6 +121,7 @@ public struct StudyProgressSnapshot: Codable, Hashable, Sendable {
         case attemptRecords
         case skippedUnitPillars
         case unitExamScores
+        case completedCapstoneChecks
     }
 
     public init(from decoder: Decoder) throws {
@@ -141,6 +145,10 @@ public struct StudyProgressSnapshot: Codable, Hashable, Sendable {
         let decodedMastery = try container.decodeIfPresent([String: SkillMasteryState].self, forKey: .skillMasteryStates)
         let decodedAttempts = try container.decodeIfPresent([LearningAttemptRecord].self, forKey: .attemptRecords)
         let decodedSkipped = try container.decodeIfPresent(Set<PillarID>.self, forKey: .skippedUnitPillars)
+        let decodedCapstoneChecks = try container.decodeIfPresent(
+            [String: Set<String>].self,
+            forKey: .completedCapstoneChecks
+        )
 
         let decodedExamScores: [PillarID: Int]
         if let rawExamMap = try? container.decodeIfPresent([String: Int].self, forKey: .unitExamScores) {
@@ -177,7 +185,8 @@ public struct StudyProgressSnapshot: Codable, Hashable, Sendable {
             skillMasteryStates: decodedMastery ?? [:],
             attemptRecords: decodedAttempts ?? [],
             skippedUnitPillars: decodedSkipped ?? [],
-            unitExamScores: decodedExamScores
+            unitExamScores: decodedExamScores,
+            completedCapstoneChecks: decodedCapstoneChecks ?? [:]
         )
     }
 
@@ -206,6 +215,7 @@ public struct StudyProgressSnapshot: Codable, Hashable, Sendable {
             uniqueKeysWithValues: unitExamScores.map { ($0.key.rawValue, min(100, max(0, $0.value))) }
         )
         try container.encode(rawExamScores, forKey: .unitExamScores)
+        try container.encode(completedCapstoneChecks, forKey: .completedCapstoneChecks)
     }
 
     public func masteryLevel(for cardNumber: Int) -> CardMasteryLevel {
@@ -222,6 +232,23 @@ public struct StudyProgressSnapshot: Codable, Hashable, Sendable {
         var result: [PillarID: Int] = [:]
         for (pillar, score) in raw {
             result[pillar] = min(100, max(0, score))
+        }
+        return result
+    }
+
+    private static func sanitizedCapstoneChecks(_ raw: [String: Set<String>]) -> [String: Set<String>] {
+        var result: [String: Set<String>] = [:]
+        for (projectID, checkIDs) in raw {
+            let trimmedKey = projectID.trimmingCharacters(in: .whitespacesAndNewlines)
+            guard !trimmedKey.isEmpty else { continue }
+            let cleanedIDs = Set(
+                checkIDs
+                    .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
+                    .filter { !$0.isEmpty }
+            )
+            if !cleanedIDs.isEmpty {
+                result[trimmedKey] = cleanedIDs
+            }
         }
         return result
     }

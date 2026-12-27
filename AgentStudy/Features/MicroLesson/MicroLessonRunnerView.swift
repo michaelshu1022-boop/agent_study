@@ -8,6 +8,7 @@ public struct MicroLessonRunnerView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.dismiss) private var dismiss
     @State private var store: MicroLessonSessionStore
+    @State private var isAIExplainPresented = false
 
     private let chapter: ChapterIndexEntry
     private let appState: AppStateStore
@@ -40,6 +41,11 @@ public struct MicroLessonRunnerView: View {
         }
         .sheet(isPresented: $bindableStore.isTakeawaySheetPresented) {
             if let lesson = store.currentLesson { takeawayView(lesson: lesson, isEmbedded: false) }
+        }
+        .sheet(isPresented: $isAIExplainPresented) {
+            if let lesson = store.currentLesson {
+                AIExplainDrawerView(context: AIExplainContext(lesson: lesson, chapterTitle: chapter.title))
+            }
         }
     }
 
@@ -146,10 +152,34 @@ public struct MicroLessonRunnerView: View {
             Text("\(chapter.pillar.learningUnitLabel) · 第 \(chapter.code) 课 ·").font(SharedTypography.footnote).foregroundStyle(SharedDesignTokens.inkSecondary)
             Text(store.activeStep.title).font(SharedTypography.footnote.weight(.semibold)).foregroundStyle(SharedDesignTokens.inkPrimary)
         }
-        return ViewThatFits(in: .horizontal) {
-            HStack(spacing: SharedDesignTokens.Space.xs8) { label; Spacer(minLength: SharedDesignTokens.Space.xs8); if store.canGoToPreviousStep { previousStepButton } }
-            VStack(alignment: .leading, spacing: SharedDesignTokens.Space.xxs4) { label; if store.canGoToPreviousStep { previousStepButton } }
+        let trailingActions = HStack(spacing: SharedDesignTokens.Space.xxs4) {
+            if store.canGoToPreviousStep { previousStepButton }
+            if store.currentLesson != nil { aiExplainTriggerButton }
         }
+        return ViewThatFits(in: .horizontal) {
+            HStack(spacing: SharedDesignTokens.Space.xs8) { label; Spacer(minLength: SharedDesignTokens.Space.xs8); trailingActions }
+            VStack(alignment: .leading, spacing: SharedDesignTokens.Space.xxs4) { label; trailingActions }
+        }
+    }
+
+    private var aiExplainTriggerButton: some View {
+        let unitAccent = PathUnitVisualPalette.palette(for: chapter.pillar).readableForeground(for: colorScheme)
+        let shape = RoundedRectangle(cornerRadius: SharedDesignTokens.Radius.pill, style: .continuous)
+        return Button { isAIExplainPresented = true } label: {
+            HStack(spacing: SharedDesignTokens.Space.xxs4) {
+                Image(systemName: "sparkles").font(SharedTypography.footnote.weight(.semibold))
+                Text("AI 解析").font(SharedTypography.footnote.weight(.semibold))
+            }
+            .foregroundStyle(unitAccent)
+            .padding(.horizontal, SharedDesignTokens.Space.compact12)
+            .frame(minWidth: SharedDesignTokens.minimumTapTarget, minHeight: SharedDesignTokens.minimumTapTarget)
+            .background { shape.fill(SharedDesignTokens.surfaceCard) }
+            .overlay { shape.strokeBorder(SharedDesignTokens.borderHairline, lineWidth: 1) }
+            .contentShape(.rect)
+        }
+        .buttonStyle(TactilePressButtonStyle())
+        .accessibilityLabel("打开 AI 解析")
+        .accessibilityHint("查看本课的分步拆解、代码示例与常见误区")
     }
 
     private var previousStepButton: some View {

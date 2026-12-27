@@ -32,6 +32,7 @@ public final class AppStateStore {
     public internal(set) var attemptRecords: [LearningAttemptRecord] = []
     public internal(set) var skippedUnitPillars: Set<PillarID> = []
     public internal(set) var unitExamScores: [PillarID: Int] = [:]
+    public var completedCapstoneChecks: [String: Set<String>] = [:]
     public private(set) var pendingPracticeLabID: String?
     public private(set) var untimedFaultDrillMode: Bool = false
 
@@ -381,7 +382,8 @@ public final class AppStateStore {
             updatedAt: updatedAt, fsrsCardStates: fsrsCardStates, dailyReviewLedger: dailyReviewLedger,
             weekendShieldSnooze: weekendShieldSnooze, careerSelfAuditIDs: careerSelfAuditIDs,
             learnerProfile: learnerProfile, skillMasteryStates: skillMasteryStates,
-            attemptRecords: attemptRecords, skippedUnitPillars: skippedUnitPillars, unitExamScores: unitExamScores
+            attemptRecords: attemptRecords, skippedUnitPillars: skippedUnitPillars,
+            unitExamScores: unitExamScores, completedCapstoneChecks: completedCapstoneChecks
         )
     }
 
@@ -396,6 +398,7 @@ public final class AppStateStore {
             && snapshot.completedChapterIDs.isEmpty && snapshot.lastStudiedChapterID == nil
             && snapshot.attemptRecords.isEmpty && snapshot.fsrsCardStates.isEmpty
             && snapshot.skippedUnitPillars.isEmpty && snapshot.unitExamScores.isEmpty
+            && snapshot.completedCapstoneChecks.isEmpty
             && !snapshot.learnerProfile.hasCompletedOnboardingDiagnostic
             && snapshot.learnerProfile.preferredFocusPillar == nil
         activePillar = isUntouchedInitial ? (PillarID.learningOrder.first ?? .reactLoopLangGraph) : snapshot.activePillar
@@ -410,6 +413,7 @@ public final class AppStateStore {
         attemptRecords = Array(snapshot.attemptRecords.suffix(Self.maxAttemptRecordCount))
         skippedUnitPillars = snapshot.skippedUnitPillars
         unitExamScores = snapshot.unitExamScores
+        completedCapstoneChecks = snapshot.completedCapstoneChecks
     }
 
     internal func advanceStreak(completedAt: Date, calendar: Calendar) {

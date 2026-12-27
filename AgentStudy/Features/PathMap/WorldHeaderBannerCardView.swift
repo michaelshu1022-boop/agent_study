@@ -39,7 +39,7 @@ internal struct PathUnitVisualPalette: Sendable, Equatable {
     internal static func palette(for pillar: PillarID) -> PathUnitVisualPalette {
         switch pillar {
         case .mcp:
-            return PathUnitVisualPalette(face: rgb(0.165, 0.494, 0.000), lip: rgb(0.118, 0.361, 0.000), darkForeground: rgb(0.486, 0.902, 0.180))
+            return PathUnitVisualPalette(face: rgb(0.145, 0.470, 0.000), lip: rgb(0.102, 0.341, 0.000), darkForeground: rgb(0.486, 0.902, 0.180))
         case .skills:
             return PathUnitVisualPalette(face: rgb(0.043, 0.424, 0.722), lip: rgb(0.031, 0.314, 0.541), darkForeground: rgb(0.302, 0.710, 1.000))
         case .a2a:

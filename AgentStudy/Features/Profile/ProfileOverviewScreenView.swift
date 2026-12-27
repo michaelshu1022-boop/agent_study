@@ -13,6 +13,7 @@ public struct ProfileOverviewScreenView: View {
 
     @State private var isDiagnosticPresented = false
     @State private var isPaceSheetPresented = false
+    @State private var isCurriculumUpdatePresented = false
     @State private var isGoalPausedDraft = false
 
     public init(appState: AppStateStore? = nil) {
@@ -89,6 +90,9 @@ public struct ProfileOverviewScreenView: View {
         }
         .sheet(isPresented: $isPaceSheetPresented) {
             TodayPacePickerCardView(appState: appState, showsDismissHeader: true)
+        }
+        .sheet(isPresented: $isCurriculumUpdatePresented) {
+            CurriculumUpdateSheetView(activePillar: appState.activePillar)
         }
     }
 
@@ -253,39 +257,83 @@ public struct ProfileOverviewScreenView: View {
     }
 
     private func learningAssetsSection(appState: AppStateStore) -> some View {
-        let passedExamUnits = PillarID.learningOrder.filter { pillar in
-            appState.skippedUnitPillars.contains(pillar)
-                || (appState.unitExamScores[pillar] ?? 0) >= UnitExamMode.unitMastery.passingPercentage
+        let passedExamUnits = PillarID.learningOrder.filter {
+            appState.skippedUnitPillars.contains($0)
+                || (appState.unitExamScores[$0] ?? 0) >= UnitExamMode.unitMastery.passingPercentage
         }.count
-        let masteredFlashcards = appState.fsrsCardStates.values.filter { state in
-            state.repetitions > 0 && state.intervalDays >= 3 && !state.needsLessonReview
+        let masteredFlashcards = appState.fsrsCardStates.values.filter {
+            $0.repetitions > 0 && $0.intervalDays >= 3 && !$0.needsLessonReview
         }.count
         let notesSubtitle = "\(appState.personalNotes.count) 篇笔记 · \(appState.noteCollections.count) 个收藏夹"
         let practiceSubtitle = "已通过 \(passedExamUnits)/9 项单元测验 · 已熟练 \(masteredFlashcards) 张闪卡"
 
         return VStack(alignment: .leading, spacing: SharedDesignTokens.Space.compact12) {
             sectionTitle("学习资产与成果")
-
+            capstoneProjectsCard(appState: appState)
             profileNavigationRow(
-                title: "个人知识空间",
-                subtitle: notesSubtitle,
-                symbolName: "text.book.closed.fill",
+                title: "个人知识空间", subtitle: notesSubtitle, symbolName: "text.book.closed.fill",
                 accent: PathUnitVisualPalette.palette(for: .mcp).readableForeground(for: colorScheme)
             ) {
                 appState.setPath([], for: .craftVault)
                 appState.selectTab(.craftVault)
             }
-
             profileNavigationRow(
-                title: "实战与能力检验",
-                subtitle: practiceSubtitle,
-                symbolName: "checkmark.shield.fill",
+                title: "实战与能力检验", subtitle: practiceSubtitle, symbolName: "checkmark.shield.fill",
                 accent: PathUnitVisualPalette.palette(for: .agentHarness).readableForeground(for: colorScheme)
             ) {
                 appState.setPath([], for: .practiceLab)
                 appState.selectTab(.practiceLab)
             }
         }
+    }
+
+    private func capstoneProjectsCard(appState: AppStateStore) -> some View {
+        let totalProjects = max(1, CapstoneProjectCatalog.allProjects.count)
+        let verifiedCount = appState.verifiedCapstoneCount
+        let completedChecks = appState.totalCompletedCapstoneChecks
+        let totalChecks = max(1, appState.totalCapstoneChecks)
+        let ratio = min(1.0, max(0.0, Double(completedChecks) / Double(totalChecks)))
+        let accent = PathUnitVisualPalette.palette(for: appState.activePillar).readableForeground(for: colorScheme)
+        let badgeTone: SemanticStatusTone = verifiedCount == totalProjects ? .verified : (completedChecks > 0 ? .accent(accent) : .neutral)
+        let barTint = verifiedCount == totalProjects ? SharedDesignTokens.statusVerified : accent
+        let badge = SemanticStatusBadgeView(
+            label: "已达标 \(verifiedCount)/\(totalProjects)",
+            tone: badgeTone,
+            systemImage: verifiedCount == totalProjects ? "checkmark.seal.fill" : "checklist"
+        )
+        let titleCluster = HStack(spacing: SharedDesignTokens.Space.xs8) {
+            Image(systemName: "hammer.fill").font(.system(.headline, design: .rounded).weight(.semibold))
+                .foregroundStyle(accent).accessibilityHidden(true)
+            Text("实战项目").font(.system(.headline, design: .rounded).weight(.bold))
+                .foregroundStyle(SharedDesignTokens.inkPrimary)
+        }
+
+        return Button { appState.push(.buildProjectsHub, on: appState.selectedTab) } label: {
+            CraftSurfaceCardView {
+                VStack(alignment: .leading, spacing: SharedDesignTokens.Space.compact12) {
+                    ViewThatFits(in: .horizontal) {
+                        HStack(alignment: .center, spacing: SharedDesignTokens.Space.xs8) {
+                            titleCluster; Spacer(minLength: SharedDesignTokens.Space.xs8); badge
+                            Image(systemName: "chevron.right").font(SharedTypography.footnote.weight(.semibold))
+                                .foregroundStyle(SharedDesignTokens.inkSecondary).accessibilityHidden(true)
+                        }
+                        VStack(alignment: .leading, spacing: SharedDesignTokens.Space.xs8) { titleCluster; badge }
+                    }
+                    Text("已完成 \(completedChecks)/\(totalChecks) 项验收清单 · 9 个单元可交付 Agent 工程项目")
+                        .font(SharedTypography.footnote).monospacedDigit().foregroundStyle(SharedDesignTokens.inkSecondary)
+                        .multilineTextAlignment(.leading).fixedSize(horizontal: false, vertical: true)
+                    ZStack(alignment: .leading) {
+                        Capsule().fill(SharedDesignTokens.surfaceInset)
+                        Rectangle().fill(barTint).scaleEffect(x: ratio, y: 1, anchor: .leading).clipShape(Capsule())
+                    }
+                    .frame(height: 6).animation(SharedDesignTokens.standardSpring(reduceMotion: reduceMotion), value: ratio)
+                }
+                .frame(maxWidth: .infinity, minHeight: SharedDesignTokens.minimumTapTarget, alignment: .leading)
+            }
+        }
+        .buttonStyle(TactilePressButtonStyle())
+        .accessibilityLabel("实战项目，已达标 \(verifiedCount)/\(totalProjects) 个项目，已完成 \(completedChecks)/\(totalChecks) 项验收清单")
+        .accessibilityHint("轻点查看 9 个单元的可交付 Agent 实战项目与验收标准")
     }
 
     private func settingsAndToolsSection(appState: AppStateStore) -> some View {
@@ -356,6 +404,15 @@ public struct ProfileOverviewScreenView: View {
                 accent: PathUnitVisualPalette.palette(for: .skills).readableForeground(for: colorScheme)
             ) {
                 appState.push(.customizationStudio, on: appState.selectedTab)
+            }
+
+            profileNavigationRow(
+                title: "课程包版本",
+                subtitle: "离线课程包基线信息与可选远端更新检查",
+                symbolName: "shippingbox.fill",
+                accent: PathUnitVisualPalette.palette(for: .a2a).readableForeground(for: colorScheme)
+            ) {
+                isCurriculumUpdatePresented = true
             }
         }
     }

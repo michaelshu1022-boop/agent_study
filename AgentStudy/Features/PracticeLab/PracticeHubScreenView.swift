@@ -1,13 +1,15 @@
 import SwiftUI
 
-/// Unified `练习` hub seamlessly switching between spaced-repetition Flashcard Review (`闪卡复习`)
-/// and Interactive Protocol & Architecture Labs (`互动实验`) on a borderless full-bleed canvas.
+/// Unified `练习` hub seamlessly switching between spaced-repetition Flashcard Review (`闪卡复习`),
+/// Interactive Protocol & Architecture Labs (`互动实验`), and unrestricted Free Playground (`自由实验`)
+/// on a borderless full-bleed canvas.
 public struct PracticeHubScreenView: View {
     @Environment(AppStateStore.self) private var environmentAppState: AppStateStore?
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.accessibilityDifferentiateWithoutColor) private var differentiateWithoutColor
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Namespace private var segmentNamespace
 
     private let injectedAppState: AppStateStore?
@@ -47,14 +49,15 @@ public struct PracticeHubScreenView: View {
         let accent = PathUnitVisualPalette.palette(for: appState.activePillar)
             .readableForeground(for: colorScheme)
 
-        return HStack(spacing: SharedDesignTokens.Space.xxs4) {
-            ForEach(PracticeHubSegment.allCases) { segment in
-                segmentButton(
-                    segment: segment,
-                    isSelected: appState.selectedPracticeSegment == segment,
-                    accent: accent,
-                    appState: appState
-                )
+        return Group {
+            if dynamicTypeSize.isAccessibilitySize {
+                VStack(spacing: SharedDesignTokens.Space.xxs4) {
+                    segmentButtons(appState: appState, accent: accent)
+                }
+            } else {
+                HStack(spacing: SharedDesignTokens.Space.xxs4) {
+                    segmentButtons(appState: appState, accent: accent)
+                }
             }
         }
         .padding(SharedDesignTokens.Space.xxs4)
@@ -68,6 +71,18 @@ public struct PracticeHubScreenView: View {
         .background(SharedDesignTokens.canvasPrimary)
     }
 
+    @ViewBuilder
+    private func segmentButtons(appState: AppStateStore, accent: Color) -> some View {
+        ForEach(PracticeHubSegment.allCases) { segment in
+            segmentButton(
+                segment: segment,
+                isSelected: appState.selectedPracticeSegment == segment,
+                accent: accent,
+                appState: appState
+            )
+        }
+    }
+
     private func segmentButton(
         segment: PracticeHubSegment,
         isSelected: Bool,
@@ -75,12 +90,49 @@ public struct PracticeHubScreenView: View {
         appState: AppStateStore
     ) -> some View {
         let pillShape = RoundedRectangle(cornerRadius: SharedDesignTokens.Radius.pill, style: .continuous)
-        let title = segmentTitle(for: segment)
-        let symbol = segmentSymbolName(for: segment)
+        let title = segment.displayTitle
+        let symbol = segment.symbolName
 
         return Button {
             selectSegment(segment, appState: appState)
         } label: {
+            segmentLabelContent(title: title, symbol: symbol, isSelected: isSelected, accent: accent)
+                .frame(maxWidth: .infinity, minHeight: SharedDesignTokens.minimumTapTarget)
+                .contentShape(.rect)
+                .background {
+                    if isSelected {
+                        let pill = pillShape
+                            .fill(SharedDesignTokens.surfaceCard)
+                            .overlay {
+                                pillShape.strokeBorder(
+                                    differentiateWithoutColor ? accent : SharedDesignTokens.borderHairline,
+                                    lineWidth: differentiateWithoutColor ? 1.5 : 1
+                                )
+                            }
+                        if reduceMotion {
+                            pill
+                        } else {
+                            pill.matchedGeometryEffect(id: "practice-hub-segment", in: segmentNamespace)
+                        }
+                    }
+                }
+        }
+        .buttonStyle(TactilePressButtonStyle())
+        .accessibilityLabel(title)
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
+    }
+
+    @ViewBuilder
+    private func segmentLabelContent(
+        title: String,
+        symbol: String,
+        isSelected: Bool,
+        accent: Color
+    ) -> some View {
+        let titleFont = Font.system(.subheadline, design: .rounded).weight(isSelected ? .bold : .medium)
+        let titleColor = isSelected ? SharedDesignTokens.inkPrimary : SharedDesignTokens.inkSecondary
+
+        if dynamicTypeSize.isAccessibilitySize {
             HStack(spacing: SharedDesignTokens.Space.xs8) {
                 Image(systemName: symbol)
                     .font(SharedTypography.footnote.weight(.semibold))
@@ -88,33 +140,37 @@ public struct PracticeHubScreenView: View {
                     .accessibilityHidden(true)
 
                 Text(title)
-                    .font(.system(.subheadline, design: .rounded).weight(isSelected ? .bold : .medium))
-                    .foregroundStyle(isSelected ? SharedDesignTokens.inkPrimary : SharedDesignTokens.inkSecondary)
-                    .lineLimit(1)
+                    .font(titleFont)
+                    .foregroundStyle(titleColor)
+                    .multilineTextAlignment(.leading)
+                    .fixedSize(horizontal: false, vertical: true)
+
+                Spacer(minLength: 0)
             }
-            .frame(maxWidth: .infinity, minHeight: SharedDesignTokens.minimumTapTarget)
-            .contentShape(.rect)
-            .background {
-                if isSelected {
-                    let pill = pillShape
-                        .fill(SharedDesignTokens.surfaceCard)
-                        .overlay {
-                            pillShape.strokeBorder(
-                                differentiateWithoutColor ? accent : SharedDesignTokens.borderHairline,
-                                lineWidth: differentiateWithoutColor ? 1.5 : 1
-                            )
-                        }
-                    if reduceMotion {
-                        pill
-                    } else {
-                        pill.matchedGeometryEffect(id: "practice-hub-segment", in: segmentNamespace)
-                    }
+            .padding(.horizontal, SharedDesignTokens.Space.compact12)
+            .padding(.vertical, SharedDesignTokens.Space.xs8)
+        } else {
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: SharedDesignTokens.Space.xxs4) {
+                    Image(systemName: symbol)
+                        .font(SharedTypography.footnote.weight(.semibold))
+                        .foregroundStyle(isSelected ? accent : SharedDesignTokens.inkSecondary)
+                        .accessibilityHidden(true)
+
+                    Text(title)
+                        .font(titleFont)
+                        .foregroundStyle(titleColor)
+                        .lineLimit(1)
                 }
+
+                Text(title)
+                    .font(titleFont)
+                    .foregroundStyle(titleColor)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.85)
             }
+            .padding(.horizontal, SharedDesignTokens.Space.xxs4)
         }
-        .buttonStyle(TactilePressButtonStyle())
-        .accessibilityLabel(title)
-        .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 
     @ViewBuilder
@@ -133,6 +189,8 @@ public struct PracticeHubScreenView: View {
             )
         case .interactiveLabs:
             PracticeArenaHostView(appState: appState, isEmbeddedInPracticeHub: true)
+        case .playground:
+            LearningPlaygroundView(appState: appState, isEmbeddedInPracticeHub: true)
         }
     }
 
@@ -140,20 +198,6 @@ public struct PracticeHubScreenView: View {
         guard appState.selectedPracticeSegment != segment else { return }
         withAnimation(SharedDesignTokens.snappySpring(reduceMotion: reduceMotion)) {
             appState.selectedPracticeSegment = segment
-        }
-    }
-
-    private func segmentTitle(for segment: PracticeHubSegment) -> String {
-        switch segment {
-        case .flashcardReview: "闪卡复习"
-        case .interactiveLabs: "互动实验"
-        }
-    }
-
-    private func segmentSymbolName(for segment: PracticeHubSegment) -> String {
-        switch segment {
-        case .flashcardReview: "rectangle.stack.fill"
-        case .interactiveLabs: "wrench.and.screwdriver.fill"
         }
     }
 }

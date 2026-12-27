@@ -56,6 +56,7 @@ public enum PrimaryTab: String, CaseIterable, Hashable, Identifiable, Sendable {
 public enum PracticeHubSegment: String, CaseIterable, Hashable, Identifiable, Sendable {
     case flashcardReview
     case interactiveLabs
+    case playground
 
     public var id: String { rawValue }
 
@@ -63,6 +64,7 @@ public enum PracticeHubSegment: String, CaseIterable, Hashable, Identifiable, Se
         switch self {
         case .flashcardReview: "闪卡复习"
         case .interactiveLabs: "互动实验"
+        case .playground: "自由实验"
         }
     }
 
@@ -70,6 +72,7 @@ public enum PracticeHubSegment: String, CaseIterable, Hashable, Identifiable, Se
         switch self {
         case .flashcardReview: "rectangle.stack.fill"
         case .interactiveLabs: "wrench.and.screwdriver.fill"
+        case .playground: "cpu.fill"
         }
     }
 }
@@ -81,6 +84,8 @@ public enum AppDestination: Hashable, Sendable {
     case vaultCardDetail(Int)
     case customizationStudio
     case careerArena
+    case buildProjectsHub
+    case buildProjectDetail(PillarID)
 }
 
 /// Strictly validated `agentstudy://` deep links shared across Widgets, Dynamic Island, and Control Center.
