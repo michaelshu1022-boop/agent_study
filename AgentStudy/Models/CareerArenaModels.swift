@@ -28,24 +28,24 @@ public enum CareerReadinessLevel: String, CaseIterable, Codable, Hashable, Compa
 
     public var roleSummary: String {
         switch self {
-        case .l0Explorer: "正在熟悉协议与工具调用基础，尚未建立有界控制与自动化评测体系。"
-        case .l1JuniorBuilder: "能够手写有界工具循环、规范的 stdio MCP 服务与基础评测集，达到初级开发标准。"
-        case .l2ProductionEngineer: "可独立交付前缀缓存优化、持久化审批流、可观测日志与 CI 回归体系，达到中级工程交付标准。"
-        case .l3SystemArchitect: "8 个单元能力均衡达标，具备多智能体编排、跨系统 A2A 治理与安全隔离架构设计能力。"
+        case .l0Explorer: "正在熟悉大模型 API、工作流拆解与工具调用基础，尚未建立外部反馈反思与评测体系。"
+        case .l1JuniorBuilder: "能够手写有界工具循环、规范的 stdio MCP 服务与基础 2×2 评测集，达到初级开发标准。"
+        case .l2ProductionEngineer: "可独立落地外部反馈反思、Trace 误差归因、组件级 F1 调优与持久化审批流，达到中级工程交付标准。"
+        case .l3SystemArchitect: "7 个单元能力均衡达标，具备 CodeAct 规划、多智能体拓扑治理与安全隔离架构设计能力。"
         }
     }
 
     public var nextMilestoneHint: String {
         switch self {
-        case .l0Explorer: "优先完成有界循环与核心协议课程，综合评分达到 25% 即可晋升 L1。"
+        case .l0Explorer: "优先完成工作流拆解、反思模式与工具调用课程，综合评分达到 25% 即可晋升 L1。"
         case .l1JuniorBuilder: "补齐各单元短板（最低单项 >= 20%）且综合评分达 55%，即可达到 L2 交付标准。"
-        case .l2ProductionEngineer: "8 个单元推进至最低单项 >= 55% 且综合评分达 85%，达到 L3 架构师标准。"
+        case .l2ProductionEngineer: "7 个单元推进至最低单项 >= 55% 且综合评分达 85%，达到 L3 架构师标准。"
         case .l3SystemArchitect: "各项核心能力均已达标，建议结合面试练习与间隔复习保持工程敏锐度。"
         }
     }
 }
 
-/// Normalized mastery axis for one of the 8 curriculum units on the competency radar.
+/// Normalized mastery axis for one of the 7 Plan A curriculum units on the competency radar.
 public struct CareerAxisScore: Codable, Hashable, Identifiable, Sendable {
     public let pillar: PillarID
     public let normalizedScore: Double
@@ -62,7 +62,7 @@ public struct CareerAxisScore: Codable, Hashable, Identifiable, Sendable {
     }
 }
 
-/// Complete 8-axis competency radar evaluation and readiness tier verdict.
+/// Complete 7-axis competency radar evaluation and readiness tier verdict.
 public struct CareerReadinessReport: Codable, Hashable, Sendable {
     public let axes: [CareerAxisScore]
     public let overallScore: Double
@@ -91,15 +91,15 @@ public struct CareerSelfAuditItem: Codable, Hashable, Identifiable, Sendable {
     }
 }
 
-/// Pure deterministic evaluator computing the 8-axis radar and anti-gaming L0-L3 level.
+/// Pure deterministic evaluator computing the 7-axis radar and anti-gaming L0-L3 level.
 public enum CareerReadinessEngine: Sendable {
     public static let selfAuditItems: [CareerSelfAuditItem] = [
-        CareerSelfAuditItem(id: "audit-bounded-loop", title: "25 分钟内独立手写有界工具循环", detail: "包含 max_steps、异常转 role:tool、输出截断与连续重复调用熔断。"),
-        CareerSelfAuditItem(id: "audit-mcp-stderr", title: "无污染 stdio MCP Server 与安全校验", detail: "日志严格输出到 stderr，对外部工具返回值实施不可信隔离。"),
+        CareerSelfAuditItem(id: "audit-bounded-loop", title: "25 分钟内独立手写有界工具循环", detail: "包含 max_turns 步数上限、异常转 role:tool 回灌、输出截断与重复调用熔断。"),
+        CareerSelfAuditItem(id: "audit-mcp-stderr", title: "无污染 stdio MCP 服务与破坏性工具 HITL", detail: "日志严格输出到 stderr，对写/删/付工具加人工审批并把生成代码放进沙盒。"),
         CareerSelfAuditItem(id: "audit-kv-cache", title: "保护 KV-Cache 前缀并降低单次任务成本", detail: "移除提示词头部的动态时间戳，持续监控 prompt_cache_hit_tokens 指标。"),
         CareerSelfAuditItem(id: "audit-hitl-resume", title: "实现无重放副作用的持久化人工审批流", detail: "单节点仅调用一次 interrupt()，写库操作独立成节点并携带幂等键。"),
-        CareerSelfAuditItem(id: "audit-paradigm-fit", title: "准确区分五大 Agent 协作范式适用边界", detail: "明确 Router、Copilot、Autopilot、Orchestrator-Worker 与 Swarm 的取舍。"),
-        CareerSelfAuditItem(id: "audit-golden-ci", title: "搭建 50+ 条黄金评测集与确定性断言 CI", detail: "用 Pass^k 与改版前后量化指标替代主观体验验收。"),
+        CareerSelfAuditItem(id: "audit-paradigm-fit", title: "准确区分低/中/高自主度与多智能体通信拓扑", detail: "按可控性需求选择线性流水线、层级主管、CodeAct 或去中心化接力。"),
+        CareerSelfAuditItem(id: "audit-golden-ci", title: "搭建 2×2 评测集、Trace 误差归因表与组件级 F1", detail: "用二元 Yes/No Rubric 与组件 Precision/Recall/F1 替代主观体验验收。"),
         CareerSelfAuditItem(id: "audit-star-postmortem", title: "整理至少 2 个带 Trace 数据的故障分析案例", detail: "按 Baseline、异常现象、Trace 证据与指标变化完整陈述。")
     ]
 
@@ -108,7 +108,7 @@ public enum CareerReadinessEngine: Sendable {
         totalLessonsPerPillar: Int = 8, selfAuditCompletedCount: Int = 0, selfAuditTotalCount: Int = 7
     ) -> CareerReadinessReport {
         let safeTotal = max(1, totalLessonsPerPillar)
-        let axes: [CareerAxisScore] = PillarID.allCases.map { pillar in
+        let axes: [CareerAxisScore] = PillarID.learningOrder.map { pillar in
             let completed = max(0, completedByPillar[pillar] ?? 0)
             let mastered = max(0, masteredByPillar[pillar] ?? 0)
             let score = min(1.0, max(0.0, min(1.0, Double(completed) / Double(safeTotal)) * 0.70 + min(1.0, Double(mastered) / Double(safeTotal)) * 0.30))
@@ -190,51 +190,51 @@ public enum FrameworkDecisionEngine: Sendable {
     public static func recommend(for input: FrameworkDecisionInput) -> FrameworkRecommendation {
         if input.isDeterministicWorkflow {
             return FrameworkRecommendation(
-                id: "router-workflow", primaryStack: "Router / Workflow Pipeline", paradigmTag: "Router · 确定性流水线",
-                whyChoose: "控制流固定且分支可枚举时，直接用宿主代码做意图路由与流水线编排，延迟最低且不会发生循环漂移。",
-                tradeoffWarning: "如果业务频繁出现未预期的异常场景，硬编码分支难以自适应探索，应切换为受控循环架构。",
-                linkedChapterCode: "5.2", linkedVaultCardNumber: 34)
+                id: "router-workflow", primaryStack: "低自主度工作流 / Router Pipeline", paradigmTag: "低自主 · 确定性流水线",
+                whyChoose: "控制流固定且分支可枚举时，直接用宿主代码做任务拆解与路由编排，延迟最低且不会发生循环漂移。",
+                tradeoffWarning: "如果业务频繁出现未预期的异常场景，硬编码分支难以自适应探索，应切换为半自主工具调用或规划架构。",
+                linkedChapterCode: "2.2", linkedVaultCardNumber: 10)
         }
         if input.requiresHumanCoDriving {
             return FrameworkRecommendation(
-                id: "copilot-codriving", primaryStack: "Copilot（人机协同）", paradigmTag: "Copilot · 人机协同",
-                whyChoose: "用户与 Agent 共享实时编辑状态与上下文，提供低延迟行内建议，并由人工保留最终确认权。",
+                id: "copilot-codriving", primaryStack: "Copilot（人机协同 + HITL 确认）", paradigmTag: "Copilot · 人机协同",
+                whyChoose: "用户与 Agent 共享实时编辑状态与上下文，提供低延迟建议，对写/删/付等破坏性动作保留人工最终确认权。",
                 tradeoffWarning: "不要把长耗时后台批处理放进同步协同界面；共享状态必须携带版本号，防止覆盖用户刚做的修改。",
-                linkedChapterCode: "5.6", linkedVaultCardNumber: 38)
+                linkedChapterCode: "4.5", linkedVaultCardNumber: 29)
         }
         if input.requiresDurableApprovalResume {
             return FrameworkRecommendation(
-                id: "langgraph-supervisor", primaryStack: "LangGraph v1.x (Supervisor / StateGraph)", paradigmTag: "Orchestrator-Worker · 持久化状态图",
-                whyChoose: "通过显式 StateGraph 搭配 PostgresSaver 检查点与 interrupt() 挂起恢复，适合跨天人工审批与状态回溯审计。",
+                id: "langgraph-supervisor", primaryStack: "LangGraph v1.x (Supervisor / StateGraph)", paradigmTag: "层级主管 · 持久化状态图",
+                whyChoose: "通过显式 StateGraph 搭配 Checkpointer 检查点与 interrupt() 挂起恢复，适合跨天人工审批与状态回溯审计。",
                 tradeoffWarning: "务必在顶层设置 recursion_limit，并将扣款、发邮件等外部副作用移出 interrupt() 所在节点，避免恢复重放导致重复执行。",
-                linkedChapterCode: "5.5", linkedVaultCardNumber: 37)
+                linkedChapterCode: "7.3", linkedVaultCardNumber: 51)
         }
         if input.requiresDecentralizedHandoff {
             return FrameworkRecommendation(
                 id: "swarm-handoff", primaryStack: "Swarm（去中心化 Handoff）", paradigmTag: "Swarm · 去中心化接力",
                 whyChoose: "多个专业角色按上下文触发轻量 Peer Handoff，省去中心调度器单点瓶颈，适合开放式工单分流与动态协作。",
-                tradeoffWarning: "必须限制最大跳数 max_hops 并传递结构化摘要载荷，否则容易陷入 A->B->A 循环交接或丢失上下文。",
-                linkedChapterCode: "6.3", linkedVaultCardNumber: 43)
+                tradeoffWarning: "必须限制最大跳数 max_hops 并用 Structured Outputs 传递结构化摘要载荷，防止 A->B->A 循环交接或复合失效率放大。",
+                linkedChapterCode: "6.7", linkedVaultCardNumber: 47)
         }
         if input.usesReasoningModelTools {
             return FrameworkRecommendation(
-                id: "deepseek-harness", primaryStack: "DeepSeek 工具循环适配架构", paradigmTag: "DeepSeek · 推理链与缓存优化",
-                whyChoose: "在深度推理多步工具调用场景下，配合全轮次 reasoning_content 续传、硬盘前缀缓存与 defer_loading 可显著降低调用成本。",
-                tradeoffWarning: "同一轮工具调用遗漏 reasoning_content 会触发 HTTP 400；自部署长文本还应内置全角 DSML 容错解析。",
-                linkedChapterCode: "2.7", linkedVaultCardNumber: 15)
+                id: "deepseek-harness", primaryStack: "推理模型工具循环适配架构", paradigmTag: "DeepSeek · 推理链与缓存优化",
+                whyChoose: "在深度推理多步工具调用与审稿反思场景下，配合全轮次 reasoning_content 续传与前缀缓存可显著降低调用成本。",
+                tradeoffWarning: "同一轮工具调用遗漏 reasoning_content 会触发 HTTP 400；自部署长文本还应内置容错解析与步数熔断。",
+                linkedChapterCode: "7.6", linkedVaultCardNumber: 54)
         }
         if input.prefersMinimalTokenFootprint {
             return FrameworkRecommendation(
-                id: "pi-raw-loop", primaryStack: "PiAgent / 轻量原生循环", paradigmTag: "轻量内核 · PiAgent / Raw Loop",
-                whyChoose: "使用少于 1,000 Token 的精简系统提示词与 4 个核心工具直接掌控循环，减少黑盒抽象开销并方便按需扩展。",
-                tradeoffWarning: "需要自行实现四重停机条件、os.path.realpath 路径校验与输出截断，不要将未隔离的原生循环直接暴露给多租户。",
-                linkedChapterCode: "2.6", linkedVaultCardNumber: 14)
+                id: "pi-raw-loop", primaryStack: "aisuite / 轻量原生工具循环", paradigmTag: "轻量内核 · Raw Loop / aisuite",
+                whyChoose: "用极简系统提示词、清晰 Docstring 函数工具与 max_turns 步数上限直接掌控循环，减少黑盒抽象开销并方便按需扩展。",
+                tradeoffWarning: "需要自行实现步数/费用熔断、路径归属校验与输出截断，不要将未隔离的原生循环直接暴露给多租户。",
+                linkedChapterCode: "4.3", linkedVaultCardNumber: 27)
         }
         return FrameworkRecommendation(
-            id: "autopilot-orchestrator", primaryStack: "Autopilot / Orchestrator-Worker", paradigmTag: "Autopilot · 后台异步编排",
-            whyChoose: "适合异步长程交付任务，采用主控规划、子任务隔离执行，并通过确定性验收门禁检验最终产出。",
-            tradeoffWarning: "后台自主运行不能依赖人工紧盯：必须配齐沙箱隔离、预算熔断、只读测试目录与可审计的 Trace 日志。",
-            linkedChapterCode: "8.6", linkedVaultCardNumber: 62)
+            id: "autopilot-orchestrator", primaryStack: "层级主管 / CodeAct 后台编排", paradigmTag: "Autopilot · 后台异步编排",
+            whyChoose: "适合异步长程交付任务，采用主控规划、子任务隔离执行与外部反馈反思，并通过 2×2 评测门禁检验最终产出。",
+            tradeoffWarning: "后台自主运行不能依赖人工紧盯：必须配齐代码沙箱隔离、预算熔断、只读测试目录与可审计的 OTel Trace 日志。",
+            linkedChapterCode: "7.5", linkedVaultCardNumber: 53)
     }
 }
 

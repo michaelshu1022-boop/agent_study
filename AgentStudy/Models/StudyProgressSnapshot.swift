@@ -1,6 +1,6 @@
 import Foundation
 
-/// Mastery progression state for collectible Craft Vault cards (`#01`–`#64`).
+/// Mastery progression state for collectible Craft Vault cards (`#01`–`#56`).
 public enum CardMasteryLevel: String, CaseIterable, Codable, Hashable, Sendable {
     case unseen
     case learning
@@ -25,7 +25,7 @@ public enum CardMasteryLevel: String, CaseIterable, Codable, Hashable, Sendable 
 
 /// Versioned local study progress snapshot persisted atomically to UTF-8 JSON.
 public struct StudyProgressSnapshot: Codable, Hashable, Sendable {
-    public static let currentSchemaVersion = 4
+    public static let currentSchemaVersion = 5
     public static let maxFreezeShields = 2
 
     public let schemaVersion: Int
@@ -220,7 +220,10 @@ public struct StudyProgressSnapshot: Codable, Hashable, Sendable {
         )
 
         if decodedSchema == 3 {
-            self = CurriculumMigrationEngine.migrateV3ProgressSnapshotToV4(decodedSnapshot)
+            let migratedV4 = CurriculumMigrationEngine.migrateV3ProgressSnapshotToV4(decodedSnapshot)
+            self = CurriculumMigrationEngine.migrateV4ProgressSnapshotToV5(migratedV4)
+        } else if decodedSchema == 4 {
+            self = CurriculumMigrationEngine.migrateV4ProgressSnapshotToV5(decodedSnapshot)
         } else {
             self = decodedSnapshot
         }

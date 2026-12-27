@@ -252,10 +252,10 @@ public enum LearningObjectiveCatalogBuilder: Sendable {
 
     private static func classifyKind(for chapter: ChapterIndexEntry) -> LearningObjectiveKind {
         let text = ([chapter.title, chapter.vaultCardTitle] + chapter.keywords).joined(separator: " ").lowercased()
-        let security = ["安全", "投毒", "篡改", "注入", "沙箱", "凭据", "camel", "oauth", "ssrf", "黑客", "零信任", "权限"]
-        let debug = ["故障", "排障", "容错", "复盘", "日志", "stderr", "评测", "熔断", "trace", "截断", "打断"]
-        let proto = ["协议", "json-rpc", "stdio", "http", "agent card", "skill.md", "yaml", "状态机", "握手", "原语"]
-        let arch = ["架构", "编排", "协作", "多智能体", "选型", "langgraph", "工作流", "swarm", "循环", "内核", "缓存"]
+        let security = ["安全", "投毒", "篡改", "注入", "沙箱", "凭据", "camel", "oauth", "ssrf", "黑客", "零信任", "权限", "hitl", "审批", "xss"]
+        let debug = ["故障", "排障", "容错", "复盘", "日志", "stderr", "评测", "熔断", "trace", "截断", "打断", "误差", "归因", "rubric", "f1", "eval", "abs"]
+        let proto = ["协议", "json-rpc", "stdio", "http", "agent card", "skill.md", "yaml", "状态机", "握手", "原语", "mcp", "schema", "aisuite", "function calling"]
+        let arch = ["架构", "编排", "协作", "多智能体", "选型", "langgraph", "工作流", "swarm", "循环", "内核", "缓存", "反思", "reflection", "规划", "codeact", "拓扑", "自主度"]
         if security.contains(where: { text.contains($0) }) { return .security }
         if debug.contains(where: { text.contains($0) }) { return .debugging }
         if proto.contains(where: { text.contains($0) }) { return .protocolSpec }

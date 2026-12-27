@@ -68,19 +68,19 @@ public enum LearnerExperienceLevel: String, CaseIterable, Codable, Hashable, Ide
     public var summary: String {
         switch self {
         case .beginner:
-            "从 LLM 基础、Agent 核心循环与工具环境交互循序渐进，打牢工程基础。"
+            "从 LLM 基础、API 规范与 Agentic 工作流起步，稳步建立多步工作流与工程心智。"
         case .developer:
-            "具备服务端与应用开发基础，适合直入记忆上下文工程、工作流编排与多智能体协同。"
+            "已熟悉大模型 API 调用，可跳过第 1 单元直入吴恩达 Module 1（Agentic 工作流）与反思、工具调用主线。"
         case .agentBuilder:
-            "已动手写过 Agent 原型，重点强化工作流持久化、评测门禁、沙盒安全与生产工程。"
+            "已写过基础工作流与工具调用原型，重点强化 2×2 评测误差分析、CodeAct 多智能体与生产级安全架构。"
         }
     }
 
     public var recommendedStartingPillar: PillarID {
         switch self {
         case .beginner: .llmFoundations
-        case .developer: .agentCore
-        case .agentBuilder: .agenticWorkflow
+        case .developer: .agenticWorkflows
+        case .agentBuilder: .evalsErrorAnalysis
         }
     }
 }

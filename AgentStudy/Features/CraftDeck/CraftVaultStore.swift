@@ -2,14 +2,14 @@ import Foundation
 import Observation
 
 /// Main-actor observable state, real mastery aggregator, and lazily indexed bilingual search engine
-/// for Knowledge Mastery Notes (`#01`–`#64`). Precomputes mastery stages, unit groups, and search
+/// for Knowledge Mastery Notes (`#01`–`#56`). Precomputes mastery stages, unit groups, and search
 /// results off-render so SwiftUI views read `groupedFilteredCards` and `metrics` at 120Hz.
 @MainActor
 @Observable
 public final class CraftVaultStore {
     public static let canonicalTags: [String] = [
-        "#Token计费", "#上下文工程", "#ReAct循环", "#MCP协议",
-        "#工作流编排", "#多智能体", "#可观测性", "#执行沙盒", "#架构选型"
+        "#Token计费", "#Agentic工作流", "#反思模式", "#工具与MCP",
+        "#评测与误差分析", "#CodeAct", "#多智能体", "#记忆架构", "#OWASP安全"
     ]
 
     public enum KnowledgeMasteryStage: String, CaseIterable, Hashable, Identifiable, Sendable {
@@ -253,20 +253,23 @@ public final class CraftVaultStore {
     public static func topicSymbol(for entry: VaultCardCatalogEntry) -> String {
         let text = ([entry.card.title, entry.chapterTitle] + entry.card.tags).joined(separator: " ").lowercased()
         let rules: [([String], String)] = [
-            (["token", "成本", "计费"], "chart.bar.doc.horizontal.fill"),
-            (["上下文", "窗口", "压缩"], "rectangle.compress.vertical"),
-            (["prompt", "提示词", "角色"], "text.bubble.fill"),
-            (["结构化", "json", "schema"], "curlybraces"),
-            (["安全", "注入", "owasp", "沙盒", "camel", "密钥"], "lock.shield.fill"),
+            (["sql", "duckdb", "sqlite", "查询", "abs("], "tablecells.fill"),
+            (["图表", "多模态", "视觉", "matplotlib", "chart"], "chart.xyaxis.line"),
+            (["反思", "reflection", "外部反馈", "自检", "v2"], "arrow.triangle.2.circlepath.circle.fill"),
+            (["codeact", "代码即行动", "沙盒执行", "脚本执行"], "terminal.fill"),
+            (["规划", "planning", "分解", "拆解", "dag"], "list.bullet.indent"),
+            (["误差", "归因", "trace", "span", "otel", "可观测", "轨迹"], "waveform.path.ecg"),
+            (["评测", "评估", "eval", "f1", "judge", "2×2", "2x2", "门禁", "基准", "pass^k"], "checkmark.shield.fill"),
             (["mcp", "协议", "握手"], "cable.connector"),
-            (["skill", "技能"], "sparkles.rectangle.stack.fill"),
-            (["kv", "缓存", "记忆"], "memorychip.fill"),
-            (["react", "循环", "熔断"], "arrow.triangle.2.circlepath"),
-            (["tool", "api", "幂等", "函数"], "wrench.and.screwdriver.fill"),
-            (["工作流", "路由", "langgraph", "状态图"], "point.3.connected.trianglepath.dotted"),
-            (["多智能体", "swarm", "a2a", "协同"], "person.3.sequence.fill"),
-            (["otel", "可观测", "trace", "轨迹"], "waveform.path.ecg"),
-            (["评测", "评估", "门禁", "基准"], "checkmark.shield.fill")
+            (["安全", "注入", "owasp", "沙盒", "camel", "密钥", "hitl", "审批"], "lock.shield.fill"),
+            (["多智能体", "multi-agent", "swarm", "a2a", "协同", "handoff"], "person.3.sequence.fill"),
+            (["tool", "aisuite", "api", "幂等", "函数", "工具"], "wrench.and.screwdriver.fill"),
+            (["工作流", "workflow", "自治", "路由", "langgraph", "状态图"], "point.3.connected.trianglepath.dotted"),
+            (["kv", "缓存", "记忆", "memory", "压缩", "上下文", "窗口"], "memorychip.fill"),
+            (["token", "成本", "计费"], "chart.bar.doc.horizontal.fill"),
+            (["prompt", "提示词", "角色", "system"], "text.bubble.fill"),
+            (["结构化", "json", "schema", "pydantic"], "curlybraces"),
+            (["skill", "技能"], "sparkles.rectangle.stack.fill")
         ]
         for (keywords, symbol) in rules where keywords.contains(where: { text.contains($0) }) { return symbol }
         return entry.pillar.symbolName
@@ -274,12 +277,17 @@ public final class CraftVaultStore {
 
     public static func inferCodeLanguage(for template: String) -> (id: String, badge: String) {
         let trimmed = template.trimmingCharacters(in: .whitespacesAndNewlines)
+        let upper = trimmed.uppercased()
         if trimmed.hasPrefix("POST ") || trimmed.hasPrefix("GET ") || trimmed.hasPrefix("HTTP/") { return ("http", "HTTP") }
         if trimmed.hasPrefix("{") || (trimmed.hasPrefix("[") && trimmed.contains("\":")) { return ("json", "JSON") }
-        if trimmed.hasPrefix("---") || (trimmed.contains(":\n") && !trimmed.contains("def ")) { return ("yaml", "YAML") }
         if trimmed.hasPrefix("$ ") || trimmed.hasPrefix("curl ") || trimmed.hasPrefix("pytest ") { return ("bash", "BASH") }
-        if trimmed.contains("def ") || trimmed.contains("while ") || trimmed.contains("for ")
-            || trimmed.contains("if ") || trimmed.contains("import ") || trimmed.contains(" = ") { return ("python", "PYTHON") }
+        if trimmed.contains("def ") || trimmed.contains("class ") || trimmed.contains("while ") || trimmed.contains("for ")
+            || trimmed.contains("import ") || trimmed.contains("from ") && trimmed.contains(" import ")
+            || trimmed.contains(" = ") { return ("python", "PYTHON") }
+        if upper.hasPrefix("SELECT ") || upper.hasPrefix("WITH ") || upper.hasPrefix("CREATE ")
+            || upper.hasPrefix("INSERT ") || upper.hasPrefix("UPDATE ") || upper.hasPrefix("-- ") { return ("sql", "SQL") }
+        if trimmed.hasPrefix("---") || (trimmed.contains(":\n") && !trimmed.contains("def ")) { return ("yaml", "YAML") }
+        if trimmed.contains("if ") { return ("python", "PYTHON") }
         return ("yaml", "模板")
     }
 

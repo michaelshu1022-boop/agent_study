@@ -128,7 +128,8 @@ public struct StudioAdvancedConfigSheetView: View {
 
     private func worldAccentButton(for pillar: PillarID) -> some View {
         let itemPalette = SharedDesignTokens.spacePalette(for: pillar.rawValue)
-        let isSelected = store.draftPreference.accentWorldKey == pillar.rawValue
+        let resolvedAccentPillar = store.draftPreference.accentWorldKey.flatMap { PillarID.migrating(rawValue: $0) }
+        let isSelected = resolvedAccentPillar == pillar
 
         return Button {
             withAnimation(SharedDesignTokens.snappySpring(reduceMotion: reduceMotion)) {

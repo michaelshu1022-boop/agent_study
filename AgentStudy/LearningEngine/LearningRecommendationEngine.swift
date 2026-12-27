@@ -29,7 +29,7 @@ public struct LearningRecommendation: Hashable, Identifiable, Sendable {
     }
 }
 
-/// Aggregated mastery summary for one of the 8 curriculum units.
+/// Aggregated mastery summary for one of the 7 curriculum units.
 public struct PillarMasterySummary: Hashable, Identifiable, Sendable {
     public let pillar: PillarID
     public let completedLessons: Int

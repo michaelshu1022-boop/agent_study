@@ -102,7 +102,7 @@ public final class CustomizationStudioStore {
     }
 
     public var effectiveThemeKey: String {
-        draftPreference.accentWorldKey ?? appState.activePillar.rawValue
+        effectivePillar.rawValue
     }
 
     public var effectivePillar: PillarID {

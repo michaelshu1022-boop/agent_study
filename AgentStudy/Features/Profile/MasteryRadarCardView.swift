@@ -1,8 +1,8 @@
 import SwiftUI
 
-/// Pure SwiftUI `Canvas` 8-axis capability mastery radar driven strictly by real
+/// Pure SwiftUI `Canvas` 7-axis capability mastery radar driven strictly by real
 /// `PillarMasterySummary` data ordered along `PillarID.learningOrder`.
-/// Automatically switches to a crisp 8-row horizontal mastery breakdown at `.xxLarge`+ Dynamic Type sizes.
+/// Automatically switches to a crisp 7-row horizontal mastery breakdown at `.xxLarge`+ Dynamic Type sizes.
 public struct MasteryRadarCardView: View {
     private struct AxisPoint: Identifiable, Hashable {
         let pillar: PillarID
@@ -51,7 +51,7 @@ public struct MasteryRadarCardView: View {
                         .frame(maxWidth: .infinity)
                         .frame(height: 256)
                         .accessibilityElement(children: .combine)
-                        .accessibilityLabel("八维能力掌握雷达图，平均掌握度 \(averageMasteryPercentage(points))%")
+                        .accessibilityLabel("七维能力掌握雷达图，平均掌握度 \(averageMasteryPercentage(points))%")
                         .accessibilityValue(voiceOverBreakdown(for: points))
 
                     if differentiateWithoutColor {
@@ -82,12 +82,11 @@ public struct MasteryRadarCardView: View {
     private static func axisLabel(for pillar: PillarID) -> String {
         switch pillar {
         case .llmFoundations: "LLM 基础"
-        case .agentCore: "核心架构"
-        case .toolsEnvironment: "工具环境"
-        case .memoryContext: "记忆上下文"
-        case .agenticWorkflow: "工作流"
-        case .multiAgentSystems: "多智能体"
-        case .evalReliability: "评估可靠"
+        case .agenticWorkflows: "工作流"
+        case .reflectionPattern: "反思模式"
+        case .toolUseMcp: "工具 MCP"
+        case .evalsErrorAnalysis: "评测分析"
+        case .planningMultiAgent: "规划协同"
         case .productionEngineering: "生产工程"
         }
     }
@@ -107,7 +106,7 @@ public struct MasteryRadarCardView: View {
     }
 
     private func headerRow(averagePercent: Int, accent: Color) -> some View {
-        let titleView = Text("八维能力图谱")
+        let titleView = Text("七维能力图谱")
             .font(.system(.headline, design: .rounded).weight(.bold))
             .foregroundStyle(SharedDesignTokens.inkPrimary)
             .accessibilityAddTraits(.isHeader)
@@ -202,7 +201,11 @@ public struct MasteryRadarCardView: View {
         let cosVal = cos(angle)
         let sinVal = sin(angle)
         if sinVal < -0.88 { return .bottom }
-        if sinVal > 0.88 { return .top }
+        if sinVal > 0.78 {
+            if cosVal > 0.2 { return .topLeading }
+            if cosVal < -0.2 { return .topTrailing }
+            return .top
+        }
         if cosVal > 0.2 { return .leading }
         if cosVal < -0.2 { return .trailing }
         return .center

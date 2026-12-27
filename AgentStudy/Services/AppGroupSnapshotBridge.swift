@@ -46,7 +46,7 @@ public actor AppGroupSnapshotBridge: WidgetSnapshotPublishing {
             streakDays: progress.streakDays,
             freezeShields: progress.freezeShields,
             completedChapters: progress.completedChapterIDs.count,
-            totalChapters: manifest?.totalChapters ?? 64,
+            totalChapters: manifest?.totalChapters ?? 56,
             dueReviewCount: dueReviewCount,
             activeFlashcardIndex: 0,
             isFlashcardFlipped: false,
@@ -78,6 +78,6 @@ public actor AppGroupSnapshotBridge: WidgetSnapshotPublishing {
                 return (nextChapter.code, nextChapter.title)
             }
         }
-        return ("\(manifest.totalChapters)/\(manifest.totalChapters)", "全部 8 个单元已完成")
+        return ("\(manifest.totalChapters)/\(manifest.totalChapters)", "全部 7 个单元已完成")
     }
 }

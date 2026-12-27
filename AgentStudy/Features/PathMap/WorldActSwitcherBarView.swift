@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// Stage & Unit Directory sheet (`Agent 智能体工程路线图`) opened from the sticky Unit Banner
-/// or top-left stage badge. Groups all 8 units cleanly into 3 progressive stages (4 + 2 + 2).
+/// or top-left stage badge. Groups all 7 units cleanly into 3 progressive stages (3 + 3 + 1).
 internal struct WorldActSwitcherBarView: View {
     private enum LearningStage: Int, CaseIterable, Identifiable {
         case stage1 = 1
@@ -12,17 +12,17 @@ internal struct WorldActSwitcherBarView: View {
 
         var title: String {
             switch self {
-            case .stage1: "第 1 阶段 · 基础与核心"
-            case .stage2: "第 2 阶段 · 编排与协同"
-            case .stage3: "第 3 阶段 · 评估与生产"
+            case .stage1: "第 1 阶段 · 基础与核心模式"
+            case .stage2: "第 2 阶段 · 工具、评测与协作"
+            case .stage3: "第 3 阶段 · 生产工程与求职"
             }
         }
 
         var pillars: [PillarID] {
             switch self {
-            case .stage1: [.llmFoundations, .agentCore, .toolsEnvironment, .memoryContext]
-            case .stage2: [.agenticWorkflow, .multiAgentSystems]
-            case .stage3: [.evalReliability, .productionEngineering]
+            case .stage1: [.llmFoundations, .agenticWorkflows, .reflectionPattern]
+            case .stage2: [.toolUseMcp, .evalsErrorAnalysis, .planningMultiAgent]
+            case .stage3: [.productionEngineering]
             }
         }
     }
@@ -97,7 +97,7 @@ internal struct WorldActSwitcherBarView: View {
                 .fixedSize(horizontal: false, vertical: true)
                 .accessibilityAddTraits(.isHeader)
 
-            Text("全 8 单元 · 核心必修")
+            Text("全 7 单元 · 56 节微课")
                 .font(.system(.footnote, design: .rounded).weight(.semibold))
                 .foregroundStyle(SharedDesignTokens.inkSecondary)
         }

@@ -96,7 +96,7 @@ public struct CraftVaultBrowserView: View {
     private var activeDisplayPillar: PillarID { vaultStore.selectedPillar ?? appState.activePillar }
     private var activePalette: SharedDesignTokens.WorldSpacePalette { SharedDesignTokens.spacePalette(for: activeDisplayPillar.rawValue) }
     private var onTerracottaForeground: Color { colorScheme == .dark ? SharedDesignTokens.canvasPrimary : SharedDesignTokens.inkPrimary }
-    private var totalCatalogCount: Int { max(vaultStore.metrics.totalCount, appState.manifest?.totalChapters ?? 64) }
+    private var totalCatalogCount: Int { max(vaultStore.metrics.totalCount, appState.manifest?.totalChapters ?? 56) }
 
     private var overviewHighlightStage: CraftVaultStore.KnowledgeMasteryStage? {
         switch selectedTab {

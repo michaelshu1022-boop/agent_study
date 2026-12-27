@@ -1,0 +1,1607 @@
+{
+  "schemaVersion": 1,
+  "pillar": "agentic-workflows",
+  "worldNumber": 2,
+  "worldTitle": "Agentic 工作流入门",
+  "worldBadgeTitle": "工作流设计通关",
+  "lessons": [
+    {
+      "id": "ch-02-01",
+      "pillar": "agentic-workflows",
+      "code": "2.1",
+      "slug": "dlai-2-1-zero-shot-vs-agentic-workflow",
+      "title": "单次提示 vs Agentic 多步工作流",
+      "estimatedMinutes": 5,
+      "tags": [
+        "#多步工作流",
+        "#核心心智"
+      ],
+      "hookBlock": {
+        "kickerMono": "DLAI M1 · LESSON 2.1",
+        "sfSymbol": "arrow.triangle.2.circlepath.circle.fill",
+        "headline": "让 AI 一次写出好文章，就像逼人从头写到尾且“不许按退格键”",
+        "body": "很多人用大模型都是发一段提示词、等它一口气吐完结果，不满意就怨模型笨。吴恩达在《Agentic AI》第一课点破了本质：人类写论文都要列大纲、查资料、改初稿，把任务拆成多步迭代的 Agentic 工作流，产出质量才会产生质的飞跃。"
+      },
+      "conceptBlock": {
+        "sectionTitle": "从“无退格键直出”到 6 步迭代工作流",
+        "hookLine": "单次直出逼着模型一口气写完不许修改；Agentic 工作流让模型分步调研、起草、审稿再修订",
+        "paragraphs": [
+          "**先看清传统单次提示（Non-agentic / Zero-shot）的致命短板**：假设你让模型“写一篇关于黑洞的深度研究文章”。在单次提示模式下，模型必须从第一个字一路往后接龙写到最后一个句号，中途不能停下来查网页，不能先列提纲，更不能写完回头删改——吴恩达打了一个极贴切的比方：这就好比要求一位人类作家**一口气写完论文，且全程不许按键盘上的退格键（Backspace）**。人类这么写肯定写不好，大模型同样写不好。",
+          "**什么是 Agentic Workflow（智能体工作流）？**它指的是让基于 LLM 的应用**分多个步骤、带反馈循环**地完成任务，而不是指望一次调用一步到位。同样是写论文，Agentic 工作流会模仿人类作者的真实节奏拆成 6 步：① 先让模型列出结构化大纲 → ② 判断哪些论点缺少事实支撑、是否需要联网 → ③ 发出搜索词并下载参考网页 → ④ 结合查回来的资料写出初稿 → ⑤ 让模型回头审读初稿、挑出逻辑漏洞与空话 → ⑥ 根据审稿意见逐段修订成终稿。",
+          "**为什么拆成多步后质量会脱胎换骨？**大模型每一轮推理的“专注力”是有限的。单次提示时，它既要同时构思结构、回忆冷门事实、拿捏措辞，又要兼顾前后连贯，极易顾此失彼或直接编造数据。拆成工作流后，每一步只聚焦一个明确子目标：查资料的只管搜准、写初稿的只管展开、审稿的只管挑刺，而且外部网页资料直接补齐了模型的知识盲区。",
+          "**清醒认识代价与适用边界**：Agentic 工作流并非零成本——原本 1 次 API 调用 3 秒出结果，改成 6 步工作流可能需要等 20–40 秒，且消耗更多 Token。因此不需要把所有简单问答都强行包成多步循环；但只要任务对准确性、完整性或专业深度有要求（写报告、写代码、处理复杂工单），用多一点等待时间换取显著跃升的质量，几乎总是超值的。"
+        ],
+        "plainExplanation": "**先看清传统单次提示（Non-agentic / Zero-shot）的致命短板**：假设你让模型“写一篇关于黑洞的深度研究文章”。在单次提示模式下，模型必须从第一个字一路往后接龙写到最后一个句号，中途不能停下来查网页，不能先列提纲，更不能写完回头删改——吴恩达打了一个极贴切的比方：这就好比要求一位人类作家**一口气写完论文，且全程不许按键盘上的退格键（Backspace）**。人类这么写肯定写不好，大模型同样写不好。\n\n**什么是 Agentic Workflow（智能体工作流）？**它指的是让基于 LLM 的应用**分多个步骤、带反馈循环**地完成任务，而不是指望一次调用一步到位。同样是写论文，Agentic 工作流会模仿人类作者的真实节奏拆成 6 步：① 先让模型列出结构化大纲 → ② 判断哪些论点缺少事实支撑、是否需要联网 → ③ 发出搜索词并下载参考网页 → ④ 结合查回来的资料写出初稿 → ⑤ 让模型回头审读初稿、挑出逻辑漏洞与空话 → ⑥ 根据审稿意见逐段修订成终稿。\n\n**为什么拆成多步后质量会脱胎换骨？**大模型每一轮推理的“专注力”是有限的。单次提示时，它既要同时构思结构、回忆冷门事实、拿捏措辞，又要兼顾前后连贯，极易顾此失彼或直接编造数据。拆成工作流后，每一步只聚焦一个明确子目标：查资料的只管搜准、写初稿的只管展开、审稿的只管挑刺，而且外部网页资料直接补齐了模型的知识盲区。\n\n**清醒认识代价与适用边界**：Agentic 工作流并非零成本——原本 1 次 API 调用 3 秒出结果，改成 6 步工作流可能需要等 20–40 秒，且消耗更多 Token。因此不需要把所有简单问答都强行包成多步循环；但只要任务对准确性、完整性或专业深度有要求（写报告、写代码、处理复杂工单），用多一点等待时间换取显著跃升的质量，几乎总是超值的。",
+        "humanViewLabel": "写作直觉",
+        "humanViewSummary": "单次提示是闭卷考场里不打草稿、不许涂改直接交卷；Agentic 工作流是先列提纲、翻参考书核对数据、写完初稿再拿红笔逐段审校修改后交卷。",
+        "modelViewLabel": "6 步写作工作流伪代码",
+        "modelViewMono": "outline = llm(\"列文章大纲\", topic)\nqueries = llm(\"生成搜索词\", outline)\ndocs = search_web(queries)\ndraft = llm(\"基于资料写初稿\", outline, docs)\ncritique = llm(\"挑出逻辑与事实漏洞\", draft)\nfinal = llm(\"按意见修订终稿\", draft, critique)",
+        "keyPoints": [
+          "**无退格键比喻**：单次提示（Zero-shot）强迫模型从头写到尾不许查资料也不许修改，质量天生受限。",
+          "**Agentic 工作流定义**：把复杂任务拆成多次 LLM 调用与工具交互组成的迭代步骤，逐步逼近高质量结果。",
+          "**经典 6 步论文循环**：列大纲 → 判断检索需求 → 联网抓取资料 → 写初稿 → 审读挑刺 → 修订成稿。",
+          "**质量与延迟的理性权衡**：多步工作流更慢且成本更高，但换来可靠度与深度的质变，适合高价值复杂任务。"
+        ],
+        "pandaTip": "下次写提示词调了半小时还是答不好，别再往单条 Prompt 里硬塞 20 条规矩了——把任务拆成“生成 + 检查 + 修改”两三步，效果往往立刻翻番。",
+        "comparisonPair": {
+          "badTitle": "单次提示（无退格键直出）",
+          "badText": "把所有要求塞进一条 Prompt，逼模型从头写到尾，既不能联网查证也不能回头改错，遇到长文或复杂逻辑极易胡编和前后矛盾。",
+          "goodTitle": "Agentic 多步工作流",
+          "goodText": "拆成大纲、联网检索、初稿、审稿挑刺、修订 6 步迭代；虽然多花几秒钟，但每步专注单一目标，质量产生质的飞跃。"
+        }
+      },
+      "quickCheck": {
+        "prompt": "吴恩达用“不许按退格键一口气写完论文”来类比哪种大模型使用方式？",
+        "options": [
+          "分步规划、联网查资料并反复修订的 Agentic 工作流",
+          "传统的单次提示（Zero-shot / Non-agentic），要求模型一次推理从头生成到尾",
+          "开启了流式输出（SSE）的多轮工具调用系统"
+        ],
+        "correctIndex": 1,
+        "explanation": "单次提示要求模型在一次生成里从第一个 Token 写到最后一个 Token，不能检索也不能回改，就像逼人写论文全程不许按退格键。"
+      },
+      "protocolDrawer": {
+        "drawerTitle": "执行轨迹 · 单次直出 vs 6 步研究写作流",
+        "protocolLabel": "Workflow Trace · Essay Pipeline",
+        "monoPayload": "# Non-agentic (1 call, 3.2s)\nres = llm(f\"写一篇黑洞科普论文\")\n# -> 缺最新数据，首尾观点偶尔矛盾\n\n# Agentic Workflow (6 steps, 24.5s)\n# S1: outline   -> 5 sections\n# S2: need_web? -> True (3 queries)\n# S3: fetch_web -> 9 pages downloaded\n# S4: draft_v1  -> 1,400 words\n# S5: critique  -> 3 factual gaps found\n# S6: revise_v2 -> verified final essay",
+        "annotations": [
+          {
+            "marker": "01",
+            "label": "S1–S3 解决事实与结构",
+            "detail": "先定骨架再补外部真实资料，根治单次直出容易胡编数据的毛病。"
+          },
+          {
+            "marker": "02",
+            "label": "S5–S6 相当于按下“退格键”",
+            "detail": "独立的审稿步骤专门挑毛病，再交由修订步改写，质量显著高于一步到位。"
+          },
+          {
+            "marker": "03",
+            "label": "总耗时上升但可控",
+            "detail": "延迟从 3 秒拉长到 24 秒，但文档可直接交付，省去人类大量返工。"
+          }
+        ]
+      },
+      "challenge": {
+        "archetype": "clinic_triage",
+        "instruction": "按吴恩达在 Module 1 演示的“研究论文撰写 Agentic 工作流”，依次排列以下 6 个标准执行阶段：",
+        "items": [
+          {
+            "id": "wf-4",
+            "label": "结合大纲与抓取资料撰写论文初稿（Draft）",
+            "detail": "把查到的事实材料融入既定结构"
+          },
+          {
+            "id": "wf-1",
+            "label": "根据主题生成结构化文章大纲（Outline）",
+            "detail": "先搭好逻辑骨架再动笔"
+          },
+          {
+            "id": "wf-6",
+            "label": "根据修改意见逐段修订输出终稿（Revise）",
+            "detail": "修补漏洞并统一全文语气"
+          },
+          {
+            "id": "wf-2",
+            "label": "判断哪些论点需要补充最新外部事实并拟定检索词",
+            "detail": "识别知识盲区，明确要查什么"
+          },
+          {
+            "id": "wf-5",
+            "label": "重读初稿并挑出论证漏洞、遗漏与不流畅之处（Critique）",
+            "detail": "让模型拥有“按退格键审校”的能力"
+          },
+          {
+            "id": "wf-3",
+            "label": "调用搜索引擎检索并下载相关参考网页",
+            "detail": "引入外部真实信息支撑论点"
+          }
+        ],
+        "correctItemIDs": [
+          "wf-1",
+          "wf-2",
+          "wf-3",
+          "wf-4",
+          "wf-5",
+          "wf-6"
+        ],
+        "requiresExactOrder": true,
+        "successCelebration": "6 步论文工作流顺序完全正确！从列大纲、查资料、写初稿到审读挑刺与修订，这就是 Agentic 工作流超越单次直出的秘密。",
+        "coaching": {
+          "whatHit": "工作流阶段顺序错位：未遵循“先搭大纲 -> 查资料 -> 写初稿 -> 审稿挑刺 -> 修订终稿”的迭代逻辑。",
+          "prodBlast": "如果在查资料前就急着写终稿、或在写初稿前就尝试审稿，工作流要么空转编造事实，要么根本没有可修改的底稿。",
+          "mantra": "先定大纲再查证，先出初稿再挑刺，最后修订交终稿。"
+        },
+        "template": "pipeline_ordering",
+        "exercisePayload": {}
+      },
+      "vaultCard": {
+        "number": 9,
+        "title": "单次提示 vs Agentic 多步工作流",
+        "oneLineMantra": "别逼模型不按退格键一次交卷：把复杂任务拆成规划、检索、起草、审校多步迭代。",
+        "plainSummary": "传统单次提示（Zero-shot）如同让人类写论文全程不许按退格键，模型难以同时兼顾结构、事实与措辞。Agentic 工作流将任务拆成多次 LLM 调用与工具协作（如写论文的 6 步循环：大纲→检索决策→搜网页→初稿→审稿→修订），用可接受的额外耗时换取产出质量的质的飞跃。",
+        "protocolTemplate": "# 6-Step Agentic Essay Loop\noutline = plan_outline(topic)\nqueries = decide_search(outline)\ndocs    = fetch_web(queries)\ndraft   = write_draft(outline, docs)\nnotes   = critique_draft(draft)\nfinal   = revise_essay(draft, notes)",
+        "productionChecklist": [
+          "遇到单条超长 Prompt 反复调不好时，优先拆解为“生成 -> 审校 -> 修订”多步工作流而非继续堆砌规则",
+          "把需要最新事实或私有数据的环节显式拆出为外部检索步骤，不靠模型死记硬背",
+          "为每个工作流步骤记录独立耗时与 Token 消耗，确保多步延迟仍在业务可接受 SLA 内",
+          "简单确定性单步任务（如短句翻译、固定标签分类）保持单次调用，避免过度工程化"
+        ],
+        "tags": [
+          "#多步工作流",
+          "#核心心智"
+        ]
+      },
+      "evolutionTip": null,
+      "fsrsSeed": {
+        "cardId": "fsrs-02-01",
+        "frontPrompt": "吴恩达如何用生活类比解释单次提示（Non-agentic）的局限？Agentic 论文写作工作流包含哪 6 步？",
+        "backAnswer": "单次提示像逼人一口气写论文且不许按退格键修改。6 步工作流依次为：列大纲 → 判断检索需求 → 搜索并下载网页 → 写初稿 → 审读挑刺 → 修订成稿。",
+        "protocolHint": "Outline -> Search -> Draft -> Critique -> Revise",
+        "initialIntervalsDays": [
+          1,
+          3,
+          7,
+          21
+        ]
+      },
+      "codeExample": {
+        "title": "6 步 Agentic 写作循环最小实现",
+        "language": "python",
+        "code": "def run_essay_workflow(topic: str, llm, web):\n    outline = llm(\"列3节大纲\", topic)\n    queries = llm(\"生成2条搜索词\", outline)\n    docs = web.search(queries)\n    draft = llm(\"结合资料写初稿\", docs)\n    notes = llm(\"挑出事实与逻辑问题\", draft)\n    final = llm(\"按意见修订终稿\", notes)\n    return final\n\n# 相比单次直出，多步循环支持查证与回改\nsteps = [\"大纲\", \"检索\", \"初稿\", \"审稿\", \"修订\"]\nprint(\" -> \".join(steps))",
+        "simulatedOutput": "大纲 -> 检索 -> 初稿 -> 审稿 -> 修订\n-> 用多步迭代赋予模型“按退格键改稿”的能力",
+        "outputLabel": "运行输出"
+      }
+    },
+    {
+      "id": "ch-02-02",
+      "pillar": "agentic-workflows",
+      "code": "2.2",
+      "slug": "dlai-2-2-degrees-of-autonomy",
+      "title": "自主度光谱：低自主、半自主与高自主",
+      "estimatedMinutes": 5,
+      "tags": [
+        "#自主度光谱",
+        "#架构选型"
+      ],
+      "hookBlock": {
+        "kickerMono": "DLAI M1 · LESSON 2.2",
+        "sfSymbol": "slider.horizontal.3",
+        "headline": "别再争论“这算不算真正的 Agent”：把 Agentic 当作连续光谱来选型",
+        "body": "行业里常有人争得面红耳赤：写死步骤的流水线到底算不算 Agent？吴恩达给出了一句极其务实的解法——把“agentic”当作形容词而非非黑即白的标签，根据业务可控性要求，在自主度光谱上选最合适的那一档。"
+      },
+      "conceptBlock": {
+        "sectionTitle": "从低自主到高自主的三档连续光谱",
+        "hookLine": "当前商业落地中大量高价值应用都在低自主与半自主区，而非完全放飞的高自主端",
+        "paragraphs": [
+          "**把 “Agentic” 当作形容词，终结无意义的标签争论**：不要问“这个系统是不是真正的 Agent”，而要问“这个系统有多大程度的自主性（How agentic is it?）”。就像自动驾驶分为 L1 到 L5，AI 应用的自主度也是一条连续的**自主度光谱（Spectrum of Autonomy）**，不同业务需要的自由度截然不同。",
+          "**左端 · 低自主度（Less Autonomous）——商业落地的压舱石**：开发者在代码里提前写死执行顺序与要调用的工具。比如一个行业简报助手：第 1 步固定调用搜索 API 抓 3 篇网页，第 2 步固定把网页喂给模型总结，第 3 步固定发给排版函数。模型只负责每一步里的“理解与生成”，**不能擅自改变流程**。吴恩达特别强调：**当今商业世界里大量真正赚钱、稳定落地的 AI 应用都位于低自主度这一端**，因为它高度可控、好测试、出问题一眼就能定位。",
+          "**中段 · 半自主度（Semi-Autonomous）——规则内的灵活决策**：开发者仍然提前定义好有限的“工具箱”和边界，但允许 LLM 根据当前用户输入**动态决定调用哪个工具、走哪条分支**。比如研究助手面对“昨天 Nvidia 财报如何？”时自主决定调用新闻搜索 API，而面对“Transformer 原始论文公式”时改调 arXiv 论文检索工具——既保留灵活性，又不会越过开发者的安全护栏。",
+          "**右端 · 高自主度（Highly Autonomous）——探索前沿但难控**：系统不仅自己规划要走哪几步、调用哪些工具，甚至还能在运行现场**自己写新代码、造新工具、根据环境反馈随时推翻重来**（如自主编程 Agent 或操作浏览器的 Computer Use）。这类系统上限极高，但可预测性、成本控制和线上可靠性也最脆弱。工程黄金原则是：**永远优先选用能解决业务问题的最低自主度**，只在固定流程实在枚举不完时才向右放权。"
+        ],
+        "plainExplanation": "**把 “Agentic” 当作形容词，终结无意义的标签争论**：不要问“这个系统是不是真正的 Agent”，而要问“这个系统有多大程度的自主性（How agentic is it?）”。就像自动驾驶分为 L1 到 L5，AI 应用的自主度也是一条连续的**自主度光谱（Spectrum of Autonomy）**，不同业务需要的自由度截然不同。\n\n**左端 · 低自主度（Less Autonomous）——商业落地的压舱石**：开发者在代码里提前写死执行顺序与要调用的工具。比如一个行业简报助手：第 1 步固定调用搜索 API 抓 3 篇网页，第 2 步固定把网页喂给模型总结，第 3 步固定发给排版函数。模型只负责每一步里的“理解与生成”，**不能擅自改变流程**。吴恩达特别强调：**当今商业世界里大量真正赚钱、稳定落地的 AI 应用都位于低自主度这一端**，因为它高度可控、好测试、出问题一眼就能定位。\n\n**中段 · 半自主度（Semi-Autonomous）——规则内的灵活决策**：开发者仍然提前定义好有限的“工具箱”和边界，但允许 LLM 根据当前用户输入**动态决定调用哪个工具、走哪条分支**。比如研究助手面对“昨天 Nvidia 财报如何？”时自主决定调用新闻搜索 API，而面对“Transformer 原始论文公式”时改调 arXiv 论文检索工具——既保留灵活性，又不会越过开发者的安全护栏。\n\n**右端 · 高自主度（Highly Autonomous）——探索前沿但难控**：系统不仅自己规划要走哪几步、调用哪些工具，甚至还能在运行现场**自己写新代码、造新工具、根据环境反馈随时推翻重来**（如自主编程 Agent 或操作浏览器的 Computer Use）。这类系统上限极高，但可预测性、成本控制和线上可靠性也最脆弱。工程黄金原则是：**永远优先选用能解决业务问题的最低自主度**，只在固定流程实在枚举不完时才向右放权。",
+        "humanViewLabel": "管理直觉",
+        "humanViewSummary": "低自主像按标准 SOP 作业的流水线专员（稳定零差错）；半自主像手握工具清单按需派单的值班经理；高自主像没有剧本自己闯关的探险队员——财务报销肯定选前者，绝不交给探险队员自由发挥。",
+        "modelViewLabel": "自主度三档路由示例",
+        "modelViewMono": "autonomy_map = {\n  \"invoice_extract\": \"LOW\",   # 写死步骤\n  \"support_router\":  \"SEMI\",  # 选预定义工具\n  \"unknown_ci_bug\":  \"HIGH\",  # 动态规划写码\n}",
+        "keyPoints": [
+          "**把 Agentic 当形容词**：抛弃非黑即白的“真假 Agent”争论，用连续自主度光谱衡量系统自由度。",
+          "**低自主（写死步骤）商业价值巨大**：所有步骤与工具由代码硬编码，模型专注生成，稳定可控、极易上线。",
+          "**半自主（动态选工具/分支）兼顾灵活与安全**：工具集由工程师圈定，模型在白名单内决定查新闻还是查论文。",
+          "**高自主（自规划/自造工具）谨慎放权**：适合路径无法预知的编码/研究任务，切忌盲目用于严肃交易流程。"
+        ],
+        "pandaTip": "向老板或客户提案时，如果能用“低自主固定工作流”稳定做到 98% 准确率，就千万别为了听起来酷炫硬上“高自主全自动 Agent”把可靠性拉低到 75%。",
+        "diagramSteps": [
+          {
+            "id": "s1",
+            "badge": "LOW",
+            "title": "低自主（固定工作流）",
+            "caption": "步骤与工具全由代码写死，模型只做局部生成，商业高价值主力",
+            "sfSymbol": "lock.shield.fill"
+          },
+          {
+            "id": "s2",
+            "badge": "SEMI",
+            "title": "半自主（动态路由）",
+            "caption": "工具集预定义，由 LLM 动态判断调新闻 API 还是查论文库",
+            "sfSymbol": "arrow.triangle.branch"
+          },
+          {
+            "id": "s3",
+            "badge": "HIGH",
+            "title": "高自主（自规划/造工具）",
+            "caption": "模型自行编排步骤甚至现场写代码，上限高但可控性更弱",
+            "sfSymbol": "sparkles"
+          }
+        ]
+      },
+      "quickCheck": {
+        "prompt": "根据吴恩达关于“自主度光谱”的课程观点，下面哪一项描述最准确？",
+        "options": [
+          "只有完全由模型自己规划并编写新工具的系统才有商业价值，低自主流水线没有用",
+          "把 agentic 当作形容词看光谱；当前大量创造真实商业价值的应用位于低自主或半自主区间",
+          "高自主系统总是比低自主系统更省钱、更好调试"
+        ],
+        "correctIndex": 1,
+        "explanation": "吴恩达强调不要用二元标签看 Agent，低自主和半自主系统因为可控、可测、低成本，反而承载了当前商业落地中的大量高价值场景。"
+      },
+      "protocolDrawer": {
+        "drawerTitle": "光谱对照 · 三档自主度的控制权分配表",
+        "protocolLabel": "Architecture · Autonomy Spectrum",
+        "monoPayload": "# 1. LOW  (固定工作流)\n#    Steps: 代码写死 | Tools: 代码写死\n#    例: 固定抓3网页 -> 总结 -> 存库\n\n# 2. SEMI (半自主路由)\n#    Steps: 分支有限 | Tools: 模型从白名单挑\n#    例: 判断搜新闻 API 还是 arXiv 论文\n\n# 3. HIGH (高自主规划)\n#    Steps: 模型自定 | Tools: 可现场写代码\n#    例: 自主排障 CI 或浏览网页订票",
+        "annotations": [
+          {
+            "marker": "01",
+            "label": "控制权从代码逐步移交模型",
+            "detail": "越往右，模型接管的决策面越大，但确定性与可测试性也同步下降。"
+          },
+          {
+            "marker": "02",
+            "label": "半自主是客服与助手的甜点区",
+            "detail": "工具边界锁定在白名单内，既能应付多样提问，又能严格防越权。"
+          },
+          {
+            "marker": "03",
+            "label": "可随数据成熟度渐进放权",
+            "detail": "成熟团队常先跑通低自主版本拿评测数据，再在瓶颈处局部放开半自主。"
+          }
+        ]
+      },
+      "challenge": {
+        "archetype": "protocol_routing_stepper",
+        "instruction": "补全下方业务架构分级器的 3 处自主度档位（`\"LOW\"` / `\"SEMI\"` / `\"HIGH\"`），为发票提取、多源问答与未知代码排障匹配最低够用自主度：",
+        "items": [
+          {
+            "id": "lvl-low",
+            "label": "\"LOW\"",
+            "detail": "固定 SOP 与工具序列，最高可控性"
+          },
+          {
+            "id": "lvl-semi",
+            "label": "\"SEMI\"",
+            "detail": "预定义工具白名单，由模型动态路由"
+          },
+          {
+            "id": "lvl-high",
+            "label": "\"HIGH\"",
+            "detail": "动态多步规划甚至现场写代码试错"
+          }
+        ],
+        "correctItemIDs": [
+          "lvl-low",
+          "lvl-semi",
+          "lvl-high"
+        ],
+        "requiresExactOrder": false,
+        "successCelebration": "自主度定级精准！固定发票用 LOW、双源路由用 SEMI、未知排障才放开 HIGH，兼顾可靠性与解决问题的上限。",
+        "coaching": {
+          "whatHit": "把固定 SOP 过度拔高了自主度，或把需要动态写码试错的未知排障锁死在了低自主档。",
+          "prodBlast": "给固定财务发票套用高自主规划会引入不可控幻觉与高延迟；反之把开放排障写死流程则根本跑不通未知报错。",
+          "mantra": "按需选最低够用自主度：SOP 锁 LOW，多工具选 SEMI，未知探索开 HIGH。"
+        },
+        "template": "inline_code_blank",
+        "exercisePayload": {
+          "inlineBlank": {
+            "language": "python",
+            "headerTitle": "autonomy_picker.py · 补全三档自主度定级",
+            "codeLines": [
+              "def pick_autonomy(task: str) -> str:",
+              "    # 固定抓取发票字段并落库",
+              "    if task == \"invoice_pipeline\":",
+              "        return {{b1}}",
+              "    # 在新闻API与arXiv间动态择一检索",
+              "    if task == \"research_source_pick\":",
+              "        return {{b2}}",
+              "    # 面对未知报错自主规划并编写修复代码",
+              "    if task == \"open_ended_debug\":",
+              "        return {{b3}}",
+              "    return \"LOW\""
+            ],
+            "blanks": [
+              {
+                "id": "b1",
+                "label": "固定发票提取流水线",
+                "expectedTokenID": "lvl-low"
+              },
+              {
+                "id": "b2",
+                "label": "预定义工具内动态选源",
+                "expectedTokenID": "lvl-semi"
+              },
+              {
+                "id": "b3",
+                "label": "未知故障自规划写码修复",
+                "expectedTokenID": "lvl-high"
+              }
+            ],
+            "tokenBank": [
+              {
+                "id": "lvl-low",
+                "label": "\"LOW\"",
+                "detail": "代码写死步骤与工具，最稳最易测"
+              },
+              {
+                "id": "lvl-semi",
+                "label": "\"SEMI\"",
+                "detail": "工具预定义，由模型动态选分支"
+              },
+              {
+                "id": "lvl-high",
+                "label": "\"HIGH\"",
+                "detail": "模型自主规划步骤并可现场写代码"
+              },
+              {
+                "id": "lvl-zero",
+                "label": "\"NONE\"",
+                "detail": "完全不调用大模型的纯规则脚本"
+              }
+            ]
+          }
+        }
+      },
+      "vaultCard": {
+        "number": 10,
+        "title": "自主度光谱与最低够用原则",
+        "oneLineMantra": "把 Agentic 当形容词看光谱：商业落地优先选能完成任务的最低自主度。",
+        "plainSummary": "不要争论系统是否属于“真正的 Agent”，而应按低自主（步骤与工具全部写死）、半自主（工具预定义、模型动态择优分支）、高自主（模型自规划甚至写新代码）连续光谱选型。大量高价值商业应用位于低/半自主区，稳定、省钱、易排障。",
+        "protocolTemplate": "# 自主度选型阶梯 (可控性由高到低)\n# 1. LOW : 固定步骤 + 固定工具 (商业主力)\n# 2. SEMI: 白名单工具 + 模型动态路由\n# 3. HIGH: 动态规划 + 沙盒执行 (仅必要时)\ndef pick(sop_fixed, tools_known):\n    if sop_fixed: return \"LOW\"\n    return \"SEMI\" if tools_known else \"HIGH\"",
+        "productionChecklist": [
+          "立项评审先画业务流程图：若步骤可枚举，果断用 LOW 固定工作流而非盲目上高自主规划",
+          "采用 SEMI 半自主模式时，把可选工具严格收口在白名单 Schema 内，记录每次路由命中率",
+          "只有在开放式排障、深度研究等无法枚举路径的场景，才放开 HIGH 自主度并配套步数上限与沙盒",
+          "团队内部沟通统一用“自主度等级”替代“是不是真 Agent”，聚焦可控性与评测指标"
+        ],
+        "tags": [
+          "#自主度光谱",
+          "#架构选型"
+        ]
+      },
+      "evolutionTip": null,
+      "fsrsSeed": {
+        "cardId": "fsrs-02-02",
+        "frontPrompt": "吴恩达将 Agent 自主度光谱划分为哪三个区间？为什么商业高价值应用大多集中在低/半自主区？",
+        "backAnswer": "分为低自主（步骤和工具全写死）、半自主（工具预定义，模型动态选分支/工具）、高自主（模型自行规划甚至写新代码）。低/半自主区流程可控、成本可预测、测试排障清晰，因此承载了大量真实商业落地。",
+        "protocolHint": "Spectrum: Less Autonomous -> Semi -> Highly Autonomous",
+        "initialIntervalsDays": [
+          1,
+          3,
+          7,
+          21
+        ]
+      },
+      "codeExample": {
+        "title": "三档自主度架构快速决策器",
+        "language": "python",
+        "code": "def choose_autonomy(\n    fixed_sop: bool,\n    fixed_tools: bool,\n) -> str:\n    if fixed_sop:\n        return \"LOW: 写死步骤，最稳易测\"\n    if fixed_tools:\n        return \"SEMI: 白名单内动态选工具\"\n    return \"HIGH: 自主规划，须配沙盒上限\"\n\nprint(\"发票入库 ->\", choose_autonomy(True, True))\nprint(\"选新闻/论文 ->\", choose_autonomy(False, True))\nprint(\"未知排障 ->\", choose_autonomy(False, False))",
+        "simulatedOutput": "发票入库 -> LOW: 写死步骤，最稳易测\n选新闻/论文 -> SEMI: 白名单内动态选工具\n未知排障 -> HIGH: 自主规划，须配沙盒上限",
+        "outputLabel": "运行输出"
+      }
+    },
+    {
+      "id": "ch-02-03",
+      "pillar": "agentic-workflows",
+      "code": "2.3",
+      "slug": "dlai-2-3-three-benefits-performance-parallel-modularity",
+      "title": "工作流三大收益：性能反超、并行加速与模块化",
+      "estimatedMinutes": 5,
+      "tags": [
+        "#工作流收益",
+        "#HumanEval"
+      ],
+      "hookBlock": {
+        "kickerMono": "DLAI M1 · LESSON 2.3",
+        "sfSymbol": "bolt.horizontal.circle.fill",
+        "headline": "弱模型配好工作流能反超强模型：揭秘 Agentic 架构的三大硬核红利",
+        "body": "为什么业界不再只傻等下一代大模型发布？吴恩达在课程中用三组极具冲击力的实证告诉你：合理的 Agentic 工作流能带来性能跨代反超、9 路并行提速以及像换零件一样的模块化热插拔。"
+      },
+      "conceptBlock": {
+        "sectionTitle": "性能反超、并发加速与组件热插拔",
+        "hookLine": "HumanEval 上 GPT-3.5+工作流反超单次 GPT-4（67%），黑洞调研可 3×3=9 网页并行抓取",
+        "paragraphs": [
+          "**第一大收益：显著提升效果，甚至实现“以弱胜强”**：在经典的 **HumanEval** 编程基准测试中，当时最强的 **GPT-4 单次直出（Zero-shot）正确率约为 67%**；而把弱了一整代的 **GPT-3.5** 放进“写代码 → 自测反思 → 修正”的 Agentic 工作流里，它的最终通过率反而**超越了单次直出的 GPT-4**！而如果把 GPT-4 也放进同样的工作流里，分数更是大幅跃升。这证明：与其苦等更贵的新基座模型，打磨工作流往往能立刻收获一整代的性能红利。",
+          "**第二大收益：天然并行加速（Parallelism），把串行等待变并发冲刺**：人类调研一个课题只能一次读一篇文章，但 Agentic 工作流天生适合并发。以吴恩达课堂演示的**“黑洞研究报告”**为例：系统并行发起 **3 次模型调用**同时生成 3 组不同角度的搜索词，每组搜索词返回 3 个链接，接着直接并发拉起 **3 × 3 = 9 个网页下载与摘要任务**同时跑完——原本串行要等近一分钟的资料收集，并行后几秒就能汇总完成。",
+          "**第三大收益：模块化可插拔（Modularity），绝不被单一厂商锁死**：当一个大任务被拆成清晰的独立步骤后，每一步都可以像电脑硬件一样单独升级或替换。吴恩达分享了团队的真实工程日常：他们经常在不同搜索引擎（**Google、Bing、DuckDuckGo、Tavily、You.com**）之间热插拔对比信源质量，也会按步骤难度混搭不同厂商模型——简单提取用低价快模型，难啃的审稿规划步换用强推理模型，整个系统不用推倒重写。",
+          "**把三大收益落到真实架构设计里**：设计任何多步 Agent 时，先画一张依赖图（DAG）：① 彼此不依赖的子步骤（多路搜索、多网页抓取、多维度审查）一律用 `asyncio.gather` 并发跑，直接把端到端耗时砍半；② 为搜索工具和 LLM 客户端抽象统一接口，随时能换更便宜、更快的供应商；③ 在困难任务上优先加一层反思/验证步，常比直接升级最贵模型更划算。"
+        ],
+        "plainExplanation": "**第一大收益：显著提升效果，甚至实现“以弱胜强”**：在经典的 **HumanEval** 编程基准测试中，当时最强的 **GPT-4 单次直出（Zero-shot）正确率约为 67%**；而把弱了一整代的 **GPT-3.5** 放进“写代码 → 自测反思 → 修正”的 Agentic 工作流里，它的最终通过率反而**超越了单次直出的 GPT-4**！而如果把 GPT-4 也放进同样的工作流里，分数更是大幅跃升。这证明：与其苦等更贵的新基座模型，打磨工作流往往能立刻收获一整代的性能红利。\n\n**第二大收益：天然并行加速（Parallelism），把串行等待变并发冲刺**：人类调研一个课题只能一次读一篇文章，但 Agentic 工作流天生适合并发。以吴恩达课堂演示的**“黑洞研究报告”**为例：系统并行发起 **3 次模型调用**同时生成 3 组不同角度的搜索词，每组搜索词返回 3 个链接，接着直接并发拉起 **3 × 3 = 9 个网页下载与摘要任务**同时跑完——原本串行要等近一分钟的资料收集，并行后几秒就能汇总完成。\n\n**第三大收益：模块化可插拔（Modularity），绝不被单一厂商锁死**：当一个大任务被拆成清晰的独立步骤后，每一步都可以像电脑硬件一样单独升级或替换。吴恩达分享了团队的真实工程日常：他们经常在不同搜索引擎（**Google、Bing、DuckDuckGo、Tavily、You.com**）之间热插拔对比信源质量，也会按步骤难度混搭不同厂商模型——简单提取用低价快模型，难啃的审稿规划步换用强推理模型，整个系统不用推倒重写。\n\n**把三大收益落到真实架构设计里**：设计任何多步 Agent 时，先画一张依赖图（DAG）：① 彼此不依赖的子步骤（多路搜索、多网页抓取、多维度审查）一律用 `asyncio.gather` 并发跑，直接把端到端耗时砍半；② 为搜索工具和 LLM 客户端抽象统一接口，随时能换更便宜、更快的供应商；③ 在困难任务上优先加一层反思/验证步，常比直接升级最贵模型更划算。",
+        "humanViewLabel": "团队直觉",
+        "humanViewSummary": "与其花十倍高薪只雇一位全能天才闭卷硬扛，不如把活拆给配合默契的小组：3 个人同时上网各搬 3 篇资料（9 路并行），写完再互审一轮，哪个数据库不好用随时换掉，又快又稳。",
+        "modelViewLabel": "3×3 并行抓取消耗对比",
+        "modelViewMono": "# 串行抓 9 个网页 (每页 2.0s) -> 18.0s\n# 并行抓 9 个网页 (asyncio.gather) -> ~2.3s\n# 端到端提速 7.8x，质量零损失",
+        "keyPoints": [
+          "**工作流可实现跨代性能反超**：HumanEval 中 GPT-3.5 搭配 Agentic 反思工作流，得分反超单次直出仅 **67%** 的 GPT-4。",
+          "**3×3=9 并发消除人类串行瓶颈**：黑洞报告案例中并行生成 3 组检索词、同时抓取分析 9 个网页，大幅压缩总延迟。",
+          "**模块化支持工具与模型热插拔**：搜索（Google/Bing/DuckDuckGo/Tavily/You.com）与不同厂商模型可按步骤独立替换。",
+          "**工程落地靠 DAG 依赖拆解**：把无依赖步骤并行化，把外部依赖接口化，同时收获速度、质量与议价权。"
+        ],
+        "pandaTip": "别忘了控制并发上限（如 `asyncio.Semaphore(5)`）：并行拉 9 个网页很爽，但同时并发 100 路容易瞬间触发目标网站或 API 的 429 限流。",
+        "diagramSteps": [
+          {
+            "id": "s1",
+            "badge": "01",
+            "title": "性能反超（HumanEval）",
+            "caption": "GPT-3.5 + 迭代工作流反超单次直出 67% 的 GPT-4",
+            "sfSymbol": "chart.line.uptrend.xyaxis"
+          },
+          {
+            "id": "s2",
+            "badge": "02",
+            "title": "并发加速（3×3=9）",
+            "caption": "黑洞研究并行生成 3 组搜索词并同时下载分析 9 个网页",
+            "sfSymbol": "bolt.fill"
+          },
+          {
+            "id": "s3",
+            "badge": "03",
+            "title": "模块化热插拔",
+            "caption": "搜索引擎（Tavily/Bing/Google）与不同模型按步骤独立替换",
+            "sfSymbol": "square.grid.2x2.fill"
+          }
+        ]
+      },
+      "quickCheck": {
+        "prompt": "在吴恩达展示的 HumanEval 代码基准测试对比中，最颠覆直觉的结论是什么？",
+        "options": [
+          "不管用什么工作流，弱模型的得分永远不可能超过强模型的单次直出",
+          "较弱的 GPT-3.5 配合 Agentic 迭代工作流后，得分反而超越了单次直出约 67% 的 GPT-4",
+          "单次提示（Zero-shot）在所有编程任务上都比多步工作流更准确"
+        ],
+        "correctIndex": 1,
+        "explanation": "HumanEval 实验表明，工作流带来的迭代改错增益甚至可以弥补一整代基座模型的能力差距；当然，更强模型叠加工作流会更强。"
+      },
+      "protocolDrawer": {
+        "drawerTitle": "性能与延迟 · 串行 vs 3×3 并行调研轨迹对比",
+        "protocolLabel": "Telemetry · Parallel Fan-out",
+        "monoPayload": "# Black-hole Research Fan-out\n[T+0.0s] 3x LLM calls -> 3 search queries\n[T+1.2s] 3x Search API -> 9 candidate URLs\n[T+2.4s] 9x async fetch_page() in parallel\n[T+4.8s] All 9 pages parsed (vs 22s serial)\n# Swap provider with 1 config line:\nSEARCH_PROVIDER = \"tavily\"  # or \"you.com\"",
+        "annotations": [
+          {
+            "marker": "01",
+            "label": "扇出（Fan-out）压缩长尾",
+            "detail": "总耗时取决于最慢的那 1 个网页，而不是 9 个网页耗时的简单相加。"
+          },
+          {
+            "marker": "02",
+            "label": "单点失败不拖垮全局",
+            "detail": "用 return_exceptions=True 容忍个别网页超时，其余 8 篇照常汇总。"
+          },
+          {
+            "marker": "03",
+            "label": "配置化热插拔供应商",
+            "detail": "搜索与模型抽象成统一适配层后，可随时按组件评测结果切换最佳实现。"
+          }
+        ]
+      },
+      "challenge": {
+        "archetype": "protocol_routing_stepper",
+        "instruction": "逐步追踪黑洞研究助手的 4 个演进帧，从最初单次直出升级到并行+模块化工作流后，选出 2 项直接带来“质量反超”与“延迟骤降”的核心架构动作：",
+        "items": [
+          {
+            "id": "ben-par",
+            "label": "将 3 组检索词与 9 个网页抓取改为异步并行扇出（asyncio.gather）",
+            "detail": "把串行 18 秒的网络等待压缩至单次往返耗时"
+          },
+          {
+            "id": "ben-loop",
+            "label": "在生成代码/报告后增加独立审校与修正工作流步骤",
+            "detail": "复现 HumanEval 级工作流增益，显著拉高准确率"
+          },
+          {
+            "id": "ben-lock",
+            "label": "把单一搜索引擎和单一最贵模型硬编码写死在业务主逻辑里",
+            "detail": "丧失模块化热插拔能力，无法按步降本提质"
+          },
+          {
+            "id": "ben-serial",
+            "label": "坚持用单线程逐篇串行读取 9 个网页以保证顺序一致",
+            "detail": "白白浪费并发加速红利，拖慢端到端体验"
+          }
+        ],
+        "correctItemIDs": [
+          "ben-par",
+          "ben-loop"
+        ],
+        "requiresExactOrder": false,
+        "successCelebration": "洞察精准！并行扇出把 9 页抓取耗时砍掉近 8 成，反思修正工作流则带来跨代质量飞跃，再配合模块化抽象就能持续进化。",
+        "coaching": {
+          "whatHit": "没有抓住并发扇出（降延迟）与迭代工作流（提质量）两大核心杠杆，或误选了硬编码与串行等待。",
+          "prodBlast": "串行抓取会让用户面对几十秒白屏流失；硬编码单一模型与搜索引擎则会让后续评测发现瓶颈时无法快速替换。",
+          "mantra": "多步迭代提上限，无关步骤全并发，接口解耦热插拔。"
+        },
+        "template": "trace_step_predict",
+        "exercisePayload": {
+          "tracePredict": {
+            "headerTitle": "黑洞研究助手 · 质量与耗时演进追踪",
+            "frames": [
+              {
+                "id": "f1",
+                "stepLabel": "Stage 1",
+                "actor": "V0 · 单次直出（Zero-shot）",
+                "eventSummary": "直接要求模型写黑洞论文或 HumanEval 代码，无检索无修改",
+                "stateSnapshot": "{\n  \"humaneval_gpt4_zero_shot\": \"67%\",\n  \"fresh_citations\": 0,\n  \"latency_s\": 3.5\n}"
+              },
+              {
+                "id": "f2",
+                "stepLabel": "Stage 2",
+                "actor": "V1 · 串行多步工作流",
+                "eventSummary": "GPT-3.5 加入写→测→改循环，同时串行抓取 9 个黑洞网页",
+                "stateSnapshot": "{\n  \"gpt35_agentic_beats_gpt4\": true,\n  \"pages_fetched_serial\": 9,\n  \"latency_s\": 24.8\n}"
+              },
+              {
+                "id": "f3",
+                "stepLabel": "Stage 3",
+                "actor": "V2 · 3×3 并行扇出 + 模块化",
+                "eventSummary": "3 路检索词与 9 路网页下载并发执行，搜索源抽象为 Tavily/Bing 可换",
+                "stateSnapshot": "{\n  \"parallel_pages\": \"3 x 3 = 9\",\n  \"search_swappable\": true,\n  \"latency_s\": 5.6\n}"
+              },
+              {
+                "id": "f4",
+                "stepLabel": "Stage 4",
+                "actor": "架构归因判定",
+                "eventSummary": "对比 Stage 1 到 Stage 3，锁定带来质变的两大核心改动",
+                "stateSnapshot": "{\n  \"quality_jump\": \"YES\",\n  \"speedup\": \"4.4x\",\n  \"vendor_lock_in\": false\n}"
+              }
+            ],
+            "predictPrompt": "哪 2 项架构改动直接促成了“质量跨代提升”与“9 网页抓取大幅提速”？"
+          }
+        }
+      },
+      "vaultCard": {
+        "number": 11,
+        "title": "工作流三大收益：反超、并行与模块化",
+        "oneLineMantra": "工作流让弱模型也能反超单次强模型，无依赖步骤全并行，组件抽象热插拔。",
+        "plainSummary": "Agentic 工作流带来三大核心收益：1) 性能跃升（HumanEval 上 GPT-3.5 叠加工作流反超单次直出 67% 的 GPT-4）；2) 天然并行（黑洞研究 3×3=9 网页同步下载分析）；3) 模块化（Google/Bing/Tavily/You.com 搜索引擎与不同厂商模型可按步骤自由切换）。",
+        "protocolTemplate": "import asyncio\nasync def gather_pages(urls, sem):\n    async def one(u):\n        async with sem:\n            return await fetch(u)\n    return await asyncio.gather(\n        *(one(u) for u in urls),\n        return_exceptions=True,\n    )",
+        "productionChecklist": [
+          "在复杂生成任务中优先测试“中档模型 + 迭代工作流”，对比直接换最贵单次模型的性价比",
+          "梳理工作流 DAG，将多路检索、多页抓取、多维评审全部改写为有界并发（配合 Semaphore 限流）",
+          "使用 return_exceptions=True 隔离并发单路超时，防止 9 个网页里坏了 1 个拖垮整份报告",
+          "为搜索与 LLM 调用封装统一适配层，确保 1 行配置即可切换 Tavily/Google/Bing 或不同模型"
+        ],
+        "tags": [
+          "#工作流收益",
+          "#HumanEval"
+        ]
+      },
+      "evolutionTip": null,
+      "fsrsSeed": {
+        "cardId": "fsrs-02-03",
+        "frontPrompt": "吴恩达总结的 Agentic AI 三大核心收益是什么？请各举一个课程中的具体证据或案例。",
+        "backAnswer": "① 性能大幅提升（HumanEval 中 GPT-3.5+工作流反超单次 67% 的 GPT-4）；② 并行加速（黑洞研究报告 3 组检索词×3 网页=9 路并行下载分析）；③ 模块化可插拔（按需热插拔 Google/Bing/DuckDuckGo/Tavily/You.com 与不同模型）。",
+        "protocolHint": "Performance (HumanEval) + Parallelism (3x3) + Modularity",
+        "initialIntervalsDays": [
+          1,
+          3,
+          7,
+          21
+        ]
+      },
+      "codeExample": {
+        "title": "3×3 并行抓取消耗与模块化切换示例",
+        "language": "python",
+        "code": "import asyncio\n\nasync def fetch_one(url: str) -> str:\n    await asyncio.sleep(0.2)  # 模拟网络耗时\n    return f\"ok:{url}\"\n\nasync def run_blackhole(urls: list[str]):\n    # 9 个网页并发抓取，耗时≈最慢单页\n    tasks = [fetch_one(u) for u in urls]\n    return await asyncio.gather(*tasks)\n\nurls = [f\"p{i}\" for i in range(1, 10)]\nres = asyncio.run(run_blackhole(urls))\nprint(\"并发完成数:\", len(res))",
+        "simulatedOutput": "并发完成数: 9\n-> 串行需 1.8s，3x3=9 并发仅需 ~0.2s 全部收齐",
+        "outputLabel": "运行输出"
+      }
+    },
+    {
+      "id": "ch-02-04",
+      "pillar": "agentic-workflows",
+      "code": "2.4",
+      "slug": "dlai-2-4-application-difficulty-spectrum",
+      "title": "真实应用难度谱：从发票处理到 Computer Use",
+      "estimatedMinutes": 5,
+      "tags": [
+        "#落地难度谱",
+        "#业务选型"
+      ],
+      "hookBlock": {
+        "kickerMono": "DLAI M1 · LESSON 2.4",
+        "sfSymbol": "chart.bar.xaxis",
+        "headline": "同样是做 Agent，为什么发票提取一周就能上线，浏览器自动订机票却频频翻车？",
+        "body": "新手接手 AI 项目时最容易踩的坑，是分不清哪些业务今天就能稳稳落地，哪些场景还在技术深水区。吴恩达用四个从易到难的真实案例，帮你建立一眼看穿项目难度的工程直觉。"
+      },
+      "conceptBlock": {
+        "sectionTitle": "四类真实案例与落地难度判断法则",
+        "hookLine": "有清晰 SOP + 纯文本输入 = 极易落地；路径未知 + GUI 视觉交互 = 难度陡增",
+        "paragraphs": [
+          "**第一档 · 简单易落地（流程固定 + 纯文本输入）**：最经典的代表是**发票处理**与**客户订单邮件查询**。发票处理的 SOP 极其清晰：PDF 转文字 → 判断是否为发票 → 提取开票方、地址、金额、到期日 → 写入数据库。订单邮件查询也同样规范：从客户邮件里提取订单号 → 查数据库拿到物流状态 → 起草礼貌回复 → **交给人工审核一眼后点击发送（Human-in-the-Loop）**。这类业务步骤确定、输入是规整文本，今天就能做到极高准确率上线。",
+          "**第二档 · 中等难度（步骤不固定，需动态查库与校验规则）**：典型代表是**通用电商客服 Agent**。顾客可能问“你们有没有黑色或蓝色的牛仔裤？”，Agent 需要自己决定多次查询不同颜色的库存表；下一位顾客又说“我想退掉上周买的沙滩巾”，Agent 必须先查购买记录，再核对**退货政策（如 30 天内且未使用）**，最后才能生成退货单。因为问题千变万化，系统必须跨入半自主区动态调用工具并严守业务校验规则。",
+          "**第三档 · 困难深水区（未知路径 + 视觉/GUI 浏览器操作）**：代表是 **Computer Use（让模型直接看屏幕、点鼠标操作浏览器）**。吴恩达在课堂上演示了一个真实任务：帮用户查“旧金山（SFO）飞往华盛顿（DCA）的航班座位”。模型先打开美联航官网，结果在页面交互里卡住了，最后绕道转去 **Google Flights** 才勉强找到答案。吴恩达非常坦诚地指出：**目前的 Computer Use 失败率依然偏高、速度慢，尚不足以承担关键生产任务**。",
+          "**一眼判断项目难度的两条标尺**：评估任何 Agent 需求前，先画一个二维坐标——横轴看**“流程是否清晰（SOP 明确 vs 步骤未知）”**，纵轴看**“输入交互模态（纯文本/结构化 API vs 图像/音频/GUI 界面操作）”**。落脚点越靠近“清晰 SOP + 文本/API”，上线周期越短、ROI 越高；而一旦碰上无 API 只能点屏幕的 GUI 操作，务必先降级加人工审核、控制任务范围，或者优先想办法打通后端 API。"
+        ],
+        "plainExplanation": "**第一档 · 简单易落地（流程固定 + 纯文本输入）**：最经典的代表是**发票处理**与**客户订单邮件查询**。发票处理的 SOP 极其清晰：PDF 转文字 → 判断是否为发票 → 提取开票方、地址、金额、到期日 → 写入数据库。订单邮件查询也同样规范：从客户邮件里提取订单号 → 查数据库拿到物流状态 → 起草礼貌回复 → **交给人工审核一眼后点击发送（Human-in-the-Loop）**。这类业务步骤确定、输入是规整文本，今天就能做到极高准确率上线。\n\n**第二档 · 中等难度（步骤不固定，需动态查库与校验规则）**：典型代表是**通用电商客服 Agent**。顾客可能问“你们有没有黑色或蓝色的牛仔裤？”，Agent 需要自己决定多次查询不同颜色的库存表；下一位顾客又说“我想退掉上周买的沙滩巾”，Agent 必须先查购买记录，再核对**退货政策（如 30 天内且未使用）**，最后才能生成退货单。因为问题千变万化，系统必须跨入半自主区动态调用工具并严守业务校验规则。\n\n**第三档 · 困难深水区（未知路径 + 视觉/GUI 浏览器操作）**：代表是 **Computer Use（让模型直接看屏幕、点鼠标操作浏览器）**。吴恩达在课堂上演示了一个真实任务：帮用户查“旧金山（SFO）飞往华盛顿（DCA）的航班座位”。模型先打开美联航官网，结果在页面交互里卡住了，最后绕道转去 **Google Flights** 才勉强找到答案。吴恩达非常坦诚地指出：**目前的 Computer Use 失败率依然偏高、速度慢，尚不足以承担关键生产任务**。\n\n**一眼判断项目难度的两条标尺**：评估任何 Agent 需求前，先画一个二维坐标——横轴看**“流程是否清晰（SOP 明确 vs 步骤未知）”**，纵轴看**“输入交互模态（纯文本/结构化 API vs 图像/音频/GUI 界面操作）”**。落脚点越靠近“清晰 SOP + 文本/API”，上线周期越短、ROI 越高；而一旦碰上无 API 只能点屏幕的 GUI 操作，务必先降级加人工审核、控制任务范围，或者优先想办法打通后端 API。",
+        "humanViewLabel": "选型直觉",
+        "humanViewSummary": "能调数据库 API 查航班，就绝不要让 AI 盯着网页截图点鼠标；能先靠人工审核点发送把订单邮件跑顺，就别第一天强求 100% 无人值守全自动。",
+        "modelViewLabel": "四级场景难度打分卡",
+        "modelViewMono": "cases = [\n  (\"发票提取\",   \"固定SOP+文本\", \"低(推荐首发)\"),\n  (\"订单邮件\",   \"固定SOP+HITL\", \"低(高ROI)\"),\n  (\"牛仔裤客服\", \"动态查库+规则\", \"中(半自主)\"),\n  (\"浏览器订票\", \"未知路径+GUI\", \"高(慎用核心)\"),\n]",
+        "keyPoints": [
+          "**简单高 ROI（发票 / 订单邮件）**：固定 SOP + 文本输入，订单回复加一步**人工审核发送**即可安全上线。",
+          "**中等复杂度（电商客服）**：牛仔裤多色查库、沙滩巾校验 30 天未使用退货政策，需半自主工具编排与硬规则校验。",
+          "**高难深水区（Computer Use）**：美联航卡住转 Google Flights 的演示表明，当前浏览器操作失败率仍高，不宜担纲关键任务。",
+          "**难易判定双标尺**：SOP 越清晰、接口越结构化越容易成功；路径未知叠加 GUI/视觉操作会导致失败率陡增。"
+        ],
+        "pandaTip": "团队做第一个 Agent 项目，强烈建议从“发票提取”或“带人工复核的草拟邮件”切入，两周拿到正反馈建立信任，别一上来就挑战全自动操作 ERP 界面。",
+        "comparisonPair": {
+          "badTitle": "盲目挑战 GUI 深水区",
+          "badText": "一上来就让模型直接看屏幕点鼠标操作老旧网页系统下单、绕开人工审核直接给客户发邮件，失败率高且事故难收场。",
+          "goodTitle": "沿着难度谱由易到难推进",
+          "goodText": "先用发票提取、带人工复核的订单邮件拿稳胜果，再在退货客服中补齐代码政策校验，把 Computer Use 留给非关键探索场景。"
+        }
+      },
+      "quickCheck": {
+        "prompt": "按吴恩达总结的真实应用难度谱，下面哪个场景目前最容易稳定落地、成功率最高？",
+        "options": [
+          "让模型直接看屏幕操控航空公司官网完成订票与选座（Computer Use）",
+          "按固定流程提取发票 PDF 中的开票方、金额与到期日并写入数据库",
+          "完全无需人工介入、自主处理所有未知网页弹窗的跨平台比价下单"
+        ],
+        "correctIndex": 1,
+        "explanation": "发票处理具备清晰的固定 SOP 与规整文本信息，属于最低难度、最快产生商业回报的落地场景；Computer Use 目前失败率仍偏高。"
+      },
+      "protocolDrawer": {
+        "drawerTitle": "业务评估 · 订单邮件与电商退货的落地护栏差异",
+        "protocolLabel": "Product Spec · Risk & Guardrails",
+        "monoPayload": "# Case A: 订单查询邮件 (Easy)\n# extract_id -> query_db -> draft -> [HITL_SEND]\n\n# Case B: 沙滩巾退货客服 (Medium)\n# 1. lookup_order(user_id, item=\"beach_towel\")\n# 2. assert days_since_buy <= 30 and unused\n# 3. create_return_label()  # 须经规则校验\n\n# Case C: 航班浏览器操作 (Hard)\n# United.com stuck -> fallback Google Flights\n# failure_rate: HIGH (avoid mission-critical)",
+        "annotations": [
+          {
+            "marker": "01",
+            "label": "HITL 人工复核是低成本保险",
+            "detail": "起草邮件让客服一眼扫过点发送，既省下 80% 打字时间，又把发错风险压到零。"
+          },
+          {
+            "marker": "02",
+            "label": "业务政策必须代码化校验",
+            "detail": "30 天内且未使用不能只靠 Prompt 口头嘱咐，要在退货工具函数里写硬断言。"
+          },
+          {
+            "marker": "03",
+            "label": "有 API 就绝不走 Computer Use",
+            "detail": "网页 DOM 改版、验证码和弹窗极易打断 GUI 操作，优先接入结构化接口。"
+          }
+        ]
+      },
+      "challenge": {
+        "archetype": "guard_switch_replay",
+        "instruction": "为企业客服与票据 Agent 团队配置上线守卫策略：控制 GUI 自动操作占比、开启订单回复人工审核与退货规则代码断言，让整体生产可用性达标：",
+        "items": [
+          {
+            "id": "app-hitl",
+            "label": "为客户订单回复开启人工审核发送（HITL）",
+            "detail": "兼顾高效率与零错发风险"
+          },
+          {
+            "id": "app-rule",
+            "label": "在沙滩巾退货流程启用 30 天政策代码校验",
+            "detail": "杜绝模型被套话违规退款"
+          }
+        ],
+        "correctItemIDs": [
+          "app-hitl",
+          "app-rule"
+        ],
+        "requiresExactOrder": false,
+        "successCelebration": "上线配置稳健过关！把关键流程锁在结构化 API、人工复核与代码政策校验内，避开高失败率的 GUI 全自动深坑。",
+        "coaching": {
+          "whatHit": "把过高的关键任务比例交给了 Computer Use，或未开启订单邮件人工审核与退货政策硬校验。",
+          "prodBlast": "Computer Use 在关键交易中频繁卡死会导致订单流失；不校验退货政策则会造成直接资损。",
+          "mantra": "先做固定 SOP 拿胜果，关键动作加人工与规则，慎用 GUI 担重任。"
+        },
+        "template": "param_guard_simulator",
+        "exercisePayload": {
+          "paramSim": {
+            "headerTitle": "企业 Agent 落地风险仿真 · 难度谱与护栏配置",
+            "scenarioSummary": "团队准备同时上线发票入库、订单邮件、退货客服和航班操作功能。当前配置把过多关键交易交给浏览器 GUI 自动点按，且未加人工审批和退货规则校验。",
+            "sliders": [
+              {
+                "id": "gui_critical_ratio",
+                "label": "关键生产任务中 Computer Use 占比",
+                "unit": "%",
+                "minValue": 0,
+                "maxValue": 100,
+                "step": 10,
+                "initialValue": 60,
+                "targetMin": 0,
+                "targetMax": 10
+              }
+            ],
+            "toggles": [
+              {
+                "id": "order_email_hitl",
+                "label": "订单查询邮件启用人工审核后再发送（HITL）",
+                "detail": "模型查库并起草回复，人工快速确认发出，零事故交付",
+                "initialOn": false,
+                "expectedOn": true
+              },
+              {
+                "id": "return_policy_code_check",
+                "label": "沙滩巾退货启用代码级 30 天未使用政策校验",
+                "detail": "不单靠 Prompt 口头约束，在后端函数层强制核验资格",
+                "initialOn": false,
+                "expectedOn": true
+              },
+              {
+                "id": "bypass_api_for_gui",
+                "label": "放弃现成后端 API，强行用截图点击操作网页",
+                "detail": "无端放大视觉识别与网页改版带来的失败率",
+                "initialOn": true,
+                "expectedOn": false
+              }
+            ],
+            "passReadout": "PASS · 关键流程全面走结构化 API 与规则/人工护栏，Computer Use 严格控制在非关键试验区。",
+            "failReadout": "ALERT · 关键任务过度依赖高失败率 GUI 操作，或缺少人工确认与退货规则硬校验。"
+          }
+        }
+      },
+      "vaultCard": {
+        "number": 12,
+        "title": "Agentic 应用难度谱与落地标尺",
+        "oneLineMantra": "SOP 清晰加文本输入最快见效，路径未知加 GUI 操作最难控，优先走 API 与 HITL。",
+        "plainSummary": "真实 Agent 应用按难度分层：简单（发票提取、带人工审核的订单邮件）、中等（牛仔裤多色查库存、沙滩巾核对 30 天退货政策的电商客服）、困难（操作美联航/Google Flights 的 Computer Use）。现阶段 Computer Use 失败率仍高，不适合承担关键任务。",
+        "protocolTemplate": "# 落地难度快速评分\ndef difficulty(sop_clear, has_api, gui):\n    if sop_clear and has_api and not gui:\n        return \"EASY (优先上线)\"\n    if has_api and not gui:\n        return \"MEDIUM (半自主+硬校验)\"\n    return \"HARD (高失败率, 勿担关键任务)\"",
+        "productionChecklist": [
+          "首发场景优先锁定“清晰 SOP + 文本/结构化输入”（如发票提取、工单分类、带审核草拟回复）",
+          "对外发送客户邮件、执行退货退款前，设置 HITL 人工确认或后端代码级业务规则硬校验",
+          "凡是能用 REST/SQL/MCP API 办到的操作，严禁改用模拟鼠标点击的 Computer Use 绕远路",
+          "若必须探索 Computer Use，仅限内部非关键调研任务并做好失败兜底与人工接管提示"
+        ],
+        "tags": [
+          "#落地难度谱",
+          "#业务选型"
+        ]
+      },
+      "evolutionTip": null,
+      "fsrsSeed": {
+        "cardId": "fsrs-02-04",
+        "frontPrompt": "吴恩达按什么规律判断一个 Agentic 应用是简单还是困难？为什么他对 Computer Use 持谨慎态度？",
+        "backAnswer": "清晰 SOP + 纯文本输入（发票、订单邮件）最易落地；步骤未知 + 图像/GUI 交互（Computer Use）最难。课堂美联航转 Google Flights 演示表明 Computer Use 目前失败率仍高，尚不足以承担关键生产任务。",
+        "protocolHint": "Easy: SOP+Text | Medium: Dynamic DB | Hard: GUI/Computer Use",
+        "initialIntervalsDays": [
+          1,
+          3,
+          7,
+          21
+        ]
+      },
+      "codeExample": {
+        "title": "电商退货规则校验与订单审核路由",
+        "language": "python",
+        "code": "def check_return(days: int, used: bool) -> dict:\n    # 沙滩巾退货硬规则: 30天内且未使用\n    if days <= 30 and not used:\n        return {\"ok\": True, \"msg\": \"可生成退货单\"}\n    return {\"ok\": False, \"msg\": \"不符30天未使用政策\"}\n\ndef handle_order_email(draft: str) -> dict:\n    # 简单场景加一步人工复核即安全上线\n    return {\"draft\": draft, \"need_hitl\": True}\n\nprint(check_return(12, False))\nprint(check_return(45, False))",
+        "simulatedOutput": "{'ok': True, 'msg': '可生成退货单'}\n{'ok': False, 'msg': '不符30天未使用政策'}",
+        "outputLabel": "运行输出"
+      }
+    },
+    {
+      "id": "ch-02-05",
+      "pillar": "agentic-workflows",
+      "code": "2.5",
+      "slug": "dlai-2-5-task-decomposition-and-building-blocks",
+      "title": "任务拆解基本功与五大积木块",
+      "estimatedMinutes": 5,
+      "tags": [
+        "#任务拆解",
+        "#五大积木块"
+      ],
+      "hookBlock": {
+        "kickerMono": "DLAI M1 · LESSON 2.5",
+        "sfSymbol": "square.stack.3d.up.fill",
+        "headline": "很少有人第一次就能把工作流拆对：像搭积木一样把人类经验拆成可执行步骤",
+        "body": "面对一个模糊的业务需求，到底该拆成 3 步还是 6 步？吴恩达说任务拆解是整门课最重要的基本功之一——先看人类专家怎么干活，拆成离散动作，哪一步模型做不好就继续往下拆，再用五大核心积木逐块拼装。"
+      },
+      "conceptBlock": {
+        "sectionTitle": "迭代式任务拆解心法与五大工程积木块",
+        "hookLine": "观察人类怎么做 → 拆成离散步 → 问“模型/工具能做好吗？”→ 做不好就继续拆",
+        "paragraphs": [
+          "**任务拆解的“四步递归口诀”**：不要对着空白编辑器凭空发明架构。最靠谱的方法是先找一位最擅长干这件事的人类同事，坐旁边观察他具体做了哪几步，把流程写成离散清单；然后逐条反问自己：**“这一步交给我们手头的 LLM 或工具，能稳定做好吗？”** 如果答案是“经常翻车”，不要死磕提示词，而是把这一步**继续拆成更小的两三步**。",
+          "**真实演进示例（研究写作 Agent 如何从 1 步长成 5 步）**：吴恩达展示了一个极为真实的迭代过程——第一版你试着 **1 步直写**（直接让模型写报告），发现没最新资料且内容空泛；第二版拆成 **3 步（列大纲 → 联网搜索 → 写文章）**，信息丰富了，但读起来发现文章前半段和后半段文风割裂、逻辑生硬；于是第三版把“写文章”这一步继续拆细为**“写初稿 → 审稿挑刺 → 修订成稿”**，文章流畅度立刻跃升。记住：**几乎没人第一次就能把步骤拆完美，拆解本身就是迭代出来的。**",
+          "**拼装任意工作流的五大积木块（Building Blocks）**：拆完步骤后，你只需要从 5 类标准化组件里挑零件填空：① **通用/多模态 LLM**（理解意图、规划、写作、看图）；② **专用 AI 模型**（PDF 转文字、OCR、语音合成 TTS，术业有专攻且更便宜）；③ **外部 API**（网页搜索、发邮件、查日历、CRM 接口）；④ **信息检索系统**（SQL 数据库、知识库 RAG）；⑤ **代码执行引擎**（跑 Python 做精确算术、画图表、数据分析）。",
+          "**拆解过粗与过细的平衡点**：拆得太粗，单步承载太多认知负担，准确率低且出锅不知道错在哪；但也没必要把模型本来一步就能稳稳做好的简单事硬拆成 8 次调用白白拖慢延迟。判断标准非常客观——用一小批样本实际跑一下，**只在失败率高、质量达不到预期的环节往下细拆**。"
+        ],
+        "plainExplanation": "**任务拆解的“四步递归口诀”**：不要对着空白编辑器凭空发明架构。最靠谱的方法是先找一位最擅长干这件事的人类同事，坐旁边观察他具体做了哪几步，把流程写成离散清单；然后逐条反问自己：**“这一步交给我们手头的 LLM 或工具，能稳定做好吗？”** 如果答案是“经常翻车”，不要死磕提示词，而是把这一步**继续拆成更小的两三步**。\n\n**真实演进示例（研究写作 Agent 如何从 1 步长成 5 步）**：吴恩达展示了一个极为真实的迭代过程——第一版你试着 **1 步直写**（直接让模型写报告），发现没最新资料且内容空泛；第二版拆成 **3 步（列大纲 → 联网搜索 → 写文章）**，信息丰富了，但读起来发现文章前半段和后半段文风割裂、逻辑生硬；于是第三版把“写文章”这一步继续拆细为**“写初稿 → 审稿挑刺 → 修订成稿”**，文章流畅度立刻跃升。记住：**几乎没人第一次就能把步骤拆完美，拆解本身就是迭代出来的。**\n\n**拼装任意工作流的五大积木块（Building Blocks）**：拆完步骤后，你只需要从 5 类标准化组件里挑零件填空：① **通用/多模态 LLM**（理解意图、规划、写作、看图）；② **专用 AI 模型**（PDF 转文字、OCR、语音合成 TTS，术业有专攻且更便宜）；③ **外部 API**（网页搜索、发邮件、查日历、CRM 接口）；④ **信息检索系统**（SQL 数据库、知识库 RAG）；⑤ **代码执行引擎**（跑 Python 做精确算术、画图表、数据分析）。\n\n**拆解过粗与过细的平衡点**：拆得太粗，单步承载太多认知负担，准确率低且出锅不知道错在哪；但也没必要把模型本来一步就能稳稳做好的简单事硬拆成 8 次调用白白拖慢延迟。判断标准非常客观——用一小批样本实际跑一下，**只在失败率高、质量达不到预期的环节往下细拆**。",
+        "humanViewLabel": "拆解直觉",
+        "humanViewSummary": "就像教新人做一道复杂大菜：如果“把菜炒熟”这一步新人总把肉炒老，你就把它拆成“腌制 10 分钟 → 大火滑油 30 秒 → 下配菜翻炒 1 分钟”三个小步，直到每一步都能稳定复现。",
+        "modelViewLabel": "5 大积木块映射表",
+        "modelViewMono": "blocks = {\n  \"llm\":      \"大纲 / 初稿 / 审稿 / 修订\",\n  \"spec_ai\":  \"PDF转文字 / OCR / TTS\",\n  \"ext_api\":  \"Tavily搜索 / 邮件 / 日历\",\n  \"retrieve\": \"Postgres / 向量RAG\",\n  \"code_run\": \"Python计算 / 绘图沙盒\",\n}",
+        "keyPoints": [
+          "**递归拆解四步法**：看人类怎么做 → 拆成离散步骤 → 检验 LLM/工具能否做好 → 做不好就继续细拆。",
+          "**拆解是演进出来的**：研究助手从 1 步直写 → 3 步（大纲/搜索/写作）→ 细拆出“初稿/审稿/修订”，逐步修补文风割裂。",
+          "**五大标准积木块**：通用/多模态 LLM、专用 AI（PDF/OCR/TTS）、外部 API、信息检索（DB/RAG）、代码执行引擎。",
+          "**不把所有事都扔给 LLM**：能用专用模型（OCR）、数据库查询或 Python 代码精确干好的活，就别让大模型硬猜。"
+        ],
+        "pandaTip": "拆完步骤后顺手在每步旁边标出它属于五大积木里的哪一块——如果一整张图全标着“LLM”，通常说明你漏掉了查库、搜索或代码校验的确定性组件。",
+        "diagramSteps": [
+          {
+            "id": "s1",
+            "badge": "V1",
+            "title": "1 步直写",
+            "caption": "直接生成整篇报告，缺少事实且逻辑空洞",
+            "sfSymbol": "1.circle.fill"
+          },
+          {
+            "id": "s2",
+            "badge": "V2",
+            "title": "3 步拆解",
+            "caption": "大纲 → 搜索 → 写作，信息变多但段落文风割裂",
+            "sfSymbol": "3.circle.fill"
+          },
+          {
+            "id": "s3",
+            "badge": "V3",
+            "title": "5 步精拆",
+            "caption": "把“写作”再拆为初稿 → 审稿挑刺 → 修订，流畅度跃升",
+            "sfSymbol": "5.circle.fill"
+          }
+        ]
+      },
+      "quickCheck": {
+        "prompt": "把研究写作工作流拆成“列大纲 → 联网搜索 → 写文章”三步后，你发现产出的文章前后文风割裂、衔接生硬。按吴恩达的拆解心法下一步最应该做什么？",
+        "options": [
+          "放弃工作流，退回单次提示一口气生成",
+          "把表现不佳的“写文章”这一步继续细拆为“写初稿 → 审稿挑刺 → 修订成稿”",
+          "把网页搜索换成 20 次重复搜索以期自动改善文风"
+        ],
+        "correctIndex": 1,
+        "explanation": "任务拆解的核心原则是“哪一步模型做不好，就把哪一步继续拆细”；文风割裂出在写作步，拆出独立的审稿与修订即可对症根治。"
+      },
+      "protocolDrawer": {
+        "drawerTitle": "演进对照 · 研究写作 Agent 的三次拆解迭代",
+        "protocolLabel": "Design Iteration · Task Decomposition",
+        "monoPayload": "# V1 (1 步直写): 缺事实、内容空泛\n[Write Essay]\n\n# V2 (3 步拆解): 有事实但段落割裂\n[Outline] -> [Web Search] -> [Write Essay]\n\n# V3 (细拆写作步): 逻辑连贯、文风统一\n[Outline] -> [Web Search]\n  -> [Draft] -> [Critique] -> [Revise]",
+        "annotations": [
+          {
+            "marker": "01",
+            "label": "以真实缺陷驱动细拆",
+            "detail": "每次拆步都要对应一个观测到的具体问题，避免拍脑袋过度设计。"
+          },
+          {
+            "marker": "02",
+            "label": "混合搭配五大积木",
+            "detail": "Web Search 走外部 API，若有 PDF 论文则接入专用 PDF 解析模型。"
+          },
+          {
+            "marker": "03",
+            "label": "拆细后天然便于定位 Bug",
+            "detail": "每个小步的输入输出清晰，下一课做 Trace 排查时一眼就能看清哪步出错。"
+          }
+        ]
+      },
+      "challenge": {
+        "archetype": "clinic_triage",
+        "instruction": "把一份带 PDF 附件的客户发票处理与归档需求拆解为合理的工作流，并匹配五大积木块。请按正确执行顺序排列这 4 个积木节点：",
+        "items": [
+          {
+            "id": "dec-3",
+            "label": "【代码执行引擎】校验税额+净额==总额，并规整日期为 YYYY/MM/DD",
+            "detail": "把精确算术与格式校验交给确定性代码"
+          },
+          {
+            "id": "dec-1",
+            "label": "【专用 AI 模型】调用 PDF 转文字 / 版面 OCR 将扫描发票转为结构化文本",
+            "detail": "术业有专攻，避免直接把原始二进制塞给 LLM"
+          },
+          {
+            "id": "dec-4",
+            "label": "【信息检索/数据库】按开票号去重后写入企业财务数据库",
+            "detail": "持久化落库供后续查询与对账"
+          },
+          {
+            "id": "dec-2",
+            "label": "【通用 LLM】判断是否为有效发票并按 JSON Schema 提取开票方、金额与到期日",
+            "detail": "发挥语言模型理解非固定版式字段的优势"
+          }
+        ],
+        "correctItemIDs": [
+          "dec-1",
+          "dec-2",
+          "dec-3",
+          "dec-4"
+        ],
+        "requiresExactOrder": true,
+        "successCelebration": "积木拆解无懈可击！专用模型管 OCR、LLM 管语义抽取、代码管算术校验、数据库管落库，五大积木各司其职。",
+        "coaching": {
+          "whatHit": "积木执行顺序错位：未遵循“PDF解析 -> LLM抽取 -> 代码算术校验 -> 数据库入库”的数据流向。",
+          "prodBlast": "未先做 OCR 还原就让 LLM 抽取会丢字段；不做代码级金额核对就直接落库则会把错账写进财务系统。",
+          "mantra": "专用模型解文件，LLM 抽语义，代码算校验，数据库落结果。"
+        },
+        "template": "pipeline_ordering",
+        "exercisePayload": {}
+      },
+      "vaultCard": {
+        "number": 13,
+        "title": "任务拆解递归心法与五大积木块",
+        "oneLineMantra": "看人怎么干、拆成离散步、做不好就再细拆，用五大积木各司其职拼装。",
+        "plainSummary": "任务拆解很少一次到位：观察人类做法拆出步骤后，不断检查每步是否稳定；例如研究助手从 1 步直写演进到 3 步，再因文风割裂把写作细拆为“初稿→审稿→修订”。所有工作流均可由五大积木组合：通用/多模态 LLM、专用 AI（PDF/OCR/TTS）、外部 API、信息检索（DB/RAG）、代码执行引擎。",
+        "protocolTemplate": "# 五大积木块速查 (Building Blocks)\n# 1. LLM      : 理解/规划/写作/看图\n# 2. Spec AI  : PDF解析/OCR/TTS\n# 3. Ext API  : 搜索/邮件/日历\n# 4. Retrieval: SQL数据库/RAG\n# 5. Code Exec: 精确计算/校验/绘图",
+        "productionChecklist": [
+          "动手写代码前先用白板记下人类专家的操作步骤，再逐个评估 LLM 或工具的稳定度",
+          "某一步输出质量飘忽不定时，果断将其拆成“生成 + 审校”或“检索 + 提取”两步而非硬堆 Prompt",
+          "把 PDF 解析、精确算术、规则过滤分给专用模型与代码引擎，不让 LLM 承担不擅长的确定性活",
+          "为每个拆出的步骤定义清晰的输入输出数据结构，方便后续独立测试与组件级替换"
+        ],
+        "tags": [
+          "#任务拆解",
+          "#五大积木块"
+        ]
+      },
+      "evolutionTip": null,
+      "fsrsSeed": {
+        "cardId": "fsrs-02-05",
+        "frontPrompt": "吴恩达列出的构建 Agentic 工作流的“五大积木块（Building Blocks）”分别是什么？",
+        "backAnswer": "① 通用/多模态 LLM；② 专用 AI 模型（如 PDF 转文字、OCR、TTS）；③ 外部 API（搜索、邮件、日历等）；④ 信息检索系统（数据库、RAG）；⑤ 代码执行引擎。",
+        "protocolHint": "LLM + Specialized AI + External API + Retrieval + Code Execution",
+        "initialIntervalsDays": [
+          1,
+          3,
+          7,
+          21
+        ]
+      },
+      "codeExample": {
+        "title": "用五大积木块串联发票处理工作流",
+        "language": "python",
+        "code": "def invoice_workflow(pdf_bytes, ocr, llm, db):\n    # 1) 专用 AI 模型: PDF 版面解析\n    text = ocr.pdf_to_markdown(pdf_bytes)\n    # 2) 通用 LLM: 结构化提取字段\n    inv = llm.extract_invoice_json(text)\n    # 3) 代码执行: 精确算术核对总额\n    calc = round(inv[\"net\"] + inv[\"tax\"], 2)\n    assert calc == inv[\"total\"], \"金额对不上\"\n    # 4) 数据库检索/落库\n    db.upsert_invoice(inv)\n    return inv[\"invoice_no\"]\n\nprint(\"4 块积木就绪: OCR->LLM->Code->DB\")",
+        "simulatedOutput": "4 块积木就绪: OCR->LLM->Code->DB\n-> 各司其职，算术核对交代码，绝不靠模型盲猜",
+        "outputLabel": "运行输出"
+      }
+    },
+    {
+      "id": "ch-02-06",
+      "pillar": "agentic-workflows",
+      "code": "2.6",
+      "slug": "dlai-2-6-evals-intro-and-trace-habit",
+      "title": "评测初探与 Trace 排查习惯",
+      "estimatedMinutes": 5,
+      "tags": [
+        "#评测思维",
+        "#Trace排查"
+      ],
+      "hookBlock": {
+        "kickerMono": "DLAI M1 · LESSON 2.6",
+        "sfSymbol": "magnifyingglass.circle.fill",
+        "headline": "预测一个 AI 团队能不能做成项目的第一指标，不是框架熟不熟，而是会不会做 Eval",
+        "body": "很多新手花 90% 的时间到处学酷炫框架，上线后遇到回复跑偏却只能靠“凭感觉改两句提示词”碰运气。吴恩达直言：能否坚持有纪律的评测（Disciplined Evals）并逐条看 Trace，是决定团队成败的头号分水岭。"
+      },
+      "conceptBlock": {
+        "sectionTitle": "RivalCo 竞品事故、客观 vs 主观评测与 Trace 习惯",
+        "hookLine": "先做出初版盯输出抓真问题，客观能写代码就绝不靠主观打 1–5 分，养成逐条读 Trace 习惯",
+        "paragraphs": [
+          "**团队成败的第一预测指标：有纪律的评测（Disciplined Evals）**：吴恩达在孵化几十个 AI 创业团队后总结出一个硬规律——最快把 Agent 做到生产可用的团队，往往不是懂最多冷门框架的人，而是能迅速搭起轻量评测闭环、每次改动都靠真实数据说话的团队。相反，只靠人工肉眼聊两句觉得“看起来还行”的团队，常常改好一个 Bug 又悄悄弄坏三个旧场景。",
+          "**真实案例（RivalCo 竞品提及事故）——为什么评测要从真实失败里长出来？**某个电商客服 Agent 上线前，工程师根本没料到模型会主动提起竞争对手，结果看真实输出时赫然发现它对顾客说：“不像竞品 **RivalCo** 那样麻烦，我们退货非常方便！”没人想在自家客服窗口里给对手打广告。发现这个高频踩坑后，工程师立刻写了一段**简单的正则表达式脚本**，批量跑 100 条测试对话统计 `RivalCo` 等竞品名出现的次数——这就是一个极其精准、零成本的**客观代码评测**。",
+          "**客观评测 vs 主观评测（以及 1–5 分的大坑）**：能用代码算清楚的（竞品正则命中数、JSON 字段合法率、SQL 执行对错、字数是否超标）一律写**客观评测**；遇到文章质量、图表清晰度这类没法写死规则的，才请另一个模型当裁判（**LLM-as-Judge**）。但吴恩达特别警告了一个常见踩坑：**大模型非常不擅长稳定地打 1–5 分**——换个问法或改个顺序，3 分和 4 分就来回飘移（下一单元你会学到如何改用 Yes/No 二元清单根治它）。",
+          "**顶尖工程师的日常肌肉记忆：逐条读 Trace（轨迹）**：一个多步工作流最后答错了，千万别只盯着最终回答发呆，更不要直接猛改最后一步的 Prompt。把这一次运行里**每一步的输入、工具返回值、中间草稿和输出（即 Trace）**完整记下来，像医生看 X 光片一样逐条翻看 10–20 个失败样本，你往往 10 分钟就能精准揪出真正出锅的那个环节。"
+        ],
+        "plainExplanation": "**团队成败的第一预测指标：有纪律的评测（Disciplined Evals）**：吴恩达在孵化几十个 AI 创业团队后总结出一个硬规律——最快把 Agent 做到生产可用的团队，往往不是懂最多冷门框架的人，而是能迅速搭起轻量评测闭环、每次改动都靠真实数据说话的团队。相反，只靠人工肉眼聊两句觉得“看起来还行”的团队，常常改好一个 Bug 又悄悄弄坏三个旧场景。\n\n**真实案例（RivalCo 竞品提及事故）——为什么评测要从真实失败里长出来？**某个电商客服 Agent 上线前，工程师根本没料到模型会主动提起竞争对手，结果看真实输出时赫然发现它对顾客说：“不像竞品 **RivalCo** 那样麻烦，我们退货非常方便！”没人想在自家客服窗口里给对手打广告。发现这个高频踩坑后，工程师立刻写了一段**简单的正则表达式脚本**，批量跑 100 条测试对话统计 `RivalCo` 等竞品名出现的次数——这就是一个极其精准、零成本的**客观代码评测**。\n\n**客观评测 vs 主观评测（以及 1–5 分的大坑）**：能用代码算清楚的（竞品正则命中数、JSON 字段合法率、SQL 执行对错、字数是否超标）一律写**客观评测**；遇到文章质量、图表清晰度这类没法写死规则的，才请另一个模型当裁判（**LLM-as-Judge**）。但吴恩达特别警告了一个常见踩坑：**大模型非常不擅长稳定地打 1–5 分**——换个问法或改个顺序，3 分和 4 分就来回飘移（下一单元你会学到如何改用 Yes/No 二元清单根治它）。\n\n**顶尖工程师的日常肌肉记忆：逐条读 Trace（轨迹）**：一个多步工作流最后答错了，千万别只盯着最终回答发呆，更不要直接猛改最后一步的 Prompt。把这一次运行里**每一步的输入、工具返回值、中间草稿和输出（即 Trace）**完整记下来，像医生看 X 光片一样逐条翻看 10–20 个失败样本，你往往 10 分钟就能精准揪出真正出锅的那个环节。",
+        "humanViewLabel": "排查直觉",
+        "humanViewSummary": "如果一个 5 步工作流最终输出了错误答案，只看终点就像只看体温计不开检查单——打开 Trace 一看，十有八九是第 2 步搜回了错网页，或者第 3 步把参数传歪了。",
+        "modelViewLabel": "客观正则评测示例",
+        "modelViewMono": "import re\nBANNED = re.compile(r\"\\b(RivalCo|ShopX)\\b\", re.I)\n\ndef eval_no_competitor(replies: list[str]):\n    hits = [r for r in replies if BANNED.search(r)]\n    return len(hits) / max(len(replies), 1)",
+        "keyPoints": [
+          "**Eval 是团队成败头号预测指标**：靠数据驱动迭代，杜绝“聊两句觉得变好了”的盲人摸象式调参。",
+          "**RivalCo 案例揭示实用路径**：先跑初版观察真实翻车点（意外提竞品），再用正则计数快速沉淀为自动化客观评测。",
+          "**客观代码优先，警惕 1–5 主观打分**：能写脚本判定的绝不靠 LLM 裁判；大模型打 1–5 分极不稳定，后续需拆为二元清单。",
+          "**端到端结合组件级 + 必读 Trace**：完整落盘每一步的输入输出轨迹，逐条人工精读失败 Trace 才能精准归因。"
+        ],
+        "pandaTip": "千万别嫌“人工翻看 20 条 Trace”显得不高级——吴恩达亲口强调，这是资深 Agent 工程师与新手拉开差距最快、回报最高的习惯。",
+        "comparisonPair": {
+          "badTitle": "只看终稿 + 模糊 1–5 打分",
+          "badText": "扔掉中间 Trace 只存最终回复，把能否提及竞品这种客观问题丢给 LLM 打 1–5 分，分值飘移且翻车后无从下手排查。",
+          "goodTitle": "客观代码扫描 + 逐条精读 Trace",
+          "goodText": "用正则脚本毫秒级抓出所有 RivalCo 违规回复，再顺着完整 Trace 定位到具体出锅节点，改完立刻重跑验证回归。"
+        }
+      },
+      "quickCheck": {
+        "prompt": "客服 Agent 意外在回复中说出“不像竞品 RivalCo，我们退货很方便”。要持续监控并杜绝此类事故，下面哪种评测做法最精准、最稳健？",
+        "options": [
+          "让另一个大模型给每条回复的“专业度”打 1–5 分，只看平均分变化",
+          "编写客观的正则表达式脚本，批量检测测试集回复中所有竞品名称的出现次数与占比",
+          "每次上线前人工随便聊 2 句，没看到竞品名就直接发布"
+        ],
+        "correctIndex": 1,
+        "explanation": "是否提及竞品属于可精确判定的客观指标，用正则代码做自动化扫描零成本、100% 稳定，远比模糊的 1–5 分打分或偶发手测靠谱。"
+      },
+      "protocolDrawer": {
+        "drawerTitle": "审计对照 · 失真的 1–5 分裁判 vs 客观正则 + Trace 落盘",
+        "protocolLabel": "Eval Script · Competitor Guard",
+        "monoPayload": "# [坑] 模糊 1-5 打分: 飘移且漏抓竞品名\nscore = judge(\"请给这条客服回复打 1 到 5 分\")\n\n# [稳] 客观正则 + 保留每步 Trace\nPATTERN = re.compile(r\"rivalco|comp_b\", re.I)\nfor case in trace_logs:\n    bad = bool(PATTERN.search(case[\"final\"]))\n    if bad:\n        inspect_steps(case[\"steps\"])  # 查根因",
+        "annotations": [
+          {
+            "marker": "01",
+            "label": "客观指标零抖动",
+            "detail": "同一批回复跑 100 次正则结果完全一致，且单次运行只需毫秒级。"
+          },
+          {
+            "marker": "02",
+            "label": "区分端到端与组件级",
+            "detail": "先用端到端指标发现最终输出违规，再沿 Trace 下钻定位具体哪步引入了竞品词。"
+          },
+          {
+            "marker": "03",
+            "label": "Trace 是误差分析原料",
+            "detail": "日志必须记录每步的 prompt、tool_output 与 reply，不能只存一句最终回复。"
+          }
+        ]
+      },
+      "challenge": {
+        "archetype": "toxic_line_hunt",
+        "instruction": "审阅下方客服 Agent 的评测脚本，点击找出 **2 处** 违背吴恩达评测原则的典型坑点（1 处丢弃了中间 Trace，1 处把本可用正则客观检测的竞品提及交给了不稳定的 1–5 分裁判）：",
+        "items": [
+          {
+            "id": "ev-1",
+            "label": "01 | def eval_support(cases, llm_judge):",
+            "detail": "定义客服评测入口"
+          },
+          {
+            "id": "ev-2",
+            "label": "02 |     scores = []",
+            "detail": "初始化统计列表"
+          },
+          {
+            "id": "ev-3",
+            "label": "03 |     for c in cases:",
+            "detail": "遍历测试样本"
+          },
+          {
+            "id": "ev-4",
+            "label": "04 |         final = run_agent(c)[\"final\"]  # 丢弃每步 trace",
+            "detail": "只保留最终文本、扔掉中间步骤轨迹，失败后无法定位哪一步出错"
+          },
+          {
+            "id": "ev-5",
+            "label": "05 |         s = llm_judge(f\"是否提竞品?打1-5分:{final}\")",
+            "detail": "可用正则精确判定的竞品检测，却错用极不稳定的 1-5 主观打分"
+          },
+          {
+            "id": "ev-6",
+            "label": "06 |         scores.append(s)",
+            "detail": "汇总结果"
+          }
+        ],
+        "correctItemIDs": [
+          "ev-4",
+          "ev-5"
+        ],
+        "requiresExactOrder": false,
+        "successCelebration": "两处评测大坑全部排雷！保留完整中间 Trace 才能定位根因，能写正则客观算的竞品提及绝不交给飘忽的 1–5 分裁判。",
+        "coaching": {
+          "whatHit": "漏掉了丢弃中间 Trace 的第 04 行，或没认出第 05 行把客观竞品检测错写成 1–5 分主观打分的反模式。",
+          "prodBlast": "没有 Trace，上线翻车只能盲猜改 Prompt；用 1–5 分抓竞品提及既花冤枉钱又频繁漏报误报。",
+          "mantra": "Trace 步步留全貌，客观规则写代码，远离模糊 1–5 分。"
+        },
+        "template": "debug_line_hunt",
+        "exercisePayload": {
+          "debugHunt": {
+            "language": "python",
+            "headerTitle": "support_eval.py · 排查评测与 Trace 反模式",
+            "lines": [
+              {
+                "id": "ev-1",
+                "lineNumber": 1,
+                "code": "def eval_support(cases, llm_judge):",
+                "faultCallout": null
+              },
+              {
+                "id": "ev-2",
+                "lineNumber": 2,
+                "code": "    scores = []",
+                "faultCallout": null
+              },
+              {
+                "id": "ev-3",
+                "lineNumber": 3,
+                "code": "    for c in cases:",
+                "faultCallout": null
+              },
+              {
+                "id": "ev-4",
+                "lineNumber": 4,
+                "code": "        final = run_agent(c)[\"final\"]  # 丢弃 trace",
+                "faultCallout": "丢弃了每步中间输入输出（Trace），一旦输出异常根本无法判断是检索、路由还是写作步出锅。"
+              },
+              {
+                "id": "ev-5",
+                "lineNumber": 5,
+                "code": "        s = llm_judge(f\"提竞品吗?打1-5分:{final}\")",
+                "faultCallout": "竞品提及应使用零成本、100% 稳定的正则代码客观统计；让 LLM 打 1–5 分既飘移又浪费钱。"
+              },
+              {
+                "id": "ev-6",
+                "lineNumber": 6,
+                "code": "        scores.append(s)",
+                "faultCallout": null
+              }
+            ],
+            "bugLineIDs": [
+              "ev-4",
+              "ev-5"
+            ],
+            "hintBadge": "2 处评测反模式"
+          }
+        }
+      },
+      "vaultCard": {
+        "number": 14,
+        "title": "评测纪律、客观正则与 Trace 习惯",
+        "oneLineMantra": "先看真实输出抓问题，能用代码算就别用 1–5 分裁判，步步留存并精读 Trace。",
+        "plainSummary": "有纪律的 Eval 是预测 AI 团队成败的第一指标。以 RivalCo 竞品提及事故为例：先运行初版暴露真实问题，再写正则代码客观统计竞品出现率；避免让 LLM 裁判直接打不稳定的 1–5 分；同时完整保留每步输入输出的 Trace，养成逐条翻看失败轨迹定位瓶颈的习惯。",
+        "protocolTemplate": "import re\nCOMP = re.compile(r\"\\bRivalCo\\b\", re.I)\ndef eval_trace(traces: list[dict]):\n    bad = [t for t in traces\n           if COMP.search(t[\"final\"])]\n    # 命中则下钻 t[\"steps\"] 定位具体出错步\n    return len(bad), bad",
+        "productionChecklist": [
+          "上线初期先跑小批量真实样本暴露未预见的失败模式（如意外提及竞品），再针对性沉淀自动化 Eval",
+          "凡是能用正则、精确匹配、SQL 执行或词数脚本判定的指标，一律用客观代码评测而非 LLM-as-Judge",
+          "禁止让 LLM 裁判笼统打 1–5 分；主观维度留到后续拆解为明确 Yes/No 二元清单",
+          "每个工作流节点统一记录完整 Trace（输入、工具返回、输出、耗时），每次迭代前先精读 10–20 条失败 Trace"
+        ],
+        "tags": [
+          "#评测思维",
+          "#Trace排查"
+        ]
+      },
+      "evolutionTip": null,
+      "fsrsSeed": {
+        "cardId": "fsrs-02-06",
+        "frontPrompt": "吴恩达认为预测 Agent 团队成败的第一指标是什么？RivalCo 竞品案例说明了什么评测原则？",
+        "backAnswer": "第一预测指标是能否坚持有纪律的评测（Disciplined Evals）并读 Trace。RivalCo 案例说明很多失败模式无法提前空想出来，要先跑初版观察输出，再对客观规则（如竞品提及）直接写正则代码评测，避免用不稳定的 1–5 分主观打分。",
+        "protocolHint": "Disciplined Evals + Objective Regex + Inspect Traces",
+        "initialIntervalsDays": [
+          1,
+          3,
+          7,
+          21
+        ]
+      },
+      "codeExample": {
+        "title": "RivalCo 竞品正则客观评测与 Trace 留存",
+        "language": "python",
+        "code": "import re\n\nBANNED = re.compile(r\"\\bRivalCo\\b\", re.I)\n\ndef eval_replies(traces: list[dict]) -> dict:\n    failed = []\n    for t in traces:\n        if BANNED.search(t[\"final\"]):\n            failed.append(t[\"trace_id\"])\n    rate = len(failed) / max(len(traces), 1)\n    return {\"hit_rate\": rate, \"ids\": failed}\n\nlogs = [\n    {\"trace_id\": \"t1\", \"final\": \"支持30天退货\"},\n    {\"trace_id\": \"t2\", \"final\": \"不像RivalCo难退\"},\n]\nprint(eval_replies(logs))",
+        "simulatedOutput": "{'hit_rate': 0.5, 'ids': ['t2']}\n-> 立刻定位到 t2 的完整 Trace，零成本且 100% 稳定",
+        "outputLabel": "运行输出"
+      }
+    },
+    {
+      "id": "ch-02-07",
+      "pillar": "agentic-workflows",
+      "code": "2.7",
+      "slug": "dlai-2-7-four-agentic-design-patterns",
+      "title": "四大 Agentic 设计模式全景",
+      "estimatedMinutes": 5,
+      "tags": [
+        "#四大设计模式",
+        "#核心图谱"
+      ],
+      "hookBlock": {
+        "kickerMono": "DLAI M1 · LESSON 2.7",
+        "sfSymbol": "square.grid.2x2.fill",
+        "headline": "吃透这 4 大经典设计模式，后面 4 个单元的所有架构就都有了清晰坐标",
+        "body": "面对层出不穷的 Agent 论文和框架，新手很容易眼花缭乱。吴恩达把复杂的 Agent 工程提炼为 4 大核心设计模式——反思、工具调用、规划与多智能体协作。这一课我们先俯瞰全景，后面逐个击破。"
+      },
+      "conceptBlock": {
+        "sectionTitle": "Reflection、Tool Use、Planning 与 Multi-Agent 全景",
+        "hookLine": "四大模式从易控到高自主递进：先用好反思与工具调用，再按需解锁规划与多智能体",
+        "paragraphs": [
+          "**模式一与模式二：最成熟、商业落地最广的两大基石**。**① Reflection（反思）**：让模型重读自己刚写的代码、SQL 或文章，主动挑刺并改写（如 Self-Refine），如果再接上代码报错或查询结果等外部反馈，提升极为显著。**② Tool Use（工具调用）**：赋予模型请求外部函数的能力（网页搜索、查数据库、发邮件、跑 Python 代码），彻底打破模型离线训练的时间和计算局限。吴恩达强调，这两大模式目前已经非常稳定可靠，是绝大多数生产系统的主力。",
+          "**模式三 · Planning（规划）：让模型自己排兵布阵**。你不再写死每一步的顺序，而是给模型一堆工具，让它根据用户复杂请求动态决定先做哪步、后做哪步。课堂引用了经典的 **HuggingGPT** 案例：用户上传一张男孩照片并说“请生成一张女孩在读书、姿势和这张照片里男孩一样的图片，再把新图读成语音”——规划模型自动串起了 4 个专用模型：**姿态检测（OpenPose）→ 按姿态生图 → 图生文字描述 → 语音合成（TTS）**，全程无需人为硬编码路径。",
+          "**模式四 · Multi-Agent Collaboration（多智能体协作）：组建专业小队**。与其让一个提示词又当产品经理又当程序员又当测试，不如拆分出多个专职角色互相配合或辩论。课堂引用了两个标志性研究：一是 **ChatDev**（模拟虚拟软件公司，拆出 CEO、程序员、设计师、测试员协作写游戏）；二是 **Multiagent Debate（Du et al., 2023）**——让多个智能体就同一问题互相质疑辩论后达成共识，在人物传记事实准确率上达到 **73.8% vs 单模型 66.0%**、**MMLU 71.1% vs 63.9%**、**国际象棋走法 45.2% vs 29.3%**，全面胜出。",
+          "**从全景图看后续学习路线与选型次序**：四大模式并不是“越往后越高级、必须全用上”。正好相反，**Reflection 和 Tool Use 可控性最高、见效最快**（对应我们接下来的第 3、4 单元）；而 **Planning 和 Multi-Agent 自主度更高、输出也更难预测**（放在第 6 单元，在先掌握第 5 单元的评测与误差分析之后再放手驾驭）。记住：先用前两大模式把基础盘打牢，只在收益明确大于复杂度时引入后两大模式。"
+        ],
+        "plainExplanation": "**模式一与模式二：最成熟、商业落地最广的两大基石**。**① Reflection（反思）**：让模型重读自己刚写的代码、SQL 或文章，主动挑刺并改写（如 Self-Refine），如果再接上代码报错或查询结果等外部反馈，提升极为显著。**② Tool Use（工具调用）**：赋予模型请求外部函数的能力（网页搜索、查数据库、发邮件、跑 Python 代码），彻底打破模型离线训练的时间和计算局限。吴恩达强调，这两大模式目前已经非常稳定可靠，是绝大多数生产系统的主力。\n\n**模式三 · Planning（规划）：让模型自己排兵布阵**。你不再写死每一步的顺序，而是给模型一堆工具，让它根据用户复杂请求动态决定先做哪步、后做哪步。课堂引用了经典的 **HuggingGPT** 案例：用户上传一张男孩照片并说“请生成一张女孩在读书、姿势和这张照片里男孩一样的图片，再把新图读成语音”——规划模型自动串起了 4 个专用模型：**姿态检测（OpenPose）→ 按姿态生图 → 图生文字描述 → 语音合成（TTS）**，全程无需人为硬编码路径。\n\n**模式四 · Multi-Agent Collaboration（多智能体协作）：组建专业小队**。与其让一个提示词又当产品经理又当程序员又当测试，不如拆分出多个专职角色互相配合或辩论。课堂引用了两个标志性研究：一是 **ChatDev**（模拟虚拟软件公司，拆出 CEO、程序员、设计师、测试员协作写游戏）；二是 **Multiagent Debate（Du et al., 2023）**——让多个智能体就同一问题互相质疑辩论后达成共识，在人物传记事实准确率上达到 **73.8% vs 单模型 66.0%**、**MMLU 71.1% vs 63.9%**、**国际象棋走法 45.2% vs 29.3%**，全面胜出。\n\n**从全景图看后续学习路线与选型次序**：四大模式并不是“越往后越高级、必须全用上”。正好相反，**Reflection 和 Tool Use 可控性最高、见效最快**（对应我们接下来的第 3、4 单元）；而 **Planning 和 Multi-Agent 自主度更高、输出也更难预测**（放在第 6 单元，在先掌握第 5 单元的评测与误差分析之后再放手驾驭）。记住：先用前两大模式把基础盘打牢，只在收益明确大于复杂度时引入后两大模式。",
+        "humanViewLabel": "模式直觉",
+        "humanViewSummary": "Reflection 是自己写完回头校对；Tool Use 是拿起计算器和浏览器查资料；Planning 是面对突发难题自己画作战路线图；Multi-Agent 是拉来研发、设计、测试开会评审一起交付。",
+        "modelViewLabel": "四大模式路由映射",
+        "modelViewMono": "PATTERNS = {\n  \"reflection\":  \"自检改稿 / 接外部报错\",\n  \"tool_use\":    \"搜索 / 查库 / 跑Python\",\n  \"planning\":    \"HuggingGPT 动态串联步骤\",\n  \"multi_agent\": \"ChatDev 分工 / 多方辩论\",\n}",
+        "keyPoints": [
+          "**Reflection（反思）与 Tool Use（工具调用）**：最成熟可控，商业落地主力，分别解决“自我改错”与“连接外部世界”。",
+          "**Planning（规划）**：动态编排未知步骤，经典案例 HuggingGPT 自动串联“姿态检测 → 姿态生图 → 图生文 → 语音合成”。",
+          "**Multi-Agent（多智能体）**：角色分工（ChatDev）或观点辩论（Du et al. 2023：传记 73.8%、MMLU 71.1%、象棋 45.2% 全面领先）。",
+          "**渐进选型顺序**：优先落地反思与工具调用，建立评测防线后再按需引入规划与多智能体，避免过度复杂化。"
+        ],
+        "pandaTip": "面试被问“Agent 四大设计模式有什么区别”时，顺手报出 HuggingGPT 串联 4 步和 Multiagent Debate 的 73.8% / 71.1% / 45.2% 实证数据，专业度立刻拉满。",
+        "diagramSteps": [
+          {
+            "id": "p1",
+            "badge": "01",
+            "title": "Reflection（反思）",
+            "caption": "重读初稿并结合反馈修订，成熟可控主力",
+            "sfSymbol": "arrow.uturn.backward.circle.fill"
+          },
+          {
+            "id": "p2",
+            "badge": "02",
+            "title": "Tool Use（工具）",
+            "caption": "请求搜索/数据库/Python 执行，打通外部世界",
+            "sfSymbol": "wrench.and.screwdriver.fill"
+          },
+          {
+            "id": "p3",
+            "badge": "03",
+            "title": "Planning（规划）",
+            "caption": "如 HuggingGPT 动态串联多模型完成未知路径",
+            "sfSymbol": "map.fill"
+          },
+          {
+            "id": "p4",
+            "badge": "04",
+            "title": "Multi-Agent（多智体）",
+            "caption": "ChatDev 分工与辩论（73.8%/71.1%/45.2%）",
+            "sfSymbol": "person.3.fill"
+          }
+        ]
+      },
+      "quickCheck": {
+        "prompt": "在吴恩达介绍的四大 Agentic 设计模式中，哪两个模式目前可控性最高、商业落地最成熟，同时哪项研究证明了“多智能体互相辩论”能显著提升准确率？",
+        "options": [
+          "Planning 与 Multi-Agent 最可控；HuggingGPT 证明了多智能体辩论",
+          "Reflection 与 Tool Use 最成熟可控；Multiagent Debate（Du et al. 2023）在传记（73.8%）、MMLU（71.1%）和国际象棋（45.2%）上全面胜出",
+          "只有 Multi-Agent 可以配合工具使用，其他三种模式都不能调用工具"
+        ],
+        "correctIndex": 1,
+        "explanation": "Reflection 与 Tool Use 是最稳健易控的基石；Du et al. 2023 的 Multiagent Debate 证明多个智能体辩论在事实问答、综合推理与棋步合法性上均显著超越单模型。"
+      },
+      "protocolDrawer": {
+        "drawerTitle": "实证数据 · HuggingGPT 规划链与 Multiagent Debate 基准",
+        "protocolLabel": "Benchmarks · Four Design Patterns",
+        "monoPayload": "# Planning Demo: HuggingGPT (4-step chain)\n# pose_detect -> pose_to_img -> caption -> tts\n\n# Multiagent Debate (Du et al., 2023)\n# Task       | Single | Debate | Gain\n# Biography  |  66.0% |  73.8% | +7.8%\n# MMLU       |  63.9% |  71.1% | +7.2%\n# Chess Move |  29.3% |  45.2% | +15.9%",
+        "annotations": [
+          {
+            "marker": "01",
+            "label": "HuggingGPT 体现动态串接",
+            "detail": "模型自己把多模态用户需求拆解并接力调度 4 个不同开源模型完成任务。"
+          },
+          {
+            "marker": "02",
+            "label": "辩论用算力换事实与推理精度",
+            "detail": "让多个 Agent 交叉质询彼此答案，能有效暴露单一视角下的幻觉与漏算。"
+          },
+          {
+            "marker": "03",
+            "label": "四大模式在实战中常组合使用",
+            "detail": "例如 Multi-Agent 里的每个专职角色内部都可以同时使用 Tool Use 与 Reflection。"
+          }
+        ]
+      },
+      "challenge": {
+        "archetype": "packet_assembly",
+        "instruction": "重现课堂经典的 HuggingGPT Planning 规划链路：用户要求“画一个和参考图男孩同姿势读书的女孩，并把画面读成语音”。请按正确数据流顺序拼装 4 步调用积木（避开错误的干扰项）：",
+        "items": [
+          {
+            "id": "hg-1",
+            "label": "pose = run(\"openpose\", boy_photo)",
+            "detail": "第 1 步：从男孩照片提取骨架姿态图"
+          },
+          {
+            "id": "hg-2",
+            "label": "girl_img = run(\"pose2img\", pose, prompt)",
+            "detail": "第 2 步：按提取的姿态生成读书女孩新图"
+          },
+          {
+            "id": "hg-3",
+            "label": "caption = run(\"img2text\", girl_img)",
+            "detail": "第 3 步：把新生成的女孩图片转成文字描述"
+          },
+          {
+            "id": "hg-4",
+            "label": "audio = run(\"tts\", caption)",
+            "detail": "第 4 步：把文字描述合成为语音音频"
+          },
+          {
+            "id": "hg-bad",
+            "label": "audio = run(\"tts\", boy_photo)",
+            "detail": "错误干扰：语音合成模型无法直接吃原始图片字节"
+          }
+        ],
+        "correctItemIDs": [
+          "hg-1",
+          "hg-2",
+          "hg-3",
+          "hg-4"
+        ],
+        "requiresExactOrder": true,
+        "successCelebration": "HuggingGPT 规划链拼装通关！从姿态检测、姿态生图、图生文到语音合成，这正是 Planning 模式动态串接专用模型的威力。",
+        "coaching": {
+          "whatHit": "规划步骤先后倒置，或误选了把图片直接喂给 TTS 语音合成模型的类型不匹配干扰项。",
+          "prodBlast": "规划器如果把上游输出类型与下游工具入参接反，整条动态链路会在运行时直接报类型错误崩溃。",
+          "mantra": "规划按类型接力：提取姿态 -> 生成新图 -> 转文字 -> 合成语音。"
+        },
+        "template": "parsons_code_builder",
+        "exercisePayload": {
+          "parsons": {
+            "language": "python",
+            "headerTitle": "hugginggpt_plan.py · 拼装 4 步动态规划链",
+            "prefixLines": [
+              "def execute_plan(boy_photo, prompt):"
+            ],
+            "suffixLines": [
+              "    return girl_img, audio"
+            ],
+            "slotCount": 4
+          }
+        }
+      },
+      "vaultCard": {
+        "number": 15,
+        "title": "四大 Agentic 设计模式全景图",
+        "oneLineMantra": "反思与工具调用打底稳落地，规划与多智能体按需解锁高自主上限。",
+        "plainSummary": "吴恩达将 Agent 工程提炼为四大模式：1) Reflection（自审改稿）；2) Tool Use（调外部函数）；3) Planning（如 HuggingGPT 动态串联姿态检测→生图→图生文→TTS）；4) Multi-Agent（如 ChatDev 角色分工与 Multiagent Debate 在传记 73.8%、MMLU 71.1%、国际象棋 45.2% 上的显著提升）。",
+        "protocolTemplate": "# 四大模式演进矩阵\n# 1. Reflection  : 高可控 -> 先落地\n# 2. Tool Use    : 高可控 -> 先落地\n# 3. Planning    : 中高自主 -> 须配校验\n# 4. Multi-Agent : 高自主 -> 防多跳误差",
+        "productionChecklist": [
+          "业务立项先评估 Reflection + Tool Use 能否解决 90% 痛点，避免盲目追新上重架构",
+          "引入 Planning 模式时，确保每个候选工具的输入输出类型清晰，防止模型接错上下游管道",
+          "在事实核查或高风险推理中可尝试小规模 Multiagent Debate，但务必同步测算额外 Token 成本",
+          "允许四种模式组合嵌套（例如多智能体小队里的每个专员各自配有工具调用与反思检查）"
+        ],
+        "tags": [
+          "#四大设计模式",
+          "#核心图谱"
+        ]
+      },
+      "evolutionTip": null,
+      "fsrsSeed": {
+        "cardId": "fsrs-02-07",
+        "frontPrompt": "Agentic AI 的四大核心设计模式是什么？Multiagent Debate（Du et al. 2023）带来了哪些核心基准提升？",
+        "backAnswer": "四大模式为 Reflection、Tool Use、Planning、Multi-Agent Collaboration。Multiagent Debate 在人物传记准确率（73.8% vs 66.0%）、MMLU（71.1% vs 63.9%）及国际象棋走法（45.2% vs 29.3%）上均显著超越单模型。",
+        "protocolHint": "Reflection / Tool Use / Planning / Multi-Agent",
+        "initialIntervalsDays": [
+          1,
+          3,
+          7,
+          21
+        ]
+      },
+      "codeExample": {
+        "title": "四大模式能力配置与辩论增益速查",
+        "language": "python",
+        "code": "DEBATE = {\n    \"biography\": (66.0, 73.8),\n    \"mmlu\":      (63.9, 71.1),\n    \"chess\":     (29.3, 45.2),\n}\n\nfor task, (s, d) in DEBATE.items():\n    g = round(d - s, 1)\n    print(f\"{task:9s}: {s}% -> {d}% (+{g}%)\")",
+        "simulatedOutput": "biography: 66.0% -> 73.8% (+7.8%)\nmmlu     : 63.9% -> 71.1% (+7.2%)\nchess    : 29.3% -> 45.2% (+15.9%)",
+        "outputLabel": "运行输出"
+      }
+    },
+    {
+      "id": "ch-02-08",
+      "pillar": "agentic-workflows",
+      "code": "2.8",
+      "slug": "dlai-2-8-research-agent-architecture-and-pitfalls",
+      "title": "端到端研究助手实战架构与避坑",
+      "estimatedMinutes": 5,
+      "tags": [
+        "#研究助手实战",
+        "#生产避坑"
+      ],
+      "hookBlock": {
+        "kickerMono": "DLAI M1 · LESSON 2.8",
+        "sfSymbol": "server.rack",
+        "headline": "拆解课程贯穿全篇的端到端研究助手，并修掉教学 Demo 上线必炸的 3 颗暗雷",
+        "body": "Module 1 的实战项目（Try the research agent）把前面学过的工作流、多源检索、规划和角色分工串成了一个真实跑在 FastAPI + Postgres 里的完整应用。这一课我们不仅吃透它的架构，更直接点破从教学 Demo 走向生产必须补齐的三道安全补丁。"
+      },
+      "conceptBlock": {
+        "sectionTitle": "Planner + Executor 端到端架构与三大生产暗雷",
+        "hookLine": "看懂 o4-mini 规划 + 三源并发检索的骨架，更要修掉启动 drop_all、子串路由和裸 HTML XSS",
+        "paragraphs": [
+          "**端到端研究助手（Research Agent）的真实系统骨架**：这套贯穿全课的主线应用运行在 **FastAPI + Postgres + Docker** 技术栈之上。用户输入一个研究课题后，系统首先调用 **`o4-mini` 规划器（Planner）**生成一份包含 **5–7 个步骤**的调研与写作计划；随后交给**执行器（Executor）**按步推进，把每一步路由分发给专职的**研究 Agent、写作 Agent 或编辑 Agent**，其中研究步会并发调用 **Tavily（网页搜索）、arXiv（学术论文）和 Wikipedia（百科背景）**三路信源，所有中间进度和最终报告持久化写入 Postgres 数据库并渲染呈现。",
+          "**生产暗雷一：服务启动时调用 `drop_all()` 直接清库！**很多教学 Demo 为了让学员每次重启容器都能看到干干净净的演示界面，会在 FastAPI 启动钩子里顺手写一句 `Base.metadata.drop_all(engine)` 再 `create_all()`。在本地练习时很省事，可一旦照搬到线上环境，每次发版或容器崩溃重启，**所有历史用户的任务记录和付费报告会在一秒内灰飞烟灭**！生产环境必须彻底删掉启动清库，改用 **Alembic** 等版本化数据库迁移脚本。",
+          "**生产暗雷二：用“子串匹配”做 Agent 路由（`\"research\" in step`）**：教学 Demo 里的执行器为了省代码，常写 `if \"research\" in step.lower(): run_researcher()`。这在真实自然语言里极其脆弱——比如规划器生成了一步 `\"Write an executive summary of the research findings\"`（明明该交给写作 Agent 写摘要），只因为句子里带了 `research` 这个词，就被错误地路由给了研究 Agent 再去瞎搜一通！生产级路由必须强制规划器输出**结构化 JSON（如 `{\"role\": \"writer\", \"task\": \"...\"}`）**，用严格枚举分发。",
+          "**生产暗雷三：直接把模型生成的 HTML 塞进页面引发 XSS 漏洞**：研究助手最终常产出带排版和参考链接的 HTML 报告。如果前端直接用 `innerHTML` 或无转义模板把 LLM 吐出的原始 HTML 渲染出来，一旦某个被抓取的恶意网页在正文里藏了一段 `<script>` 诱导模型抄进报告，打开报告的用户浏览器就会立刻中招（**XSS 跨站脚本攻击**）。正确做法是在服务端经过严格的 **HTML 白名单消毒（如 `bleach` / `nh3` 剔除 `<script>` 与 `on*` 事件属性）**，或者让模型只输出 Markdown 再由安全渲染器转义显示。"
+        ],
+        "plainExplanation": "**端到端研究助手（Research Agent）的真实系统骨架**：这套贯穿全课的主线应用运行在 **FastAPI + Postgres + Docker** 技术栈之上。用户输入一个研究课题后，系统首先调用 **`o4-mini` 规划器（Planner）**生成一份包含 **5–7 个步骤**的调研与写作计划；随后交给**执行器（Executor）**按步推进，把每一步路由分发给专职的**研究 Agent、写作 Agent 或编辑 Agent**，其中研究步会并发调用 **Tavily（网页搜索）、arXiv（学术论文）和 Wikipedia（百科背景）**三路信源，所有中间进度和最终报告持久化写入 Postgres 数据库并渲染呈现。\n\n**生产暗雷一：服务启动时调用 `drop_all()` 直接清库！**很多教学 Demo 为了让学员每次重启容器都能看到干干净净的演示界面，会在 FastAPI 启动钩子里顺手写一句 `Base.metadata.drop_all(engine)` 再 `create_all()`。在本地练习时很省事，可一旦照搬到线上环境，每次发版或容器崩溃重启，**所有历史用户的任务记录和付费报告会在一秒内灰飞烟灭**！生产环境必须彻底删掉启动清库，改用 **Alembic** 等版本化数据库迁移脚本。\n\n**生产暗雷二：用“子串匹配”做 Agent 路由（`\"research\" in step`）**：教学 Demo 里的执行器为了省代码，常写 `if \"research\" in step.lower(): run_researcher()`。这在真实自然语言里极其脆弱——比如规划器生成了一步 `\"Write an executive summary of the research findings\"`（明明该交给写作 Agent 写摘要），只因为句子里带了 `research` 这个词，就被错误地路由给了研究 Agent 再去瞎搜一通！生产级路由必须强制规划器输出**结构化 JSON（如 `{\"role\": \"writer\", \"task\": \"...\"}`）**，用严格枚举分发。\n\n**生产暗雷三：直接把模型生成的 HTML 塞进页面引发 XSS 漏洞**：研究助手最终常产出带排版和参考链接的 HTML 报告。如果前端直接用 `innerHTML` 或无转义模板把 LLM 吐出的原始 HTML 渲染出来，一旦某个被抓取的恶意网页在正文里藏了一段 `<script>` 诱导模型抄进报告，打开报告的用户浏览器就会立刻中招（**XSS 跨站脚本攻击**）。正确做法是在服务端经过严格的 **HTML 白名单消毒（如 `bleach` / `nh3` 剔除 `<script>` 与 `on*` 事件属性）**，或者让模型只输出 Markdown 再由安全渲染器转义显示。",
+        "humanViewLabel": "上线直觉",
+        "humanViewSummary": "教学 Demo 的目标是让你 10 分钟看懂核心原理，所以常会省略迁移、强类型和消毒；而优秀工程师看懂 Demo 后的第一反应，就是把这三处“为了演示省掉的护栏”补齐再发生产。",
+        "modelViewLabel": "结构化计划契约示例",
+        "modelViewMono": "{\n  \"steps\": [\n    {\"role\": \"researcher\",\n     \"tools\": [\"tavily\", \"arxiv\"],\n     \"task\": \"检索黑洞吸积盘最新论文\"},\n    {\"role\": \"writer\",\n     \"task\": \"整合 research 结果写摘要\"}\n  ]\n}",
+        "keyPoints": [
+          "**端到端主线架构**：FastAPI + Postgres + Docker，`o4-mini` 生成 5–7 步计划，执行器路由至研究/写作/编辑并并发调 Tavily/arXiv/Wikipedia。",
+          "**严禁启动 `drop_all()`**：教学 Demo 的清库重建一旦上生产就是删库事故，必须改用 Alembic 版本迁移管理表结构。",
+          "**用结构化枚举替代子串路由**：`\"research\" in step` 会把“汇总 research 发现”误派给研究员，必须用 JSON Schema 强类型 `role` 路由。",
+          "**模型产出的 HTML 必做 XSS 消毒**：抓取的外部网页可能夹带恶意脚本，渲染前必须过白名单消毒器或统一走安全 Markdown 渲染。"
+        ],
+        "pandaTip": "以后参考任何开源 Agent Demo 改造生产系统，先全局搜三样东西：`drop_all`、`in step`（字符串脆弱路由）和 `innerHTML`/`|safe`（未消毒渲染），保准能提前挡掉重大事故。",
+        "diagramSteps": [
+          {
+            "id": "s1",
+            "badge": "01",
+            "title": "o4-mini 规划器",
+            "caption": "输出 5–7 步带强类型 role 枚举的结构化调研计划",
+            "sfSymbol": "list.bullet.rectangle.portrait.fill"
+          },
+          {
+            "id": "s2",
+            "badge": "02",
+            "title": "执行器三路并发",
+            "caption": "按枚举派给研究（Tavily/arXiv/Wiki）、写作与编辑 Agent",
+            "sfSymbol": "arrow.triangle.branch"
+          },
+          {
+            "id": "s3",
+            "badge": "03",
+            "title": "安全落库与渲染",
+            "caption": "经 Alembic 迁移库持久化，HTML 白名单消毒后防 XSS 展示",
+            "sfSymbol": "checkmark.shield.fill"
+          }
+        ]
+      },
+      "quickCheck": {
+        "prompt": "在研究助手的执行器中，规划器输出步骤 `\"Write an executive summary of the research findings\"`。如果代码使用 `if \"research\" in step.lower(): call_researcher()`，会发生什么？",
+        "options": [
+          "正常路由给写作 Agent 生成高管摘要",
+          "因为步骤文本恰好包含子串 \"research\"，被错误路由给研究 Agent 重复搜索，暴露了子串路由的脆弱性",
+          "自动触发数据库迁移并清理旧报告"
+        ],
+        "correctIndex": 1,
+        "explanation": "自然语言步骤经常交叉提及上游产物词汇（如“总结 research 发现”），用子串匹配必然产生误路由，必须由规划器输出带严格枚举 role 的结构化 JSON。"
+      },
+      "protocolDrawer": {
+        "drawerTitle": "生产加固 · Demo 脆弱代码 vs 线上安全实现",
+        "protocolLabel": "Python · Production Hardening",
+        "monoPayload": "# [Demo 暗雷]\n# Base.metadata.drop_all(engine)  # 重启清库!\n# if \"research\" in step.lower():  # 误路由!\n# return HTMLResponse(raw_html)   # XSS 漏洞!\n\n# [生产加固]\n# 1. alembic upgrade head (版本迁移)\n# 2. role: Literal[\"research\",\"write\",\"edit\"]\n# 3. safe_html = nh3.clean(raw_html)",
+        "annotations": [
+          {
+            "marker": "01",
+            "label": "迁移脚本保住历史数据",
+            "detail": "数据库变更通过可回滚的迁移文件推进，应用进程启动绝不执行破坏性 DDL。"
+          },
+          {
+            "marker": "02",
+            "label": "Literal 枚举彻底消除歧义",
+            "detail": "配合 Structured Outputs 锁死 role 只能是三选一，路由代码变成 O(1) 字典查表。"
+          },
+          {
+            "marker": "03",
+            "label": "外部网页是不可信输入源",
+            "detail": "Tavily 抓回来的任意网页都可能含恶意标签，输出进浏览器前必须白名单清洗。"
+          }
+        ]
+      },
+      "challenge": {
+        "archetype": "toxic_line_hunt",
+        "instruction": "审阅下方从教学 Demo 直接拷贝来的研究助手服务端代码，点击揪出上线必炸的 **3 处** 生产高危代码行（启动清库、子串误路由、未消毒 HTML 渲染）：",
+        "items": [
+          {
+            "id": "ra-1",
+            "label": "01 | def startup(engine):",
+            "detail": "应用启动初始化入口"
+          },
+          {
+            "id": "ra-2",
+            "label": "02 |     Base.metadata.drop_all(engine)",
+            "detail": "高危 1：每次重启服务直接清空生产库全部表与用户报告"
+          },
+          {
+            "id": "ra-3",
+            "label": "03 | def dispatch(step: str):",
+            "detail": "步骤分发函数"
+          },
+          {
+            "id": "ra-4",
+            "label": "04 |     if \"research\" in step.lower():",
+            "detail": "高危 2：子串路由会把“汇总 research 结果”误派给研究 Agent"
+          },
+          {
+            "id": "ra-5",
+            "label": "05 |         return run_researcher(step)",
+            "detail": "调用研究 Agent（Tavily/arXiv/Wiki）"
+          },
+          {
+            "id": "ra-6",
+            "label": "06 |     return HTMLResponse(llm_raw_html)",
+            "detail": "高危 3：未经白名单消毒直接返回 LLM 生成的原始 HTML，存在 XSS 风险"
+          }
+        ],
+        "correctItemIDs": [
+          "ra-2",
+          "ra-4",
+          "ra-6"
+        ],
+        "requiresExactOrder": false,
+        "successCelebration": "三颗生产暗雷精准全清！删掉启动 drop_all、改用强类型 JSON 路由、对 LLM 输出做 HTML 消毒，研究助手才真正达到上线标准。",
+        "coaching": {
+          "whatHit": "遗漏了启动清库（02 行）、脆弱子串路由（04 行）或裸 HTML 输出引发 XSS（06 行）中的至少一处隐患。",
+          "prodBlast": "这三处分别对应生产删库事故、死循环误路由和前端 XSS 凭证窃取，任何一处漏网都不允许发版。",
+          "mantra": "禁启动清库，弃子串路由，HTML 必消毒再渲染。"
+        },
+        "template": "debug_line_hunt",
+        "exercisePayload": {
+          "debugHunt": {
+            "language": "python",
+            "headerTitle": "research_server.py · 排查 Demo 转生产 3 大隐患",
+            "lines": [
+              {
+                "id": "ra-1",
+                "lineNumber": 1,
+                "code": "def startup(engine):",
+                "faultCallout": null
+              },
+              {
+                "id": "ra-2",
+                "lineNumber": 2,
+                "code": "    Base.metadata.drop_all(engine)",
+                "faultCallout": "致命删库：容器每次重启或发版都会清空 Postgres 里所有历史报告，生产必须用 Alembic 迁移。"
+              },
+              {
+                "id": "ra-3",
+                "lineNumber": 3,
+                "code": "def dispatch(step: str):",
+                "faultCallout": null
+              },
+              {
+                "id": "ra-4",
+                "lineNumber": 4,
+                "code": "    if \"research\" in step.lower():",
+                "faultCallout": "脆弱子串路由：\"Write summary of research\" 会误入研究分支，必须改用结构化 role 枚举。"
+              },
+              {
+                "id": "ra-5",
+                "lineNumber": 5,
+                "code": "        return run_researcher(step)",
+                "faultCallout": null
+              },
+              {
+                "id": "ra-6",
+                "lineNumber": 6,
+                "code": "    return HTMLResponse(llm_raw_html)",
+                "faultCallout": "XSS 漏洞：未消毒直接渲染模型生成的 HTML，恶意网页注入的脚本会在用户浏览器执行。"
+              }
+            ],
+            "bugLineIDs": [
+              "ra-2",
+              "ra-4",
+              "ra-6"
+            ],
+            "hintBadge": "3 处生产暗雷"
+          }
+        }
+      },
+      "vaultCard": {
+        "number": 16,
+        "title": "端到端研究助手架构与三大避坑",
+        "oneLineMantra": "规划器出结构化计划，三源并发检索，严禁启动清库、子串路由与裸 HTML 渲染。",
+        "plainSummary": "课程端到端研究助手基于 FastAPI + Postgres + Docker，由 o4-mini 规划 5–7 步并由执行器派给研究（并发调 Tavily/arXiv/Wikipedia）、写作与编辑 Agent。走向生产必须补齐三道防线：用迁移替代启动 drop_all()、用强类型 role 枚举替代子串路由、渲染前做 HTML XSS 白名单消毒。",
+        "protocolTemplate": "# 生产级结构化路由 + 安全渲染\nROUTES = {\n  \"researcher\": run_research,\n  \"writer\":     run_writer,\n  \"editor\":     run_editor,\n}\nfn = ROUTES[step[\"role\"]]  # 强枚举查表\nsafe_html = sanitize_html(raw_html)",
+        "productionChecklist": [
+          "彻底删除应用启动钩子中的 drop_all() 等破坏性语句，使用 Alembic 等版本化迁移工具管理表结构",
+          "要求 Planner 以 Structured Outputs 输出带强枚举 role 的步骤列表，彻底淘汰 \"keyword\" in step 子串路由",
+          "所有由 LLM 生成或拼装了外部网页内容的 HTML，在入库或返回前端前必须经过白名单消毒防 XSS",
+          "将 Tavily、arXiv、Wikipedia 三路检索改为有界并发并单独记录每路超时与返回条目数"
+        ],
+        "tags": [
+          "#研究助手实战",
+          "#生产避坑"
+        ]
+      },
+      "evolutionTip": null,
+      "fsrsSeed": {
+        "cardId": "fsrs-02-08",
+        "frontPrompt": "Module 1 端到端研究助手的核心架构是什么？把教学 Demo 搬上生产必须修掉哪三大隐患？",
+        "backAnswer": "FastAPI + Postgres + Docker，`o4-mini` 规划 5–7 步，执行器路由至研究（Tavily/arXiv/Wikipedia）、写作、编辑并落库。三大必修隐患：① 删除启动 `drop_all()` 改用迁移；② 用结构化枚举替代子串路由；③ HTML 输出必须消毒防 XSS。",
+        "protocolHint": "No drop_all() + Structured role routing + HTML sanitize",
+        "initialIntervalsDays": [
+          1,
+          3,
+          7,
+          21
+        ]
+      },
+      "codeExample": {
+        "title": "研究助手强类型枚举路由与 HTML 消毒",
+        "language": "python",
+        "code": "import html\n\nROUTES = {\n    \"researcher\": lambda t: f\"[三源检索] {t}\",\n    \"writer\":     lambda t: f\"[撰写初稿] {t}\",\n    \"editor\":     lambda t: f\"[审校润色] {t}\",\n}\n\ndef dispatch(step: dict) -> str:\n    role = step[\"role\"]\n    if role not in ROUTES:\n        raise ValueError(f\"非法角色: {role}\")\n    raw = ROUTES[role](step[\"task\"])\n    return html.escape(raw)  # 防 XSS 注入\n\ns = {\n    \"role\": \"writer\",\n    \"task\": \"汇总research<script>\",\n}\nprint(dispatch(s))",
+        "simulatedOutput": "[撰写初稿] 汇总research&lt;script&gt;\n-> 未被 research 误路由，且恶意标签已安全转义",
+        "outputLabel": "运行输出"
+      }
+    }
+  ]
+}

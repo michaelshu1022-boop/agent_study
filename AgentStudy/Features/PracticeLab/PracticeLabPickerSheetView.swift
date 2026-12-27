@@ -176,15 +176,15 @@ public struct PracticeLabPickerSheetView: View {
     private func palette(for lab: PracticeLabKind) -> SharedDesignTokens.WorldSpacePalette {
         switch lab {
         case .toxicSchemaAuditor:
-            return SharedDesignTokens.spacePalette(for: PillarID.toolsEnvironment.rawValue)
+            return SharedDesignTokens.spacePalette(for: PillarID.toolUseMcp.rawValue)
         case .packetCapsuleAssembler:
             return SharedDesignTokens.spacePalette(for: PillarID.llmFoundations.rawValue)
         case .a2aTaskLifecycle:
-            return SharedDesignTokens.spacePalette(for: PillarID.multiAgentSystems.rawValue)
+            return SharedDesignTokens.spacePalette(for: PillarID.planningMultiAgent.rawValue)
         case .harnessTraceScrubber:
-            return SharedDesignTokens.spacePalette(for: PillarID.evalReliability.rawValue)
+            return SharedDesignTokens.spacePalette(for: PillarID.evalsErrorAnalysis.rawValue)
         case .agentParadigmLab:
-            return SharedDesignTokens.spacePalette(for: PillarID.agenticWorkflow.rawValue)
+            return SharedDesignTokens.spacePalette(for: PillarID.agenticWorkflows.rawValue)
         case .incidentReplayDesk:
             return SharedDesignTokens.spacePalette(for: PillarID.productionEngineering.rawValue)
         }

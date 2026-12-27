@@ -61,7 +61,7 @@ public struct AppDestinationRouterView: View {
                     appState.selectTab(.pathMap)
                 },
                 onOpenParadigmLab: {
-                    appState.requestPracticeLab("agentParadigmLab", pillar: .multiAgentSystems)
+                    appState.requestPracticeLab("agentParadigmLab", pillar: .planningMultiAgent)
                 }
             )
         case .buildProjectsHub:

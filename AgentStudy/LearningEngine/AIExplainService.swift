@@ -255,14 +255,13 @@ public struct OfflineAIExplainService: AIExplainServing, Sendable {
 
     private func pillarDefaultPitfall(for pillar: PillarID) -> String {
         switch pillar {
-        case .llmFoundations: "忽略上下文窗口衰减或依赖自然语言约定输出格式，未使用 strict JSON Schema 约束解析。"
-        case .agentCore: "未设置最大步数与重复调用熔断，或在 DeepSeek 工具循环同回合丢弃 reasoning_content 导致 400。"
-        case .toolsEnvironment: "MCP stdio 通道把调试日志写进 stdout 破坏帧解析，或一次性塞入全部 SKILL.md 撑爆上下文。"
-        case .memoryContext: "每轮在系统提示词头部插入易变时间戳破坏 KV-Cache，或将全部历史无差别堆进工作窗口。"
-        case .agenticWorkflow: "在 LangGraph interrupt() 人工审批前直接执行外部副作用，导致恢复重放时重复扣款或发信。"
-        case .multiAgentSystems: "多智能体交接缺少跳数熔断与结构化摘要，或把 A2A 异步 Task 当作同步短接口硬等。"
-        case .evalReliability: "只看单次 Pass@1 或允许 Agent 修改测试目录，缺少 Pass^k 稳定性门禁与轨迹断言。"
-        case .productionEngineering: "在宿主机直接执行生成代码并暴露明文密钥，未用沙箱隔离与控制/数据双平面防间接注入。"
+        case .llmFoundations: "忽略上下文窗口衰减或依赖自然语言约定输出格式，未使用 strict JSON Schema 约束解析与截断校验。"
+        case .agenticWorkflows: "把复杂任务塞进单次提示直出而不做步骤拆解，或在路由层使用脆弱的子串匹配与启动清空数据库。"
+        case .reflectionPattern: "仅靠模型纯文本自我反思却不引入执行结果或渲染图等外部反馈，且缺少 V2 > V1 量化验证与最大轮次上限。"
+        case .toolUseMcp: "对删除、发信等破坏性工具缺少人工审批（HITL），在宿主机无沙盒直接执行生成代码，或将 MCP stdio 调试日志写入 stdout。"
+        case .evalsErrorAnalysis: "未读 Trace 做误差归因就盲目改 Prompt，用子串 in 校验域名白名单，或依赖飘移的 1–5 分制而非二元 Rubric。"
+        case .planningMultiAgent: "忽略多智能体串联复合失效率，用裸 json.loads() 路由且缺少跳数与回环熔断，或在非沙盒环境中执行 CodeAct 代码。"
+        case .productionEngineering: "在系统提示词头部插入动态时间戳破坏 KV-Cache，在 LangGraph interrupt() 前执行非幂等副作用，或未隔离不可信数据导致间接注入。"
         }
     }
 

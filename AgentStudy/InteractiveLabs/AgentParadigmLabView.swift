@@ -27,7 +27,7 @@ public struct AgentParadigmLabView: View {
 
     public var body: some View {
         let scenario = activeScenario
-        let palette = SharedDesignTokens.spacePalette(for: PillarID.multiAgentSystems.rawValue)
+        let palette = SharedDesignTokens.spacePalette(for: PillarID.planningMultiAgent.rawValue)
 
         VStack(alignment: .leading, spacing: SharedDesignTokens.Space.sm16) {
             exerciseStepperHeader(scenario: scenario, accent: palette.accent)
@@ -42,7 +42,7 @@ public struct AgentParadigmLabView: View {
         .sheet(item: $evaluationResult) { result in
             CoachingFeedbackSheetView(
                 result: result,
-                pillar: .multiAgentSystems,
+                pillar: .planningMultiAgent,
                 protocolReferenceTitle: "\(scenario.recommendedParadigm.chineseTitle) · \(scenario.recommendedParadigm.shortTag)",
                 primaryActionTitle: "下一题",
                 onRetry: { handleRetry() },

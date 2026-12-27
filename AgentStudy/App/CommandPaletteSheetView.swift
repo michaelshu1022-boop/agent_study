@@ -1,9 +1,9 @@
 import SwiftUI
 
 /// Global `⌘K` search sheet querying the off-main-thread `CurriculumRepository`
-/// across all 8 units, 64 lessons, 64 knowledge cards, and bundled review flashcards.
+/// across all 7 units, 56 lessons, 56 knowledge cards, and 42 bundled review flashcards.
 public struct CommandPaletteSheetView: View {
-    private static let quickQueries = ["MCP", "A2A", "LangGraph", "DeepSeek", "Swarm", "Copilot", "#01", "CaMeL", "面试", "小组件"]
+    private static let quickQueries = ["Reflection", "MCP", "Evals", "CodeAct", "LangGraph", "A2A", "#01", "OWASP", "面试", "小组件"]
     private static let careerArenaTriggerTerms = ["面试", "求职", "评估", "雷达", "Swarm", "Copilot"]
     private static let customizationStudioTriggerTerms = ["小组件", "组件", "灵动岛", "设置", "动效", "Lottie", "外观", "锁屏", "悬浮窗"]
 
@@ -91,7 +91,7 @@ public struct CommandPaletteSheetView: View {
                 .foregroundStyle(SharedDesignTokens.inkSecondary)
                 .accessibilityHidden(true)
 
-            TextField("搜索课程、知识卡 #01、LangGraph、DeepSeek 或闪卡…", text: $query)
+            TextField("搜索课程、知识卡 #01、Reflection、MCP、Evals 或闪卡…", text: $query)
                 .font(SharedTypography.body)
                 .foregroundStyle(SharedDesignTokens.inkPrimary)
                 .autocorrectionDisabled()
@@ -245,7 +245,7 @@ public struct CommandPaletteSheetView: View {
             CraftSurfaceCardView(isInset: true) {
                 HStack(spacing: SharedDesignTokens.Space.compact12) {
                     ProgressView()
-                    Text("正在检索全部 8 个单元、64 节课程与复习闪卡…")
+                    Text("正在检索全部 7 个单元、56 节课程与 42 张复习闪卡…")
                         .font(SharedTypography.subheadline)
                         .foregroundStyle(SharedDesignTokens.inkSecondary)
                 }

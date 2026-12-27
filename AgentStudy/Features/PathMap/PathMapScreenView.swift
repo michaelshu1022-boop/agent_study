@@ -108,7 +108,7 @@ public struct PathMapScreenView: View {
                 streakDays: appState.streakDays,
                 freezeShields: appState.freezeShields,
                 completedChapters: appState.completedChapterIDs.count,
-                totalChapters: appState.manifest?.totalChapters ?? 64,
+                totalChapters: appState.manifest?.totalChapters ?? 56,
                 isStudiedToday: isStudiedToday,
                 onOpenUnitSwitcher: openUnitSwitcher
             )

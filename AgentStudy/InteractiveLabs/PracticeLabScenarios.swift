@@ -7,7 +7,7 @@ public enum ProductionFrameworkGuardEngine: Sendable {
     public static let frameworkToxicScenarios: [ToxicSchemaScenario] = [
         ToxicSchemaScenario(
             id: "lab-toxic-langgraph-interrupt",
-            pillar: .agenticWorkflow,
+            pillar: .productionEngineering,
             title: "LangGraph interrupt() 重复执行",
             protocolLabel: "LangGraph v1.x · interrupt()",
             uiSurfaceSummary: "审批节点在测试环境只点一次就能通过，但生产环境人工批准恢复后竟然扣了两次款。",
@@ -30,7 +30,7 @@ public enum ProductionFrameworkGuardEngine: Sendable {
         ),
         ToxicSchemaScenario(
             id: "lab-toxic-deepseek-dsml",
-            pillar: .agentCore,
+            pillar: .toolUseMcp,
             title: "DeepSeek 推理循环 400 + DSML",
             protocolLabel: "DeepSeek Reasoner · Tool Loop",
             uiSurfaceSummary: "推理模型首轮分析正常，但把工具结果回传准备继续推理时接口直接 400，日志还泄出残缺标签。",
@@ -56,7 +56,7 @@ public enum ProductionFrameworkGuardEngine: Sendable {
     public static let frameworkCapsuleScenarios: [PacketCapsuleScenario] = [
         PacketCapsuleScenario(
             id: "lab-capsule-piagent-loop",
-            pillar: .agentCore,
+            pillar: .reflectionPattern,
             title: "PiAgent 轻量四工具流程",
             protocolLabel: "PiAgent · Minimal 4-Tool Loop",
             instruction: "按顺序排列 4 个核心操作步骤，排除会导致上下文膨胀的“全量 40 工具灌入”干扰项。",
@@ -78,7 +78,7 @@ public enum ProductionFrameworkGuardEngine: Sendable {
         ),
         PacketCapsuleScenario(
             id: "lab-capsule-livecoding-loop",
-            pillar: .agentCore,
+            pillar: .agenticWorkflows,
             title: "有界循环控制流程",
             protocolLabel: "Loop Engineering · Bounded Guard",
             instruction: "按生产级循环控制顺序排列 4 个关键步骤，排除危险的无上限死循环干扰项。",

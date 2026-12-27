@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// `What Can I Build` hub displaying all 8 unit capstone projects ordered by
+/// `What Can I Build` hub displaying all 7 unit capstone projects ordered by
 /// `PillarID.learningOrder` with live objective rubric status and progress.
 public struct BuildProjectsHubView: View {
     private let appState: AppStateStore
@@ -91,7 +91,7 @@ public struct BuildProjectsHubView: View {
 
     private var projectsSection: some View {
         VStack(alignment: .leading, spacing: SharedDesignTokens.Space.compact12) {
-            Text("8 单元可交付项目")
+            Text("\(CapstoneProjectCatalog.allProjects.count) 单元可交付项目")
                 .font(.system(.headline, design: .rounded).weight(.bold))
                 .foregroundStyle(SharedDesignTokens.inkPrimary)
                 .accessibilityAddTraits(.isHeader)

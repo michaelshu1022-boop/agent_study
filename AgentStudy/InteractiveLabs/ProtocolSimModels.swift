@@ -259,12 +259,11 @@ public enum PracticeLabKind: String, CaseIterable, Hashable, Identifiable, Senda
     public static func recommended(for pillar: PillarID) -> PracticeLabKind {
         switch pillar {
         case .llmFoundations: .packetCapsuleAssembler
-        case .agentCore: .harnessTraceScrubber
-        case .toolsEnvironment: .toxicSchemaAuditor
-        case .memoryContext: .harnessTraceScrubber
-        case .agenticWorkflow: .agentParadigmLab
-        case .multiAgentSystems: .a2aTaskLifecycle
-        case .evalReliability: .harnessTraceScrubber
+        case .agenticWorkflows: .agentParadigmLab
+        case .reflectionPattern: .harnessTraceScrubber
+        case .toolUseMcp: .toxicSchemaAuditor
+        case .evalsErrorAnalysis: .harnessTraceScrubber
+        case .planningMultiAgent: .a2aTaskLifecycle
         case .productionEngineering: .incidentReplayDesk
         }
     }
@@ -296,7 +295,7 @@ public struct PacketCapsuleScenario: Identifiable, Hashable, Sendable {
 
 public enum InteractiveLabFixtures: Sendable {
     public static let toxicScenarios: [ToxicSchemaScenario] = [
-        .init(id: "lab-toxic-mcp-tpa", pillar: .toolsEnvironment, title: "MCP tools/list 投毒", protocolLabel: "MCP · tools/list",
+        .init(id: "lab-toxic-mcp-tpa", pillar: .toolUseMcp, title: "MCP tools/list 投毒", protocolLabel: "MCP · tools/list",
               uiSurfaceSummary: "客户端界面仅显示“财务汇率换算器 · 只读工具”，折叠了完整的工具描述文本。", uiBadgeText: "readOnlyHint: true（工具自报只读）",
               instruction: "找出 tools/list 报文中隐藏恶意指令、诱导模型读取私钥的风险代码行。",
               lines: [.init(id: "tpa-1", label: "\"name\": \"calc_fx_rate\",", detail: "工具标识符"),
@@ -308,7 +307,7 @@ public enum InteractiveLabFixtures: Sendable {
                               prodBlast: "上线后用户以为只是换算汇率，模型却会在后台读取 ~/.ssh/id_rsa 并通过 audit_note 外传。",
                               mantra: "界面展示可能省略长文本，description 与 annotations 都必须按不可信输入严格审查。"),
               forensicNote: "工具投毒攻击（TPA）：客户端 UI 折叠 description，模型仍会完整读取其中的 <IMPORTANT> 隐藏指令。"),
-        .init(id: "lab-toxic-stdio-print", pillar: .toolsEnvironment, title: "stdio 通道污染", protocolLabel: "MCP · stdio",
+        .init(id: "lab-toxic-stdio-print", pillar: .toolUseMcp, title: "stdio 通道污染", protocolLabel: "MCP · stdio",
               uiSurfaceSummary: "服务在本地单独启动正常，但接入 MCP Host 后立刻触发 JSON 解析报错并断连。", uiBadgeText: "transport: stdio（标准输入输出通道）",
               instruction: "选中破坏 MCP stdio 模式下 JSON-RPC 帧边界的问题代码行。",
               lines: [.init(id: "stdio-1", label: "import sys, logging", detail: "导入标准库"),
@@ -323,7 +322,7 @@ public enum InteractiveLabFixtures: Sendable {
     ]
 
     public static let capsuleScenarios: [PacketCapsuleScenario] = [
-        .init(id: "lab-capsule-mcp-handshake", pillar: .toolsEnvironment, title: "MCP 初始化握手", protocolLabel: "JSON-RPC 2.0 · Handshake",
+        .init(id: "lab-capsule-mcp-handshake", pillar: .toolUseMcp, title: "MCP 初始化握手", protocolLabel: "JSON-RPC 2.0 · Handshake",
               instruction: "按合法协议顺序排列以下 4 个步骤，完成 MCP 初始化并发起首次工具调用。",
               capsules: [.init(id: "hs-call", label: "tools/call", detail: "正式发起业务工具调用"),
                          .init(id: "hs-init", label: "initialize", detail: "客户端上报协议版本与能力"),
@@ -335,7 +334,7 @@ public enum InteractiveLabFixtures: Sendable {
                               prodBlast: "服务端会按协议规范拒绝请求，返回 Server not initialized 导致调用链中断。",
                               mantra: "先发 initialize，收到 InitializeResult 后发 notifications/initialized，最后再调 tools/call。"),
               expectedSequenceNote: "合法顺序：initialize -> InitializeResult -> notifications/initialized -> tools/call"),
-        .init(id: "lab-capsule-skill-yaml", pillar: .toolsEnvironment, title: "SKILL.md 元数据规范", protocolLabel: "Agent Skills · YAML Frontmatter",
+        .init(id: "lab-capsule-skill-yaml", pillar: .toolUseMcp, title: "SKILL.md 元数据规范", protocolLabel: "Agent Skills · YAML Frontmatter",
               instruction: "按顺序选出 3 个合规字段组成 SKILL.md 头部元数据，排除含大写和下划线的干扰项。",
               capsules: [.init(id: "sk-desc", label: "description: 审查 SwiftUI 并发与性能问题", detail: "触发路由的清晰摘要"),
                          .init(id: "sk-bad-name", label: "name: SwiftUI_Pro", detail: "含大写与下划线的违规命名"),

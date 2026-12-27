@@ -406,7 +406,7 @@ public final class AppStateStore {
         masteredCardNumbers = snapshot.masteredCardNumbers
         streakDays = snapshot.streakDays
         freezeShields = snapshot.freezeShields
-        let isUntouchedInitial = (snapshot.activePillar == .llmFoundations || snapshot.activePillar == .toolsEnvironment)
+        let isUntouchedInitial = (snapshot.activePillar == .llmFoundations || snapshot.activePillar == .toolUseMcp)
             && snapshot.completedChapterIDs.isEmpty && snapshot.unlockedCardNumbers.isEmpty
             && snapshot.lastStudiedChapterID == nil && snapshot.attemptRecords.isEmpty
             && snapshot.fsrsCardStates.isEmpty && snapshot.skippedUnitPillars.isEmpty

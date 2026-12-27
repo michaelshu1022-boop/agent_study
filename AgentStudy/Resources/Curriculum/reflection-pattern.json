@@ -1,0 +1,1575 @@
+{
+  "schemaVersion": 1,
+  "pillar": "reflection-pattern",
+  "worldNumber": 3,
+  "worldTitle": "Reflection 反思模式",
+  "worldBadgeTitle": "反思闭环通关",
+  "lessons": [
+    {
+      "id": "ch-03-01",
+      "pillar": "reflection-pattern",
+      "code": "3.1",
+      "slug": "dlai-3-1-reflection-pattern-basics",
+      "title": "Reflection 反思模式：让 AI 像人一样重读并改稿",
+      "estimatedMinutes": 5,
+      "tags": [
+        "#Reflection反思",
+        "#跨模型审稿"
+      ],
+      "hookBlock": {
+        "kickerMono": "DLAI M2 · LESSON 3.1",
+        "sfSymbol": "arrow.uturn.backward.circle.fill",
+        "headline": "人类发重要邮件前都会重读改一遍，给大模型加一道“审稿挑刺”步骤同样立竿见影",
+        "body": "这是四大 Agentic 设计模式里最容易上手、落地最稳的一招。不用复杂框架，只要把单次输出改成“先写 V1 → 再审视挑刺 → 按意见改写 V2”，再合理搭配推理模型当审稿官，代码、文案和邮件质量往往立刻上一个台阶。"
+      },
+      "conceptBlock": {
+        "sectionTitle": "V1 → 批判 → V2 闭环与跨模型审稿搭配",
+        "hookLine": "用便宜快模型写初稿，再请推理模型当严格审稿官捉 Bug，但永远以实测收益为准",
+        "paragraphs": [
+          "**从最熟悉的生活习惯理解 Reflection（反思模式）**：回想一下你给重要客户或老板发邮件时的动作——写完第一遍草稿后，你绝不会闭眼直接点发送，而是会从头重读一遍：看看日期有没有写模糊（比如只写“下周二”没标具体几号）、语气是不是太生硬、有没有错别字或漏掉署名，然后再针对性修改发出。**Reflection 反思模式**就是把这套“写完重读、挑刺改写”的习惯搬进 LLM 工作流。",
+          "**标准三步闭环：Generate (V1) → Critique (挑刺) → Revise (V2)**。具体到代码实现非常清爽：第 1 次 API 调用让模型按需求生成 **V1 初稿**；第 2 次调用把 **原始任务 + V1 初稿** 交给审稿提示词，只要求它指出缺陷、遗漏与改进建议（不要直接重答）；第 3 次调用再把初稿和审稿意见合并，要求产出 **V2 修订版**。把“创作”和“挑刺”拆成两次独立推理，模型就不再被自己的第一印象牵着走。",
+          "**高性价比工程巧招：跨模型组合（快模型起草 + 推理模型审稿）**：在反思模式中，并不需要每一步都用同一个模型。工程上非常常见的黄金搭档是：**初稿 V1 用速度快、单价低的轻量模型批量铺底，而把“反思审稿”这一步交给更擅长逻辑验证的推理模型（Reasoning Model）来捉 Bug**。审稿官只需输出简短精准的修改意见，花费不高却能揪出普通模型容易忽略的逻辑硬伤。",
+          "**吴恩达的实事求是提醒：反思不是点石成金的魔法**。给工作流加上反思后，耗时和 API 调用次数都会直接翻倍（甚至三倍），而且并不是所有任务加了反思都能大幅暴涨——有的任务提升惊人，有的任务几乎原地踏步。因此正确的态度不是盲目给所有链路都硬套三轮反思，而是先把最小闭环跑起来，用后面几课学到的评测方法实测 V2 到底比 V1 好多少。"
+        ],
+        "plainExplanation": "**从最熟悉的生活习惯理解 Reflection（反思模式）**：回想一下你给重要客户或老板发邮件时的动作——写完第一遍草稿后，你绝不会闭眼直接点发送，而是会从头重读一遍：看看日期有没有写模糊（比如只写“下周二”没标具体几号）、语气是不是太生硬、有没有错别字或漏掉署名，然后再针对性修改发出。**Reflection 反思模式**就是把这套“写完重读、挑刺改写”的习惯搬进 LLM 工作流。\n\n**标准三步闭环：Generate (V1) → Critique (挑刺) → Revise (V2)**。具体到代码实现非常清爽：第 1 次 API 调用让模型按需求生成 **V1 初稿**；第 2 次调用把 **原始任务 + V1 初稿** 交给审稿提示词，只要求它指出缺陷、遗漏与改进建议（不要直接重答）；第 3 次调用再把初稿和审稿意见合并，要求产出 **V2 修订版**。把“创作”和“挑刺”拆成两次独立推理，模型就不再被自己的第一印象牵着走。\n\n**高性价比工程巧招：跨模型组合（快模型起草 + 推理模型审稿）**：在反思模式中，并不需要每一步都用同一个模型。工程上非常常见的黄金搭档是：**初稿 V1 用速度快、单价低的轻量模型批量铺底，而把“反思审稿”这一步交给更擅长逻辑验证的推理模型（Reasoning Model）来捉 Bug**。审稿官只需输出简短精准的修改意见，花费不高却能揪出普通模型容易忽略的逻辑硬伤。\n\n**吴恩达的实事求是提醒：反思不是点石成金的魔法**。给工作流加上反思后，耗时和 API 调用次数都会直接翻倍（甚至三倍），而且并不是所有任务加了反思都能大幅暴涨——有的任务提升惊人，有的任务几乎原地踏步。因此正确的态度不是盲目给所有链路都硬套三轮反思，而是先把最小闭环跑起来，用后面几课学到的评测方法实测 V2 到底比 V1 好多少。",
+        "humanViewLabel": "发邮件直觉",
+        "humanViewSummary": "写完初稿立刻自己挑刺，最容易看到之前顺手带过的坑：比如“下周五前回复”没写具体日期、代码里忘了处理空列表、语气显得命令感太强——把写和审拆开，质量天然更稳。",
+        "modelViewLabel": "V1 -> Critique -> V2 三步流",
+        "modelViewMono": "v1 = fast_llm(\"起草客户延期通知邮件\", brief)\ncritique = reason_llm(\n  \"检查日期/语气/署名漏洞，列出修改点\", v1\n)\nv2 = fast_llm(\"按意见改写邮件\", v1, critique)",
+        "keyPoints": [
+          "**人类重读改稿类比**：反思模式把发邮件前的“重读抓错别字、模糊日期、漏署名”流程代码化为多步 LLM 调用。",
+          "**V1 → 挑刺 → V2 标准三步**：把生成与批判解耦成独立调用，让模型站在审稿人视角检视自己的初稿。",
+          "**跨模型混搭提效降本**：初稿用便宜快模型生成，审稿步骤换用强推理模型捉 Bug，往往比单模型自审更敏锐。",
+          "**拒绝盲信，以实测为准**：反思会增加延迟与成本，不同任务收益差异很大，必须配合评测验证投入产出比。"
+        ],
+        "pandaTip": "审稿步的 System Prompt 里把角色定成“挑剔的资深审稿人，只列具体问题不夸奖”，能有效避免大模型客气地回一句“写得很好，无需修改”。",
+        "diagramSteps": [
+          {
+            "id": "s1",
+            "badge": "V1",
+            "title": "快速起草（Fast LLM）",
+            "caption": "低延迟模型先按需求写出基线初稿 V1",
+            "sfSymbol": "doc.text.fill"
+          },
+          {
+            "id": "s2",
+            "badge": "审稿",
+            "title": "挑刺检查（Reasoning）",
+            "caption": "推理模型审读 V1，逐条揪出日期模糊、语气与逻辑缺陷",
+            "sfSymbol": "eyeglasses"
+          },
+          {
+            "id": "s3",
+            "badge": "V2",
+            "title": "定向修订（Revise）",
+            "caption": "把 V1 与缺陷清单合喂，产出高完成度终稿 V2",
+            "sfSymbol": "checkmark.circle.fill"
+          }
+        ]
+      },
+      "quickCheck": {
+        "prompt": "在落地 Reflection 反思模式时，为什么吴恩达常建议在“反思审稿”这一步尝试使用不同的模型（例如推理模型）？",
+        "options": [
+          "因为同一个模型在 API 协议上禁止连续调用两次",
+          "因为初稿可用快而便宜的模型生成，而推理模型更擅长逻辑推演与捉 Bug，跨模型审稿常能发现原模型自身忽略的盲区",
+          "因为只有推理模型才能输出中文邮件"
+        ],
+        "correctIndex": 1,
+        "explanation": "不同模型在生成速度、单价和严谨推理能力上各有侧重，用轻量模型起草、强推理模型审稿挑刺，往往在成本与纠错率之间取得极佳平衡。"
+      },
+      "protocolDrawer": {
+        "drawerTitle": "角色分工 · 客户邮件 V1 挑刺与 V2 修订轨迹",
+        "protocolLabel": "Workflow Trace · Email Reflection",
+        "monoPayload": "# Step 1 [fast-mini] V1 Draft:\n\"Hi, 项目下周交付，请知悉。\"\n\n# Step 2 [reasoning-model] Critique:\n1. 日期模糊: 未写明具体年月日\n2. 语气生硬: 缺少致歉与延期原因说明\n3. 漏署名: 未附发件人姓名与联系方式\n\n# Step 3 [fast-mini] V2 Revised:\n\"您好，因接口联调延期，项目将于5月15日交付，\n 非常抱歉给您带来不便。——李明\"",
+        "annotations": [
+          {
+            "marker": "01",
+            "label": "审稿步只产出问题清单",
+            "detail": "先输出编号化的缺陷列表，比直接让模型“写个更好的版本”改得更彻底。"
+          },
+          {
+            "marker": "02",
+            "label": "推理模型抓隐性遗漏",
+            "detail": "日期歧义、边界条件遗漏等隐性问题，强推理模型检出率明显高于轻量模型。"
+          },
+          {
+            "marker": "03",
+            "label": "V1 与 Critique 共同喂给 V2",
+            "detail": "修订步拿到原稿和逐条修改指令，能定向修补漏洞而不丢失原有核心事实。"
+          }
+        ]
+      },
+      "challenge": {
+        "archetype": "clinic_triage",
+        "instruction": "按跨模型 Reflection 反思工作流的标准执行顺序，依次排列以下 4 个环节：",
+        "items": [
+          {
+            "id": "rf-3",
+            "label": "结合 V1 原稿与修改建议清单，定向重写生成 V2 修订稿",
+            "detail": "逐条修复漏洞并保持核心信息完整"
+          },
+          {
+            "id": "rf-1",
+            "label": "用轻量快速模型根据业务需求生成 V1 初稿",
+            "detail": "先快速产出可审视的基线版本"
+          },
+          {
+            "id": "rf-4",
+            "label": "对比评估 V2 与 V1 质量收益，确认反思确实带来提升后再交付",
+            "detail": "遵循实事求是原则，验证投入产出比"
+          },
+          {
+            "id": "rf-2",
+            "label": "将原始需求与 V1 初稿送入强推理模型，按维度列出具体缺陷清单",
+            "detail": "独立审稿挑刺，打破生成惯性"
+          }
+        ],
+        "correctItemIDs": [
+          "rf-1",
+          "rf-2",
+          "rf-3",
+          "rf-4"
+        ],
+        "requiresExactOrder": true,
+        "successCelebration": "反思闭环排序满分！快模型起草、推理模型挑刺、定向产出 V2、再实测验证收益，既稳又省钱。",
+        "coaching": {
+          "whatHit": "反思步骤顺序错位：应先生成 V1，再由审稿模型挑刺，接着改写 V2，最后验证是否确实比 V1 更好。",
+          "prodBlast": "未生成 V1 就无从审稿，缺少验证则可能白花 3 倍费用却不知道反思到底有没有带来收益。",
+          "mantra": "快模写初稿，强模列挑刺，定向改终稿，实测验收益。"
+        },
+        "template": "pipeline_ordering",
+        "exercisePayload": {}
+      },
+      "vaultCard": {
+        "number": 17,
+        "title": "Reflection 反思闭环与跨模型审稿",
+        "oneLineMantra": "把创作与挑刺拆成两步：快模型出 V1，强推理模型审稿捉错，定向修订出 V2。",
+        "plainSummary": "Reflection 模仿人类发重要邮件前“重读挑错再改”的习惯，由 V1 初稿、审稿挑刺与 V2 修订三步构成。工程上常采用跨模型搭配（轻量模型写 V1、推理模型做审稿官）提升捉 Bug 能力；但反思不是魔法，会增加耗时与成本，必须实测收益。",
+        "protocolTemplate": "def reflect_once(task, fast, reason):\n    v1 = fast(f\"完成任务:\\n{task}\")\n    notes = reason(\n      f\"挑出以下初稿的漏洞与遗漏:\\n{v1}\"\n    )\n    v2 = fast(f\"按意见改写:\\n{v1}\\n{notes}\")\n    return v1, notes, v2",
+        "productionChecklist": [
+          "将“生成初稿”与“审稿挑刺”拆为两次独立调用，避免模型顺着惯性自我肯定",
+          "在审稿步优先尝试逻辑更强的推理模型，初稿与润色步继续用低成本快模型控预算",
+          "审稿提示词要求输出编号化的具体缺陷清单，明确禁止空洞表扬",
+          "上线前用样本实测开启/关闭反思的质量差与延迟开销，确认收益大于成本再固化"
+        ],
+        "tags": [
+          "#Reflection反思",
+          "#跨模型审稿"
+        ]
+      },
+      "evolutionTip": null,
+      "fsrsSeed": {
+        "cardId": "fsrs-03-01",
+        "frontPrompt": "Reflection 反思模式的基本三步是什么？为什么审稿步骤常常换用推理模型？",
+        "backAnswer": "三步为：生成 V1 初稿 → 审视挑刺（Critique）→ 按意见修订 V2。初稿可用快/便宜模型生成，推理模型更擅长逻辑验证与发现隐性漏洞，跨模型审稿往往能捉出原模型忽略的 Bug。",
+        "protocolHint": "V1 (Fast) -> Critique (Reasoning) -> V2 (Revise)",
+        "initialIntervalsDays": [
+          1,
+          3,
+          7,
+          21
+        ]
+      },
+      "codeExample": {
+        "title": "跨模型 Reflection 三步反思闭环",
+        "language": "python",
+        "code": "def reflect_email(brief, fast_llm, reason_llm):\n    # 1) 快模型先出 V1 初稿\n    v1 = fast_llm(\"写客户通知邮件\", brief)\n    # 2) 推理模型当严格审稿官挑刺\n    crit = reason_llm(\n        \"只列日期/语气/署名漏洞\", v1\n    )\n    # 3) 按修改清单重写 V2\n    v2 = fast_llm(\"按清单改写\", v1 + crit)\n    return {\"v1\": v1, \"notes\": crit, \"v2\": v2}\n\nprint(\"模式就绪: Fast -> Reason -> Revise\")",
+        "simulatedOutput": "模式就绪: Fast -> Reason -> Revise\n-> 写审分离，低成本享受推理模型审稿红利",
+        "outputLabel": "运行输出"
+      }
+    },
+    {
+      "id": "ch-03-02",
+      "pillar": "reflection-pattern",
+      "code": "3.2",
+      "slug": "dlai-3-2-self-refine-evidence-and-five-rules",
+      "title": "为什么单次直出不够？Self-Refine 证据与 5 条反思法则",
+      "estimatedMinutes": 5,
+      "tags": [
+        "#SelfRefine",
+        "#反思Prompt法则"
+      ],
+      "hookBlock": {
+        "kickerMono": "DLAI M2 · LESSON 3.2",
+        "sfSymbol": "list.bullet.clipboard.fill",
+        "headline": "反思在哪类任务涨分最猛、在哪类任务几乎白忙？用论文数据与 5 条黄金法则说透",
+        "body": "纯靠模型自己重读改稿到底有多大用？吴恩达既引用了 Self-Refine（Madaan et al. 2023）的诚实数据，也分享了 AI Fund 帮创业公司选域名的真实实战，总结出写好反思 Prompt 的 5 条黄金法则。"
+      },
+      "conceptBlock": {
+        "sectionTitle": "Self-Refine 实证边界、AI Fund 域名案例与 5 条黄金法则",
+        "hookLine": "对话/改写/代码可读性反思提升显著，但纯数学推理仅涨 0.0–0.2 分——写好反思词须守 5 条法则",
+        "paragraphs": [
+          "**先看硬核学术证据：Self-Refine（Madaan et al., 2023）的诚实成绩单**：研究者在不引入任何外部工具的情况下，让模型反复“自评 + 自改”，测试了七类任务。结果呈现鲜明分化：在**对话回复、情感风格反转、代码可读性优化、受限生成**等任务上，反思带来了非常显著的质量跃升；但在**纯数学推理（GSM8K）**任务上，纯自我反思几乎毫无起色，分数仅仅涨了 **0.0–0.2 分**！这印证了核心直觉：纯靠文字反思擅长优化表达、结构与显式约束，却很难凭空变出模型本来就不具备的深层算术知识。",
+          "**真实商业实战：AI Fund 创业公司域名筛选**：吴恩达分享了自家创投基金 AI Fund 孵化新项目时的真实工作流。给新公司起名字并挑域名时，先让模型批量生成几十个候选域名（V1）；随后用精心打磨的反思提示词对每个名字逐一拷问——**“拼写是否直观好读？电话里念出来容易听错吗？在其他主流语言里有没有尴尬的负面谐音？”** 经过这一轮定向反思筛查，模型自动淘汰掉一大批看着酷却踩雷的名字，吐出一份高质量短名单。",
+          "**写好反思 Prompt 的 5 条黄金法则**：很多人试过反思后抱怨“改完跟没改一样”，90% 是因为只写了一句敷衍的 `请改进上面这段内容`。真正管用的反思 Prompt 必须同时做到 5 点：① **明确要求“审视并挑刺”**，而不是直接让它重答一遍；② **给出具体评判维度**（如语气、事实准确性、格式规范、可读性、跨语言谐音），绝不泛泛而谈；③ **把 V1 原稿（及原始需求）完整喂回上下文**；④ **尽量引入外部真实信号**（报错、查询结果、搜索）；⑤ **多读成熟开源项目打磨好的 Prompt**，直接借鉴高水平检查清单表达。",
+          "**别把“泛泛重答”错当成“反思”**：如果你只跟模型说“再写一个更好的版本”，模型往往只是换几个近义词把 V1 照抄一遍；只有当你把明确检查维度摆在台面上（例如要求逐项核对 4 个标准并先写缺陷报告），模型的注意力才会真正聚焦到瑕疵上。"
+        ],
+        "plainExplanation": "**先看硬核学术证据：Self-Refine（Madaan et al., 2023）的诚实成绩单**：研究者在不引入任何外部工具的情况下，让模型反复“自评 + 自改”，测试了七类任务。结果呈现鲜明分化：在**对话回复、情感风格反转、代码可读性优化、受限生成**等任务上，反思带来了非常显著的质量跃升；但在**纯数学推理（GSM8K）**任务上，纯自我反思几乎毫无起色，分数仅仅涨了 **0.0–0.2 分**！这印证了核心直觉：纯靠文字反思擅长优化表达、结构与显式约束，却很难凭空变出模型本来就不具备的深层算术知识。\n\n**真实商业实战：AI Fund 创业公司域名筛选**：吴恩达分享了自家创投基金 AI Fund 孵化新项目时的真实工作流。给新公司起名字并挑域名时，先让模型批量生成几十个候选域名（V1）；随后用精心打磨的反思提示词对每个名字逐一拷问——**“拼写是否直观好读？电话里念出来容易听错吗？在其他主流语言里有没有尴尬的负面谐音？”** 经过这一轮定向反思筛查，模型自动淘汰掉一大批看着酷却踩雷的名字，吐出一份高质量短名单。\n\n**写好反思 Prompt 的 5 条黄金法则**：很多人试过反思后抱怨“改完跟没改一样”，90% 是因为只写了一句敷衍的 `请改进上面这段内容`。真正管用的反思 Prompt 必须同时做到 5 点：① **明确要求“审视并挑刺”**，而不是直接让它重答一遍；② **给出具体评判维度**（如语气、事实准确性、格式规范、可读性、跨语言谐音），绝不泛泛而谈；③ **把 V1 原稿（及原始需求）完整喂回上下文**；④ **尽量引入外部真实信号**（报错、查询结果、搜索）；⑤ **多读成熟开源项目打磨好的 Prompt**，直接借鉴高水平检查清单表达。\n\n**别把“泛泛重答”错当成“反思”**：如果你只跟模型说“再写一个更好的版本”，模型往往只是换几个近义词把 V1 照抄一遍；只有当你把明确检查维度摆在台面上（例如要求逐项核对 4 个标准并先写缺陷报告），模型的注意力才会真正聚焦到瑕疵上。",
+        "humanViewLabel": "起名直觉",
+        "humanViewSummary": "让朋友帮你挑公司域名，只问“这几个名字怎么样？”他大概率敷衍说“都挺好”；但你问“哪个最容易拼错、在西班牙语里有没有怪意思？”，他立刻就能帮你排掉三个雷。",
+        "modelViewLabel": "5 条反思 Prompt 骨架",
+        "modelViewMono": "REVIEW_PROMPT = \"\"\"\n请审视以下初稿，按 3 个维度逐条挑刺:\n1. 拼写是否好读易记\n2. 在其他语言有无负面谐音\n3. 是否贴合业务定位\n先列缺陷，再输出精选短名单。\n[初稿 V1]: {v1_candidates}\n\"\"\"",
+        "keyPoints": [
+          "**Self-Refine 实证边界（Madaan 2023）**：对话、情感反转、代码可读性、受限生成提升大；纯数学推理仅涨 **0.0–0.2**，不可盲目迷信纯自省。",
+          "**AI Fund 域名筛选案例**：先批量起名，再用明确维度（易读性、他国语言负面含义）反思筛查，输出高水准短名单。",
+          "**反思 Prompt 五大黄金法则**：要求挑刺而非重答 + 指定具体维度 + 喂回完整 V1 + 尽量接外部信号 + 借鉴开源优质 Prompt。",
+          "**具体维度胜过空泛指令**：把“请改得更好”换成可逐条核验的检查项，才能撬动模型真正的批判能力。"
+        ],
+        "pandaTip": "记住 Self-Refine 数学题仅涨 0.0–0.2 分这个冷知识：凡是需要精确算术、代码正确性或事实核验的任务，别死磕纯自我反思，直接进 3.5–3.7 课接外部执行反馈！",
+        "comparisonPair": {
+          "badTitle": "敷衍泛泛重答",
+          "badText": "只写一句“请改进上面的结果”，不给评判维度也不喂外部信息，模型往往原地打转，对数学或隐性谐音雷区毫无察觉。",
+          "goodTitle": "5 法则定向挑刺",
+          "goodText": "明确要求审稿挑刺、列出易读性与跨语言谐音等硬维度、完整喂回 V1 并叠加 DNS 等外部信号，精准淘出精品。"
+        }
+      },
+      "quickCheck": {
+        "prompt": "在 Madaan et al. (2023) 的 Self-Refine 论文实证中，不带外部工具的“纯自我反思”在哪类任务上提升微乎其微（仅 0.0–0.2 分）？",
+        "options": [
+          "代码可读性优化与风格改写",
+          "纯数学推理任务（缺少外部计算器或验证器反馈）",
+          "对话回复润色与受限文本生成"
+        ],
+        "correctIndex": 1,
+        "explanation": "Self-Refine 论文诚实展示了纯自我反思的边界：在表达、可读性和受限生成上效果极好，但没有外部反馈时，纯数学推理仅提升 0.0–0.2 分。"
+      },
+      "protocolDrawer": {
+        "drawerTitle": "写法对比 · 敷衍反思词 vs 5 法则高命中反思词",
+        "protocolLabel": "Prompt Craft · Reflection Rubric",
+        "monoPayload": "# [敷衍写法 - 几乎无效]\n\"请把上面的创业公司域名改得更好一点。\"\n\n# [5 法则写法 - AI Fund 实战]\n\"1) 先审视挑刺，不要直接另起炉灶\n 2) 逐条核查: 拼写易读性 / 跨语言负面含义\n 3) 待审 V1 原稿: {v1_list}\n 4) 外部信号: 已查域名可用性 {dns_status}\n 5) 仅输出通过全部核查的 Top 5 短名单\"",
+        "annotations": [
+          {
+            "marker": "01",
+            "label": "具体维度锁死审查视角",
+            "detail": "点名“跨语言负面含义”和“易读性”后，模型会主动激活对应语言知识排查隐患。"
+          },
+          {
+            "marker": "02",
+            "label": "必须附带完整 V1 原稿",
+            "detail": "没把原稿完整塞进上下文，审稿步就只能凭空瞎编，无法逐条比对淘汰。"
+          },
+          {
+            "marker": "03",
+            "label": "叠加 DNS 可用性外部信号",
+            "detail": "把脚本查好的域名是否已被注册一并喂回，直接剔除买不到的无效名字。"
+          }
+        ]
+      },
+      "challenge": {
+        "archetype": "packet_assembly",
+        "instruction": "按吴恩达总结的“反思 Prompt 5 条黄金法则”，将 4 个正确片段按逻辑拼装进 AI Fund 创业域名反思提示词模板（避开无效的敷衍指令）：",
+        "items": [
+          {
+            "id": "sr-1",
+            "label": "  \"role\": \"严苛品牌审稿官，先挑刺再筛选\",",
+            "detail": "法则 1：明确要求审视挑刺而非泛泛重写"
+          },
+          {
+            "id": "sr-2",
+            "label": "  \"criteria\": [\"好读易拼\", \"无他语负面谐音\"],",
+            "detail": "法则 2：给出可落地的具体评判维度"
+          },
+          {
+            "id": "sr-3",
+            "label": "  \"draft_v1\": v1_domain_list,",
+            "detail": "法则 3：将 V1 候选原稿完整喂回上下文"
+          },
+          {
+            "id": "sr-4",
+            "label": "  \"external_signal\": dns_available_map",
+            "detail": "法则 4：引入域名真实可用性等外部信号"
+          },
+          {
+            "id": "sr-bad",
+            "label": "  \"instruction\": \"随便改得更高级一点\",",
+            "detail": "反模式：空泛指令不给维度，模型只会敷衍重抄"
+          }
+        ],
+        "correctItemIDs": [
+          "sr-1",
+          "sr-2",
+          "sr-3",
+          "sr-4"
+        ],
+        "requiresExactOrder": true,
+        "successCelebration": "5 法则反思模板拼装完成！明确挑刺、具体维度、喂回 V1、叠加外部信号，再也不用对着敷衍的“写得不错”发愁。",
+        "coaching": {
+          "whatHit": "拼装顺序不对，或误选了毫无维度的敷衍指令 `随便改得更高级一点`。",
+          "prodBlast": "空泛的反思提示词白烧双倍 Token 却几乎不修真问题，漏过带有他国语言负面含义的品牌名更会造成上线公关事故。",
+          "mantra": "先定挑刺角色，再列具体维度，喂回完整初稿，尽量接外部信号。"
+        },
+        "template": "parsons_code_builder",
+        "exercisePayload": {
+          "parsons": {
+            "language": "python",
+            "headerTitle": "domain_reflect.py · 拼装 AI Fund 反思请求",
+            "prefixLines": [
+              "reflect_payload = {"
+            ],
+            "suffixLines": [
+              "}"
+            ],
+            "slotCount": 4
+          }
+        }
+      },
+      "vaultCard": {
+        "number": 18,
+        "title": "Self-Refine 实证边界与反思 Prompt 5 法则",
+        "oneLineMantra": "纯自省擅改表达不擅硬算术（数学仅 +0.0–0.2）；写反思词必给挑刺指令、具体维度、V1 与外部信号。",
+        "plainSummary": "Madaan et al. (2023) 的 Self-Refine 表明，纯自我反思能显著提升对话、代码可读性与受限生成，但在纯数学推理上几乎无效（仅 +0.0–0.2）。AI Fund 创业域名筛选展示了高质量反思的 5 法则：要求挑刺、指定维度、完整喂回 V1、引入外部信号、借鉴开源优质 Prompt。",
+        "protocolTemplate": "# 反思 Prompt 5 条黄金法则\n# 1. 明确要求“审视并挑刺”\n# 2. 给出具体评判维度(拒绝泛泛而谈)\n# 3. 完整喂回 V1 原稿\n# 4. 尽量注入外部真实信号\n# 5. 多读开源打磨好的 Prompt 模板",
+        "productionChecklist": [
+          "遇到纯数学或严格逻辑题时，不要指望纯自我反思涨分，直接规划代码执行或验证器外部反馈",
+          "反思 Prompt 必须列出 3–5 条业务专属核查维度（如易读性、跨语言谐音、格式完整性）",
+          "每次审稿调用确保传入原始需求 + 完整 V1 稿件，防止审稿官偏离初始目标",
+          "团队维护一份经过 Eval 验证的开源/内部反思 Prompt 模板库，定期复用与迭代"
+        ],
+        "tags": [
+          "#SelfRefine",
+          "#反思Prompt法则"
+        ]
+      },
+      "evolutionTip": null,
+      "fsrsSeed": {
+        "cardId": "fsrs-03-02",
+        "frontPrompt": "写好一个高效 Reflection 反思 Prompt 的 5 条黄金法则是什么？Self-Refine 在哪类任务上几乎没收益？",
+        "backAnswer": "5 法则：① 要求审视挑刺而非直接重答；② 给出具体评判维度；③ 完整喂回 V1 原稿；④ 尽量引入外部信号；⑤ 多借鉴开源优质 Prompt。纯自我反思在纯数学推理上仅涨 0.0–0.2 分。",
+        "protocolHint": "Critique + Criteria + Full V1 + External Signal + OSS Prompts",
+        "initialIntervalsDays": [
+          1,
+          3,
+          7,
+          21
+        ]
+      },
+      "codeExample": {
+        "title": "AI Fund 域名反思 Prompt 结构化构造",
+        "language": "python",
+        "code": "def build_critique(v1_names, dns_ok):\n    criteria = [\n        \"1. 拼写直观、口头播报不易听错\",\n        \"2. 在英/西/法等语言无负面谐音\",\n        \"3. 优先保留 dns_ok 为 True 的域名\",\n    ]\n    return {\n        \"task\": \"逐条挑刺并淘汰高风险域名\",\n        \"criteria\": criteria,\n        \"v1_candidates\": v1_names,\n        \"dns_available\": dns_ok,\n    }\n\ndns = {\"NovaAI\": True}\np = build_critique([\"NovaAI\"], dns)\nprint(\"核查维度数:\", len(p[\"criteria\"]))",
+        "simulatedOutput": "核查维度数: 3\n-> 具体维度 + V1原稿 + DNS外部信号全部齐备",
+        "outputLabel": "运行输出"
+      }
+    },
+    {
+      "id": "ch-03-03",
+      "pillar": "reflection-pattern",
+      "code": "3.3",
+      "slug": "dlai-3-3-multimodal-chart-vision-reflection",
+      "title": "多模态视觉反思实战：咖啡销量图表从难读到清晰",
+      "estimatedMinutes": 5,
+      "tags": [
+        "#视觉反思",
+        "#图表Lab"
+      ],
+      "hookBlock": {
+        "kickerMono": "DLAI M2 · LESSON 3.3",
+        "sfSymbol": "chart.bar.doc.horizontal.fill",
+        "headline": "光看画图代码改不出好图表：把渲染出来的 PNG 图片喂给 VLM，AI 一秒看出堆叠图太难读",
+        "body": "这是 Module 2 最令人拍案叫绝的 Ungraded Lab：对比咖啡店 Q1 2024 与 Q1 2025 的品类销量。只让纯文本模型盯着 matplotlib 源码挑刺效果平平，可一旦把实际画出来的图片一起传给多模态视觉模型，V2 图表瞬间脱胎换骨。"
+      },
+      "conceptBlock": {
+        "sectionTitle": "咖啡销量 Q1 2024 vs 2025 多模态视觉反思闭环",
+        "hookLine": "先跑 V1 代码画出 PNG 图，再把“V1 源码 + 渲染图”一起喂给 VLM 按清晰度挑刺并重构为分组柱状图",
+        "paragraphs": [
+          "**Lab 实战场景：咖啡店 Q1 2024 vs Q1 2025 销量对比**：数据表里包含 `date`（日期）、`coffee_type`（美式/拿铁/卡布奇诺等品类）、`quantity`（杯数）和 `revenue`（营收）四个字段。业务需求很常见——“帮我写一段 Python 绘图代码，清晰对比 2024 年一季度与 2025 年一季度各类咖啡的销量变化”。",
+          "**V1 初版为什么不好读？**普通 LLM 拿到字段说明后，写出的第一版 Python 绘图代码往往默认画出一张**堆叠柱状图（Stacked Bar Chart）**——把不同年份或品类叠在同一根柱子上，不仅跨年同比高低全靠人眼心算减法，而且常常伴随坐标轴标签重叠、缺少清晰单位、图例遮挡柱体、标题含糊等典型可视化毛病。最麻烦的是：**这些视觉丑陋之处，只读几十行 `matplotlib` 代码是极难脑补出来的！**",
+          "**视觉反思的破局点：把“渲染后的真图 + V1 代码”同时喂给 VLM**：工作流先在隔离环境里执行 V1 代码，把图表保存成 `chart_v1.png`；接着调用多模态视觉模型（利用你在 1.7 课学到的 Base64 + `detail='high'` 图像输入），把 **`chart_v1.png` 图片 + V1 绘图源码** 一并交给它，并指定三条视觉评审维度——**可读性（Readability）、清晰度（Clarity）、完整性（Completeness）**。",
+          "**V2 华丽蜕变：自动改画分组柱状图并补齐全部要素**：多模态视觉模型“亲眼”看到 `chart_v1.png` 后，立刻精准挑刺：“堆叠柱状图无法直观横向对比 Q1 2024 与 Q1 2025 同品类的增减，建议改为并排的**分组柱状图（Grouped Bar Chart）**；同时补充 Y 轴销量单位、醒目对比配色、清晰图例与规范主副标题。”随后 V2 重写 Python 代码再次渲染，一张能直接贴进高管周报的专业图表就此诞生。"
+        ],
+        "plainExplanation": "**Lab 实战场景：咖啡店 Q1 2024 vs Q1 2025 销量对比**：数据表里包含 `date`（日期）、`coffee_type`（美式/拿铁/卡布奇诺等品类）、`quantity`（杯数）和 `revenue`（营收）四个字段。业务需求很常见——“帮我写一段 Python 绘图代码，清晰对比 2024 年一季度与 2025 年一季度各类咖啡的销量变化”。\n\n**V1 初版为什么不好读？**普通 LLM 拿到字段说明后，写出的第一版 Python 绘图代码往往默认画出一张**堆叠柱状图（Stacked Bar Chart）**——把不同年份或品类叠在同一根柱子上，不仅跨年同比高低全靠人眼心算减法，而且常常伴随坐标轴标签重叠、缺少清晰单位、图例遮挡柱体、标题含糊等典型可视化毛病。最麻烦的是：**这些视觉丑陋之处，只读几十行 `matplotlib` 代码是极难脑补出来的！**\n\n**视觉反思的破局点：把“渲染后的真图 + V1 代码”同时喂给 VLM**：工作流先在隔离环境里执行 V1 代码，把图表保存成 `chart_v1.png`；接着调用多模态视觉模型（利用你在 1.7 课学到的 Base64 + `detail='high'` 图像输入），把 **`chart_v1.png` 图片 + V1 绘图源码** 一并交给它，并指定三条视觉评审维度——**可读性（Readability）、清晰度（Clarity）、完整性（Completeness）**。\n\n**V2 华丽蜕变：自动改画分组柱状图并补齐全部要素**：多模态视觉模型“亲眼”看到 `chart_v1.png` 后，立刻精准挑刺：“堆叠柱状图无法直观横向对比 Q1 2024 与 Q1 2025 同品类的增减，建议改为并排的**分组柱状图（Grouped Bar Chart）**；同时补充 Y 轴销量单位、醒目对比配色、清晰图例与规范主副标题。”随后 V2 重写 Python 代码再次渲染，一张能直接贴进高管周报的专业图表就此诞生。",
+        "humanViewLabel": "看图直觉",
+        "humanViewSummary": "就像前端工程师绝不会闭着眼睛只看 CSS 代码就上线页面，一定要打开浏览器看一眼渲染效果——把 `chart_v1.png` 喂给 VLM，就是给 Agent 装上了验收成品的双眼。",
+        "modelViewLabel": "多模态视觉反思消息体",
+        "modelViewMono": "messages = [{\n  \"role\": \"user\",\n  \"content\": [\n    {\"type\": \"text\",\n     \"text\": f\"按可读/清晰/完整挑刺:\\n{code_v1}\"},\n    {\"type\": \"image_url\",\n     \"image_url\": {\"url\": png_b64, \"detail\": \"high\"}}\n  ]\n}]",
+        "keyPoints": [
+          "**纯看代码有视觉盲区**：V1 画出的 Q1 2024 vs 2025 堆叠柱状图语法全对，但同比极难读，纯文本反思很难脑补渲染效果。",
+          "**源码 + 渲染图双输入**：先执行 V1 绘图脚本生成 PNG，再把源码与图片同时喂给 VLM（开启 `detail='high'`）。",
+          "**三维度视觉 Rubric**：明确围绕“可读性、清晰度、完整性”挑刺，避免模型只说“配色还不错”。",
+          "**V2 自动结构升级**：VLM 看图后主动把堆叠柱状图重构为分组柱状图，并补齐坐标标签、单位、标题与图例。"
+        ],
+        "pandaTip": "记住：凡是让模型产出带视觉呈现的产物（图表、HTML 页面、PPT 排版、UI 组件），只要渲染截图再喂回 VLM 审一轮，质量提升几乎立竿见影！",
+        "diagramSteps": [
+          {
+            "id": "s1",
+            "badge": "V1",
+            "title": "画堆叠柱状图",
+            "caption": "按 coffee_type/quantity 写出初版代码并渲染 chart_v1.png",
+            "sfSymbol": "chart.bar.fill"
+          },
+          {
+            "id": "s2",
+            "badge": "VLM",
+            "title": "源码+真图双审",
+            "caption": "视觉模型按可读/清晰/完整揪出堆叠难对比与缺标签毛病",
+            "sfSymbol": "eye.fill"
+          },
+          {
+            "id": "s3",
+            "badge": "V2",
+            "title": "重构分组柱状图",
+            "caption": "重写代码改为 Q1 2024 vs 2025 并排分组柱图并补齐图例",
+            "sfSymbol": "chart.bar.xaxis"
+          }
+        ]
+      },
+      "quickCheck": {
+        "prompt": "在吴恩达的咖啡销量图表反思 Lab 中，为什么不能只把 V1 Python 绘图代码发给纯文本模型反思，而要额外渲染出图片喂给 VLM？",
+        "options": [
+          "因为纯文本模型读不懂 Python 的 import 语句",
+          "因为堆叠柱状图难以同比、标签重叠遮挡等视觉缺陷在源码层面很难脑补，必须把实际渲染出的图像喂给 VLM 亲眼审阅",
+          "因为只有把图片转成 Base64 才能运行 matplotlib"
+        ],
+        "correctIndex": 1,
+        "explanation": "语法完全正确的绘图代码同样能画出堆叠难读、文字遮挡的烂图；把实际渲染产物作为视觉外部反馈交给 VLM，才能真正抓出排版与图表选型问题。"
+      },
+      "protocolDrawer": {
+        "drawerTitle": "演进轨迹 · 咖啡销量图表 V1（堆叠）到 V2（分组）",
+        "protocolLabel": "Multimodal Trace · Chart Reflection",
+        "monoPayload": "# Dataset: coffee_sales.csv\n# Columns: date, coffee_type, quantity, revenue\n\n# V1 Output -> chart_v1.png\n# Type: Stacked Bar (难对比 2024 vs 2025 同比)\n# Missing: Y轴单位, 柱顶数值, 清晰图例位置\n\n# VLM Vision Critique (code_v1 + chart_v1.png):\n# -> 改为 Grouped Bar (Q1 2024 vs Q1 2025 并排)\n# -> 增加 'Cups Sold' 坐标标签与清晰标题\n\n# V2 Output -> chart_v2.png (高管汇报级清晰度)",
+        "annotations": [
+          {
+            "marker": "01",
+            "label": "渲染产物本身即外部反馈",
+            "detail": "执行 V1 代码得到的 chart_v1.png 为反思步提供了代码之外的真实视觉证据。"
+          },
+          {
+            "marker": "02",
+            "label": "图表类型纠偏价值最大",
+            "detail": "从 Stacked Bar 换成 Grouped Bar 解决了跨年度同比的核心业务可读性痛点。"
+          },
+          {
+            "marker": "03",
+            "label": "切记隔离执行绘图代码",
+            "detail": "生产中跑 LLM 生成的 matplotlib 脚本务必放进沙盒容器，防止恶意系统调用。"
+          }
+        ]
+      },
+      "challenge": {
+        "archetype": "protocol_routing_stepper",
+        "instruction": "逐步追踪咖啡销量图表（Q1 2024 vs Q1 2025）的多模态视觉反思轨迹，判断在 V1 渲染出堆叠柱状图后，第 3 步必须喂入哪 2 项输入才能触发 V2 分组柱状图精准升级：",
+        "items": [
+          {
+            "id": "ch-img",
+            "label": "执行 V1 代码后实际渲染出来的 chart_v1.png 图表图片（高清晰度传入 VLM）",
+            "detail": "让视觉模型亲眼发现堆叠难对比与标签遮挡问题"
+          },
+          {
+            "id": "ch-src",
+            "label": "V1 的完整 Python 绘图源码与“可读性/清晰度/完整性”评审维度",
+            "detail": "让模型对照画面问题精准定位需要修改的绘图代码行"
+          },
+          {
+            "id": "ch-csv",
+            "label": "把全部 10 万行原始咖啡交易 CSV 直接粘贴进纯文本 Prompt",
+            "detail": "撑爆上下文窗口且依然看不到渲染画面"
+          },
+          {
+            "id": "ch-only",
+            "label": "只给模型发一句“请把代码写得更优雅”，不渲染也不看图",
+            "detail": "退化为盲改代码，无法发现视觉布局硬伤"
+          }
+        ],
+        "correctItemIDs": [
+          "ch-img",
+          "ch-src"
+        ],
+        "requiresExactOrder": false,
+        "successCelebration": "视觉反思闭环拿捏到位！把渲染成品图和 V1 源码+三维评审标准一起喂给 VLM，图表瞬间从难读堆叠图升级为清晰分组柱状图。",
+        "coaching": {
+          "whatHit": "没有同时提供实际渲染出的 chart_v1.png 视觉证据与 V1 源码/评审标准，或误选了塞入海量原始 CSV。",
+          "prodBlast": "看不到渲染画面，模型只能靠猜改代码，依然会留下标签重叠、图例盖住柱子或选错堆叠图类型的低级毛病。",
+          "mantra": "先渲染出图，再源码加真图双喂 VLM，按可读清晰完整精准重构。"
+        },
+        "template": "trace_step_predict",
+        "exercisePayload": {
+          "tracePredict": {
+            "headerTitle": "咖啡销量视觉反思 · V1 堆叠图 -> V2 分组图追踪",
+            "frames": [
+              {
+                "id": "c1",
+                "stepLabel": "Step 1",
+                "actor": "V1 生成器（Text LLM）",
+                "eventSummary": "根据 date/coffee_type/quantity/revenue 字段写出首版 matplotlib 代码",
+                "stateSnapshot": "{\n  \"chart_type\": \"stacked_bar\",\n  \"syntax_valid\": true,\n  \"y_label\": \"missing\"\n}"
+              },
+              {
+                "id": "c2",
+                "stepLabel": "Step 2",
+                "actor": "沙盒渲染器（Python）",
+                "eventSummary": "运行 V1 代码保存 chart_v1.png，画面堆叠拥挤、同比高低难辨",
+                "stateSnapshot": "{\n  \"artifact\": \"chart_v1.png\",\n  \"visual_issue\": \"2024 vs 2025 无法并排对比\",\n  \"legend_overlap\": true\n}"
+              },
+              {
+                "id": "c3",
+                "stepLabel": "Step 3",
+                "actor": "多模态审稿官（VLM）",
+                "eventSummary": "准备发起视觉反思调用，识别布局缺陷并指导重构为分组柱状图",
+                "stateSnapshot": "{\n  \"rubric\": [\"可读性\", \"清晰度\", \"完整性\"],\n  \"vision_detail\": \"high\",\n  \"awaiting_inputs\": 2\n}"
+              },
+              {
+                "id": "c4",
+                "stepLabel": "Step 4",
+                "actor": "V2 重构与再渲染",
+                "eventSummary": "输出并排分组柱状图 chart_v2.png，含单位、清晰图例与标题",
+                "stateSnapshot": "{\n  \"chart_type\": \"grouped_bar\",\n  \"y_label\": \"Quantity (Cups)\",\n  \"readability\": \"PASS\"\n}"
+              }
+            ],
+            "predictPrompt": "在第 3 步调用多模态审稿官（VLM）时，必须同时传入哪 2 项关键输入才能精准触发 V2 升级？"
+          }
+        }
+      },
+      "vaultCard": {
+        "number": 19,
+        "title": "多模态视觉反思：图表从堆叠到分组",
+        "oneLineMantra": "视觉产物别盲改源码：先沙盒渲染出图，再把“源码 + 真图”双喂 VLM 精准挑刺。",
+        "plainSummary": "在咖啡销量（Q1 2024 vs Q1 2025）图表 Lab 中，V1 代码常画出难做同比的堆叠柱状图且漏标签。通过沙盒执行生成 chart_v1.png，将 V1 源码与渲染图（detail='high'）一起喂给 VLM 按可读性、清晰度、完整性评审，V2 自动升级为带完整坐标轴与图例的分组柱状图。",
+        "protocolTemplate": "# Multimodal Chart Reflection Loop\npng_v1 = run_in_sandbox(code_v1)\nnotes  = vlm_review(\n  code=code_v1, image=png_v1,\n  detail=\"high\",\n  dims=[\"可读性\", \"清晰度\", \"完整性\"],\n)\ncode_v2 = llm_revise(code_v1, notes)\npng_v2  = run_in_sandbox(code_v2)",
+        "productionChecklist": [
+          "涉及图表、前端页面或文档排版时，先实际渲染出图片再送入 VLM 审阅，不靠纯文本脑补视觉效果",
+          "向 VLM 同时传入 V1 源码和渲染图（开 detail='high'），方便模型把视觉缺陷直接映射到代码改动",
+          "在视觉审稿提示词中固化“可读性、清晰度、完整性”三大维度，特别核查图表类型是否匹配对比诉求",
+          "执行 LLM 生成的绘图脚本必须在隔离沙盒内运行，并限制文件读写与网络权限"
+        ],
+        "tags": [
+          "#视觉反思",
+          "#图表Lab"
+        ]
+      },
+      "evolutionTip": null,
+      "fsrsSeed": {
+        "cardId": "fsrs-03-03",
+        "frontPrompt": "在吴恩达的咖啡销量图表反思实战中，视觉反思的完整输入是什么？最终把图表做了什么关键升级？",
+        "backAnswer": "把 V1 绘图源码 + 实际渲染出的 `chart_v1.png` 图像一起喂给多模态视觉模型（VLM），按可读性、清晰度、完整性挑刺；V2 将难读的堆叠柱状图自动重构为并排的分组柱状图，并补齐坐标标签、标题与图例。",
+        "protocolHint": "V1 Code + Rendered PNG -> VLM Critique -> Grouped Bar V2",
+        "initialIntervalsDays": [
+          1,
+          3,
+          7,
+          21
+        ]
+      },
+      "codeExample": {
+        "title": "组装多模态视觉反思请求（源码 + PNG）",
+        "language": "python",
+        "code": "import base64\n\ndef build_vlm_review(code_v1: str, png_path):\n    raw = open(png_path, \"rb\").read()\n    b64 = base64.b64encode(raw).decode()\n    uri = f\"data:image/png;base64,{b64}\"\n    prompt = (\n        \"按可读性/清晰度/完整性挑刺，\"\n        \"检查是否应改分组柱状图:\\n\" + code_v1\n    )\n    img = {\"url\": uri, \"detail\": \"high\"}\n    return {\n        \"role\": \"user\",\n        \"content\": [\n            {\"type\": \"text\", \"text\": prompt},\n            {\"type\": \"image_url\",\n             \"image_url\": img},\n        ],\n    }\n\nprint(\"VLM 视觉反思消息构造器已就绪\")",
+        "simulatedOutput": "VLM 视觉反思消息构造器已就绪\n-> 同时携带 V1 绘图源码与 high 档渲染 PNG 图",
+        "outputLabel": "运行输出"
+      }
+    },
+    {
+      "id": "ch-03-04",
+      "pillar": "reflection-pattern",
+      "code": "3.4",
+      "slug": "dlai-3-4-evaluating-reflection-and-binary-rubric",
+      "title": "量化评估反思收益：客观测试集与二元 Rubric 清单",
+      "estimatedMinutes": 5,
+      "tags": [
+        "#二元Rubric",
+        "#位置偏差"
+      ],
+      "hookBlock": {
+        "kickerMono": "DLAI M2 · LESSON 3.4",
+        "sfSymbol": "checkmark.circle.trianglebadge.exclamationmark",
+        "headline": "别再问 AI “图 A 和图 B 哪个更好”：揭秘位置偏差与稳如磐石的 Yes/No 二元清单",
+        "body": "加了反思步骤多花了一倍钱，到底值不值？面对 SQL 这种客观题怎么测，面对图表、文章这种主观题又该怎么评？这一课吃透吴恩达最推崇的两大评测利器：小型标准答案集与二元 Rubric 检查清单。"
+      },
+      "conceptBlock": {
+        "sectionTitle": "客观测试集（87%→95%）与规避 Position Bias 的二元清单",
+        "hookLine": "客观任务用小测试集算硬准确率；主观任务扔掉飘忽的 A/B 对比，改用逐条 Yes/No 勾选求和",
+        "paragraphs": [
+          "**客观任务（如 SQL 生成）：用小型测试集直接算对比分**：如果任务有明确对错（比如写 SQL 查数据库、抽发票金额），评估反思有没有用最直接的办法就是准备一个包含几十道题的**已知标准答案测试集**，分别在“关闭反思（V1）”和“开启反思（V2）”两种模式下跑一遍，直接对比执行结果准确率。在吴恩达的课堂 SQL 案例里，加上反思后准确率直接从 **87% 跃升到 95%**！而且切记一条纪律：**以后每次你修改反思 Prompt 的措辞，都必须重新跑一次这套测试集**，确保没把旧题改坏。",
+          "**主观任务（图表 / 文章）的头号大坑：直接做 A/B 比较存在严重的“位置偏差（Position Bias）”**：遇到图表好不好看、文章通不通顺这类没有唯一标准答案的任务，新手常把 V1 图和 V2 图一起丢给 LLM 裁判问：“图 A 和图 B 哪个更好？”。实测表明这种问法极度不可靠——不仅稍微改两个字结果就翻盘，而且大模型存在明显的**位置偏差（Position Bias）**：哪怕两张图内容互换顺序，模型也常常习惯性偏爱排在前面的选项（Option A）！",
+          "**破局标准方案：二元清单 Rubric（Yes/No Checklist）**：吴恩达给出了工业界最稳的主观评测法——彻底放弃模糊的 1–5 打分和直接 A/B 对比，而是把“什么是好图表”拆成 5–8 条具体的 **Yes / No（1 分 / 0 分）二元检查项**。例如：① 图表是否有清晰准确的主标题？② X/Y 轴是否都带有明确标签与单位？③ 图表类型是否匹配跨年对比诉求（如分组柱状图）？④ 图例是否无遮挡？⑤ 数值可读无重叠？让 LLM 裁判对单张图逐条只答 `Yes (1)` 或 `No (0)`，最后把得分相加。",
+          "**为什么二元 Rubric 能把裁判稳定性拉满？**因为把一个抽象大问题（“好不好看？”）拆成了若干几乎没有歧义的微观事实题（“Y 轴有没有标签？”），大模型对这种具体的是非题判断准确率极高，而且单独对 V1 和 V2 分别跑这份清单再比总分，**天然彻底消除了位置偏差**，还能顺便告诉你具体是哪一条扣了分，直接指导下一轮优化！"
+        ],
+        "plainExplanation": "**客观任务（如 SQL 生成）：用小型测试集直接算对比分**：如果任务有明确对错（比如写 SQL 查数据库、抽发票金额），评估反思有没有用最直接的办法就是准备一个包含几十道题的**已知标准答案测试集**，分别在“关闭反思（V1）”和“开启反思（V2）”两种模式下跑一遍，直接对比执行结果准确率。在吴恩达的课堂 SQL 案例里，加上反思后准确率直接从 **87% 跃升到 95%**！而且切记一条纪律：**以后每次你修改反思 Prompt 的措辞，都必须重新跑一次这套测试集**，确保没把旧题改坏。\n\n**主观任务（图表 / 文章）的头号大坑：直接做 A/B 比较存在严重的“位置偏差（Position Bias）”**：遇到图表好不好看、文章通不通顺这类没有唯一标准答案的任务，新手常把 V1 图和 V2 图一起丢给 LLM 裁判问：“图 A 和图 B 哪个更好？”。实测表明这种问法极度不可靠——不仅稍微改两个字结果就翻盘，而且大模型存在明显的**位置偏差（Position Bias）**：哪怕两张图内容互换顺序，模型也常常习惯性偏爱排在前面的选项（Option A）！\n\n**破局标准方案：二元清单 Rubric（Yes/No Checklist）**：吴恩达给出了工业界最稳的主观评测法——彻底放弃模糊的 1–5 打分和直接 A/B 对比，而是把“什么是好图表”拆成 5–8 条具体的 **Yes / No（1 分 / 0 分）二元检查项**。例如：① 图表是否有清晰准确的主标题？② X/Y 轴是否都带有明确标签与单位？③ 图表类型是否匹配跨年对比诉求（如分组柱状图）？④ 图例是否无遮挡？⑤ 数值可读无重叠？让 LLM 裁判对单张图逐条只答 `Yes (1)` 或 `No (0)`，最后把得分相加。\n\n**为什么二元 Rubric 能把裁判稳定性拉满？**因为把一个抽象大问题（“好不好看？”）拆成了若干几乎没有歧义的微观事实题（“Y 轴有没有标签？”），大模型对这种具体的是非题判断准确率极高，而且单独对 V1 和 V2 分别跑这份清单再比总分，**天然彻底消除了位置偏差**，还能顺便告诉你具体是哪一条扣了分，直接指导下一轮优化！",
+        "humanViewLabel": "打分直觉",
+        "humanViewSummary": "就像驾校考科目二不会让考官凭感觉打 1–5 分“开得顺不顺”，而是列一张逐条扣分表（压线否、熄火否、打灯否）——拆成明确的是非项，十个考官打出来的分几乎一模一样。",
+        "modelViewLabel": "二元 Rubric 计分示例",
+        "modelViewMono": "RUBRIC = [\n  \"has_clear_title\",       # 清晰标题?\n  \"axes_labeled\",          # 坐标轴有标签?\n  \"chart_type_matches\",    # 类型匹配对比?\n  \"legend_no_overlap\",     # 图例无遮挡?\n]\nscore = sum(1 for k in RUBRIC if judge[k])",
+        "keyPoints": [
+          "**客观任务跑对照测试集**：SQL 反思实测准确率从 **87% 提升至 95%**，每次改动反思 Prompt 均需重跑防回归。",
+          "**警惕 A/B 比较的位置偏差（Position Bias）**：直接问 LLM “A 和 B 哪个好”对措辞极度敏感，且常系统性偏爱排在前面的选项。",
+          "**二元 Rubric（Yes/No）稳控主观评测**：把主观质量拆成明确 0/1 检查项分别打分求和，既消除了位置偏差，又暴露具体扣分点。",
+          "**单样本独立打分再对比**：分别用同一套二元清单给 V1 与 V2 计分，直观量化反思带来的净得分增量。"
+        ],
+        "pandaTip": "如果某些场景确实不得不做 A/B 成对比较，至少要“正序（A在前）+ 反序（B在前）”各评一次，两次结论一致才算数；但绝大多数时候，直接上二元 Rubric 清单更省钱更稳！",
+        "comparisonPair": {
+          "badTitle": "直接 A/B 对比（位置偏差坑）",
+          "badText": "把 V1 和 V2 并排丢给裁判问“哪个更好”，换个提问措辞或对调 A/B 顺序结论就翻车，根本没法指导迭代。",
+          "goodTitle": "独立二元 Rubric（Yes/No 求和）",
+          "goodText": "拆成“有标题/有坐标单位/分组柱图/无遮挡”逐项判 0 或 1，V1 与 V2 独立算总分再比增量，稳健且可解释。"
+        }
+      },
+      "quickCheck": {
+        "prompt": "在评估反思前后两张图表（V1 与 V2）的质量时，为什么吴恩达建议用“多条 Yes/No 二元 Rubric 清单求和”，而不是直接问 LLM“图 A 和图 B 哪个更好”？",
+        "options": [
+          "因为多模态视觉模型一次请求只能传一张图",
+          "因为直接 A/B 对比存在严重的位置偏差（Position Bias，常偏爱前项）且对措辞敏感；二元清单将主观判断拆成明确是非项独立计分，稳定性大幅提升",
+          "因为二元清单不需要调用 LLM 裁判，纯靠文件大小就能算分"
+        ],
+        "correctIndex": 1,
+        "explanation": "直接成对比较受 Position Bias 影响严重，互换顺序结论就可能反转；而逐条 Yes/No（0/1）二元清单分别对 V1 和 V2 评估后求和，客观、稳定且可解释。"
+      },
+      "protocolDrawer": {
+        "drawerTitle": "评测对照 · 位置偏差 A/B 裁判 vs 独立二元 Rubric 计分",
+        "protocolLabel": "Eval Harness · Binary Rubric",
+        "monoPayload": "# [坑] A/B 比较 (Position Bias)\n# 传 (V1, V2) -> 裁判选第一个 V1\n# 传 (V2, V1) -> 裁判又选第一个 V2 (自相矛盾!)\n\n# [稳] 独立二元 Rubric (满分 5 分)\n# V1: title=1, axes=0, type=0, legend=0, clean=1 -> 2/5\n# V2: title=1, axes=1, type=1, legend=1, clean=1 -> 5/5\n# 净增益: +3 分 (零位置偏差, 扣分项一目了然)",
+        "annotations": [
+          {
+            "marker": "01",
+            "label": "互换顺序立现原形",
+            "detail": "做裁判校准时把同一对样本调换位置测 20 组，往往能看到惊人的位置偏好。"
+          },
+          {
+            "marker": "02",
+            "label": "每条标准必须可二元判定",
+            "detail": "写“Y轴是否标注单位”而非“图表是否美观”，避免把模糊主观词塞回清单。"
+          },
+          {
+            "marker": "03",
+            "label": "每次改 Prompt 必重跑对比",
+            "detail": "像 SQL 87%->95% 一样留好基线数字，防止凭感觉改坏线上质量。"
+          }
+        ]
+      },
+      "challenge": {
+        "archetype": "protocol_routing_stepper",
+        "instruction": "补全下方二元 Rubric 裁判计分器中的 3 处空槽，实现独立 0/1 项累加、计算 V2 相对 V1 的净增益并判断反思是否有效：",
+        "items": [
+          {
+            "id": "rb-sum",
+            "label": "sum(1 for v in checks.values() if v)",
+            "detail": "将每条 Yes/No 布尔检查项按 1/0 累加"
+          },
+          {
+            "id": "rb-delta",
+            "label": "score_v2 - score_v1",
+            "detail": "独立计分后求净增量，彻底规避位置偏差"
+          },
+          {
+            "id": "rb-ok",
+            "label": "delta > 0",
+            "detail": "确认 V2 在二元清单总分上严格优于 V1"
+          }
+        ],
+        "correctItemIDs": [
+          "rb-sum",
+          "rb-delta",
+          "rb-ok"
+        ],
+        "requiresExactOrder": false,
+        "successCelebration": "二元 Rubric 计分器补全成功！逐项 0/1 累加、独立评分再作差，彻底甩掉位置偏差和 1–5 分飘移。",
+        "coaching": {
+          "whatHit": "混淆了布尔清单 0/1 求和逻辑，或把独立计分差错写成了直接 A/B 比较。",
+          "prodBlast": "未消除位置偏差的评测会把无效甚至退化的反思改动误判为“提升”，导致白烧算力还拉低线上体验。",
+          "mantra": "客观题测准确度，主观题拆 Yes/No，独立算总分再比差。"
+        },
+        "template": "inline_code_blank",
+        "exercisePayload": {
+          "inlineBlank": {
+            "language": "python",
+            "headerTitle": "binary_rubric_eval.py · 补全二元清单评测",
+            "codeLines": [
+              "def score_rubric(checks: dict[str, bool]) -> int:",
+              "    # 每条 Yes=1, No=0 累加得分",
+              "    return {{b1}}",
+              "",
+              "def eval_reflection(v1_chk, v2_chk) -> dict:",
+              "    score_v1 = score_rubric(v1_chk)",
+              "    score_v2 = score_rubric(v2_chk)",
+              "    delta = {{b2}}",
+              "    return {",
+              "        \"v1\": score_v1, \"v2\": score_v2,",
+              "        \"improved\": {{b3}},",
+              "    }"
+            ],
+            "blanks": [
+              {
+                "id": "b1",
+                "label": "Yes/No 二元清单求总分",
+                "expectedTokenID": "rb-sum"
+              },
+              {
+                "id": "b2",
+                "label": "计算反思净得分增量",
+                "expectedTokenID": "rb-delta"
+              },
+              {
+                "id": "b3",
+                "label": "判定反思是否带来正收益",
+                "expectedTokenID": "rb-ok"
+              }
+            ],
+            "tokenBank": [
+              {
+                "id": "rb-sum",
+                "label": "sum(1 for v in checks.values() if v)",
+                "detail": "逐条布尔项转 0/1 求和"
+              },
+              {
+                "id": "rb-avg",
+                "label": "ask_llm_1_to_5(checks)",
+                "detail": "1-5 分主观打分极不稳定"
+              },
+              {
+                "id": "rb-delta",
+                "label": "score_v2 - score_v1",
+                "detail": "独立评分作差，零位置偏差"
+              },
+              {
+                "id": "rb-ab",
+                "label": "ask_llm_pick_a_or_b(v1, v2)",
+                "detail": "直接 A/B 比较存在 Position Bias"
+              },
+              {
+                "id": "rb-ok",
+                "label": "delta > 0",
+                "detail": "验证 V2 总分高于 V1"
+              }
+            ]
+          }
+        }
+      },
+      "vaultCard": {
+        "number": 20,
+        "title": "量化反思收益与二元 Rubric 清单",
+        "oneLineMantra": "客观题跑小测试集看硬指标（87%→95%），主观题用 Yes/No 二元清单消除位置偏差。",
+        "plainSummary": "评估反思收益须分场景：SQL 等客观任务构建小型标准答案测试集对比开关反思准确率（课堂实测 87%→95%）；图表、文章等主观任务切忌直接做 A/B 对比（存在严重位置偏差 Position Bias），应拆解为具体 Yes/No 二元清单独立计 0/1 分求和。",
+        "protocolTemplate": "# Binary Rubric (防 Position Bias)\nRUBRIC = [\n  \"标题清晰准确\", \"坐标轴有标签单位\",\n  \"图表类型匹配对比\", \"图例无遮挡\",\n]\ns1 = sum(judge_yes_no(v1, r) for r in RUBRIC)\ns2 = sum(judge_yes_no(v2, r) for r in RUBRIC)\ngain = s2 - s1",
+        "productionChecklist": [
+          "客观任务准备 20–50 道带标准答案的小型测试集，每次修改反思 Prompt 后强制重跑对比基线",
+          "主观任务一律把评判标准拆成 5–8 条无歧义的 Yes/No 检查项，彻底淘汰 1–5 分笼统打分",
+          "对 V1 与 V2 分别独立执行二元 Rubric 计分再比差值，从根源消灭 LLM 裁判的 Position Bias",
+          "定期抽检 10–20 条裁判打分记录与人类专家结论对齐，一旦不一致立刻收紧 Rubric 措辞"
+        ],
+        "tags": [
+          "#二元Rubric",
+          "#位置偏差"
+        ]
+      },
+      "evolutionTip": null,
+      "fsrsSeed": {
+        "cardId": "fsrs-03-04",
+        "frontPrompt": "为什么直接让 LLM 比较“图 A 和图 B 哪个更好”不可靠？如何用二元 Rubric 解决？",
+        "backAnswer": "直接 A/B 对比对措辞高度敏感且存在严重的位置偏差（Position Bias，偏爱靠前的选项）。应改用二元 Rubric 清单，拆成多条明确的 Yes/No（0/1）检查项分别对 V1 和 V2 独立打分求和再对比。",
+        "protocolHint": "Position Bias -> Independent Yes/No Rubric Checklist",
+        "initialIntervalsDays": [
+          1,
+          3,
+          7,
+          21
+        ]
+      },
+      "codeExample": {
+        "title": "二元 Rubric 独立计分对比 V1 与 V2",
+        "language": "python",
+        "code": "def rubric_score(res: dict[str, bool]) -> int:\n    return sum(1 for ok in res.values() if ok)\n\nv1 = {\n    \"title\": True, \"axes\": False,\n    \"grouped_bar\": False, \"legend\": False,\n}\nv2 = {\n    \"title\": True, \"axes\": True,\n    \"grouped_bar\": True, \"legend\": True,\n}\ns1, s2 = rubric_score(v1), rubric_score(v2)\nprint(f\"V1: {s1}/4 -> V2: {s2}/4 (增益 +{s2-s1})\")",
+        "simulatedOutput": "V1: 1/4 -> V2: 4/4 (增益 +3)\n-> 独立 Yes/No 计分，零位置偏差且缺陷项清晰可见",
+        "outputLabel": "运行输出"
+      }
+    },
+    {
+      "id": "ch-03-05",
+      "pillar": "reflection-pattern",
+      "code": "3.5",
+      "slug": "dlai-3-5-external-feedback-three-curves",
+      "title": "外部反馈三曲线：为什么纯自我反思会见顶？",
+      "estimatedMinutes": 5,
+      "tags": [
+        "#外部反馈",
+        "#三曲线洞见"
+      ],
+      "hookBlock": {
+        "kickerMono": "DLAI M2 · LESSON 3.5",
+        "sfSymbol": "chart.line.uptrend.xyaxis",
+        "headline": "全模块最重要的一张图：纯自我反思很快撞天花板，接入“外部反馈”性能才真正起飞",
+        "body": "为什么有时候让模型反复自己反思 5 轮，分数却一点不涨？吴恩达用“三条性能曲线”一针见血地道出本质——纯自我反思是在封闭系统里打转，只有把真实世界的外部反馈喂进反思循环，质量天花板才会迎来质的飞跃。"
+      },
+      "conceptBlock": {
+        "sectionTitle": "纯调 Prompt、纯自我反思与外部反馈三条性能曲线",
+        "hookLine": "只重读自己写的字容易陷入盲区；引入真实执行结果、规则校验或搜索证据，反思才真正起飞",
+        "paragraphs": [
+          "**看懂全模块最核心的“三条性能曲线”**：横轴是你投入的工程打磨精力，纵轴是系统最终准确率。**曲线一（最底层）· 纯调单次 Prompt**：一开始改几句提示词涨得很快，但很快就狠狠撞上天花板趋于平缓，再怎么精雕细琢也难突破。**曲线二（中间层）· 加入纯自我反思（Pure Self-Reflection）**：让模型重读 V1 初稿自己挑刺改写，天花板明显抬高一截，但不久也会再次见顶。**曲线三（最高层）· 引入外部反馈（Reflection with External Feedback）**：把外部环境产生的新信息塞进反思步，性能天花板大幅拉开差距、提升最猛！",
+          "**为什么纯自我反思注定会撞天花板？**答案符合信息论直觉——在纯自我反思里，**没有任何新信息进入系统**。模型只能靠自己脑子里原有的参数知识去检查自己刚写出的内容。如果模型原本就记错了某座建筑的动工年份、或者以为数据库里的销量字段全是正数、或者没意识到某行 Python 代码少了一个缩进，你让它自己重读三遍，它照样觉得“我写得天衣无缝”，这就是所谓的**盲区锁死（Closed-Loop Blindspot）**。",
+          "**外部反馈到底改变了什么？**一旦在 V1 和反思步之间插进一个外部检查器——哪怕只是一次真实的 SQL 执行、一段 Python 报错日志、一次正则匹配、一次字数统计或一次联网检索——系统就瞬间打破了封闭环，**把模型原本不知道的客观事实（Ground-truth Signal）直接递到了它眼前**。模型也许自己写不出零 Bug 的代码，但只要把报错堆栈摆在面前，它修复 Bug 的准确率往往高达 90% 以上！",
+          "**工程师的架构习惯升级**：以后设计任何 Reflection 工作流时，先别急着堆砌复杂的“多轮纯文字自我检讨”，而要先问自己一个价值千金的问题：**“在把 V1 交给审稿步之前，有没有什么确定性代码、编译器、数据库、渲染器或搜索引擎能先跑一遍，把客观反馈喂给模型？”** 能接 1 个外部反馈信号，效果往往胜过 5 轮空对空的纯自我反思。"
+        ],
+        "plainExplanation": "**看懂全模块最核心的“三条性能曲线”**：横轴是你投入的工程打磨精力，纵轴是系统最终准确率。**曲线一（最底层）· 纯调单次 Prompt**：一开始改几句提示词涨得很快，但很快就狠狠撞上天花板趋于平缓，再怎么精雕细琢也难突破。**曲线二（中间层）· 加入纯自我反思（Pure Self-Reflection）**：让模型重读 V1 初稿自己挑刺改写，天花板明显抬高一截，但不久也会再次见顶。**曲线三（最高层）· 引入外部反馈（Reflection with External Feedback）**：把外部环境产生的新信息塞进反思步，性能天花板大幅拉开差距、提升最猛！\n\n**为什么纯自我反思注定会撞天花板？**答案符合信息论直觉——在纯自我反思里，**没有任何新信息进入系统**。模型只能靠自己脑子里原有的参数知识去检查自己刚写出的内容。如果模型原本就记错了某座建筑的动工年份、或者以为数据库里的销量字段全是正数、或者没意识到某行 Python 代码少了一个缩进，你让它自己重读三遍，它照样觉得“我写得天衣无缝”，这就是所谓的**盲区锁死（Closed-Loop Blindspot）**。\n\n**外部反馈到底改变了什么？**一旦在 V1 和反思步之间插进一个外部检查器——哪怕只是一次真实的 SQL 执行、一段 Python 报错日志、一次正则匹配、一次字数统计或一次联网检索——系统就瞬间打破了封闭环，**把模型原本不知道的客观事实（Ground-truth Signal）直接递到了它眼前**。模型也许自己写不出零 Bug 的代码，但只要把报错堆栈摆在面前，它修复 Bug 的准确率往往高达 90% 以上！\n\n**工程师的架构习惯升级**：以后设计任何 Reflection 工作流时，先别急着堆砌复杂的“多轮纯文字自我检讨”，而要先问自己一个价值千金的问题：**“在把 V1 交给审稿步之前，有没有什么确定性代码、编译器、数据库、渲染器或搜索引擎能先跑一遍，把客观反馈喂给模型？”** 能接 1 个外部反馈信号，效果往往胜过 5 轮空对空的纯自我反思。",
+        "humanViewLabel": "信息直觉",
+        "humanViewSummary": "纯自我反思像闭门造车检查自己写的程序，眼神滑过去十遍也看不出漏了个分号；接上外部反馈就像按一下“运行”键，编译器立刻指着第 14 行报语法错，一秒修完。",
+        "modelViewLabel": "三曲线策略对比",
+        "modelViewMono": "# Curve 1: Prompt Only          -> 天花板最低\n# Curve 2: Pure Self-Reflection -> 抬高一截即见顶\n# Curve 3: + External Feedback  -> 注入新信息, 天花板最高",
+        "keyPoints": [
+          "**三条性能曲线规律**：纯调 Prompt 最快见顶 < 纯自我反思抬高一截 < **外部反馈天花板最高、提升最猛**。",
+          "**纯自省的封闭盲区**：没有新信息进入上下文，模型看不出的事实错误、执行异常或计数偏差重读多遍仍会放行。",
+          "**外部反馈打破信息瓶颈**：把执行报错、查询结果、正则命中、字数差或检索事实喂回，激活模型超强的“见错改错”能力。",
+          "**优先找低成本外部验证器**：能用脚本、编译器或数据库先验一遍的，绝不只让模型干瞪眼自省。"
+        ],
+        "pandaTip": "记住这句工程金句：大模型“一次写对”很难，但“盯着外部报错把错改对”极强——你的核心工作就是帮它搭起那道外部反馈桥梁。",
+        "diagramSteps": [
+          {
+            "id": "c1",
+            "badge": "曲线1",
+            "title": "纯调单次 Prompt",
+            "caption": "初期起效快，但很快撞到能力天花板趋平",
+            "sfSymbol": "1.circle.fill"
+          },
+          {
+            "id": "c2",
+            "badge": "曲线2",
+            "title": "纯自我反思",
+            "caption": "抬高一截，但无新信息进入，盲区问题仍放行",
+            "sfSymbol": "2.circle.fill"
+          },
+          {
+            "id": "c3",
+            "badge": "曲线3",
+            "title": "外部反馈反思",
+            "caption": "注入执行报错/真实数据/检索证据，天花板最高！",
+            "sfSymbol": "3.circle.fill"
+          }
+        ]
+      },
+      "quickCheck": {
+        "prompt": "吴恩达用“三条性能曲线”对比了三种优化路线，为什么“带外部反馈的反思”天花板远高于“纯自我反思”？",
+        "options": [
+          "因为外部反馈不需要调用任何大模型 API",
+          "因为纯自我反思没有新信息进入，模型极易放过自身盲区；外部反馈把报错、真实执行结果、搜索事实等客观新证据喂回模型，打破了封闭环",
+          "因为纯自我反思只支持英文，外部反馈才支持中文"
+        ],
+        "correctIndex": 1,
+        "explanation": "纯自我反思受限于模型原有盲区很快见顶；外部反馈将真实工具/环境产生的客观新信号注入上下文，让模型能够精准定位并修复自己原本看不出的错误。"
+      },
+      "protocolDrawer": {
+        "drawerTitle": "曲线跃升 · 封闭自省环 vs 外部反馈闭环结构",
+        "protocolLabel": "Architecture · Feedback Loop",
+        "monoPayload": "# [Curve 2: 封闭纯自省]\nV1 -> LLM_Critique(V1) -> V2\n# 缺点: 无外部新信息, 容易盲区放行\n\n# [Curve 3: 外部反馈反思]\nV1 -> External_Check(V1) -> signal\n   -> LLM_Critique(V1, signal) -> V2\n# 优势: stderr/DataFrame/regex/search 注入真证据",
+        "annotations": [
+          {
+            "marker": "01",
+            "label": "核心差别在中间插入检查器",
+            "detail": "只多加一个几行代码的确定性外部检查，就能把整条链路推上最高性能曲线。"
+          },
+          {
+            "marker": "02",
+            "label": "反馈越具体修复率越高",
+            "detail": "把具体报错行号、实际查询数值或精确超标词数喂回去，远胜只说“结果不对”。"
+          },
+          {
+            "marker": "03",
+            "label": "控制轮次避免无谓空转",
+            "detail": "有外部信号时通常 1–2 轮就能收敛，不必盲目拉到 5–10 轮空烧预算。"
+          }
+        ]
+      },
+      "challenge": {
+        "archetype": "guard_switch_replay",
+        "instruction": "调试代码与内容生成系统的反思引擎：避免无意义的 6 轮纯文字自省空转，将反思轮次收敛到合理区间并开启外部反馈注入，跃升至最高性能曲线：",
+        "items": [
+          {
+            "id": "ef-ext",
+            "label": "在 V1 与审稿步之间接入外部验证器（执行结果/规则脚本）",
+            "detail": "注入客观新信息，打破封闭盲区"
+          },
+          {
+            "id": "ef-stop",
+            "label": "当外部检查全部通过时立刻提前终止反思循环",
+            "detail": "省去多余调用，同时避免画蛇添足改坏"
+          }
+        ],
+        "correctItemIDs": [
+          "ef-ext",
+          "ef-stop"
+        ],
+        "requiresExactOrder": false,
+        "successCelebration": "成功跃升至曲线三！用 1–2 轮带外部真实信号的精准反思，彻底碾压 6 轮封闭空转的纯文字自省。",
+        "coaching": {
+          "whatHit": "未开启外部反馈注入，或仍保留过多无意义的纯自省轮次与忽略确定性验证器的开关。",
+          "prodBlast": "跑 6 轮封闭纯自省既把延迟拉高 6 倍，又根本抓不出运行期报错或真实数据异常。",
+          "mantra": "一招外部真反馈，胜过五轮闭门干自省。"
+        },
+        "template": "param_guard_simulator",
+        "exercisePayload": {
+          "paramSim": {
+            "headerTitle": "反思引擎调优 · 跃升至外部反馈曲线仿真",
+            "scenarioSummary": "当前反思管线把纯文字自我反思设为 6 轮，延迟极高却漏掉大量运行报错与违规字数。请收紧最大轮次并打开外部验证反馈。",
+            "sliders": [
+              {
+                "id": "max_reflection_rounds",
+                "label": "最大反思迭代轮次",
+                "unit": "轮",
+                "minValue": 1,
+                "maxValue": 8,
+                "step": 1,
+                "initialValue": 6,
+                "targetMin": 1,
+                "targetMax": 3
+              }
+            ],
+            "toggles": [
+              {
+                "id": "inject_external_feedback",
+                "label": "在反思步注入外部验证信号（stderr / 查询结果 / 正则）",
+                "detail": "打破封闭盲区，让系统从曲线二跃升到曲线三",
+                "initialOn": false,
+                "expectedOn": true
+              },
+              {
+                "id": "early_stop_on_pass",
+                "label": "外部检查全部通过时立即提前终止（Early Stop）",
+                "detail": "达标即交付，节省延迟与 Token 费用",
+                "initialOn": false,
+                "expectedOn": true
+              },
+              {
+                "id": "pure_text_only_loop",
+                "label": "仅允许纯文本自省，屏蔽一切工具与运行结果",
+                "detail": "会锁死在较低天花板，无法抓出隐性运行错误",
+                "initialOn": true,
+                "expectedOn": false
+              }
+            ],
+            "passReadout": "PASS · 已切换至 1–3 轮外部反馈闭环并启用达标早停，达到三条曲线最高天花板。",
+            "failReadout": "ALERT · 当前仍停留在高耗时低收益的封闭纯自省区间，缺少外部真实信号。"
+          }
+        }
+      },
+      "vaultCard": {
+        "number": 21,
+        "title": "外部反馈三曲线与破除自省盲区",
+        "oneLineMantra": "纯调提示词最快见顶，纯自省受限于盲区，引入外部反馈才能突破最高天花板。",
+        "plainSummary": "吴恩达的“三条性能曲线”揭示了反思模式的本质：纯调单次 Prompt 最先趋平；加入纯自我反思抬高一截，但因没有新信息输入仍会锁死盲区；而在 V1 后接入代码报错、执行结果、正则或搜索等外部反馈，能注入客观新证据，性能天花板最高、提升最猛。",
+        "protocolTemplate": "def external_reflect(v1, checker, llm):\n    feedback = checker(v1)  # 外部真实信号\n    if feedback[\"passed\"]:\n        return v1           # 达标直接早停\n    return llm(\n      f\"根据外部反馈修正:\\n{v1}\\n{feedback}\"\n    )",
+        "productionChecklist": [
+          "设计任何反思循环前，优先寻找 1 个可自动运行的外部信号源（测试/执行/正则/搜索/渲染）",
+          "把外部检查器产出的具体错误信息或实际数值原样喂回反思步，而非只传模糊的“未通过”",
+          "配合外部反馈设置 1–3 轮上限与“通过即早停”，避免多余轮次浪费延迟与 Token",
+          "对照三条曲线做 A/B 实测，用数据确认外部反馈相对纯自省带来的真实准确率增益"
+        ],
+        "tags": [
+          "#外部反馈",
+          "#三曲线洞见"
+        ]
+      },
+      "evolutionTip": null,
+      "fsrsSeed": {
+        "cardId": "fsrs-03-05",
+        "frontPrompt": "吴恩达在 Module 2 提出的“三条性能曲线”分别是什么？为什么第三条曲线天花板最高？",
+        "backAnswer": "① 纯调单次 Prompt（最快趋平）；② 纯自我反思（抬高一截但受限于盲区）；③ 带外部反馈的反思（天花板最高）。因为外部反馈把报错、真实执行结果、搜索事实等新信息注入上下文，打破了模型的封闭盲区。",
+        "protocolHint": "Prompt Only < Self-Reflection < Reflection + External Feedback",
+        "initialIntervalsDays": [
+          1,
+          3,
+          7,
+          21
+        ]
+      },
+      "codeExample": {
+        "title": "带外部检查器与早停的反思函数",
+        "language": "python",
+        "code": "def reflect_with_signal(v1, check_fn, revise):\n    cur = v1\n    for step in range(1, 3):  # 最多2轮防空转\n        sig = check_fn(cur)\n        if sig[\"ok\"]:\n            return cur, step\n        cur = revise(cur, sig[\"error\"])\n    return cur, 2\n\n# 模拟: 第1轮抓出外部错, 第2轮通过早停\ndef chk(s):\n    return {\"ok\": \"FIXED\" in s, \"error\": \"缺修复\"}\n\nrev = lambda s, e: s + \"_FIXED\"\nprint(reflect_with_signal(\"V1\", chk, rev))",
+        "simulatedOutput": "('V1_FIXED', 2)\n-> 注入外部信号 1 轮即精准收敛并自动早停",
+        "outputLabel": "运行输出"
+      }
+    },
+    {
+      "id": "ch-03-06",
+      "pillar": "reflection-pattern",
+      "code": "3.6",
+      "slug": "dlai-3-6-four-external-feedback-signals",
+      "title": "四大外部反馈信号实战",
+      "estimatedMinutes": 5,
+      "tags": [
+        "#外部反馈信号",
+        "#事实与规则校验"
+      ],
+      "hookBlock": {
+        "kickerMono": "DLAI M2 · LESSON 3.6",
+        "sfSymbol": "antenna.radiowaves.left.and.right",
+        "headline": "代码报错、竞品正则、泰姬陵联网查证、Python 数词：把这 4 招接进反思，准确率直接起飞",
+        "body": "知道了外部反馈是反思的超级引擎，具体在日常开发里能接哪些现成信号？吴恩达列举了四大经典外部反馈信号，每一个都只需几行代码就能立刻落地，专治大模型最头疼的四类顽疾。"
+      },
+      "conceptBlock": {
+        "sectionTitle": "四类开箱即用的外部反馈信号与真实案例",
+        "hookLine": "代码 stderr 治语法运行错，正则治违禁词，联网核查治泰姬陵年份误差，Python 精确数词治字数超标",
+        "paragraphs": [
+          "**信号一 · 代码执行报错（`stderr` / 异常堆栈）**：模型写完 Python、SQL 或单元测试代码后，不要只凭肉眼看代码自省，直接把代码丢进隔离沙盒真跑一遍！如果抛出 `KeyError`、`SyntaxError` 或单测断言失败，把完整的 **`stderr` 报错行号和堆栈信息**原样喂回反思步，模型顺着报错线索改对的成功率极高。",
+          "**信号二 · 正则规则检查（确定性合规防线）**：回到第 2 单元学过的 **RivalCo 竞品提及事故**——当合规或客服要求“严禁提及竞品名、严禁泄露手机号、必须包含免责声明”时，用一段毫秒级的正则表达式脚本扫描 V1 草稿。一旦抓到 `RivalCo`，直接把“检测到违规词 RivalCo 出现在第 2 句，请删除并改写”作为外部反馈喂回去，重写一次即可 100% 根除。",
+          "**信号三 · 联网事实核查（泰姬陵 1631–1648 经典案例）**：大模型的记忆存在时间盲区和细节混淆。吴恩达举了一个极其鲜活的例子：初稿 V1 写着“**泰姬陵建于 1648 年（The Taj Mahal was built in 1648）**”，纯自我反思很难察觉表述不严谨；可一旦把关键事实句交给联网搜索引擎做外部核查，搜索结果返回准确史料——“**泰姬陵于 1631 年动工兴建，1648 年主体完工**”。把这段检索结果喂回反思步，V2 立刻把含糊语句修订得严丝合缝。",
+          "**信号四 · Python 精确字数 / 词数统计（打破 Token 计数盲区）**：结合你在 1.1 课建立的分词直觉——大模型眼里全是 Token 块，自己数词数常常把 14 个单词错当成 10 个。想让营销文案严格不超过 10 词或摘要控制在 200 字以内？直接用 Python 的 `len(text.split())`（中文按字符数）算出精确结果，把**“当前实际 14 词，超出上限 4 词，请精简删掉 4 词”**喂回给模型，一轮反思就能严守红线。"
+        ],
+        "plainExplanation": "**信号一 · 代码执行报错（`stderr` / 异常堆栈）**：模型写完 Python、SQL 或单元测试代码后，不要只凭肉眼看代码自省，直接把代码丢进隔离沙盒真跑一遍！如果抛出 `KeyError`、`SyntaxError` 或单测断言失败，把完整的 **`stderr` 报错行号和堆栈信息**原样喂回反思步，模型顺着报错线索改对的成功率极高。\n\n**信号二 · 正则规则检查（确定性合规防线）**：回到第 2 单元学过的 **RivalCo 竞品提及事故**——当合规或客服要求“严禁提及竞品名、严禁泄露手机号、必须包含免责声明”时，用一段毫秒级的正则表达式脚本扫描 V1 草稿。一旦抓到 `RivalCo`，直接把“检测到违规词 RivalCo 出现在第 2 句，请删除并改写”作为外部反馈喂回去，重写一次即可 100% 根除。\n\n**信号三 · 联网事实核查（泰姬陵 1631–1648 经典案例）**：大模型的记忆存在时间盲区和细节混淆。吴恩达举了一个极其鲜活的例子：初稿 V1 写着“**泰姬陵建于 1648 年（The Taj Mahal was built in 1648）**”，纯自我反思很难察觉表述不严谨；可一旦把关键事实句交给联网搜索引擎做外部核查，搜索结果返回准确史料——“**泰姬陵于 1631 年动工兴建，1648 年主体完工**”。把这段检索结果喂回反思步，V2 立刻把含糊语句修订得严丝合缝。\n\n**信号四 · Python 精确字数 / 词数统计（打破 Token 计数盲区）**：结合你在 1.1 课建立的分词直觉——大模型眼里全是 Token 块，自己数词数常常把 14 个单词错当成 10 个。想让营销文案严格不超过 10 词或摘要控制在 200 字以内？直接用 Python 的 `len(text.split())`（中文按字符数）算出精确结果，把**“当前实际 14 词，超出上限 4 词，请精简删掉 4 词”**喂回给模型，一轮反思就能严守红线。",
+        "humanViewLabel": "对症直觉",
+        "humanViewSummary": "这四大信号的共同点是“扬长避短”：让解释器管运行报错、让正则管禁词、让搜索管史实、让 Python 管数数——把确定性的脏活累活全包给工具，让大模型专心做最擅长的理解与改写。",
+        "modelViewLabel": "四大信号统一接口",
+        "modelViewMono": "signals = [\n  run_in_sandbox(code),       # 1. stderr\n  regex_banned_check(draft),  # 2. 竞品正则\n  web_fact_check(claims),     # 3. 泰姬陵查证\n  word_count_guard(draft, 10) # 4. 精确数词\n]",
+        "keyPoints": [
+          "**代码 `stderr` 反馈**：在沙盒真实运行代码，将异常类型与堆栈喂回模型，自动完成语法与运行期自愈。",
+          "**正则规则反馈**：毫秒级扫描 RivalCo 等竞品词或敏感格式，命中即附带具体违规词触发定向重写。",
+          "**联网事实核查**：如泰姬陵初稿“建于 1648 年”经联网查证修订为“**1631 年动工、1648 年完工**”，根治知识幻觉。",
+          "**Python 精确字数反馈**：用 `len(words)` 弥补 Token 切分导致的计数盲区，告诉模型具体超了几词精准压缩。"
+        ],
+        "pandaTip": "在工程里可以把“正则禁词 + 字数统计”这类零成本本地脚本串成一条轻量前置校验链，几毫秒跑完再决定要不要花钱调一次反思修订！",
+        "diagramSteps": [
+          {
+            "id": "s1",
+            "badge": "代码",
+            "title": "执行 stderr 堆栈",
+            "caption": "沙盒真跑代码，把报错行号与异常原样喂回自愈",
+            "sfSymbol": "terminal.fill"
+          },
+          {
+            "id": "s2",
+            "badge": "正则",
+            "title": "禁词规则扫描",
+            "caption": "毫秒级抓出 RivalCo 等竞品词或敏感模式触发重写",
+            "sfSymbol": "text.magnifyingglass"
+          },
+          {
+            "id": "s3",
+            "badge": "联网",
+            "title": "事实核查（泰姬陵）",
+            "caption": "查证 1631 动工 1648 完工，纠正模糊历史年份",
+            "sfSymbol": "globe"
+          },
+          {
+            "id": "s4",
+            "badge": "计数",
+            "title": "Python 精确数词",
+            "caption": "用 len(words) 算准超标词数，补齐 Token 盲区",
+            "sfSymbol": "number.circle.fill"
+          }
+        ]
+      },
+      "quickCheck": {
+        "prompt": "一篇历史科普初稿写着“泰姬陵建于 1648 年”，同时要求全文不超过 12 个英文词。要让反思循环同时修掉事实偏差和超词问题，最有效的组合是？",
+        "options": [
+          "让模型自己默念三遍“注意史实和词数”再重写",
+          "引入联网事实核查（返回“1631 年动工、1648 年完工”）叠加 Python `len(text.split())` 精确词数差值，一并作为外部反馈喂回反思步",
+          "把温度调到 1.2 让模型多随机生成几次碰运气"
+        ],
+        "correctIndex": 1,
+        "explanation": "联网搜索补齐了 1631–1648 的准确历史事实，Python 确定性统计补齐了模型数不准词数的 Token 盲区，双外部反馈直击痛点。"
+      },
+      "protocolDrawer": {
+        "drawerTitle": "多信号聚合 · 把 4 类外部反馈打包喂给修订步",
+        "protocolLabel": "Python · Multi-Signal Aggregator",
+        "monoPayload": "feedback = []\n# 1. 正则检出竞品\nif re.search(r\"RivalCo\", draft, re.I):\n    feedback.append(\"禁止提及竞品 RivalCo\")\n# 2. 精确数词\nn = len(draft.split())\nif n > 10:\n    feedback.append(f\"当前 {n} 词，请删减 {n-10} 词\")\n# 3. 联网史实\n# -> \"泰姬陵 1631 年动工，1648 年完工\"",
+        "annotations": [
+          {
+            "marker": "01",
+            "label": "一次聚合多条反馈减少往返",
+            "detail": "把正则、字数和检索结果收集齐一次喂给修订步，比每发现一个问题就调一次 LLM 省一半钱。"
+          },
+          {
+            "marker": "02",
+            "label": "给出量化差值更容易改准",
+            "detail": "写明“超出 4 词”比只写“太长了”让模型收敛得快得多。"
+          },
+          {
+            "marker": "03",
+            "label": "事实来源附带简短证据句",
+            "detail": "把联网返回的权威日期片段直接贴入反馈，防止模型改写时二次编造。"
+          }
+        ]
+      },
+      "challenge": {
+        "archetype": "packet_assembly",
+        "instruction": "为科普文案反思引擎拼装 4 条确定性外部反馈收集积木，覆盖“正则禁词、Python 精确数词、联网查证泰姬陵史实、汇总触发修订”（避开无效的自我猜测项）：",
+        "items": [
+          {
+            "id": "sig-1",
+            "label": "    if re.search(r\"RivalCo\", draft): errs.append(\"禁词\")",
+            "detail": "信号 1：正则规则抓出违规竞品名"
+          },
+          {
+            "id": "sig-2",
+            "label": "    if len(draft.split()) > 10: errs.append(\"超10词\")",
+            "detail": "信号 2：Python 精确统计词数补齐模型盲区"
+          },
+          {
+            "id": "sig-3",
+            "label": "    fact = web_search(\"Taj Mahal construction years\")",
+            "detail": "信号 3：联网核查 1631 动工与 1648 完工史实"
+          },
+          {
+            "id": "sig-4",
+            "label": "    return revise_llm(draft, errs, fact)",
+            "detail": "聚合全部外部信号一次喂回模型定向修订"
+          },
+          {
+            "id": "sig-bad",
+            "label": "    errs.append(llm(\"你觉得自己超词了吗?\"))",
+            "detail": "反模式：继续让不擅数词的模型闭眼自猜"
+          }
+        ],
+        "correctItemIDs": [
+          "sig-1",
+          "sig-2",
+          "sig-3",
+          "sig-4"
+        ],
+        "requiresExactOrder": true,
+        "successCelebration": "四大信号收集链拼装通关！正则、数词、联网事实核查一次汇总喂回修订，彻底治好模型的盲区顽疾。",
+        "coaching": {
+          "whatHit": "收集与汇总顺序颠倒，或误选了让模型自己猜有没有超词的无效封闭自省行。",
+          "prodBlast": "不靠脚本数词、不联网查证会让文案反复超标并把“建于 1648 年”这类不严谨史实发到线上。",
+          "mantra": "正则抓违规，脚本算字数，联网验事实，聚合一次改。"
+        },
+        "template": "parsons_code_builder",
+        "exercisePayload": {
+          "parsons": {
+            "language": "python",
+            "headerTitle": "feedback_checks.py · 拼装多源外部反馈链",
+            "prefixLines": [
+              "def check_and_revise(draft: str):",
+              "    errs = []"
+            ],
+            "suffixLines": [
+              "# 若无 errs 且史实一致可直接返回 draft"
+            ],
+            "slotCount": 4
+          }
+        }
+      },
+      "vaultCard": {
+        "number": 22,
+        "title": "四大经典外部反馈信号工具箱",
+        "oneLineMantra": "代码看 stderr、禁词靠正则、史实靠联网、数词靠 Python——用确定性工具给反思喂真证据。",
+        "plainSummary": "四大最常用的外部反馈信号精准补齐 LLM 盲区：1) 沙盒运行代码提取 stderr 堆栈；2) 正则脚本捕获 RivalCo 等违禁词；3) 联网事实核查（如把泰姬陵“建于 1648 年”修正为“1631 年动工、1648 年完工”）；4) Python `len(words)` 精确统计字数差值喂回压缩。",
+        "protocolTemplate": "def collect_signals(draft, max_words=10):\n    errs = []\n    if re.search(r\"RivalCo\", draft, re.I):\n        errs.append(\"移除竞品名 RivalCo\")\n    n = len(draft.split())\n    if n > max_words:\n        errs.append(f\"实有{n}词, 须删{n-max_words}词\")\n    return errs",
+        "productionChecklist": [
+          "代码生成任务必须在沙盒运行并把完整 stderr/单测失败信息作为反思输入",
+          "品牌禁词、隐私脱敏、必含声明等硬约束全部写成正则检查器，零成本挡在输出之前",
+          "涉及历史年份、价格、政策等易幻觉事实时，在反思步前置联网搜索或知识库核查",
+          "凡有精确字数/词数上限的任务，由 Python 计算实际数量与超标差值后再喂回修订"
+        ],
+        "tags": [
+          "#外部反馈信号",
+          "#事实与规则校验"
+        ]
+      },
+      "evolutionTip": null,
+      "fsrsSeed": {
+        "cardId": "fsrs-03-06",
+        "frontPrompt": "吴恩达列举的四大经典外部反馈信号是什么？泰姬陵案例演示了其中哪一种？",
+        "backAnswer": "四大信号：① 代码执行报错 `stderr`；② 正则规则检查（如禁提竞品）；③ 联网事实核查；④ Python 精确字数/词数统计。泰姬陵案例演示了联网事实核查：将“建于 1648 年”修正为“1631 年动工、1648 年完工”。",
+        "protocolHint": "stderr + Regex + Web Fact-Check (1631-1648) + Word Count",
+        "initialIntervalsDays": [
+          1,
+          3,
+          7,
+          21
+        ]
+      },
+      "codeExample": {
+        "title": "正则禁词与 Python 精确词数外部检查器",
+        "language": "python",
+        "code": "import re\n\ndef check_copy(text: str, limit: int = 10):\n    fb = []\n    if re.search(r\"\\bRivalCo\\b\", text, re.I):\n        fb.append(\"违规: 提及竞品 RivalCo\")\n    n = len(text.split())\n    if n > limit:\n        over = n - limit\n        fb.append(f\"超词: 共{n}词, 删{over}词\")\n    return fb\n\nv1 = \"Unlike RivalCo our Taj Mahal tour guide \"\nv1 += \"is very fast and clear\"\nprint(check_copy(v1))",
+        "simulatedOutput": "['违规: 提及竞品 RivalCo', '超词: 共12词, 删2词']\n-> 毫秒级输出量化反馈，喂回模型一轮精准修完",
+        "outputLabel": "运行输出"
+      }
+    },
+    {
+      "id": "ch-03-07",
+      "pillar": "reflection-pattern",
+      "code": "3.7",
+      "slug": "dlai-3-7-sql-execution-feedback-abs-fix",
+      "title": "SQL 执行反馈神级实战：把 `-190,571.46` 负数修成 `ABS()`",
+      "estimatedMinutes": 5,
+      "tags": [
+        "#SQL执行反馈",
+        "#经典Lab"
+      ],
+      "hookBlock": {
+        "kickerMono": "DLAI M2 · LESSON 3.7",
+        "sfSymbol": "cylinder.split.1x2.fill",
+        "headline": "只看 SQL 源码它觉得自己全对，把执行结果 `-190,571.46` 拍在脸上，AI 一秒加上了 `ABS()`",
+        "body": "这是整门《Agentic AI》最让人拍案叫绝的实战 Lab！它用同一张真实交易表、同一条 V1 SQL，现场对比了“只看源码纯自省”和“喂入真实执行结果 DataFrame”的惊人天壤之别。"
+      },
+      "conceptBlock": {
+        "sectionTitle": "SQL 负数销售额排雷：源码自省 vs 执行结果反馈",
+        "hookLine": "库存表用 qty_delta < 0 表示售出，V1 算出 -190,571.46；只有喂入执行结果 DataFrame 才能一秒揪出符号 Bug",
+        "paragraphs": [
+          "**还原 Module 2 SQL Reflection Lab 的真实数据库陷阱**：假设公司有一张零售库存流水表 `transactions`，里面记录着进货和售出两种动作——进货时数量变动 `qty_delta` 为正数（如 `+50`），**售出商品时 `qty_delta` 记为负数（如 `-3` 表示卖出 3 件）**。现在业务方提问：“帮我算一下某品类总销售额是多少？”",
+          "**V1 初版 SQL 写出来完全合法，跑出来却是致命负数！**模型非常自然地写出了这条 SQL：`SELECT SUM(qty_delta * unit_price) AS total_sales FROM transactions WHERE qty_delta < 0;`。语法挑不出半点毛病，连过滤条件 `WHERE qty_delta < 0`（只筛选售出记录）都写对了——可它偏偏忘了 **`qty_delta` 本身是负数**！拿负数乘以单价再求和，数据库最终吐出来的总销售额赫然是 **`-190,571.46`**！",
+          "**震撼对比时刻：纯看 SQL 源码自省 vs 喂入执行结果 DataFrame**：吴恩达在 Lab 里做了两组对照实验。第一组只把 V1 的 SQL 源码和表结构喂给反思模型，问“这条 SQL 有没有问题？”——结果模型扫了一遍觉得字段全对、语法优雅、筛选准确，**直接拍板放行，完全没发现负号 Bug！** 第二组则是先把 V1 SQL 真在数据库里跑一遍，把**执行结果 DataFrame（赫然显示 `total_sales = -190571.46`）连同源码一起喂给反思步**——模型一眼看到“总销售额怎么可能是负的十九万？！”，瞬间定位根因，立刻改成 `SUM(ABS(qty_delta) * unit_price)`（或加负号取反），把结果精准修回正数 **`190,571.46`**！",
+          "**推广到所有数据与工具 Agent 的黄金工程法则**：这个案例彻底证明了为什么不能只做“静态代码审查”。在真实数据库里，数据约定千奇百怪（负号记账、金额单位是“分”不是“元”、日期存成字符串、存在 NULL 导致均值失真）。**只要安全可控（只读查询权限 + LIMIT 防全表扫爆），务必把真实执行返回的前几行结果与异常统计喂给反思步**，让数据真相替你捉出隐藏最深的业务语义 Bug。"
+        ],
+        "plainExplanation": "**还原 Module 2 SQL Reflection Lab 的真实数据库陷阱**：假设公司有一张零售库存流水表 `transactions`，里面记录着进货和售出两种动作——进货时数量变动 `qty_delta` 为正数（如 `+50`），**售出商品时 `qty_delta` 记为负数（如 `-3` 表示卖出 3 件）**。现在业务方提问：“帮我算一下某品类总销售额是多少？”\n\n**V1 初版 SQL 写出来完全合法，跑出来却是致命负数！**模型非常自然地写出了这条 SQL：`SELECT SUM(qty_delta * unit_price) AS total_sales FROM transactions WHERE qty_delta < 0;`。语法挑不出半点毛病，连过滤条件 `WHERE qty_delta < 0`（只筛选售出记录）都写对了——可它偏偏忘了 **`qty_delta` 本身是负数**！拿负数乘以单价再求和，数据库最终吐出来的总销售额赫然是 **`-190,571.46`**！\n\n**震撼对比时刻：纯看 SQL 源码自省 vs 喂入执行结果 DataFrame**：吴恩达在 Lab 里做了两组对照实验。第一组只把 V1 的 SQL 源码和表结构喂给反思模型，问“这条 SQL 有没有问题？”——结果模型扫了一遍觉得字段全对、语法优雅、筛选准确，**直接拍板放行，完全没发现负号 Bug！** 第二组则是先把 V1 SQL 真在数据库里跑一遍，把**执行结果 DataFrame（赫然显示 `total_sales = -190571.46`）连同源码一起喂给反思步**——模型一眼看到“总销售额怎么可能是负的十九万？！”，瞬间定位根因，立刻改成 `SUM(ABS(qty_delta) * unit_price)`（或加负号取反），把结果精准修回正数 **`190,571.46`**！\n\n**推广到所有数据与工具 Agent 的黄金工程法则**：这个案例彻底证明了为什么不能只做“静态代码审查”。在真实数据库里，数据约定千奇百怪（负号记账、金额单位是“分”不是“元”、日期存成字符串、存在 NULL 导致均值失真）。**只要安全可控（只读查询权限 + LIMIT 防全表扫爆），务必把真实执行返回的前几行结果与异常统计喂给反思步**，让数据真相替你捉出隐藏最深的业务语义 Bug。",
+        "humanViewLabel": "对账直觉",
+        "humanViewSummary": "就像财务核对报表，光盯着 Excel 里的求和公式看十遍都觉得天衣无缝；直到按下回车看到总营收格子里蹦出个刺眼的 `-190,571.46`，任何正常人一秒钟就知道漏了取绝对值。",
+        "modelViewLabel": "V1 负数 Bug vs V2 ABS 修复",
+        "modelViewMono": "-- V1 (语法全对，结果 -190,571.46!)\nSELECT SUM(qty_delta * unit_price)\nFROM transactions WHERE qty_delta < 0;\n\n-- V2 (喂入执行结果 DataFrame 后一秒修复)\nSELECT SUM(ABS(qty_delta) * unit_price)\nFROM transactions WHERE qty_delta < 0;",
+        "keyPoints": [
+          "**隐蔽数据约定引发符号 Bug**：交易表用 `qty_delta < 0` 记售出，V1 算出总销售额 **`-190,571.46`**，语法完全合法。",
+          "**纯看 SQL 源码自省彻底失效**：静态重读源码时模型觉得过滤与聚合全对，直接放行了致命负号错误。",
+          "**喂入执行 DataFrame 一秒破案**：把实际查询结果喂给反思步，模型立刻识破“销售额不能为负”并用 `ABS()` 修正为正数。",
+          "**只读安全执行是前提**：让 Agent 跑 SQL 拿外部反馈时，务必绑定只读账号（Read-Only）、超时限制与结果行数截断。"
+        ],
+        "pandaTip": "做 Text-to-SQL Agent 时，记得给数据库建一个只读视图或只读连接角色，并且把 `df.head(5).to_markdown()` 塞进反思上下文——准确率常能像课程那样直接从 87% 跳到 95%！",
+        "comparisonPair": {
+          "badTitle": "只看 SQL 源码静态自省",
+          "badText": "仅把语法完全合法的 V1 SQL 发给模型检查，模型觉得 WHERE 和 SUM 全对直接放行，让 `-190,571.46` 负数营收静默流出。",
+          "goodTitle": "只读执行 + 喂入 DataFrame 反思",
+          "goodText": "用只读连接实跑 SQL 并把结果摘要喂回反思步，模型一眼看到刺眼负数，立刻用 `ABS(qty_delta)` 修正为正数。"
+        }
+      },
+      "quickCheck": {
+        "prompt": "在 SQL 反思 Lab 中，V1 查询跑出总销售额 `-190,571.46`。为什么只让模型看 SQL 源码反思抓不出 Bug，而把执行结果 DataFrame 喂进去就立刻修成了 `ABS()`？",
+        "options": [
+          "因为 SQL 数据库不支持在没有 DataFrame 的情况下使用 ABS() 函数",
+          "因为 V1 SQL 语法和筛选条件表面上完全合法，纯看源码极易忽略 qty_delta 为负的符号陷阱；执行结果里的刺眼负数提供了外部现实证据，瞬间触发模型识破并修复",
+          "因为模型只有在看到小数点后两位时才会触发反思"
+        ],
+        "correctIndex": 1,
+        "explanation": "这就是外部反馈压倒纯自我反思的教科书级证据：静态源码没有报错，但执行结果 `-190,571.46` 明显违背“销售额为正”的常识，喂回结果模型立刻用 `ABS()` 修正。"
+      },
+      "protocolDrawer": {
+        "drawerTitle": "执行轨迹 · 静态自省漏过 vs DataFrame 外部反馈秒抓 Bug",
+        "protocolLabel": "SQL Trace · Execution Feedback",
+        "monoPayload": "# 1) V1 SQL:\n# SELECT SUM(qty_delta * unit_price)\n# FROM transactions WHERE qty_delta < 0;\n\n# 2) Pure Self-Reflection (仅看源码):\n# -> \"SQL 语法和 WHERE 条件均正确，无需修改。\" [MISS!]\n\n# 3) Execution Feedback (喂入 DataFrame):\n# total_sales: -190571.46\n# -> \"销售额不应为负！因 qty_delta<0，改用 ABS(qty_delta)\"\n# V2 Result: 190571.46 [PASS!]",
+        "annotations": [
+          {
+            "marker": "01",
+            "label": "业务语义错比语法错更危险",
+            "detail": "语法报错程序会直接停下来；像 -190,571.46 这种“静默算错”会直接把错数写进老板报表。"
+          },
+          {
+            "marker": "02",
+            "label": "喂入摘要而非整张百万行表",
+            "detail": "只把执行结果的列名、行数及前 5 行摘要喂给反思步，既提供铁证又不撑爆上下文。"
+          },
+          {
+            "marker": "03",
+            "label": "只读权限防误删误改",
+            "detail": "执行模型生成的 SQL 必须使用 READ ONLY 事务与语句超时，严禁授予 DROP/DELETE/UPDATE 权限。"
+          }
+        ]
+      },
+      "challenge": {
+        "archetype": "toxic_line_hunt",
+        "instruction": "审阅下方销售报表 SQL 反思脚本，点击找出 **2 处** 致命问题行（1 处未取绝对值导致算出 `-190,571.46` 负数销售额，1 处反思调用忘了把实际执行结果 `df_preview` 喂给模型导致放行 Bug）：",
+        "items": [
+          {
+            "id": "sq-1",
+            "label": "01 | def query_and_reflect(conn, llm):",
+            "detail": "定义 SQL 执行与反思入口"
+          },
+          {
+            "id": "sq-2",
+            "label": "02 |     sql_v1 = (\"SELECT SUM(qty_delta*unit_price) \"",
+            "detail": "隐患 1：qty_delta 售出为负数，未包 ABS() 算出 -190,571.46"
+          },
+          {
+            "id": "sq-3",
+            "label": "03 |               \"FROM tx WHERE qty_delta < 0\")",
+            "detail": "筛选售出记录"
+          },
+          {
+            "id": "sq-4",
+            "label": "04 |     df_preview = run_readonly_sql(conn, sql_v1)",
+            "detail": "只读执行拿到结果 DataFrame（含 -190571.46）"
+          },
+          {
+            "id": "sq-5",
+            "label": "05 |     sql_v2 = llm(\"只看SQL语法有无错误:\", sql_v1)",
+            "detail": "隐患 2：丢弃了 df_preview 执行结果只做纯源码自省，漏过负数异常"
+          },
+          {
+            "id": "sq-6",
+            "label": "06 |     return sql_v2",
+            "detail": "返回修订后 SQL"
+          }
+        ],
+        "correctItemIDs": [
+          "sq-2",
+          "sq-5"
+        ],
+        "requiresExactOrder": false,
+        "successCelebration": "两处关键隐患全中！第 02 行缺 `ABS()` 算出负数销售额，第 05 行没把执行结果 `df_preview` 喂进反思步让 Bug 溜走了。",
+        "coaching": {
+          "whatHit": "漏掉了未用 ABS() 的聚合计算（02 行），或未察觉第 05 行把已拿到的执行结果 df_preview 晾在一边只做了纯源码自省。",
+          "prodBlast": "财务周报直接把 `-190,571.46` 当成季度营收发给管理层，而且纯源码自省会让此类符号/单位静默错误反复漏网。",
+          "mantra": "售出负值包 ABS，只读执行取结果，把 DataFrame 喂回反思。"
+        },
+        "template": "debug_line_hunt",
+        "exercisePayload": {
+          "debugHunt": {
+            "language": "python",
+            "headerTitle": "sql_reflection.py · 排查负数销售额与漏喂执行结果",
+            "lines": [
+              {
+                "id": "sq-1",
+                "lineNumber": 1,
+                "code": "def query_and_reflect(conn, llm):",
+                "faultCallout": null
+              },
+              {
+                "id": "sq-2",
+                "lineNumber": 2,
+                "code": "    sql_v1 = (\"SELECT SUM(qty_delta*unit_price) \"",
+                "faultCallout": "符号 Bug：售出记录 qty_delta 为负数，未加 ABS(qty_delta) 会算出 -190,571.46 的负数销售额。"
+              },
+              {
+                "id": "sq-3",
+                "lineNumber": 3,
+                "code": "              \"FROM tx WHERE qty_delta < 0\")",
+                "faultCallout": null
+              },
+              {
+                "id": "sq-4",
+                "lineNumber": 4,
+                "code": "    df_preview = run_readonly_sql(conn, sql_v1)",
+                "faultCallout": null
+              },
+              {
+                "id": "sq-5",
+                "lineNumber": 5,
+                "code": "    sql_v2 = llm(\"只看SQL语法有无错误:\", sql_v1)",
+                "faultCallout": "漏喂外部反馈：白白查出了 df_preview（-190571.46）却没传给反思模型，纯看源码根本查不出此错。"
+              },
+              {
+                "id": "sq-6",
+                "lineNumber": 6,
+                "code": "    return sql_v2",
+                "faultCallout": null
+              }
+            ],
+            "bugLineIDs": [
+              "sq-2",
+              "sq-5"
+            ],
+            "hintBadge": "2 处 SQL 反思隐患"
+          }
+        }
+      },
+      "vaultCard": {
+        "number": 23,
+        "title": "SQL 执行反馈实战：ABS() 修正负数销售额",
+        "oneLineMantra": "静态读 SQL 查不出业务静默错：只读执行拿结果 DataFrame 喂回反思，一秒揪出负号陷阱。",
+        "plainSummary": "当库存表用 qty_delta < 0 表示售出时，V1 SQL 语法全对却算出总销售额 -190,571.46。纯源码自我反思会直接放行；而将只读执行得到的 DataFrame 摘要喂入反思步后，模型立刻识别负数异常并用 ABS(qty_delta) 修复为正数。",
+        "protocolTemplate": "-- V1: SUM(qty_delta * unit_price) -> -190571.46\n-- 把只读执行结果 DataFrame 喂回反思步:\nSELECT SUM(ABS(qty_delta) * unit_price)\n       AS total_sales\nFROM transactions\nWHERE qty_delta < 0;\n-- V2: 190571.46 (同时强制 Read-Only 连接)",
+        "productionChecklist": [
+          "Text-to-SQL 反思循环必须把真实执行结果（前 5 行 DataFrame 与行数/空值统计）一并喂回审稿步",
+          "执行模型生成的 SQL 严格绑定数据库只读账号（READ ONLY）、查询超时与 LIMIT 保护",
+          "在反思 Prompt 里提示模型重点检查数值正负号、量级常识、NULL 处理与单位一致性",
+          "把此类隐蔽符号/单位陷阱沉淀进客观回归测试集，确保后续换模型不重蹈覆辙"
+        ],
+        "tags": [
+          "#SQL执行反馈",
+          "#经典Lab"
+        ]
+      },
+      "evolutionTip": null,
+      "fsrsSeed": {
+        "cardId": "fsrs-03-07",
+        "frontPrompt": "在吴恩达的 SQL 反思 Lab 中，V1 查询为何算出 `-190,571.46`？纯自省与执行反馈的结果差异说明了什么？",
+        "backAnswer": "因为表里用 `qty_delta < 0` 记售出，V1 没加 `ABS()` 直接相乘求和。纯看 SQL 源码自省认为语法逻辑无误直接放行；喂入执行结果 DataFrame 后模型一眼看出销售额不能为负，立刻用 `ABS()` 修正——印证了外部执行反馈对静默语义 Bug 的不可替代性。",
+        "protocolHint": "qty_delta < 0 -> -190,571.46 -> Feed DataFrame -> ABS()",
+        "initialIntervalsDays": [
+          1,
+          3,
+          7,
+          21
+        ]
+      },
+      "codeExample": {
+        "title": "模拟 SQL 执行结果反馈触发 ABS() 自愈",
+        "language": "python",
+        "code": "# 库存表: 售出记为负数 qty_delta < 0\nrows = [(-3, 25.0), (-5, 40.0), (10, 20.0)]\n\n# V1 SQL 逻辑: 未取绝对值\nv1_sales = sum(q * p for q, p in rows if q < 0)\nprint(\"V1 销售额:\", v1_sales)  # -275.0 (异常负数)\n\n# 喂入执行结果后 V2 用 ABS() 修正\nv2_sales = sum(\n    abs(q) * p for q, p in rows if q < 0\n)\nprint(\"V2 销售额:\", v2_sales)  # 275.0 (正确正数)",
+        "simulatedOutput": "V1 销售额: -275.0\nV2 销售额: 275.0\n-> 只有看到真实执行数值，才一秒识破符号语义 Bug",
+        "outputLabel": "运行输出"
+      }
+    },
+    {
+      "id": "ch-03-08",
+      "pillar": "reflection-pattern",
+      "code": "3.8",
+      "slug": "dlai-3-8-production-reflection-guardrails-reflexion",
+      "title": "生产级反思循环：验证 V2 > V1、停止条件与跨轮 Reflexion",
+      "estimatedMinutes": 5,
+      "tags": [
+        "#生产护栏",
+        "#Reflexion进阶"
+      ],
+      "hookBlock": {
+        "kickerMono": "DLAI M2 · LESSON 3.8",
+        "sfSymbol": "shield.checkered",
+        "headline": "反思有时会“越改越糟”或陷入死循环：上生产前必须装齐这 4 道工程止损阀",
+        "body": "写完 Module 2 的文章 Draft → Reflect → Revise 实战后，离真正安全上生产还差最后临门一脚：如何防止改出退化版本、如何设死循环刹车、如何隔离代码执行，以及如何用 Reflexion 让 Agent 吃一堑长一智。"
+      },
+      "conceptBlock": {
+        "sectionTitle": "防退化门禁、有界停止条件、沙盒执行与跨轮 Reflexion",
+        "hookLine": "上线反思循环必配四道阀：验证 V2 >= V1、限轮早停、沙盒跑代码、沉淀跨任务反思记忆",
+        "paragraphs": [
+          "**第一道阀 · 严防反思退化（Verify `V2 >= V1`）**：很多工程师默认“多反思一轮肯定更好”，线上数据却经常打脸——审稿官有时会过度吹毛求疵，逼着 V2 删掉原本关键的数据引用，或者为了迎合某条意见把原本通过单测的代码改崩（**退化 / Regression**）。生产级反思必须引入**验收门禁**：拿确定性检查或二元 Rubric 分别给 V1 和 V2 打分，**只有当 `score(V2) >= score(V1)` 且无新增硬违规时才采纳 V2**，否则果断回退保留 V1，绝不盲目覆盖。",
+          "**第二道阀 · 硬性停止条件（Max Rounds + Early Stop）**：绝不能写 `while not perfect:` 这种无上限循环！一旦遇到模型解决不了的外部故障或互相矛盾的审稿意见，反思循环会疯狂空转几十轮，瞬间烧光预算并触发前端超时。生产标准必须同时配齐两把刹车：① **硬轮次上限**（如 `max_rounds = 2` 或 `3`）；② **达标早停**（一旦外部检查全部通过、或连续两轮分数净增为 0 就立刻跳出）。",
+          "**第三道阀 · 绝不无沙盒直接 `exec()` LLM 生成的代码**：无论是在 3.3 课渲染咖啡销量图表，还是在 3.6 课运行 Python 获取 `stderr` 反馈，**只要你的代码对模型吐出来的字符串直接调用本地 `exec()` 或 `eval()`，就等于在服务器上开了一扇远程任意代码执行后门**（下一单元你会看到吴恩达团队真实遭遇 `rm *.py` 删光源码的惊魂故事）。生产环境所有代码反馈执行必须关进 Docker、E2B 或 Firecracker 微虚机沙盒里，配齐 CPU/内存/超时与断网限制。",
+          "**第四道阀 · 从单次反思升级到跨轮记忆（Reflexion 进阶）**：普通 Reflection 每次任务结束就忘光了，下次遇到同样的数据库负号表或品牌规范还得先犯一次错再改。学术与工程界流行的 **Reflexion** 思路，是在每次成功纠错后，让模型把“这次踩了什么坑、怎么修好的”浓缩成一句简短的**反思教训（Episodic Lesson）**存进外部记忆库；下次处理同类任务时提前检索塞进上下文，让 Agent 真正实现“吃一堑、长一智”。"
+        ],
+        "plainExplanation": "**第一道阀 · 严防反思退化（Verify `V2 >= V1`）**：很多工程师默认“多反思一轮肯定更好”，线上数据却经常打脸——审稿官有时会过度吹毛求疵，逼着 V2 删掉原本关键的数据引用，或者为了迎合某条意见把原本通过单测的代码改崩（**退化 / Regression**）。生产级反思必须引入**验收门禁**：拿确定性检查或二元 Rubric 分别给 V1 和 V2 打分，**只有当 `score(V2) >= score(V1)` 且无新增硬违规时才采纳 V2**，否则果断回退保留 V1，绝不盲目覆盖。\n\n**第二道阀 · 硬性停止条件（Max Rounds + Early Stop）**：绝不能写 `while not perfect:` 这种无上限循环！一旦遇到模型解决不了的外部故障或互相矛盾的审稿意见，反思循环会疯狂空转几十轮，瞬间烧光预算并触发前端超时。生产标准必须同时配齐两把刹车：① **硬轮次上限**（如 `max_rounds = 2` 或 `3`）；② **达标早停**（一旦外部检查全部通过、或连续两轮分数净增为 0 就立刻跳出）。\n\n**第三道阀 · 绝不无沙盒直接 `exec()` LLM 生成的代码**：无论是在 3.3 课渲染咖啡销量图表，还是在 3.6 课运行 Python 获取 `stderr` 反馈，**只要你的代码对模型吐出来的字符串直接调用本地 `exec()` 或 `eval()`，就等于在服务器上开了一扇远程任意代码执行后门**（下一单元你会看到吴恩达团队真实遭遇 `rm *.py` 删光源码的惊魂故事）。生产环境所有代码反馈执行必须关进 Docker、E2B 或 Firecracker 微虚机沙盒里，配齐 CPU/内存/超时与断网限制。\n\n**第四道阀 · 从单次反思升级到跨轮记忆（Reflexion 进阶）**：普通 Reflection 每次任务结束就忘光了，下次遇到同样的数据库负号表或品牌规范还得先犯一次错再改。学术与工程界流行的 **Reflexion** 思路，是在每次成功纠错后，让模型把“这次踩了什么坑、怎么修好的”浓缩成一句简短的**反思教训（Episodic Lesson）**存进外部记忆库；下次处理同类任务时提前检索塞进上下文，让 Agent 真正实现“吃一堑、长一智”。",
+        "humanViewLabel": "风控直觉",
+        "humanViewSummary": "把生产反思循环想成代码提交时的 CI 门禁：最多允许返工 2 次、每次改完必须放进隔离测试容器跑通、新提交得分不如旧版直接拒绝合并，顺手把踩坑笔记记进团队 Wiki 供下次避雷。",
+        "modelViewLabel": "防退化 + 有界停止骨架",
+        "modelViewMono": "best, best_s = v1, eval_score(v1)\nfor _ in range(MAX_ROUNDS):  # 上限 2~3\n    if best_s == MAX_SCORE: break\n    cand = revise_with_feedback(best)\n    s = eval_score(cand)\n    if s > best_s: best, best_s = cand, s\n    else: break  # 无增益或退化立刻止损",
+        "keyPoints": [
+          "**防退化门禁（Verify `V2 > V1`）**：对比评分后再替换，一旦 V2 出现得分回退或改坏硬指标，立即回滚保留 V1。",
+          "**双刹车停止条件**：严格限定 `max_rounds`（通常 2–3 轮），并在全项达标或无净增益时立即 Early Stop 止损。",
+          "**杜绝本地裸 `exec()`**：图表与脚本执行反馈必须关进隔离沙盒（Docker/E2B），防范恶意或误操作破坏宿主环境。",
+          "**跨任务 Reflexion 记忆**：把已解决的错误教训提炼成简短规则落库复用，让下次同类任务第一稿就直接避坑。"
+        ],
+        "pandaTip": "记住一句上线前自查口诀：如果没写 `max_rounds`、没校验 `V2 >= V1`、还在宿主机直接 `exec()`，这份反思代码就只算 Demo，绝不能直接发生产！",
+        "comparisonPair": {
+          "badTitle": "无护栏教学 Demo 反思",
+          "badText": "不设最大轮次、无条件拿最后一遍覆盖初稿、直接在本地进程 exec() 跑模型代码，既可能退化死循环又有高危安全漏洞。",
+          "goodTitle": "四阀齐备的生产级反思",
+          "goodText": "限定 2–3 轮加早停、校验 V2 >= V1 保底最佳稿、沙盒隔离执行代码，并把高频踩坑沉淀成 Reflexion 跨轮经验。"
+        }
+      },
+      "quickCheck": {
+        "prompt": "线上文章反思工作流有时会出现“V2 为了迎合某条修改建议，反而删掉了关键事实，得分从 4/5 掉回 3/5”。最稳妥的工程防线是？",
+        "options": [
+          "把反思上限从 2 轮加到 20 轮，赌它后面能改回来",
+          "建立防退化门禁：用客观检查或二元 Rubric 对比 V1 与 V2 得分，仅在 V2 不低于 V1 且无新违规时才替换，否则保留最佳历史版本并早停",
+          "永远无条件输出最后一轮生成的文本，忽略前面版本"
+        ],
+        "correctIndex": 1,
+        "explanation": "反思存在过度修改引发退化的风险；保留历史最高分版本（best-so-far）并在无正增益时早停，既保证质量单调不降又控制了成本。"
+      },
+      "protocolDrawer": {
+        "drawerTitle": "生产模板 · 带回退、早停与沙盒隔离的完整反思循环",
+        "protocolLabel": "Python · Production Reflection Guard",
+        "monoPayload": "MAX_ROUNDS = 2\nbest_code, best_score = v1, score(v1)\nfor r in range(MAX_ROUNDS):\n    if best_score >= TARGET: break\n    # 隔离沙盒执行，绝不本地裸 exec()\n    fb = run_sandbox_checks(best_code)\n    v_next = llm_revise(best_code, fb)\n    s_next = score(v_next)\n    if s_next > best_score:\n        best_code, best_score = v_next, s_next\n    else:\n        break  # 退化或停滞: 保留 best 并止损",
+        "annotations": [
+          {
+            "marker": "01",
+            "label": "best-so-far 机制永不退化",
+            "detail": "只在新版本得分严格提升时更新 best，哪怕反思改崩也能安全交付之前的最好稿。"
+          },
+          {
+            "marker": "02",
+            "label": "停滞即早停保护 P95 延迟",
+            "detail": "一旦某轮没有带来净增益，继续硬跑下一轮大概率只是烧钱空转，立刻退出最划算。"
+          },
+          {
+            "marker": "03",
+            "label": "沉淀 Reflexion 跨轮经验",
+            "detail": "成功修复后把“错误模式 -> 修正规则”写入知识库，下一单同类请求直接注入提示词。"
+          }
+        ]
+      },
+      "challenge": {
+        "archetype": "guard_switch_replay",
+        "instruction": "为即将上线的生产级反思工作流配置 4 道工程止损阀：收紧最大迭代轮次、启用 V2>=V1 防退化校验、隔离沙盒执行，并关闭宿主机裸 `exec()`：",
+        "items": [
+          {
+            "id": "pr-guard",
+            "label": "启用 V2 >= V1 防退化验收门禁（不达标回退最佳稿）",
+            "detail": "确保反思质量只升不降"
+          },
+          {
+            "id": "pr-box",
+            "label": "所有代码/图表反思脚本统一在隔离沙盒内运行",
+            "detail": "杜绝宿主机任意代码执行风险"
+          }
+        ],
+        "correctItemIDs": [
+          "pr-guard",
+          "pr-box"
+        ],
+        "requiresExactOrder": false,
+        "successCelebration": "生产级 4 道止损阀全部就位！有界轮次、防退化回滚、沙盒隔离与跨轮经验沉淀，这套反思循环完全达到上线标准。",
+        "coaching": {
+          "whatHit": "最大轮次设得过高、未开启 V2>=V1 防退化校验，或仍允许宿主机直接裸跑 `exec()` 执行模型代码。",
+          "prodBlast": "死循环会打爆预算与接口超时；无防退化会把好稿改烂；宿主机裸 `exec()` 则直接构成高危安全漏洞。",
+          "mantra": "限轮次、验增益、关沙盒、存经验，反思才能稳上生产。"
+        },
+        "template": "param_guard_simulator",
+        "exercisePayload": {
+          "paramSim": {
+            "headerTitle": "生产反思止损阀 · 轮次、防退化与沙盒仿真",
+            "scenarioSummary": "当前反思服务把迭代上限设成 10 轮、无条件采用最后一轮结果，还直接在 API 进程里调用 exec() 运行图表代码。请立即收紧护栏。",
+            "sliders": [
+              {
+                "id": "max_rounds",
+                "label": "最大反思轮次上限 (max_rounds)",
+                "unit": "轮",
+                "minValue": 1,
+                "maxValue": 10,
+                "step": 1,
+                "initialValue": 10,
+                "targetMin": 2,
+                "targetMax": 3
+              }
+            ],
+            "toggles": [
+              {
+                "id": "verify_v2_gt_v1",
+                "label": "开启防退化门禁：仅当 score(V2) >= score(V1) 才采纳",
+                "detail": "记录历史最高分版本，防止过度审稿把好内容改烂",
+                "initialOn": false,
+                "expectedOn": true
+              },
+              {
+                "id": "sandbox_execution",
+                "label": "启用隔离沙盒（Docker / E2B）运行外部代码检查",
+                "detail": "隔离文件与网络权限，安全获取 stderr 与渲染图表",
+                "initialOn": false,
+                "expectedOn": true
+              },
+              {
+                "id": "allow_host_exec",
+                "label": "允许在宿主机进程直接 exec() 执行 LLM 生成代码",
+                "detail": "极高危安全漏洞，可能导致误删项目源码或泄露密钥",
+                "initialOn": true,
+                "expectedOn": false
+              }
+            ],
+            "passReadout": "PASS · 轮次收敛在 2–3 轮、防退化回滚与沙盒隔离全部生效，反思循环安全达标。",
+            "failReadout": "ALERT · 仍存在死循环超支、反思退化覆盖好稿或宿主机裸 exec() 安全漏洞。"
+          }
+        }
+      },
+      "vaultCard": {
+        "number": 24,
+        "title": "生产级反思护栏与跨轮 Reflexion",
+        "oneLineMantra": "有界轮次配早停，验过 V2 ≥ V1 才替换，代码进沙盒，教训入 Reflexion 记忆。",
+        "plainSummary": "把反思循环推向生产必须装齐四道止损阀：1) 验证 V2 >= V1 防退化（保留 best-so-far）；2) 设置 max_rounds=2..3 与达标早停防死循环；3) 严禁宿主机裸 exec()，统一在沙盒运行外部检查；4) 用 Reflexion 把修复教训写入外部记忆实现跨任务进化。",
+        "protocolTemplate": "best, best_s = v1, eval_fn(v1)\nfor _ in range(2):  # 硬上限防死循环\n    if best_s == 1.0: break\n    fb = run_in_sandbox(best)\n    v2 = revise(best, fb)\n    s2 = eval_fn(v2)\n    if s2 > best_s: best, best_s = v2, s2\n    else: break  # 退化则回滚保留 best",
+        "productionChecklist": [
+          "始终维护 best-so-far 版本并验证 score(V2) >= score(V1)，杜绝反思越改越糟的线上退化",
+          "为所有反思循环强制配置 max_rounds（2–3 轮）与达标/无增益早停条件，控住 P95 延迟与费用",
+          "严禁在业务宿主机直接调用 exec()/eval() 执行模型生成的任何代码，全部关进隔离沙盒",
+          "对高频重复踩坑（如特殊表字段符号、行业术语规范）沉淀为 Reflexion 经验条供下次预加载"
+        ],
+        "tags": [
+          "#生产护栏",
+          "#Reflexion进阶"
+        ]
+      },
+      "evolutionTip": null,
+      "fsrsSeed": {
+        "cardId": "fsrs-03-08",
+        "frontPrompt": "把 Reflection 反思循环部署到生产环境，必须补齐哪四道关键工程护栏？Reflexion 与普通单次反思有何不同？",
+        "backAnswer": "四道护栏：① 验收 V2 >= V1 防止改坏退化；② 设置 max_rounds 与达标早停防死循环；③ 代码检查必须隔离沙盒绝不裸 exec()；④ 记录成本与增益指标。Reflexion 进一步将踩坑教训写入外部记忆，跨任务复用避免重复犯错。",
+        "protocolHint": "Verify V2>=V1 + max_rounds + Sandbox + Cross-episode Reflexion",
+        "initialIntervalsDays": [
+          1,
+          3,
+          7,
+          21
+        ]
+      },
+      "codeExample": {
+        "title": "防退化（best-so-far）与早停反思循环",
+        "language": "python",
+        "code": "def safe_reflect(v1, score_fn, revise_fn):\n    best, best_s = v1, score_fn(v1)\n    for rnd in range(1, 3):  # 硬上限 2 轮\n        if best_s >= 5:\n            break\n        cand = revise_fn(best, rnd)\n        s = score_fn(cand)\n        if s > best_s:\n            best, best_s = cand, s\n        else:\n            break  # 防退化: 保留历史最佳\n    return best, best_s\n\nscores = {\"V1\": 3, \"V2\": 5, \"V3\": 4}\nres = safe_reflect(\n    \"V1\", scores.get, lambda x, r: f\"V{r+1}\"\n)\nprint(\"最终采纳:\", res)",
+        "simulatedOutput": "最终采纳: ('V2', 5)\n-> 达满分提前早停，成功拦住会退化到 4 分的 V3",
+        "outputLabel": "运行输出"
+      }
+    }
+  ]
+}

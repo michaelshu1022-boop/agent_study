@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Displays the 3 bottom-up Agent engineering stages (`第 1–3 阶段`, 4+2+2 = 8 units)
+/// Displays the 3 bottom-up Agent engineering stages (`第 1–3 阶段`, 3+3+1 = 7 units)
 /// with real per-stage completion progress and unit-level exam/chapter milestone badges.
 public struct StageMilestoneProgressCardView: View {
     private enum LearningStage: Int, CaseIterable, Identifiable, Sendable {
@@ -12,17 +12,17 @@ public struct StageMilestoneProgressCardView: View {
 
         var title: String {
             switch self {
-            case .stage1: "第 1 阶段 · 基础与核心"
-            case .stage2: "第 2 阶段 · 编排与协同"
-            case .stage3: "第 3 阶段 · 评估与生产"
+            case .stage1: "第 1 阶段 · 基础与核心模式"
+            case .stage2: "第 2 阶段 · 工具、评测与协作"
+            case .stage3: "第 3 阶段 · 生产工程与求职"
             }
         }
 
         var pillars: [PillarID] {
             switch self {
-            case .stage1: [.llmFoundations, .agentCore, .toolsEnvironment, .memoryContext]
-            case .stage2: [.agenticWorkflow, .multiAgentSystems]
-            case .stage3: [.evalReliability, .productionEngineering]
+            case .stage1: [.llmFoundations, .agenticWorkflows, .reflectionPattern]
+            case .stage2: [.toolUseMcp, .evalsErrorAnalysis, .planningMultiAgent]
+            case .stage3: [.productionEngineering]
             }
         }
     }
@@ -61,7 +61,7 @@ public struct StageMilestoneProgressCardView: View {
                         .foregroundStyle(SharedDesignTokens.inkPrimary)
                         .accessibilityAddTraits(.isHeader)
                     Spacer(minLength: SharedDesignTokens.Space.xs8)
-                    Text("共 8 单元")
+                    Text("共 7 单元")
                         .font(SharedTypography.footnote)
                         .foregroundStyle(SharedDesignTokens.inkSecondary)
                 }

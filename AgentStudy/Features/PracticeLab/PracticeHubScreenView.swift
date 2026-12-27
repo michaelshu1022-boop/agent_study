@@ -99,9 +99,9 @@ public struct PracticeHubScreenView: View {
                         practiceModeCard(
                             title: "自由架构实验", subtitle: "自由组合开放协议与协作范式，实时生成工程蓝图",
                             badgeLabel: "协议 × 范式",
-                            badgeTone: .accent(PathUnitVisualPalette.palette(for: .evalReliability).readableForeground(for: colorScheme)),
+                            badgeTone: .accent(PathUnitVisualPalette.palette(for: .evalsErrorAnalysis).readableForeground(for: colorScheme)),
                             badgeSymbol: "slider.horizontal.3", symbolName: "cpu.fill",
-                            palette: SharedDesignTokens.spacePalette(for: PillarID.evalReliability.rawValue)
+                            palette: SharedDesignTokens.spacePalette(for: PillarID.evalsErrorAnalysis.rawValue)
                         ) { enterWorkspace(.playground, appState: appState) }
 
                         practiceModeCard(
@@ -109,7 +109,7 @@ public struct PracticeHubScreenView: View {
                             badgeLabel: appState.careerSelfAuditIDs.isEmpty ? "能力自检" : "已自检 \(appState.careerSelfAuditIDs.count) 项",
                             badgeTone: appState.careerSelfAuditIDs.isEmpty ? .neutral : .verified,
                             badgeSymbol: "briefcase.fill", symbolName: "briefcase.fill",
-                            palette: SharedDesignTokens.spacePalette(for: PillarID.multiAgentSystems.rawValue)
+                            palette: SharedDesignTokens.spacePalette(for: PillarID.planningMultiAgent.rawValue)
                         ) { appState.push(.careerArena, on: .practiceLab) }
                     }
                 }

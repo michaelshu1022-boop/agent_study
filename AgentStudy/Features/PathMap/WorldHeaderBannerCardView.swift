@@ -40,18 +40,16 @@ internal struct PathUnitVisualPalette: Sendable, Equatable {
         switch pillar {
         case .llmFoundations:
             return PathUnitVisualPalette(face: rgb(0.145, 0.470, 0.000), lip: rgb(0.102, 0.341, 0.000), darkForeground: rgb(0.486, 0.902, 0.180))
-        case .agentCore:
+        case .agenticWorkflows:
             return PathUnitVisualPalette(face: rgb(0.114, 0.337, 0.784), lip: rgb(0.082, 0.251, 0.600), darkForeground: rgb(0.427, 0.651, 1.000))
-        case .toolsEnvironment:
-            return PathUnitVisualPalette(face: rgb(0.043, 0.424, 0.722), lip: rgb(0.031, 0.314, 0.541), darkForeground: rgb(0.302, 0.710, 1.000))
-        case .memoryContext:
+        case .reflectionPattern:
             return PathUnitVisualPalette(face: rgb(0.043, 0.459, 0.337), lip: rgb(0.027, 0.337, 0.247), darkForeground: rgb(0.298, 0.878, 0.682))
-        case .agenticWorkflow:
-            return PathUnitVisualPalette(face: rgb(0.663, 0.294, 0.024), lip: rgb(0.498, 0.216, 0.016), darkForeground: rgb(1.000, 0.690, 0.302))
-        case .multiAgentSystems:
-            return PathUnitVisualPalette(face: rgb(0.310, 0.275, 0.898), lip: rgb(0.231, 0.200, 0.710), darkForeground: rgb(0.600, 0.580, 1.000))
-        case .evalReliability:
+        case .toolUseMcp:
+            return PathUnitVisualPalette(face: rgb(0.043, 0.424, 0.722), lip: rgb(0.031, 0.314, 0.541), darkForeground: rgb(0.302, 0.710, 1.000))
+        case .evalsErrorAnalysis:
             return PathUnitVisualPalette(face: rgb(0.039, 0.451, 0.467), lip: rgb(0.027, 0.329, 0.341), darkForeground: rgb(0.247, 0.847, 0.871))
+        case .planningMultiAgent:
+            return PathUnitVisualPalette(face: rgb(0.310, 0.275, 0.898), lip: rgb(0.231, 0.200, 0.710), darkForeground: rgb(0.600, 0.580, 1.000))
         case .productionEngineering:
             return PathUnitVisualPalette(face: rgb(0.741, 0.133, 0.282), lip: rgb(0.561, 0.094, 0.208), darkForeground: rgb(1.000, 0.478, 0.600))
         }
@@ -75,14 +73,13 @@ internal struct PathUnitVisualPalette: Sendable, Equatable {
 
     internal static func masteryBadgeTitle(for pillar: PillarID) -> String {
         switch pillar {
-        case .llmFoundations: "LLM 推理与结构化输出精通"
-        case .agentCore: "Agent 核心循环与工具调用精通"
-        case .toolsEnvironment: "MCP 与环境交互精通"
-        case .memoryContext: "记忆架构与上下文工程精通"
-        case .agenticWorkflow: "智能体工作流编排精通"
-        case .multiAgentSystems: "多智能体协同与协议精通"
-        case .evalReliability: "Agent 评估与可靠性精通"
-        case .productionEngineering: "生产级 Agent 工程认证"
+        case .llmFoundations: "LLM 与 API 结构化输出精通"
+        case .agenticWorkflows: "Agentic 工作流与任务拆解精通"
+        case .reflectionPattern: "外部反馈反思与多模态迭代精通"
+        case .toolUseMcp: "工具调用、沙盒执行与 MCP 精通"
+        case .evalsErrorAnalysis: "评测体系与 Trace 误差分析精通"
+        case .planningMultiAgent: "动态规划、CodeAct 与多智能体精通"
+        case .productionEngineering: "生产工程、记忆与安全认证"
         }
     }
 }

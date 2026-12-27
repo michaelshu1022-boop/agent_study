@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Eight-axis competency radar powered by pure SwiftUI `Canvas` + `Path`,
+/// Seven-axis competency radar powered by pure SwiftUI `Canvas` + `Path`,
 /// paired with `L0-L3` readiness verdict, a single Primary CTA targeting the weakest pillar,
 /// and a progressive-disclosure self-audit checklist sheet.
 public struct CompetencyRadarCanvasView: View {
@@ -87,13 +87,12 @@ public struct CompetencyRadarCanvasView: View {
 
     private func shortRadarLabel(for pillar: PillarID) -> String {
         switch pillar {
-        case .llmFoundations: "LLM 基础"
-        case .agentCore: "核心架构"
-        case .toolsEnvironment: "工具环境"
-        case .memoryContext: "记忆上下文"
-        case .agenticWorkflow: "工作流"
-        case .multiAgentSystems: "多智能体"
-        case .evalReliability: "评估可靠"
+        case .llmFoundations: "LLM 入门"
+        case .agenticWorkflows: "工作流"
+        case .reflectionPattern: "反思模式"
+        case .toolUseMcp: "工具 MCP"
+        case .evalsErrorAnalysis: "评测分析"
+        case .planningMultiAgent: "规划协作"
         case .productionEngineering: "生产工程"
         }
     }

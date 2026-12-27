@@ -18,7 +18,7 @@ public struct HarnessTraceScrubberLabView: View {
     public init() {}
 
     public var body: some View {
-        let palette = SharedDesignTokens.spacePalette(for: PillarID.evalReliability.rawValue)
+        let palette = SharedDesignTokens.spacePalette(for: PillarID.evalsErrorAnalysis.rawValue)
         let report = HarnessTrajectoryEngine.evaluate(config)
         let clampedIndex = min(max(activeStepIndex, 0), max(0, report.steps.count - 1))
 

@@ -20,14 +20,14 @@ public struct CurriculumPackVersionInfo: Codable, Equatable, Sendable {
         self.sourceDescription = sourceDescription
     }
 
-    /// Safe baseline matching the bundled 8-unit, 64-chapter offline curriculum pack.
+    /// Safe baseline matching the bundled 7-unit, 56-chapter Plan A offline curriculum pack.
     public static let bundledFallback = CurriculumPackVersionInfo(
-        schemaVersion: 1,
-        packVersion: "2026.12-r9",
-        unitCount: 8,
-        chapterCount: 64,
-        knowledgeBaseline: "2026-12 知识基线（MCP 2026-07-28 · A2A v1.0 · AG-UI · OWASP ASI · Coding/RAG/RLVR）",
-        releaseSummary: "已内置完整 8 单元 64 课、复习闪卡与互动实验，离线环境下可完整使用。",
+        schemaVersion: 5,
+        packVersion: "Agentic AI · Plan A v5.0",
+        unitCount: 7,
+        chapterCount: 56,
+        knowledgeBaseline: "DeepLearning.AI Agentic AI 五大模块 + LLM 入门 + 2026 生产工程（MCP · CodeAct · 2×2 Eval · LangGraph · OWASP ASI）",
+        releaseSummary: "已内置完整 7 单元 56 课、42 张复习闪卡与互动实验（Agentic AI · Plan A v5.0），离线环境下可完整使用。",
         sourceDescription: "应用内置离线课程包"
     )
 }

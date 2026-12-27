@@ -53,7 +53,7 @@ public enum SharedDesignTokens: Sendable {
             : .spring(response: 0.28, dampingFraction: 0.82)
     }
 
-    // MARK: - Arc Fluid Space Palette (8 Units + Legacy Aliases)
+    // MARK: - Arc Fluid Space Palette (7 Plan A Units + Legacy Aliases)
     public struct WorldSpacePalette: Sendable, Equatable {
         public let bezelStart: Color
         public let bezelEnd: Color
@@ -74,7 +74,7 @@ public enum SharedDesignTokens: Sendable {
         }
     }
 
-    /// Resolves the space bezel palette for any canonical 8-unit key or legacy v2 rawValue alias.
+    /// Resolves the space bezel palette for any canonical 7-unit key or legacy v2/v3/v4 rawValue alias.
     public static func spacePalette(for themeKey: String) -> WorldSpacePalette {
         switch themeKey {
         case "llm-foundations":
@@ -83,43 +83,37 @@ public enum SharedDesignTokens: Sendable {
                 bezelEnd: Color("Space01MCPEnd"),
                 accent: Color("Space01MCPAccent")
             )
-        case "agent-core":
+        case "agentic-workflows", "agent-core":
             WorldSpacePalette(
                 bezelStart: Color("Space07LangGraphStart"),
                 bezelEnd: Color("Space07LangGraphEnd"),
                 accent: Color("Space07LangGraphAccent")
             )
-        case "tools-environment", "mcp", "skills":
-            WorldSpacePalette(
-                bezelStart: Color("Space02SkillsStart"),
-                bezelEnd: Color("Space02SkillsEnd"),
-                accent: Color("Space02SkillsAccent")
-            )
-        case "memory-context":
-            WorldSpacePalette(
-                bezelStart: Color("Space08PiDeepSeekStart"),
-                bezelEnd: Color("Space08PiDeepSeekEnd"),
-                accent: Color("Space08PiDeepSeekAccent")
-            )
-        case "agentic-workflow", "react-loop-langgraph":
+        case "reflection-pattern", "agentic-workflow", "react-loop-langgraph":
             WorldSpacePalette(
                 bezelStart: Color("Space04HarnessStart"),
                 bezelEnd: Color("Space04HarnessEnd"),
                 accent: Color("Space04HarnessAccent")
             )
-        case "multi-agent-systems", "a2a", "multi-agent":
+        case "tool-use-mcp", "tools-environment", "mcp", "skills":
             WorldSpacePalette(
-                bezelStart: Color("Space03A2AStart"),
-                bezelEnd: Color("Space03A2AEnd"),
-                accent: Color("Space03A2AAccent")
+                bezelStart: Color("Space02SkillsStart"),
+                bezelEnd: Color("Space02SkillsEnd"),
+                accent: Color("Space02SkillsAccent")
             )
-        case "eval-reliability", "agent-harness":
+        case "evals-error-analysis", "eval-reliability", "agent-harness":
             WorldSpacePalette(
                 bezelStart: Color("Space05MultiAgentStart"),
                 bezelEnd: Color("Space05MultiAgentEnd"),
                 accent: Color("Space05MultiAgentAccent")
             )
-        case "production-engineering", "frontier-topics", "pi-deepseek-harness", "career-interview-arena":
+        case "planning-multi-agent", "multi-agent-systems", "a2a", "multi-agent":
+            WorldSpacePalette(
+                bezelStart: Color("Space03A2AStart"),
+                bezelEnd: Color("Space03A2AEnd"),
+                accent: Color("Space03A2AAccent")
+            )
+        case "production-engineering", "memory-context", "frontier-topics", "pi-deepseek-harness", "career-interview-arena":
             WorldSpacePalette(
                 bezelStart: Color("Space06FrontierStart"),
                 bezelEnd: Color("Space06FrontierEnd"),

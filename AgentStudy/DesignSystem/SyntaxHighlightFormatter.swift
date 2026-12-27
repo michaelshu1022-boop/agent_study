@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// High-contrast dark-editor (`#141923`) linear-scan syntax highlighter supporting
-/// JSON, Python, YAML, HTTP, and Bash with zero regex overhead and full UTF-8 safety.
+/// JSON, Python, SQL, YAML, HTTP, and Bash with zero regex overhead and full UTF-8 safety.
 public enum SyntaxHighlightFormatter: Sendable {
     private static let baseColor = Color(red: 0.902, green: 0.929, blue: 0.969)    // #E6EDF7
     private static let commentColor = Color(red: 0.494, green: 0.549, blue: 0.627) // #7E8CA0
@@ -11,10 +11,11 @@ public enum SyntaxHighlightFormatter: Sendable {
     private static let keywordColor = Color(red: 0.957, green: 0.447, blue: 0.714) // #F472B6
 
     private enum Language {
-        case json, python, yaml, http, bash
+        case json, python, sql, yaml, http, bash
         init(raw: String) {
             switch raw.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() {
             case "python", "py": self = .python
+            case "sql", "duckdb", "sqlite": self = .sql
             case "yaml", "yml": self = .yaml
             case "http", "rest": self = .http
             case "bash", "sh", "shell", "zsh": self = .bash
@@ -28,6 +29,13 @@ public enum SyntaxHighlightFormatter: Sendable {
         "def", "class", "return", "if", "elif", "else", "for", "while", "in", "not", "and",
         "or", "try", "except", "finally", "with", "as", "import", "from", "async", "await",
         "break", "continue", "pass", "raise", "yield", "lambda", "assert", "is"
+    ]
+    private static let sqlKeywords: Set<String> = [
+        "SELECT", "FROM", "WHERE", "GROUP", "BY", "ORDER", "HAVING", "JOIN", "LEFT", "RIGHT",
+        "INNER", "OUTER", "ON", "AS", "AND", "OR", "NOT", "IN", "IS", "NULL", "LIMIT", "OFFSET",
+        "WITH", "CREATE", "TABLE", "INSERT", "INTO", "VALUES", "UPDATE", "SET", "DELETE",
+        "CASE", "WHEN", "THEN", "ELSE", "END", "DISTINCT", "UNION", "ASC", "DESC",
+        "ABS", "SUM", "COUNT", "AVG", "MIN", "MAX", "COALESCE", "CAST"
     ]
     private static let bashKeywords: Set<String> = [
         "if", "then", "else", "elif", "fi", "for", "do", "done", "case", "esac", "export",
@@ -46,7 +54,7 @@ public enum SyntaxHighlightFormatter: Sendable {
             switch lang {
             case .http: highlightHTTPLine(line, into: &output)
             case .yaml: highlightYAMLLine(line, into: &output)
-            case .json, .python, .bash: scanTokens(Array(line), language: lang, into: &output)
+            case .json, .python, .sql, .bash: scanTokens(Array(line), language: lang, into: &output)
             }
             if index < lines.count - 1 { append("\n", color: baseColor, to: &output) }
         }
@@ -132,7 +140,8 @@ public enum SyntaxHighlightFormatter: Sendable {
         while i < chars.count {
             let ch = chars[i]
             let isSlashComment = ch == "/" && i + 1 < chars.count && chars[i + 1] == "/" && (i == 0 || chars[i - 1] != ":")
-            if ch == "#" || isSlashComment {
+            let isSQLDashComment = language == .sql && ch == "-" && i + 1 < chars.count && chars[i + 1] == "-"
+            if ch == "#" || isSlashComment || isSQLDashComment {
                 flushBase()
                 append(String(chars[i...]), color: commentColor, to: &output)
                 return
@@ -200,6 +209,7 @@ public enum SyntaxHighlightFormatter: Sendable {
             let isKwArg = endIndex < chars.count && chars[endIndex] == "="
                 && !(endIndex + 1 < chars.count && chars[endIndex + 1] == "=")
             return isKwArg ? keyColor : nil
+        case .sql: return sqlKeywords.contains(word.uppercased()) ? keywordColor : nil
         case .bash: return bashKeywords.contains(word) ? keywordColor : nil
         case .yaml: return (word == "yes" || word == "no") ? keywordColor : nil
         case .json, .http: return nil

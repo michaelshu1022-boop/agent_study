@@ -63,7 +63,7 @@ public struct CareerArenaScreenView: View {
                     .font(SharedTypography.footnote)
                     .foregroundStyle(palette.accent)
                     .accessibilityHidden(true)
-                Text("第 8 单元 · 生产级 Agent 工程")
+                Text("\(PillarID.productionEngineering.learningUnitLabel) · \(PillarID.productionEngineering.shortTitle)")
                     .font(SharedTypography.protocolBadge)
                     .foregroundStyle(SharedDesignTokens.inkSecondary)
             }

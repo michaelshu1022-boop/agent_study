@@ -1,0 +1,1749 @@
+{
+  "schemaVersion": 1,
+  "pillar": "planning-multi-agent",
+  "worldNumber": 6,
+  "worldTitle": "规划、CodeAct 与多智能体",
+  "worldBadgeTitle": "规划与多智能体精通",
+  "lessons": [
+    {
+      "id": "ch-06-01",
+      "pillar": "planning-multi-agent",
+      "code": "6.1",
+      "slug": "plan-6-1-dynamic-planning-workflows",
+      "title": "动态规划工作流：用同一组工具应对未知请求",
+      "estimatedMinutes": 5,
+      "tags": [
+        "#动态规划",
+        "#Planning模式",
+        "#自主度边界"
+      ],
+      "hookBlock": {
+        "kickerMono": "UNIT 06 · LESSON 6.1",
+        "sfSymbol": "map.fill",
+        "headline": "顾客提问千奇百怪，提前写死 if-else 迟早漏掉新场景",
+        "body": "前面四个单元的步骤大多由开发者提前排好。但面对太阳镜电商客服里买货、查库存、退货等无法穷举的组合请求，怎么让模型自己用同一组工具现场排出执行计划？又该在哪些场景克制使用？"
+      },
+      "conceptBlock": {
+        "sectionTitle": "动态规划工作流：用同一组工具应对未知请求",
+        "hookLine": "开发者只提供原子工具箱，由 LLM 按用户意图现场编排步骤序列，但仅在收益大于可控性风险时放开",
+        "paragraphs": [
+          "先看一个零基础也能秒懂的电商场景：假设你开了一家太阳镜网店，后台已经写好 4 个现成函数：`get_item_descriptions`（查款式描述）、`check_inventory`（查仓库余量）、`get_item_price`（查单价）、`process_item_return`（办退货）。如果业务流程完全固定，工程师只要写死调用顺序就行；可现实里顾客的问法根本猜不完。",
+          "这就是吴恩达在 Module 5 引入**规划工作流（Planning Workflow）**的出发点。当顾客问“有 100 美元以下、现在还有货的圆框墨镜吗？”时，模型拿到工具清单，会自动排出一条三步计划：先调 `get_item_descriptions` 筛出所有圆框款 → 再调 `check_inventory` 剔除缺货款 → 最后调 `get_item_price` 过滤出低于 100 美元的商品并汇总回复。",
+          "精彩的地方在于**同一组工具、零硬编码**：如果下一位顾客说“我上周买的飞行员墨镜镜腿松了，想退货”，你完全不用改代码，模型会自动规划出一条截然不同的路径——先核对商品款式与订单，再调用 `process_item_return` 发起退货。整个流程没有任何 `if 买货 elif 退货` 是提前写死的，而是由大模型在运行时动态决策。",
+          "但吴恩达也给出了极度清醒的工程边界：把规划权交给模型，意味着系统进入**高自主度区域**，结果的可预测性和可控性会明显下降。目前 Planning 模式在 **Agentic Coding**（写代码前列一份 Checklist，逐项改文件、跑单测、修报错）里已经非常成熟好用；但在客服、财务等开放商业场景里，模型偶尔会漏步骤或瞎猜参数。工程铁律是：能用固定工作流稳定解决的，就别盲目放开动态规划，只在任务组合多变、收益明显压过风险时才启用。"
+        ],
+        "plainExplanation": "先看一个零基础也能秒懂的电商场景：假设你开了一家太阳镜网店，后台已经写好 4 个现成函数：`get_item_descriptions`（查款式描述）、`check_inventory`（查仓库余量）、`get_item_price`（查单价）、`process_item_return`（办退货）。如果业务流程完全固定，工程师只要写死调用顺序就行；可现实里顾客的问法根本猜不完。\n\n这就是吴恩达在 Module 5 引入**规划工作流（Planning Workflow）**的出发点。当顾客问“有 100 美元以下、现在还有货的圆框墨镜吗？”时，模型拿到工具清单，会自动排出一条三步计划：先调 `get_item_descriptions` 筛出所有圆框款 → 再调 `check_inventory` 剔除缺货款 → 最后调 `get_item_price` 过滤出低于 100 美元的商品并汇总回复。\n\n精彩的地方在于**同一组工具、零硬编码**：如果下一位顾客说“我上周买的飞行员墨镜镜腿松了，想退货”，你完全不用改代码，模型会自动规划出一条截然不同的路径——先核对商品款式与订单，再调用 `process_item_return` 发起退货。整个流程没有任何 `if 买货 elif 退货` 是提前写死的，而是由大模型在运行时动态决策。\n\n但吴恩达也给出了极度清醒的工程边界：把规划权交给模型，意味着系统进入**高自主度区域**，结果的可预测性和可控性会明显下降。目前 Planning 模式在 **Agentic Coding**（写代码前列一份 Checklist，逐项改文件、跑单测、修报错）里已经非常成熟好用；但在客服、财务等开放商业场景里，模型偶尔会漏步骤或瞎猜参数。工程铁律是：能用固定工作流稳定解决的，就别盲目放开动态规划，只在任务组合多变、收益明显压过风险时才启用。",
+        "pandaTip": "先问自己一个问题：未来半年用户的请求路径能不能在白板上画成 3 条固定流程图？能画死就写固定 Workflow，画不死再上 Planning。",
+        "humanViewLabel": "动态规划 vs 固定流程",
+        "humanViewSummary": "规划模式不再由程序员硬编码调用顺序，而是给模型一组清晰工具，让它根据当下请求动态生成步骤序列；适合组合多变的场景，但在开放业务中需权衡可控性。",
+        "modelViewLabel": "太阳镜客服工具箱与动态计划",
+        "modelViewMono": "{\n  \"tools\": [\n    \"get_item_descriptions\",\n    \"check_inventory\",\n    \"get_item_price\",\n    \"process_item_return\"\n  ],\n  \"query\": \"100美元以下有货的圆框墨镜\",\n  \"dynamic_plan\": [\n    \"1. get_item_descriptions(style=round)\",\n    \"2. check_inventory(skus)\",\n    \"3. get_item_price(skus, max=100)\"\n  ]\n}",
+        "keyPoints": [
+          "动态规划的核心是“工具箱固定、执行路径不写死”，由 LLM 根据用户当下意图实时编排步骤",
+          "太阳镜客服用同一组 4 个工具，既能自动串联查款→查库存→比价，也能切换去走退货流程",
+          "规划模式在 Agentic Coding（列 Checklist 逐项编码与单测验证）已高度成熟，开放业务仍需严控风险",
+          "高自主度伴随不可预测性：固定 SOP 优先用确定性工作流，只在需求组合无法穷举时放开 Planning"
+        ],
+        "comparisonPair": {
+          "badTitle": "常见误区：凡事都上高自主动态规划",
+          "badText": "明明只是发票日期抽取这种固定三步流水线，却硬让模型现场自由规划步骤，白白多花规划 Token 还偶尔漏掉校验环节。",
+          "goodTitle": "工程做法：按场景变化度选最低够用自主度",
+          "goodText": "固定 SOP 写死工作流；遇到太阳镜多条件导购或复杂编程排障这类未知组合，再开放规划模式并配工具白名单与步数上限。"
+        },
+        "diagramSteps": [
+          {
+            "id": "d1",
+            "badge": "STEP 1",
+            "title": "接收未知请求",
+            "caption": "顾客问圆框低价有货款或申请退货",
+            "sfSymbol": "bubble.left.fill"
+          },
+          {
+            "id": "d2",
+            "badge": "STEP 2",
+            "title": "读取工具清单",
+            "caption": "模型查看 4 个太阳镜工具签名与说明",
+            "sfSymbol": "wrench.and.screwdriver.fill"
+          },
+          {
+            "id": "d3",
+            "badge": "STEP 3",
+            "title": "生成多步计划",
+            "caption": "动态排出查款→查库存→查价格顺序",
+            "sfSymbol": "list.bullet.clipboard.fill"
+          },
+          {
+            "id": "d4",
+            "badge": "STEP 4",
+            "title": "逐步执行汇总",
+            "caption": "宿主按步调用工具并整理回复顾客",
+            "sfSymbol": "checkmark.seal.fill"
+          }
+        ]
+      },
+      "quickCheck": {
+        "prompt": "在太阳镜电商客服案例中，采用动态规划工作流相比写死固定流水线的核心优势是什么？",
+        "options": [
+          "完全不需要编写任何后台函数，大模型自己就能直接修改数据库库存",
+          "只提供同一组原子工具，模型就能按顾客的不同意图（多条件选购 vs 退货）现场组合出不同执行步骤",
+          "可以把单次请求的延迟降到比普通脚本还低"
+        ],
+        "correctIndex": 1,
+        "explanation": "动态规划不替代后台工具函数，而是由模型在运行时按需求动态编排同一组工具的调用序列，应对无法提前穷举的用户请求组合。"
+      },
+      "protocolDrawer": {
+        "drawerTitle": "协议示例 · 同一组工具应对两类截然不同的顾客请求",
+        "protocolLabel": "PLANNING · Dynamic Tool Routing",
+        "monoPayload": "# Shared Toolset (4 Tools):\n# get_item_descriptions, check_inventory\n# get_item_price, process_item_return\n\n[Query A] Round sunglasses in stock < $100?\n  -> Step 1: get_item_descriptions(\"round\")\n  -> Step 2: check_inventory([\"SKU-02\",\"SKU-07\"])\n  -> Step 3: get_item_price([\"SKU-02\"]) -> $89\n\n[Query B] Return aviator pair from order #882?\n  -> Step 1: get_item_descriptions(\"aviator\")\n  -> Step 2: process_item_return(\"ORD-882\")",
+        "annotations": [
+          {
+            "marker": "01",
+            "label": "共享工具契约",
+            "detail": "后台只维护一套小而稳的原子工具，避免为每种顾客问法写一套重复流程。"
+          },
+          {
+            "marker": "02",
+            "label": "查询 A 自动三连查",
+            "detail": "模型自己意识到需先筛款式，再过库存，最后过滤价格，无需硬编码。"
+          },
+          {
+            "marker": "03",
+            "label": "查询 B 切换退货链路",
+            "detail": "同样一套系统瞬间切换去调用退货工具，但写操作上线前仍须加审批或规则校验。"
+          }
+        ]
+      },
+      "challenge": {
+        "archetype": "protocol_routing_stepper",
+        "instruction": "追踪下方太阳镜客服 Agent 面对顾客新请求时的动态规划过程，预测执行器在第 3 步之后应该如何决策：",
+        "items": [
+          {
+            "id": "pl-1",
+            "label": "立即跳过查价直接推荐全部 3 款圆框墨镜",
+            "detail": "漏掉库存与价格过滤，违反顾客 100 美元以下且有货要求"
+          },
+          {
+            "id": "pl-2",
+            "label": "仅对有货的 SKU-02 和 SKU-07 调用 get_item_price，筛出低于 100 美元的款再回复",
+            "detail": "按计划过滤缺货款并精准核价，只推荐符合全部条件的商品"
+          },
+          {
+            "id": "pl-3",
+            "label": "调用 process_item_return 退掉缺货的 SKU-09",
+            "detail": "工具选型完全偏离导购意图，属于危险误调用"
+          },
+          {
+            "id": "pl-4",
+            "label": "把全部仓库 500 款商品全量塞给顾客自己挑",
+            "detail": "未完成筛选规划，违背导购职责"
+          }
+        ],
+        "correctItemIDs": [
+          "pl-2"
+        ],
+        "requiresExactOrder": false,
+        "successCelebration": "动态规划推演完全正确！先剔除无货款再查单价，既省无效工具调用又精准满足顾客全部筛选条件。",
+        "coaching": {
+          "whatHit": "没有顺着前两步的中间结果继续收敛筛选，导致漏查价格或误调无关工具。",
+          "prodBlast": "规划步骤错乱会把缺货或超预算商品推荐给顾客，甚至误触发退货这类写操作引发客诉。",
+          "mantra": "同一组工具应对未知问法靠动态规划，但每一步都必须紧扣上一步观察结果收敛条件。"
+        },
+        "template": "trace_step_predict",
+        "exercisePayload": {
+          "tracePredict": {
+            "headerTitle": "太阳镜客服 · 动态规划执行追踪",
+            "frames": [
+              {
+                "id": "f1",
+                "stepLabel": "Step 1",
+                "actor": "Planner LLM",
+                "eventSummary": "收到顾客提问：有 100 美元以下且有货的圆框墨镜吗？拆出 3 步工具计划",
+                "stateSnapshot": "goal: round + in_stock + price<100"
+              },
+              {
+                "id": "f2",
+                "stepLabel": "Step 2",
+                "actor": "Tool Runner",
+                "eventSummary": "调用 get_item_descriptions(style='round') 返回 3 款候选",
+                "stateSnapshot": "candidates: [SKU-02, SKU-07, SKU-09]"
+              },
+              {
+                "id": "f3",
+                "stepLabel": "Step 3",
+                "actor": "Tool Runner",
+                "eventSummary": "调用 check_inventory 结果：SKU-02(12件)、SKU-07(4件)、SKU-09(0件)",
+                "stateSnapshot": "in_stock: [SKU-02, SKU-07] | out: [SKU-09]"
+              }
+            ],
+            "predictPrompt": "根据前 3 步状态，执行器下一步最合理的动作是？"
+          }
+        }
+      },
+      "vaultCard": {
+        "number": 41,
+        "title": "动态规划工作流与自主度边界",
+        "oneLineMantra": "工具箱固定、路径按需现场规划；能画死 SOP 就写固定流程，组合难穷举再放开 Planning。",
+        "plainSummary": "【是什么】Planning 设计模式让 LLM 基于同一组预定义工具，根据实时请求动态排出多步行动序列，而无需程序员穷举所有分支。\n【实例】太阳镜客服凭 4 个原子工具，问低价有货圆框款时自动排“查款→查库存→查价”，问退货时自动切换“核单→办退货”。\n【高频翻车】在简单固定流程里盲目启用高自主规划，导致步骤漏跑、延迟变高且难以复现排查。",
+        "protocolTemplate": "Fixed SOP  -> Hardcoded Workflow (predictable)\nOpen Query -> Planner LLM + Atomic Toolset\n  1. Generate step plan from user goal\n  2. Execute & check state step by step\nSweet Spot -> Agentic Coding checklists",
+        "productionChecklist": [
+          "先评估任务路径是否可提前画死：固定流程坚持用确定性工作流，不盲目引入规划模式",
+          "为规划器提供小而清晰的原子工具箱，每项工具具备单一职责与明确参数说明",
+          "给动态规划执行循环设置最大步数上限与只读/写操作权限分级，高危写工具加审批",
+          "重点在 Agentic Coding 等具备客观验证信号（编译/单测）的场景放开高自主规划"
+        ],
+        "tags": [
+          "#动态规划",
+          "#Planning模式",
+          "#自主度边界"
+        ]
+      },
+      "evolutionTip": {
+        "badgeMono": "编排演进 · 硬编码分支树 → 受控动态规划工作流",
+        "title": "从穷举意图分支升级为工具驱动的动态规划",
+        "legacyBehavior": "传统规则机器人需要提前为每种组合问法硬编码意图树，一旦顾客把多条件筛选和售后规则混在一句话里就直接兜底失败。",
+        "modernStandard": "开放组合场景由 Planner LLM 基于原子工具箱动态生成分步计划，而确定性业务仍保留固定工作流以兼顾稳定性与成本。",
+        "migrationAction": "梳理现有业务工具清单，将高频固定路径保留为确定性流水线，仅将多条件长尾查询切到带步数上限的动态规划器。"
+      },
+      "fsrsSeed": {
+        "cardId": "fsrs-06-01",
+        "frontPrompt": "吴恩达用太阳镜客服举例说明 Planning 模式的什么优势？为什么他同时提醒在开放业务里要谨慎放开规划？",
+        "backAnswer": "优势在于用同一组工具（查款、查库存、查价、退货）无需写死分支，就能按顾客不同请求动态生成不同执行步骤。但规划属于高自主度模式，目前在 Agentic Coding 中很成熟，在开放商业场景里可控性和可预测性偏弱，只在收益明显大于风险时才放开。",
+        "protocolHint": "DLAI M5 · Dynamic Planning & Autonomy",
+        "initialIntervalsDays": [
+          1,
+          3,
+          7,
+          21
+        ]
+      },
+      "codeExample": {
+        "title": "太阳镜动态规划器调用示例",
+        "language": "python",
+        "code": "TOOLS = [\n    \"get_item_descriptions\",\n    \"check_inventory\",\n    \"get_item_price\",\n    \"process_item_return\",\n]\n\ndef build_plan(user_msg: str) -> list[dict]:\n    prompt = (\n        f\"Tools: {TOOLS}\\n\"\n        f\"Goal: {user_msg}\\n\"\n        \"Return JSON steps with tool_name.\"\n    )\n    return call_planner_json(prompt)",
+        "simulatedOutput": "[Plan] Goal: 100美元以下有货圆框墨镜\n  1. get_item_descriptions(style='round')\n  2. check_inventory(skus=step1.skus)\n  3. get_item_price(skus=step2.in_stock)",
+        "outputLabel": "规划输出"
+      }
+    },
+    {
+      "id": "ch-06-02",
+      "pillar": "planning-multi-agent",
+      "code": "6.2",
+      "slug": "plan-6-2-structured-plan-format-ranking",
+      "title": "结构化计划格式排行：JSON > XML > Markdown > 纯文本",
+      "estimatedMinutes": 5,
+      "tags": [
+        "#结构化计划",
+        "#JSON契约",
+        "#执行器解析"
+      ],
+      "hookBlock": {
+        "kickerMono": "UNIT 06 · LESSON 6.2",
+        "sfSymbol": "curlybraces.square.fill",
+        "headline": "让大模型用大白话写计划，下游程序根本没法可靠执行",
+        "body": "规划器吐出一大段散文或 Markdown 列表，人看着挺顺眼，代码解析却天天崩溃。为什么吴恩达明确给出 JSON > XML > Markdown > 纯文本的格式排行？一份能直接跑的计划单必须包含哪 4 个字段？"
+      },
+      "conceptBlock": {
+        "sectionTitle": "结构化计划格式排行：JSON > XML > Markdown > 纯文本",
+        "hookLine": "把计划从自然语言散文升级为强字段 JSON 数组，代码才能在执行前逐条验参、防呆和审计",
+        "paragraphs": [
+          "新手写规划 Agent 最容易掉进一个坑：在提示词里写一句“请一步一步列出你的执行计划”，模型确实听话地吐出一段图文并茂的纯文本，比如“首先我打算查一下圆框眼镜，然后看看仓库还有没有货”。人类读着很舒服，可轮到你的 Python 执行器去跑这些步骤时，立刻傻眼——连要调用哪个函数名、传什么参数都得拿脆弱的正则表达式去硬抠。",
+          "在 Module 5 的《Creating and executing LLM plans》中，吴恩达直接给出了工程实践中四种计划表示格式的可靠性排行：**JSON（最好）> XML（较好）> Markdown（偏弱）> 纯文本（最差）**。原因非常朴素：纯文本和 Markdown 是写给人眼看的排版格式，模型随时可能把编号写成“第一步”或者多加一句解释，瞬间把解析器打崩。",
+          "相比之下，XML 标签虽然比 Markdown 更易切分，但在嵌套参数、数字/布尔类型区分以及原生 API 约束支持上仍不如 JSON。采用 **JSON 数组**来表达计划，不仅可以直接开启大模型的 Structured Outputs 约束解码，还能在把计划交给工具执行器之前，先用 Pydantic 或 Schema 校验器把每一步查个底朝天。",
+          "吴恩达推荐的最小可用计划步骤契约包含 4 个核心字段：`step_number`（整数序号，明确执行先后与依赖）、`description`（一句话人类可读意图，方便日志审计和界面展示进度）、`tool_name`（精确匹配注册表里的函数名，杜绝模型自造工具）、`arguments`（键值参数对象，清晰区分字符串、数字与列表）。只要死守这份四字段契约，执行器就能像遍历任务队列一样稳健地逐条校验、执行与落盘 Trace。"
+        ],
+        "plainExplanation": "新手写规划 Agent 最容易掉进一个坑：在提示词里写一句“请一步一步列出你的执行计划”，模型确实听话地吐出一段图文并茂的纯文本，比如“首先我打算查一下圆框眼镜，然后看看仓库还有没有货”。人类读着很舒服，可轮到你的 Python 执行器去跑这些步骤时，立刻傻眼——连要调用哪个函数名、传什么参数都得拿脆弱的正则表达式去硬抠。\n\n在 Module 5 的《Creating and executing LLM plans》中，吴恩达直接给出了工程实践中四种计划表示格式的可靠性排行：**JSON（最好）> XML（较好）> Markdown（偏弱）> 纯文本（最差）**。原因非常朴素：纯文本和 Markdown 是写给人眼看的排版格式，模型随时可能把编号写成“第一步”或者多加一句解释，瞬间把解析器打崩。\n\n相比之下，XML 标签虽然比 Markdown 更易切分，但在嵌套参数、数字/布尔类型区分以及原生 API 约束支持上仍不如 JSON。采用 **JSON 数组**来表达计划，不仅可以直接开启大模型的 Structured Outputs 约束解码，还能在把计划交给工具执行器之前，先用 Pydantic 或 Schema 校验器把每一步查个底朝天。\n\n吴恩达推荐的最小可用计划步骤契约包含 4 个核心字段：`step_number`（整数序号，明确执行先后与依赖）、`description`（一句话人类可读意图，方便日志审计和界面展示进度）、`tool_name`（精确匹配注册表里的函数名，杜绝模型自造工具）、`arguments`（键值参数对象，清晰区分字符串、数字与列表）。只要死守这份四字段契约，执行器就能像遍历任务队列一样稳健地逐条校验、执行与落盘 Trace。",
+        "pandaTip": "永远不要用正则去扒 Markdown 列表当执行计划！把计划定义成带 step_number、description、tool_name、arguments 的 JSON 数组，执行器少写 80% 容错代码。",
+        "humanViewLabel": "计划格式可靠性阶梯",
+        "humanViewSummary": "计划单是给下游执行器代码读的而不是只给人看的：按可靠性从高到低排序为 JSON > XML > Markdown > 纯文本，每步固定包含序号、描述、工具名与参数对象。",
+        "modelViewLabel": "四字段 JSON 计划单契约",
+        "modelViewMono": "[\n  {\n    \"step_number\": 1,\n    \"description\": \"筛选全部圆框墨镜款式\",\n    \"tool_name\": \"get_item_descriptions\",\n    \"arguments\": {\"style\": \"round\"}\n  },\n  {\n    \"step_number\": 2,\n    \"description\": \"查询候选款式仓库余量\",\n    \"tool_name\": \"check_inventory\",\n    \"arguments\": {\"skus\": \"$step_1.skus\"}\n  }\n]",
+        "keyPoints": [
+          "吴恩达计划格式可靠性排行：JSON（最好）> XML（较好）> Markdown（偏弱）> 纯文本（最差）",
+          "纯文本与 Markdown 面向人眼排版，极易因换行、措辞变化导致下游执行器正则解析崩溃",
+          "标准 JSON 计划步骤必含 4 字段：step_number、description、tool_name、arguments",
+          "结构化计划允许执行器在运行前做白名单校验、类型检查与 Trace 审计，彻底隔离解析脆弱性"
+        ],
+        "comparisonPair": {
+          "badTitle": "高危写法：让模型输出 Markdown 计划再用正则切分",
+          "badText": "Prompt 要求输出“1. 查款式 2. 查库存”，结果模型某次输出加了粗体或中文顿号，正则提取不到工具名直接抛出 NoneType 异常。",
+          "goodTitle": "工程做法：约束输出四字段 JSON 计划数组",
+          "goodText": "用 JSON Schema 锁定 step_number、description、tool_name（枚举白名单）和 arguments，解析零失败且每步都能打点日志。"
+        },
+        "diagramSteps": [
+          {
+            "id": "p1",
+            "badge": "RANK 1",
+            "title": "JSON（首选）",
+            "caption": "强类型、支持 Schema 约束与直接反序列化",
+            "sfSymbol": "checkmark.circle.fill"
+          },
+          {
+            "id": "p2",
+            "badge": "RANK 2",
+            "title": "XML（次选）",
+            "caption": "标签边界清晰，适合包裹多行代码块",
+            "sfSymbol": "chevron.left.forwardslash.chevron.right"
+          },
+          {
+            "id": "p3",
+            "badge": "RANK 3",
+            "title": "Markdown（偏弱）",
+            "caption": "人眼易读，但缩进与列表符号极易漂移",
+            "sfSymbol": "doc.plaintext"
+          },
+          {
+            "id": "p4",
+            "badge": "RANK 4",
+            "title": "纯文本（避免）",
+            "caption": "无固定边界，代码解析最脆弱",
+            "sfSymbol": "xmark.octagon.fill"
+          }
+        ]
+      },
+      "quickCheck": {
+        "prompt": "按照吴恩达在 Module 5 总结的计划格式可靠性排行，下列哪一项排序完全正确？",
+        "options": [
+          "纯文本 > Markdown > XML > JSON",
+          "JSON > XML > Markdown > 纯文本",
+          "Markdown > JSON > 纯文本 > XML"
+        ],
+        "correctIndex": 1,
+        "explanation": "JSON 具备最严格的键值对与类型约束，最适合代码解析；其次是标签清晰的 XML；Markdown 和纯文本面向人类阅读，程序解析最脆弱。"
+      },
+      "protocolDrawer": {
+        "drawerTitle": "协议示例 · 计划单 JSON Schema 与执行器预检流程",
+        "protocolLabel": "JSON PLAN · 4-Field Step Contract",
+        "monoPayload": "{\n  \"step_number\": 1,\n  \"description\": \"查找圆框太阳镜 SKU\",\n  \"tool_name\": \"get_item_descriptions\",\n  \"arguments\": {\"style\": \"round\"}\n}\n\n# Executor Pre-Flight Checks:\n# 1) step_number strictly ascending (1, 2, 3)\n# 2) tool_name in REGISTERED_TOOL_ENUM\n# 3) arguments validated by Pydantic model",
+        "annotations": [
+          {
+            "marker": "01",
+            "label": "step_number 锁定顺序",
+            "detail": "用整数序号表达步骤先后，也便于后续步骤引用前面产出的结果。"
+          },
+          {
+            "marker": "02",
+            "label": "description 服务人机透明",
+            "detail": "不参与函数调用，却能让前端展示进度条、让工程师一眼看懂 Trace 意图。"
+          },
+          {
+            "marker": "03",
+            "label": "tool_name + arguments 驱动执行",
+            "detail": "执行器先核验工具名是否在注册表白名单里，再校验参数合法性后才真正执行。"
+          }
+        ]
+      },
+      "challenge": {
+        "archetype": "packet_assembly",
+        "instruction": "按标准结构化计划契约，把下面 4 行关键代码按正确顺序拼装进太阳镜规划步骤对象中：",
+        "items": [
+          {
+            "id": "jp-1",
+            "label": "    \"step_number\": 1,",
+            "detail": "声明步骤整数序号，保证队列有序"
+          },
+          {
+            "id": "jp-2",
+            "label": "    \"description\": \"筛选圆框太阳镜款式\",",
+            "detail": "给人类与日志审计看的清晰意图说明"
+          },
+          {
+            "id": "jp-3",
+            "label": "    \"tool_name\": \"get_item_descriptions\",",
+            "detail": "严格匹配已注册工具白名单名称"
+          },
+          {
+            "id": "jp-4",
+            "label": "    \"arguments\": {\"style\": \"round\"}",
+            "detail": "结构化键值参数对象，直接喂给工具函数"
+          },
+          {
+            "id": "jp-5",
+            "label": "    \"raw_markdown\": \"1. 先随便查查眼镜\"",
+            "detail": "干扰项：非结构化纯文本描述无法直接可靠执行"
+          }
+        ],
+        "correctItemIDs": [
+          "jp-1",
+          "jp-2",
+          "jp-3",
+          "jp-4"
+        ],
+        "requiresExactOrder": true,
+        "successCelebration": "四字段 JSON 计划单拼装到位！序号、意图描述、白名单工具名与键值参数齐全，执行器可以直接校验运行。",
+        "coaching": {
+          "whatHit": "步骤契约字段遗漏、顺序错位，或混入了无法被代码校验的纯文本 Markdown 干扰项。",
+          "prodBlast": "缺少标准字段或混用自由文本会导致执行器频繁解析失败，在真实业务中触发大面积任务中断。",
+          "mantra": "计划格式牢记 JSON > XML > Markdown > 纯文本，每步标配序号、描述、工具名与参数。"
+        },
+        "template": "parsons_code_builder",
+        "exercisePayload": {
+          "parsons": {
+            "language": "json",
+            "headerTitle": "plan_step.json · 四字段计划契约拼装",
+            "prefixLines": [
+              "{"
+            ],
+            "suffixLines": [
+              "}"
+            ],
+            "slotCount": 4
+          }
+        }
+      },
+      "vaultCard": {
+        "number": 42,
+        "title": "结构化计划格式排行与四字段契约",
+        "oneLineMantra": "计划单优先 JSON（> XML > Markdown > 纯文本），每步锁死 step_number、description、tool_name、arguments。",
+        "plainSummary": "【是什么】将 LLM 生成的多步行动计划规范为强类型 JSON 数组，并按可靠性确立 JSON > XML > Markdown > 纯文本的工程选型排行。\n【实例】每步输出 {\"step_number\":1,\"description\":\"查圆框\",\"tool_name\":\"get_item_descriptions\",\"arguments\":{\"style\":\"round\"}}，执行器先查白名单再运行。\n【高频翻车】让模型输出自然语言列表再用正则切分，一旦模型换个标点或加段客套话解析器立刻报错。",
+        "protocolTemplate": "Format Rank: JSON > XML > Markdown > Text\nStep Contract:\n  step_number : int (1, 2, 3...)\n  description : str (human/trace label)\n  tool_name   : enum (registered allowlist)\n  arguments   : dict (typed params)",
+        "productionChecklist": [
+          "要求规划器输出严格 JSON 数组而非 Markdown 列表或纯文本段落",
+          "每步强制包含 step_number、description、tool_name、arguments 四个核心字段",
+          "将 tool_name 约束为注册工具枚举白名单，杜绝模型幻觉编造不存在的工具",
+          "执行每步前先做 Schema 参数校验，并把 step_number 与 description 写入 Trace 日志"
+        ],
+        "tags": [
+          "#结构化计划",
+          "#JSON契约",
+          "#执行器解析"
+        ]
+      },
+      "evolutionTip": {
+        "badgeMono": "契约演进 · 自然语言分点计划 → 四字段 JSON Schema 计划单",
+        "title": "用结构化 JSON 计划彻底淘汰易碎的正则文本解析",
+        "legacyBehavior": "早期规划 Agent 让模型输出编号散文或 Markdown 列表，靠正则按行切割工具名与参数，模型措辞稍变即崩溃。",
+        "modernStandard": "通过 JSON Schema 约束输出四字段计划数组，在执行前完成静态类型校验、工具白名单检查与审计日志落盘。",
+        "migrationAction": "为规划器定义 Pydantic PlanStep 模型，替换所有针对 Markdown 列表的字符串切分与正则解析逻辑。"
+      },
+      "fsrsSeed": {
+        "cardId": "fsrs-06-02",
+        "frontPrompt": "结构化计划格式的可靠性排行是什么？每条 JSON 计划步骤推荐包含哪四个字段？",
+        "backAnswer": "可靠性排行是 JSON > XML > Markdown > 纯文本。推荐每条步骤包含四个字段：step_number（步骤序号）、description（人类可读说明）、tool_name（白名单工具名）与 arguments（结构化参数对象）。",
+        "protocolHint": "DLAI M5 · JSON > XML > Markdown > Text",
+        "initialIntervalsDays": [
+          1,
+          3,
+          7,
+          21
+        ]
+      },
+      "codeExample": {
+        "title": "Pydantic 校验四字段 JSON 计划单",
+        "language": "python",
+        "code": "from pydantic import BaseModel\nfrom typing import Literal\n\nToolName = Literal[\n    \"get_item_descriptions\",\n    \"check_inventory\",\n    \"get_item_price\",\n]\n\nclass PlanStep(BaseModel):\n    step_number: int\n    description: str\n    tool_name: ToolName\n    arguments: dict",
+        "simulatedOutput": "[OK] Step 1 validated: get_item_descriptions\n[OK] Step 2 validated: check_inventory\n[BLOCKED] tool_name='drop_table' not in Literal",
+        "outputLabel": "校验输出"
+      }
+    },
+    {
+      "id": "ch-06-03",
+      "pillar": "planning-multi-agent",
+      "code": "6.3",
+      "slug": "plan-6-3-codeact-executable-code-as-plan",
+      "title": "CodeAct：让模型直接写可执行代码当计划",
+      "estimatedMinutes": 5,
+      "tags": [
+        "#CodeAct",
+        "#代码即计划",
+        "#隔离沙盒"
+      ],
+      "hookBlock": {
+        "kickerMono": "UNIT 06 · LESSON 6.3",
+        "sfSymbol": "terminal.fill",
+        "headline": "给数据分析写 20 个零碎统计工具，不如让模型在沙盒里写 5 行 pandas",
+        "body": "回答“哪个月热巧销量最高”需要连调五六个原子工具，问“上周独立交易数”还得临时加新工具？看看 CodeAct 论文如何证明“代码即计划”碾压 JSON 规划，以及上线绝不能省的沙盒红线。"
+      },
+      "conceptBlock": {
+        "sectionTitle": "CodeAct：让模型直接写可执行代码当计划",
+        "hookLine": "CodeAct 让模型直接输出可执行 Python 代码替代零碎原子工具，一行 pandas 胜过十轮 JSON 往返",
+        "paragraphs": [
+          "先来看吴恩达在 Module 5 讲的**咖啡机销售数据分析**痛点。假设老板给你一张交易表，问：“哪个月热巧克力的销量最高？”如果你走传统原子工具路线，就得提前写好 `filter_rows`、`group_by_month`、`get_column_sum`、`get_column_max` 等一堆小工具，模型得来回调用好几轮 JSON 才能凑出答案；更头疼的是，下一分钟老板又问“上周有多少笔独立交易？”，工具箱里根本没有 `count_distinct` 工具，系统瞬间卡死，工程师只能加班补写新函数。",
+          "面对这种组合爆炸，**CodeAct**（Wang et al. 2024, *Executable Code Actions Elicit Better LLM Agents*）给出了极简却降维提效的解法：**干脆让模型直接写可执行 Python 代码作为行动计划！**代码里的注释就是计划步骤，代码本身就是执行动作。模型只需在 `<execute_python>` 标签里写出 5 行 `pandas` 代码，一次性完成过滤、按月分组、求和排序，瞬间就能调用 Python 生态里成千上万个经过千锤百炼的库函数。",
+          "Wang et al. (2024) 在论文里拿多款开源与闭源大模型做了系统评测，结论非常明确：在复杂多步推理与工具组合任务上，让模型输出**可执行代码（CodeAct）**的成功率显著高于输出 JSON 工具调用，也远高于纯文本规划，而且交互轮数更少、能直接复用 `for` 循环、条件分支与中间变量，还能把报错堆栈当外部反馈自动自修。",
+          "不过威力越大，防线越要拉满！吴恩达反复敲黑板：允许模型写代码并运行，**绝对不能**直接在宿主机裸跑 `exec()`，否则模型一旦写错逻辑或遭提示词注入，分分钟把项目源码删光或把环境变量密钥打包外传。生产落地 CodeAct 必须配齐三件套：① 强隔离代码沙盒（Docker / E2B / Firecracker microVM）；② 明确超时与内存配额防死循环；③ 只读挂载数据文件且默认封死公网出口。"
+        ],
+        "plainExplanation": "先来看吴恩达在 Module 5 讲的**咖啡机销售数据分析**痛点。假设老板给你一张交易表，问：“哪个月热巧克力的销量最高？”如果你走传统原子工具路线，就得提前写好 `filter_rows`、`group_by_month`、`get_column_sum`、`get_column_max` 等一堆小工具，模型得来回调用好几轮 JSON 才能凑出答案；更头疼的是，下一分钟老板又问“上周有多少笔独立交易？”，工具箱里根本没有 `count_distinct` 工具，系统瞬间卡死，工程师只能加班补写新函数。\n\n面对这种组合爆炸，**CodeAct**（Wang et al. 2024, *Executable Code Actions Elicit Better LLM Agents*）给出了极简却降维提效的解法：**干脆让模型直接写可执行 Python 代码作为行动计划！**代码里的注释就是计划步骤，代码本身就是执行动作。模型只需在 `<execute_python>` 标签里写出 5 行 `pandas` 代码，一次性完成过滤、按月分组、求和排序，瞬间就能调用 Python 生态里成千上万个经过千锤百炼的库函数。\n\nWang et al. (2024) 在论文里拿多款开源与闭源大模型做了系统评测，结论非常明确：在复杂多步推理与工具组合任务上，让模型输出**可执行代码（CodeAct）**的成功率显著高于输出 JSON 工具调用，也远高于纯文本规划，而且交互轮数更少、能直接复用 `for` 循环、条件分支与中间变量，还能把报错堆栈当外部反馈自动自修。\n\n不过威力越大，防线越要拉满！吴恩达反复敲黑板：允许模型写代码并运行，**绝对不能**直接在宿主机裸跑 `exec()`，否则模型一旦写错逻辑或遭提示词注入，分分钟把项目源码删光或把环境变量密钥打包外传。生产落地 CodeAct 必须配齐三件套：① 强隔离代码沙盒（Docker / E2B / Firecracker microVM）；② 明确超时与内存配额防死循环；③ 只读挂载数据文件且默认封死公网出口。",
+        "pandaTip": "规律很好记：固定业务动作（查单、退货、发邮件）用强结构 JSON 工具；开放式数据分析与灵活计算，优先用沙盒里的 CodeAct。",
+        "humanViewLabel": "原子工具 vs CodeAct",
+        "humanViewSummary": "传统原子工具在开放数据分析里容易遇到组合爆炸与工具缺失；CodeAct 让模型在沙盒中直接写 pandas 等可执行代码，注释即计划、代码即执行，但必须严守沙盒隔离与资源配额。",
+        "modelViewLabel": "咖啡机热巧销量 CodeAct 脚本",
+        "modelViewMono": "<execute_python>\nimport pandas as pd\n# Step 1: 过滤热巧克力记录\nhot = df[df[\"coffee_type\"] == \"Hot Chocolate\"]\n# Step 2: 按月汇总销量并取最高月\nmonthly = hot.groupby(\"month\")[\"qty\"].sum()\nbest_month = monthly.idxmax()\nprint(f\"最高月: {best_month}, 销量: {monthly[best_month]}\")\n</execute_python>",
+        "keyPoints": [
+          "咖啡机数据分析痛点：零碎原子工具（filter/max/mean）面对新问题极易漏工具且多轮往返脆弱",
+          "CodeAct 核心思想：代码注释就是计划，Python 代码本身就是行动，直接复用 pandas 等成熟生态库",
+          "Wang et al. (2024) 实证：多款模型上可执行代码行动在成功率与效率上全面超越 JSON 与纯文本规划",
+          "安全底线：CodeAct 绝不可宿主机裸跑 exec()，必须在隔离沙盒内配合超时、内存帽与断网运行"
+        ],
+        "comparisonPair": {
+          "badTitle": "踩坑做法：堆几十个零碎原子函数或宿主机直跑 exec()",
+          "badText": "要么为每种统计写死一个工具累垮团队，要么偷懒直接在业务服务器上 exec(llm_code) 导致磁盘与环境变量裸奔。",
+          "goodTitle": "工程做法：沙盒隔离 + CodeAct（pandas / DuckDB）",
+          "goodText": "只给只读数据目录与受限 Python 沙盒，让模型在 <execute_python> 中写 pandas 脚本一次性算出结果，报错回灌自修。"
+        }
+      },
+      "quickCheck": {
+        "prompt": "在咖啡机销售数据分析任务中，CodeAct（让模型写 Python 代码执行）相比一堆原子统计工具的最大优势是什么？",
+        "options": [
+          "完全不需要沙盒隔离，因为 pandas 代码天然不可能产生安全风险",
+          "模型可直接复用循环、变量与 pandas 等成熟库一次组合出任意统计逻辑，不必为每种新问法提前写死专用工具",
+          "模型写 Python 代码永远不会出现语法或运行时错误"
+        ],
+        "correctIndex": 1,
+        "explanation": "CodeAct 用通用编程语言取代碎片化原子工具，天然具备分支、循环与丰富库函数表达力，但仍可能出错或产生危险操作，必须运行在隔离沙盒中。"
+      },
+      "protocolDrawer": {
+        "drawerTitle": "协议示例 · CodeAct 执行器安全封装与反馈闭环",
+        "protocolLabel": "CODEACT · Sandboxed Execution Loop",
+        "monoPayload": "1. LLM emits <execute_python> ... </execute_python>\n2. Host extracts code block (no host exec!)\n3. Sandbox runs with:\n   - mount /data:ro (read-only CSV/Parquet)\n   - network = NONE, timeout = 10s, mem = 512MB\n4. Capture stdout / stderr -> feed back to LLM\n5. If traceback -> LLM reflects & patches code",
+        "annotations": [
+          {
+            "marker": "01",
+            "label": "标签提取",
+            "detail": "宿主从回复中精确提取 <execute_python> 代码块，绝不执行标签外的杂文。"
+          },
+          {
+            "marker": "02",
+            "label": "只读数据 + 断网沙盒",
+            "detail": "分析型 CodeAct 只需只读数据文件与内存，封死网络与宿主机目录即可挡住绝大部分攻击。"
+          },
+          {
+            "marker": "03",
+            "label": "stderr 驱动自愈",
+            "detail": "一旦列名拼错或类型报错，沙盒把异常堆栈回灌给模型，天然衔接反思模式自动修正。"
+          }
+        ]
+      },
+      "challenge": {
+        "archetype": "toxic_line_hunt",
+        "instruction": "审阅下方咖啡机数据分析 CodeAct 执行器代码，点选全部 3 行存在严重生产安全隐患的代码：",
+        "items": [
+          {
+            "id": "ca-1",
+            "label": "01 | def run_codeact(llm_code: str):",
+            "detail": "CodeAct 执行入口函数"
+          },
+          {
+            "id": "ca-2",
+            "label": "02 |     exec(llm_code, globals())",
+            "detail": "在宿主机进程直接 exec() 且暴露 globals()，模型可任意改变量或删文件"
+          },
+          {
+            "id": "ca-3",
+            "label": "03 |     sbx = Sandbox(net=\"ALLOW_ALL\")",
+            "detail": "放开沙盒公网访问，恶意代码可将内部销售数据外传"
+          },
+          {
+            "id": "ca-4",
+            "label": "04 |     sbx.mount(\"/data/coffee.csv\", ro=True)",
+            "detail": "以只读方式挂载数据文件，属于正确实践"
+          },
+          {
+            "id": "ca-5",
+            "label": "05 |     sbx.set_limits(timeout=None, mem=None)",
+            "detail": "未设超时与内存上限，死循环或大矩阵计算会拖垮整台机器"
+          },
+          {
+            "id": "ca-6",
+            "label": "06 |     return sbx.capture_stdout_stderr()",
+            "detail": "收集标准输出与报错用于反馈自修，属于正确实践"
+          }
+        ],
+        "correctItemIDs": [
+          "ca-2",
+          "ca-3",
+          "ca-5"
+        ],
+        "requiresExactOrder": false,
+        "successCelebration": "CodeAct 安全排雷满分！你精准拦下了宿主机裸 exec()、放开全网出口和取消资源上限三颗定时炸弹。",
+        "coaching": {
+          "whatHit": "漏选了宿主机直跑 exec()、放开沙盒公网或关闭超时/内存限额的高危行，或误选了只读挂载与日志回传。",
+          "prodBlast": "未隔离的 CodeAct 一旦遇到提示注入或死循环代码，会瞬间导致宿主机文件被删、数据外泄或服务 OOM 宕机。",
+          "mantra": "CodeAct 威力大但绝不宿主机裸跑：必进隔离沙盒、只读挂数据、默认断网加硬超时内存帽。"
+        },
+        "template": "debug_line_hunt",
+        "exercisePayload": {
+          "debugHunt": {
+            "language": "python",
+            "headerTitle": "codeact_runner.py · 排查 3 处沙盒隐患",
+            "lines": [
+              {
+                "id": "ca-1",
+                "lineNumber": 1,
+                "code": "def run_codeact(llm_code: str):",
+                "faultCallout": null
+              },
+              {
+                "id": "ca-2",
+                "lineNumber": 2,
+                "code": "    exec(llm_code, globals())",
+                "faultCallout": "致命漏洞：在宿主机直接 exec() 且传入 globals()，模型代码可随意读写宿主机文件与环境变量。"
+              },
+              {
+                "id": "ca-3",
+                "lineNumber": 3,
+                "code": "    sbx = Sandbox(net=\"ALLOW_ALL\")",
+                "faultCallout": "外泄风险：数据分析沙盒开放全部公网出站，一旦触发注入可直接把销售数据 curl 外传。"
+              },
+              {
+                "id": "ca-4",
+                "lineNumber": 4,
+                "code": "    sbx.mount(\"/data/coffee.csv\", ro=True)",
+                "faultCallout": null
+              },
+              {
+                "id": "ca-5",
+                "lineNumber": 5,
+                "code": "    sbx.set_limits(timeout=None, mem=None)",
+                "faultCallout": "资源耗尽漏洞：无超时与内存硬上限，一条 while True 或超大笛卡尔积即可拖死宿主机。"
+              },
+              {
+                "id": "ca-6",
+                "lineNumber": 6,
+                "code": "    return sbx.capture_stdout_stderr()",
+                "faultCallout": null
+              }
+            ],
+            "bugLineIDs": [
+              "ca-2",
+              "ca-3",
+              "ca-5"
+            ],
+            "hintBadge": "找出 3 处沙盒隐患"
+          }
+        }
+      },
+      "vaultCard": {
+        "number": 43,
+        "title": "CodeAct：代码即计划与沙盒隔离",
+        "oneLineMantra": "开放数据分析用 CodeAct 让模型写 pandas 吊打零碎工具，但必须锁进断网限额沙盒运行。",
+        "plainSummary": "【是什么】CodeAct（Wang et al. 2024）让大模型直接输出可执行 Python 代码充当多步行动计划，注释表意图、代码直接调用 pandas 等成熟库。\n【实例】回答“哪个月热巧销量最高”或“上周独立交易数”，无需新增原子工具，5 行 pandas 一步搞定，报错堆栈自动回灌修复。\n【高频翻车】图省事在业务进程直接 exec() 执行模型代码，或忘了给沙盒断网、设超时和内存帽。",
+        "protocolTemplate": "CodeAct Loop:\n  LLM -> <execute_python> pandas code </...>\n  Sandbox -> ro data | net=NONE | timeout=10s\n  Host -> stdout/stderr -> Reflect if error\nPaper: Wang et al. 2024 (Code > JSON > Text)",
+        "productionChecklist": [
+          "遇到灵活数据分析与复杂组合计算，用 CodeAct 替代不断膨胀的零碎原子统计工具",
+          "所有模型生成代码必须运行在 Docker / E2B / Firecracker 隔离沙盒中，严禁宿主机 exec()",
+          "以只读模式（:ro）挂载数据文件，默认关闭沙盒出网权限，防止数据外传",
+          "配置严格 CPU、内存和运行超时上限，并把截断后的 stderr 回灌给模型实现有界自修"
+        ],
+        "tags": [
+          "#CodeAct",
+          "#代码即计划",
+          "#隔离沙盒"
+        ]
+      },
+      "evolutionTip": {
+        "badgeMono": "行动演进 · 零碎原子工具箱 → 沙盒化 CodeAct 代码行动",
+        "title": "在数据分析类任务中用 CodeAct 摆脱工具爆炸",
+        "legacyBehavior": "为每一种过滤、聚合、排序、去重单独编写一个 JSON Function Calling 工具，工具列表膨胀到数十个仍覆盖不了临时提问。",
+        "modernStandard": "保留少量确定性业务写工具，而把开放式查询与统计统一交给运行在断网微虚机沙盒里的 CodeAct（Python / pandas / DuckDB）。",
+        "migrationAction": "盘点现有分析类原子工具，将读多写少的统计需求整合进只读数据沙盒，并接入 stderr 反思自修与步数上限。"
+      },
+      "fsrsSeed": {
+        "cardId": "fsrs-06-03",
+        "frontPrompt": "什么是 CodeAct？Wang et al. (2024) 论文的核心结论是什么？上线 CodeAct 绝不能省略什么防线？",
+        "backAnswer": "CodeAct 让大模型直接编写可执行 Python 代码（如 pandas）作为多步计划和行动，替代零碎原子工具，代码注释即计划、代码即执行。Wang et al. (2024) 证明可执行代码行动在多款模型上全面超越 JSON 规划和纯文本规划。上线必须配齐隔离沙盒、只读数据挂载、默认断网与超时/内存配额。",
+        "protocolHint": "DLAI M5 · CodeAct (Wang et al. 2024)",
+        "initialIntervalsDays": [
+          1,
+          3,
+          7,
+          21
+        ]
+      },
+      "codeExample": {
+        "title": "咖啡机热巧销量 CodeAct 分析脚本",
+        "language": "python",
+        "code": "import pandas as pd\n\n# 1. 过滤热巧克力并提取月份\ndf = pd.read_csv(\"/data/coffee.csv\")\nhot = df[df[\"item\"] == \"Hot Chocolate\"].copy()\nhot[\"month\"] = hot[\"date\"].str.slice(0, 7)\n\n# 2. 按月求和并定位峰值月份\nby_m = hot.groupby(\"month\")[\"qty\"].sum()\ntop_m = by_m.idxmax()\nprint(f\"{top_m}: {int(by_m[top_m])} cups\")",
+        "simulatedOutput": "[Sandbox] /data/coffee.csv mounted (:ro)\n[Stdout]  2025-01: 428 cups\n[Stats]   exit=0 | time=0.31s | net=NONE",
+        "outputLabel": "沙盒输出"
+      }
+    },
+    {
+      "id": "ch-06-04",
+      "pillar": "planning-multi-agent",
+      "code": "6.4",
+      "slug": "plan-6-4-sunglasses-customer-service-lab",
+      "title": "太阳镜零售客服实战：DuckDB 查库与计划反思修正",
+      "estimatedMinutes": 5,
+      "tags": [
+        "#零售客服实战",
+        "#DuckDB",
+        "#异常人话化"
+      ],
+      "hookBlock": {
+        "kickerMono": "UNIT 06 · LESSON 6.4",
+        "sfSymbol": "eyeglasses",
+        "headline": "计划写错了列名、库存不够还甩给顾客一屏 Python 报错，体验瞬间崩盘",
+        "body": "在吴恩达 Module 5 的太阳镜零售客服 Lab 里，Agent 直接读写 pandas 与 DuckDB 库存交易表。怎么把“生成计划 → 反思修计划 → 安全执行 → 异常翻译成人话”串成生产可用的客服闭环？"
+      },
+      "conceptBlock": {
+        "sectionTitle": "太阳镜零售客服实战：DuckDB 查库与计划反思修正",
+        "hookLine": "查库改单类客服不能一口气裸奔执行：先对照表结构反思计划，再落库执行，最后把异常翻译成顾客听得懂的建议",
+        "paragraphs": [
+          "让我们把前面学过的规划、CodeAct 和反思模式合体，拆解吴恩达 Module 5 的经典 **Customer Service Agent Lab（太阳镜零售客服）**。这套系统底层存着两张真实业务表：一张是 `inventory`（商品库存表，记录 `item_id`、名称、款式、余量、单价），另一张是 `transactions`（交易流水表，记录下单、退货与金额变动），用 `pandas` 配合轻量嵌入式库 `DuckDB` 或 `TinyDB` 支撑实时查询与更新。",
+          "当顾客发来一句复合请求，比如“帮我买 2 副经典圆框墨镜，如果没货就推荐同价位现货”，如果让模型直接生成代码并一口气执行，很容易踩两类坑：一是把表字段名写错（比如把 `quantity_in_stock` 猜成 `stock`），二是漏掉“先查余量是否大于等于 2、再写交易表”的前置校验，结果把库存扣成了负数。",
+          "因此这个 Lab 最值得照抄的工程架构是**计划反思修正（Plan → Reflect → Execute）**：模型先写出拟执行的计划代码或步骤，宿主不急着落库，而是先过一遍**规范核查反思**——对照真实的表结构 Schema 与业务约束（余量必须 `>= qty`、单价必须从表里读而不能听顾客报、退货需核对原交易号）挑刺改错，修干净后再进沙盒跑 DuckDB 查询与更新。",
+          "最后一步同样关键，却常被工程师忽略：**把底层数据异常翻译成友好的人类解释**。当 DuckDB 查出圆框款只剩 1 副、不够顾客要的 2 副时，千万别把 `ValueError: insufficient_stock(1 < 2)` 这种冷冰冰的报错原样抛给前台，而是把结构化异常状态喂回给回复生成节点，让它自然地回复：“经典圆框目前只剩 1 副，您可以先下单这 1 副，或者看看同价位现货的复古方框款（库存 8 副）。”上线生产时，扣库存和写交易表还必须包进数据库事务，避免并发超卖。"
+        ],
+        "plainExplanation": "让我们把前面学过的规划、CodeAct 和反思模式合体，拆解吴恩达 Module 5 的经典 **Customer Service Agent Lab（太阳镜零售客服）**。这套系统底层存着两张真实业务表：一张是 `inventory`（商品库存表，记录 `item_id`、名称、款式、余量、单价），另一张是 `transactions`（交易流水表，记录下单、退货与金额变动），用 `pandas` 配合轻量嵌入式库 `DuckDB` 或 `TinyDB` 支撑实时查询与更新。\n\n当顾客发来一句复合请求，比如“帮我买 2 副经典圆框墨镜，如果没货就推荐同价位现货”，如果让模型直接生成代码并一口气执行，很容易踩两类坑：一是把表字段名写错（比如把 `quantity_in_stock` 猜成 `stock`），二是漏掉“先查余量是否大于等于 2、再写交易表”的前置校验，结果把库存扣成了负数。\n\n因此这个 Lab 最值得照抄的工程架构是**计划反思修正（Plan → Reflect → Execute）**：模型先写出拟执行的计划代码或步骤，宿主不急着落库，而是先过一遍**规范核查反思**——对照真实的表结构 Schema 与业务约束（余量必须 `>= qty`、单价必须从表里读而不能听顾客报、退货需核对原交易号）挑刺改错，修干净后再进沙盒跑 DuckDB 查询与更新。\n\n最后一步同样关键，却常被工程师忽略：**把底层数据异常翻译成友好的人类解释**。当 DuckDB 查出圆框款只剩 1 副、不够顾客要的 2 副时，千万别把 `ValueError: insufficient_stock(1 < 2)` 这种冷冰冰的报错原样抛给前台，而是把结构化异常状态喂回给回复生成节点，让它自然地回复：“经典圆框目前只剩 1 副，您可以先下单这 1 副，或者看看同价位现货的复古方框款（库存 8 副）。”上线生产时，扣库存和写交易表还必须包进数据库事务，避免并发超卖。",
+        "pandaTip": "客服 Agent 的底层报错只给工程师和 Trace 看，给顾客的永远是“发生了什么 + 下一步可选方案”的人话翻译。",
+        "humanViewLabel": "零售客服四段闭环",
+        "humanViewSummary": "基于 pandas 与 DuckDB 库存交易表，先生成计划、对照表 Schema 与业务规则反思修正，再事务化查库/更新，最后把库存不足等异常翻译成清晰的替代建议。",
+        "modelViewLabel": "DuckDB 库存检查与异常结构化返回",
+        "modelViewMono": "def buy_item(con, sku: str, qty: int) -> dict:\n    row = con.execute(\n        \"SELECT name, stock, price \"\n        \"FROM inventory WHERE sku = ?\", [sku]\n    ).fetchone()\n    if not row:\n        return {\"ok\": False, \"err\": \"NOT_FOUND\"}\n    if row[1] < qty:\n        return {\"ok\": False, \"err\": \"LOW_STOCK\",\n                \"left\": row[1]}\n    return {\"ok\": True, \"total\": row[2] * qty}",
+        "keyPoints": [
+          "太阳镜客服 Lab 使用 pandas + DuckDB/TinyDB 维护真实库存表与交易流水表，支撑查询与落单",
+          "执行前先做计划反思修正：对照真实表 Schema 与业务红线（余量校验、原单核验）提前抓出幻觉字段与逻辑漏洞",
+          "绝不把数据库报错堆栈直接甩给顾客：用结构化错误码喂回回复节点，翻译为友好解释与替代现货推荐",
+          "生产落地补强：真实扣库存与写交易必须放进数据库事务并带幂等键，防止并发超卖或重复扣款"
+        ],
+        "comparisonPair": {
+          "badTitle": "Demo 直出：不反思直接改表 + 原样抛出报错",
+          "badText": "模型猜错字段名报错崩溃，或者直接把库存扣成 -1，甚至把 Traceback 和 SQL 语句直接吐到顾客聊天窗口。",
+          "goodTitle": "生产闭环：Schema 反思校对 + 事务校验 + 异常转人话",
+          "goodText": "先对照表结构反思修正计划，再由受控工具检查余量并事务落库；库存不足时返回结构化状态，由客服节点礼貌推荐替代款。"
+        }
+      },
+      "quickCheck": {
+        "prompt": "在太阳镜零售客服实战中，当 DuckDB 查出目标款式库存不足时，下列哪种处理方式最符合生产工程规范？",
+        "options": [
+          "先把库存扣成负数完成下单，等人工客服明天再打电话道歉",
+          "把 Python Traceback 和 DuckDB SQL 原文直接展示给顾客以示透明",
+          "返回结构化 LOW_STOCK 状态及剩余件数，由客服节点翻译成友好说明并顺带查询同价位现货推荐"
+        ],
+        "correctIndex": 2,
+        "explanation": "结构化错误码既防止库存扣成负数和泄露底层 SQL，又能驱动 Agent 给出有温度且可落地的替代购买建议。"
+      },
+      "protocolDrawer": {
+        "drawerTitle": "协议示例 · 计划反思修正与异常翻译数据流",
+        "protocolLabel": "CS LAB · Plan-Reflect-Execute",
+        "monoPayload": "Customer: \"Buy 2 Round Classic sunglasses\"\n  -> [1. Plan] Query inventory -> deduct 2\n  -> [2. Reflect vs Schema]\n       Check column 'stock' (not 'qty_left')\n       Add guard: stock >= requested_qty\n  -> [3. DuckDB Exec]\n       {\"ok\":false, \"err\":\"LOW_STOCK\", \"left\":1}\n  -> [4. Humanize Reply]\n       \"圆框仅剩 1 副，可先买 1 副或看现货方框款\"",
+        "annotations": [
+          {
+            "marker": "01",
+            "label": "对照真实 Schema 反思",
+            "detail": "把表字段定义放进反思提示，立刻纠正模型猜错的列名与遗漏的余量检查。"
+          },
+          {
+            "marker": "02",
+            "label": "结构化错误契约",
+            "detail": "工具层不抛裸异常给前端，而是返回含 err 与 left 字段的干净字典。"
+          },
+          {
+            "marker": "03",
+            "label": "异常人话化与引导成交",
+            "detail": "客服回复既解释缺货事实，又主动给出可行选项，提升真实转化率。"
+          }
+        ]
+      },
+      "challenge": {
+        "archetype": "guard_switch_replay",
+        "instruction": "补全下方太阳镜客服 DuckDB 下单守卫代码中的 3 处关键逻辑，防止负库存与内部异常泄露：",
+        "items": [
+          {
+            "id": "cs-1",
+            "label": "核对库存大于等于购买数量",
+            "detail": "防止库存扣成负数"
+          },
+          {
+            "id": "cs-2",
+            "label": "使用参数化查询防止 SQL 注入",
+            "detail": "不拼接用户输入字符串"
+          },
+          {
+            "id": "cs-3",
+            "label": "返回结构化错误码交由客服翻译人话",
+            "detail": "不直接暴露堆栈给顾客"
+          }
+        ],
+        "correctItemIDs": [
+          "cs-1",
+          "cs-2",
+          "cs-3"
+        ],
+        "requiresExactOrder": false,
+        "successCelebration": "零售客服守卫代码补全完美！参数化查库防注入、余量守卫防超卖、结构化错误码驱动友好人话回复。",
+        "coaching": {
+          "whatHit": "占位符选择有误：注意防 SQL 注入必须用参数占位符、余量判断需防小于下单数、异常应返回结构化状态而非裸堆栈。",
+          "prodBlast": "字符串拼接 SQL 会引发注入脱库，漏判余量会导致超卖负库存，裸抛堆栈既吓跑顾客又暴露数据库表名。",
+          "mantra": "查库先过 Schema 反思与参数化校验，扣库存守住非负红线，底层异常一律转结构化人话。"
+        },
+        "template": "inline_code_blank",
+        "exercisePayload": {
+          "inlineBlank": {
+            "language": "python",
+            "headerTitle": "sunglasses_cs.py · 下单守卫填空",
+            "codeLines": [
+              "def check_order(con, sku: str, qty: int):",
+              "    sql = \"SELECT stock FROM inv WHERE sku = {{b1}}\"",
+              "    stock = con.execute(sql, [sku]).fetchone()[0]",
+              "    if stock {{b2}} qty:",
+              "        return {{b3}}",
+              "    return {\"ok\": True, \"sku\": sku, \"qty\": qty}"
+            ],
+            "blanks": [
+              {
+                "id": "b1",
+                "label": "参数化占位符",
+                "expectedTokenID": "tok-qmark"
+              },
+              {
+                "id": "b2",
+                "label": "库存不足判断",
+                "expectedTokenID": "tok-lt"
+              },
+              {
+                "id": "b3",
+                "label": "结构化异常返回",
+                "expectedTokenID": "tok-err"
+              }
+            ],
+            "tokenBank": [
+              {
+                "id": "tok-qmark",
+                "label": "?",
+                "detail": "DuckDB 参数化占位符，彻底防 SQL 注入"
+              },
+              {
+                "id": "tok-fstr",
+                "label": "'{sku}'",
+                "detail": "直接拼接用户输入，存在 SQL 注入高危漏洞"
+              },
+              {
+                "id": "tok-lt",
+                "label": "<",
+                "detail": "余量小于购买数即拦截，守住非负库存红线"
+              },
+              {
+                "id": "tok-gt",
+                "label": ">",
+                "detail": "逻辑写反，有货反而报错、缺货却放行"
+              },
+              {
+                "id": "tok-err",
+                "label": "{\"ok\": False, \"err\": \"LOW_STOCK\", \"left\": stock}",
+                "detail": "返回清晰错误码与剩余量，供客服翻译成人话"
+              },
+              {
+                "id": "tok-trace",
+                "label": "traceback.format_exc()",
+                "detail": "把内部代码堆栈直接抛给顾客，泄露实现细节"
+              }
+            ]
+          }
+        }
+      },
+      "vaultCard": {
+        "number": 44,
+        "title": "零售客服实战：DuckDB 校验与异常人话化",
+        "oneLineMantra": "先照表结构反思修计划，再参数化事务查改库，底层异常一律转结构化友好回复。",
+        "plainSummary": "【是什么】基于 pandas 与 DuckDB 库存交易表的零售客服闭环：串联“计划生成 → 对照表 Schema 反思修正 → 受控执行 → 异常翻译人话”。\n【实例】顾客买 2 副圆框墨镜但库余 1 副时，工具拦截并返回 {\"ok\":false,\"err\":\"LOW_STOCK\",\"left\":1}，客服自然告知余量并推荐同价位现货。\n【高频翻车】跳过反思猜错列名、漏检余量扣出负库存，或把 Python Traceback 直接甩给顾客。",
+        "protocolTemplate": "Plan -> Reflect(Schema + Rules) -> Exec(DuckDB)\nGuard : parameterized SQL + stock >= qty\nErrors: {\"ok\":false,\"err\":\"LOW_STOCK\",\"left\":1}\nReply : Human-friendly notice + alt options",
+        "productionChecklist": [
+          "将真实数据库表结构 Schema 与业务约束注入计划反思环节，提前拦截幻觉列名",
+          "所有 DuckDB / SQL 查询强制参数化传参，杜绝由用户自然语言触发 SQL 注入",
+          "库存扣减与交易写入必须校验余量并包进数据库事务，严防并发超卖与重复落单",
+          "把数据库与工具异常映射为结构化错误码，由回复层翻译成清晰友好的客服话术"
+        ],
+        "tags": [
+          "#零售客服实战",
+          "#DuckDB",
+          "#异常人话化"
+        ]
+      },
+      "evolutionTip": {
+        "badgeMono": "客服演进 · 裸查库直抛异常 → Schema 反思 + 异常人话翻译层",
+        "title": "给数据库操作型客服加上反思前置门禁与话术转换层",
+        "legacyBehavior": "早期数据库 Agent 拿到问题直接拼 SQL 执行，字段写错就崩溃、业务规则不符就把原始报错贴到用户界面。",
+        "modernStandard": "执行前对照真实表结构做计划反思，工具层输出强类型错误码并严守事务一致性，表达层把技术故障转化为建设性替代方案。",
+        "migrationAction": "为所有交易与库存工具补齐结构化返回体（ok/err/data），并在写入路径前增加 Schema 与业务不变量预检。"
+      },
+      "fsrsSeed": {
+        "cardId": "fsrs-06-04",
+        "frontPrompt": "吴恩达太阳镜零售客服 Lab（pandas + DuckDB）中，为什么在执行计划前要加反思步骤？遇到库存不足该如何返回给顾客？",
+        "backAnswer": "加反思步骤可以对照真实表结构 Schema 与业务规则提前抓出幻觉字段名和漏掉的余量检查；遇到库存不足绝不能直接抛代码报错或扣出负库存，应返回结构化错误码（如 LOW_STOCK 和剩余件数），再由客服节点翻译成友好说明并顺带推荐现货替代款。",
+        "protocolHint": "DLAI M5 · Customer Service Lab (DuckDB)",
+        "initialIntervalsDays": [
+          1,
+          3,
+          7,
+          21
+        ]
+      },
+      "codeExample": {
+        "title": "DuckDB 库存校验与人话翻译闭环",
+        "language": "python",
+        "code": "import duckdb\n\ndef reserve_pair(con, sku: str, qty: int):\n    row = con.execute(\n        \"SELECT name, stock FROM inv \"\n        \"WHERE sku = ?\", [sku]\n    ).fetchone()\n    if not row or row[1] < qty:\n        left = row[1] if row else 0\n        return {\"ok\": False, \"err\": \"LOW_STOCK\",\n                \"left\": left}\n    con.execute(\n        \"UPDATE inv SET stock = stock - ? \"\n        \"WHERE sku = ?\", [qty, sku]\n    )\n    return {\"ok\": True, \"sku\": sku}",
+        "simulatedOutput": "[Reflect] Schema OK (inv.sku, inv.stock)\n[DuckDB]  {\"ok\": False, \"err\": \"LOW_STOCK\", \"left\": 1}\n[Reply]   圆框经典款仅剩 1 副，可先买 1 副或换现货方框款。",
+        "outputLabel": "客服输出"
+      }
+    },
+    {
+      "id": "ch-06-05",
+      "pillar": "planning-multi-agent",
+      "code": "6.5",
+      "slug": "plan-6-5-multi-agent-mental-model-marketing-team",
+      "title": "多智能体协作心智与太阳镜营销团队实战",
+      "estimatedMinutes": 5,
+      "tags": [
+        "#多智能体",
+        "#角色拆分",
+        "#营销团队Lab"
+      ],
+      "hookBlock": {
+        "kickerMono": "UNIT 06 · LESSON 6.5",
+        "sfSymbol": "person.3.fill",
+        "headline": "招人做营销活动不会只招一个全能超人，造 Agent 也是同一个道理",
+        "body": "单台电脑明明只有一个 CPU，程序员还是会拆成多个进程和线程。什么时候该把单个大模型拆成专业小队？看吴恩达如何用研究员、平面设计、文案与打包 4 个专职 Agent 做出高管级太阳镜营销报告。"
+      },
+      "conceptBlock": {
+        "sectionTitle": "多智能体协作心智与太阳镜营销团队实战",
+        "hookLine": "按真实团队岗位拆解专职 Agent：各配最合适的模型与最小工具集，既降提示词干扰又能跨项目复用",
+        "paragraphs": [
+          "很多人刚听说**多智能体（Multi-Agent）**，会觉得是在炫技：“背后不都是调大模型 API 吗，全塞进一个 Prompt 里干不行吗？”吴恩达在 Module 5 用了一个让所有工程师瞬间共鸣的类比：即便你只有一台单核电脑，操作系统和软件架构依然会把复杂程序拆成多个**进程与线程**——拆分的根本目的不是假装有好几台机器，而是为了**降低认知复杂度、隔离职责边界、让每个模块专注把一件事做到极致**。",
+          "做系统设计时，吴恩达建议先问自己一句大白话：“如果要雇真人为太阳镜新品做一场夏季营销活动，你会去招一个既懂市场调研、又会画商业海报、还能写爆款文案和排高管 PPT 的全能超人，还是招一支各司其职的小队？”显然是后者！把所有指令、工具和风格要求混在同一个 5,000 字长 Prompt 里，模型极易顾此失彼、互相干扰。",
+          "在 Module 5 的 **Market Research Team Lab（太阳镜营销团队）**里，整个工作流被干净地拆成 4 位专职 Agent，每位只拿自己必需的工具和最适配的模型：① **市场研究 Agent**（挂载网页搜索工具，专门抓取太阳镜夏季流行趋势与竞品定价）；② **平面设计 Agent**（先由 `o4-mini` 构思精细视觉构图提示词，再调用 `gpt-image-1-mini` 生成高质感产品海报）；③ **文案 Agent**（故意不挂任何外部工具，零干扰专注打磨品牌标语与卖点文案）；④ **打包 Agent**（汇总调研数据、海报图片路径与品牌文案，渲染成一份高管可直接审阅的 HTML 报告）。",
+          "这样拆分还带来一个被严重低估的工程红利：**团队级组件复用与独立迭代**。今天为太阳镜项目打磨好的“市场研究 Agent”和“平面设计 Agent”，明天换个咖啡机或运动鞋项目几乎零改动就能直接复用；而且当海报不好看时，你只需单独优化平面设计 Agent 的提示词和生图模型，完全不会牵一发而动全身把文案写坏。"
+        ],
+        "plainExplanation": "很多人刚听说**多智能体（Multi-Agent）**，会觉得是在炫技：“背后不都是调大模型 API 吗，全塞进一个 Prompt 里干不行吗？”吴恩达在 Module 5 用了一个让所有工程师瞬间共鸣的类比：即便你只有一台单核电脑，操作系统和软件架构依然会把复杂程序拆成多个**进程与线程**——拆分的根本目的不是假装有好几台机器，而是为了**降低认知复杂度、隔离职责边界、让每个模块专注把一件事做到极致**。\n\n做系统设计时，吴恩达建议先问自己一句大白话：“如果要雇真人为太阳镜新品做一场夏季营销活动，你会去招一个既懂市场调研、又会画商业海报、还能写爆款文案和排高管 PPT 的全能超人，还是招一支各司其职的小队？”显然是后者！把所有指令、工具和风格要求混在同一个 5,000 字长 Prompt 里，模型极易顾此失彼、互相干扰。\n\n在 Module 5 的 **Market Research Team Lab（太阳镜营销团队）**里，整个工作流被干净地拆成 4 位专职 Agent，每位只拿自己必需的工具和最适配的模型：① **市场研究 Agent**（挂载网页搜索工具，专门抓取太阳镜夏季流行趋势与竞品定价）；② **平面设计 Agent**（先由 `o4-mini` 构思精细视觉构图提示词，再调用 `gpt-image-1-mini` 生成高质感产品海报）；③ **文案 Agent**（故意不挂任何外部工具，零干扰专注打磨品牌标语与卖点文案）；④ **打包 Agent**（汇总调研数据、海报图片路径与品牌文案，渲染成一份高管可直接审阅的 HTML 报告）。\n\n这样拆分还带来一个被严重低估的工程红利：**团队级组件复用与独立迭代**。今天为太阳镜项目打磨好的“市场研究 Agent”和“平面设计 Agent”，明天换个咖啡机或运动鞋项目几乎零改动就能直接复用；而且当海报不好看时，你只需单独优化平面设计 Agent 的提示词和生图模型，完全不会牵一发而动全身把文案写坏。",
+        "pandaTip": "拆分多智能体的黄金检验标准：每个角色是否拥有明显不同的工具集、模型选型（如推理模型 vs 生图模型）或上下文边界？如果都一样，往往一个 Agent 分步跑就够了。",
+        "humanViewLabel": "太阳镜营销 4 人小队",
+        "humanViewSummary": "像招聘专业团队一样按职责拆角色：市场研究（网页搜索）→ 平面设计（o4-mini + gpt-image-1-mini）→ 品牌文案（无工具专攻表达）→ 打包输出（高管 HTML 报告），实现职责清晰与跨项目复用。",
+        "modelViewLabel": "多角色模型与工具隔离配置",
+        "modelViewMono": "team = {\n  \"researcher\": {\"model\": \"gpt-4o\", \"tools\": [\"web_search\"]},\n  \"designer\":   {\"model\": \"o4-mini\", \"tools\": [\"gpt-image-1-mini\"]},\n  \"copywriter\": {\"model\": \"gpt-4o\", \"tools\": []},\n  \"packager\":   {\"model\": \"gpt-4o-mini\", \"tools\": [\"render_html\"]},\n}",
+        "keyPoints": [
+          "软件工程类比：如同单机也要拆进程与线程，拆多智能体是为了职责隔离、降低长 Prompt 干扰并方便独立优化",
+          "角色拆分心智：问“雇真人会招一个全能超人还是专业小队”，按不同工具权限与模型强项切分岗位",
+          "太阳镜营销团队 4 角色：市场研究（搜索）→ 平面设计（o4-mini + gpt-image-1-mini）→ 文案（无工具）→ 打包（HTML 报告）",
+          "跨项目复用红利：专职 Agent 可像微服务一样沉淀复用，局部升级某一角色不会破坏其他环节质量"
+        ],
+        "comparisonPair": {
+          "badTitle": "大锅饭单 Agent：一套 Prompt 挂全量工具包办一切",
+          "badText": "把调研、生图、写文案、排 HTML 全塞进一个超大提示词，文案阶段还挂着搜索和生图工具，模型频繁分心误调工具且难以单独微调。",
+          "goodTitle": "专职小队：按工具权限与模型特长清晰分工",
+          "goodText": "研究员只管搜、设计师用 o4-mini 配生图模型、文案师零工具专注写词、打包师专攻 HTML 排版，各模块独立评测、跨项目复用。"
+        },
+        "diagramSteps": [
+          {
+            "id": "m1",
+            "badge": "AGENT 1",
+            "title": "市场研究 Agent",
+            "caption": "挂载网页搜索，调研太阳镜趋势与竞品价位",
+            "sfSymbol": "magnifyingglass"
+          },
+          {
+            "id": "m2",
+            "badge": "AGENT 2",
+            "title": "平面设计 Agent",
+            "caption": "o4-mini 写生图提示 + gpt-image-1-mini 出海报",
+            "sfSymbol": "photo.artframe"
+          },
+          {
+            "id": "m3",
+            "badge": "AGENT 3",
+            "title": "品牌文案 Agent",
+            "caption": "零工具干扰，专注提炼卖点与口号文案",
+            "sfSymbol": "text.quote"
+          },
+          {
+            "id": "m4",
+            "badge": "AGENT 4",
+            "title": "高管打包 Agent",
+            "caption": "整合调研、海报与文案，输出 HTML 报告",
+            "sfSymbol": "doc.richtext.fill"
+          }
+        ]
+      },
+      "quickCheck": {
+        "prompt": "在太阳镜营销团队实战里，为什么专门把“文案 Agent”设成不挂载任何外部工具？",
+        "options": [
+          "因为大语言模型挂载工具后就无法输出中文或英文句子",
+          "它只需基于上游整理好的调研结论专注打磨品牌表达，去掉无关工具能减少上下文噪点、防止误调用并提升文案稳定性",
+          "因为文案 Agent 必须运行在完全没有 CPU 的机器上"
+        ],
+        "correctIndex": 1,
+        "explanation": "遵循最小工具与职责单一原则：文案岗位不需要搜索或生图，剥离多余工具既省输入 Token，又让模型把全部注意力放在文案质量上。"
+      },
+      "protocolDrawer": {
+        "drawerTitle": "协议示例 · 太阳镜营销小队产物接力协议",
+        "protocolLabel": "MULTI-AGENT · Artifact Handoff",
+        "monoPayload": "[1. Researcher]  web_search -> trend_brief.json\n       |\n       v\n[2. Designer]    o4-mini(prompt) -> gpt-image-1-mini\n                 -> assets/summer_poster.png\n       |\n       v\n[3. Copywriter]  read(trend_brief + visual_style)\n                 -> tagline_copy.json (tools=[])\n       |\n       v\n[4. Packager]    merge(brief, poster, copy)\n                 -> executive_report.html",
+        "annotations": [
+          {
+            "marker": "01",
+            "label": "异构模型组合",
+            "detail": "不同岗位用不同模型：构思复杂构图用推理模型 o4-mini，出图用 gpt-image-1-mini，汇总排版可用便宜快模型。"
+          },
+          {
+            "marker": "02",
+            "label": "产物文件交接",
+            "detail": "角色间优先传递干净的结构化摘要与文件路径（如 poster.png），避免互相转发冗长聊天流水账。"
+          },
+          {
+            "marker": "03",
+            "label": "零工具纯创作岗",
+            "detail": "文案 Agent 保持 tools=[]，杜绝其在润色阶段突然跑去乱搜网页或重画海报。"
+          }
+        ]
+      },
+      "challenge": {
+        "archetype": "packet_assembly",
+        "instruction": "请按太阳镜营销多智能体团队的真实协作顺序，排列下面 4 个专职 Agent 的执行流水线：",
+        "items": [
+          {
+            "id": "mk-3",
+            "label": "文案 Agent（无工具）：结合调研卖点与视觉主题撰写品牌标语和推广文案",
+            "detail": "第 3 步：零工具专注文案创作"
+          },
+          {
+            "id": "mk-1",
+            "label": "市场研究 Agent（网页搜索）：抓取太阳镜流行趋势与竞品定价产出调研摘要",
+            "detail": "第 1 步：外部调研建立事实基线"
+          },
+          {
+            "id": "mk-4",
+            "label": "打包 Agent：汇总调研摘要、海报图片与文案，生成高管可审阅的 HTML 报告",
+            "detail": "第 4 步：组装最终可交付产物"
+          },
+          {
+            "id": "mk-2",
+            "label": "平面设计 Agent（o4-mini + gpt-image-1-mini）：基于调研方向构思提示词并生成海报",
+            "detail": "第 2 步：产出视觉设计素材"
+          }
+        ],
+        "correctItemIDs": [
+          "mk-1",
+          "mk-2",
+          "mk-3",
+          "mk-4"
+        ],
+        "requiresExactOrder": true,
+        "successCelebration": "营销小队流水线排兵布阵满分！调研定方向 → 设计出海报 → 文案配卖点 → 打包出高管报告，环环相扣。",
+        "coaching": {
+          "whatHit": "角色交接顺序错位：必须先有市场调研提供依据，再出视觉设计与品牌文案，最后才由打包 Agent 汇总渲染报告。",
+          "prodBlast": "在没做完调研就让设计或文案盲目开工，会产生脱离竞品与受众的空泛海报，返工成本成倍上升。",
+          "mantra": "多智能体拆岗位先看上下游依赖：调研打底、设计与文案分工产出、打包统一交付。"
+        },
+        "template": "pipeline_ordering",
+        "exercisePayload": {}
+      },
+      "vaultCard": {
+        "number": 45,
+        "title": "多智能体角色拆分与营销小队实战",
+        "oneLineMantra": "按岗位拆角色、按职责配最小工具与最适模型，让每个专职 Agent 独立演进并跨项目复用。",
+        "plainSummary": "【是什么】借鉴软件拆进程与团队招人的心智，把复杂端到端任务拆成多个各司其职的专职 Agent，避免单个巨型 Prompt 相互干扰。\n【实例】太阳镜营销团队拆成 4 岗：研究员（搜索）→ 平面设计（o4-mini + gpt-image-1-mini）→ 文案（零工具）→ 打包（高管 HTML 报告）。\n【高频翻车】给每个角色都挂满全部工具，或在任务其实只需要单步处理时为了“看起来高级”硬拆成五六个 Agent。",
+        "protocolTemplate": "Role Split Rule: Distinct Tools / Model / Focus\n1. Researcher : web_search -> brief.json\n2. Designer   : o4-mini + gpt-image-1-mini\n3. Copywriter : tools=[] -> brand_copy.json\n4. Packager   : merge -> executive_report.html",
+        "productionChecklist": [
+          "先评估角色间是否存在不同工具集、模型能力或上下文边界，拒绝无意义的过度拆分",
+          "为每个专职 Agent 只挂载其岗位必需的最小工具集合，纯创作类角色保持 tools=[]",
+          "按岗位性价比混合选型（如推理模型写构图、生图模型出海报、快模型做汇总排版）",
+          "用结构化 JSON 或文件路径交接中间产物，使专职 Agent 能在不同业务项目间直接复用"
+        ],
+        "tags": [
+          "#多智能体",
+          "#角色拆分",
+          "#营销团队Lab"
+        ]
+      },
+      "evolutionTip": {
+        "badgeMono": "架构演进 · 单体万字大 Prompt → 可复用专职多智能体小队",
+        "title": "用职责清晰的多角色小队替代互相打架的巨型提示词",
+        "legacyBehavior": "把调研、生图、写稿、排版规则全堆在一个超级 Prompt 里，改一句排版要求常意外破坏文案语气或工具调用。",
+        "modernStandard": "按能力与工具边界拆分成高内聚专职 Agent，各用最匹配的模型并通过清晰产物契约接力，独立评测与复用。",
+        "migrationAction": "识别现有巨型 Prompt 中混杂的不同职能与工具，按“输入→产物”边界拆分为 2–4 个独立可测的专职 Agent。"
+      },
+      "fsrsSeed": {
+        "cardId": "fsrs-06-05",
+        "frontPrompt": "吴恩达用什么软件工程和招聘类比解释多智能体？太阳镜营销团队 Lab 拆成了哪 4 个专职 Agent？",
+        "backAnswer": "类比单机拆进程/线程和公司招专业小队而非全能超人，核心是隔离职责与复用模块。太阳镜营销团队拆为：市场研究 Agent（网页搜索）、平面设计 Agent（o4-mini 写提示词 + gpt-image-1-mini 生图）、文案 Agent（零工具专注文案）与打包 Agent（输出高管 HTML 报告）。",
+        "protocolHint": "DLAI M5 · Multi-Agent Market Research Team",
+        "initialIntervalsDays": [
+          1,
+          3,
+          7,
+          21
+        ]
+      },
+      "codeExample": {
+        "title": "太阳镜营销 4 角色流水线编排",
+        "language": "python",
+        "code": "def run_marketing_team(topic: str) -> str:\n    # 1. 市场研究（挂载网页搜索）\n    brief = research_agent.run(topic)\n    # 2. 平面设计（o4-mini + gpt-image-1-mini）\n    poster = design_agent.run(brief)\n    # 3. 品牌文案（tools=[] 专注表达）\n    copy = copy_agent.run(brief, poster.style)\n    # 4. 打包输出高管 HTML 报告\n    return packager_agent.run(\n        brief, poster.path, copy\n    )",
+        "simulatedOutput": "[Researcher] Found 5 summer trends (3.2s)\n[Designer]   Generated poster.png (6.8s)\n[Copywriter] Drafted 3 taglines (1.4s)\n[Packager]   Saved executive_report.html",
+        "outputLabel": "团队运行"
+      }
+    },
+    {
+      "id": "ch-06-06",
+      "pillar": "planning-multi-agent",
+      "code": "6.6",
+      "slug": "plan-6-6-four-multi-agent-topologies",
+      "title": "四大多智能体通信拓扑与适用边界",
+      "estimatedMinutes": 5,
+      "tags": [
+        "#通信拓扑",
+        "#线性流水线",
+        "#层级主管制"
+      ],
+      "hookBlock": {
+        "kickerMono": "UNIT 06 · LESSON 6.6",
+        "sfSymbol": "point.3.connected.trianglepath.dotted",
+        "headline": "让五个 Agent 在群里自由插话，往往不是集思广益而是无限扯皮",
+        "body": "角色拆好了，他们之间到底谁给谁发消息？吴恩达在 Module 5 总结了四大多智能体通信拓扑：线性流水线、层级主管制、多层深层级与全互联群聊。哪种最稳、哪种最容易失控？"
+      },
+      "conceptBlock": {
+        "sectionTitle": "四大多智能体通信拓扑与适用边界",
+        "hookLine": "生产落地首选线性流水线与单层层级主管制；深层级与全互联群聊复杂度陡增，慎用并严控边界",
+        "paragraphs": [
+          "有了专职小队，下一个决定系统成败的架构问题就是**通信拓扑（Communication Pattern）**——谁能给谁下任务、谁向谁汇报。很多人一拍脑袋就搭个群聊让 5 个 Agent 轮流自由发言，结果两分钟烧掉几万 Token 还在互相客气“感谢同事补充”。吴恩达在 Module 5 清晰梳理了四大经典通信拓扑，帮我们一眼看穿可控性与混乱度的权衡。",
+          "第一种是**线性流水线（Linear Pattern）**：`A → B → C → D` 像工厂装配线一样依次接力（比如上一课的调研 → 设计 → 文案 → 打包）。它是生产中**最常见、最可控、最容易排错**的形态——任何一步出问题，顺着单向流水账一眼就能定位，非常适合步骤顺序清晰的内容生产与数据处理。",
+          "第二种是**层级主管制（Hierarchical / Manager–Worker）**：设一位主管 Agent（Manager / Orchestrator）统一接需求、拆任务并派发给手下的专职执行 Agent，所有执行者只向主管汇报、彼此不私聊。它同样是**当前生产最主流的形态之一**，特别适合需要动态决定“先派谁、要不要并行派 3 个人、不满意再打回重做”的复杂编排（例如 Module 5 评分项目里的 Planner + Executor 路由给研究/写作/编辑）。",
+          "后两种拓扑则需要格外克制：第三种是**多层深层级（Deeper Hierarchy）**，即大主管下面再设子主管（例如研究主管下再挂网页检索和事实核查），沟通链路拉长、调试与状态同步成本陡增，目前生产极少使用；第四种是**全互联群聊（All-to-All）**，任意 Agent 都可以向任意其他 Agent 发消息，输出最难预测、容易陷入死循环或跑题，吴恩达明确指出它只适合“允许一定混乱度、重探索不重确定性”的头脑风暴或开放研究，绝不适合严肃交易流水线。"
+        ],
+        "plainExplanation": "有了专职小队，下一个决定系统成败的架构问题就是**通信拓扑（Communication Pattern）**——谁能给谁下任务、谁向谁汇报。很多人一拍脑袋就搭个群聊让 5 个 Agent 轮流自由发言，结果两分钟烧掉几万 Token 还在互相客气“感谢同事补充”。吴恩达在 Module 5 清晰梳理了四大经典通信拓扑，帮我们一眼看穿可控性与混乱度的权衡。\n\n第一种是**线性流水线（Linear Pattern）**：`A → B → C → D` 像工厂装配线一样依次接力（比如上一课的调研 → 设计 → 文案 → 打包）。它是生产中**最常见、最可控、最容易排错**的形态——任何一步出问题，顺着单向流水账一眼就能定位，非常适合步骤顺序清晰的内容生产与数据处理。\n\n第二种是**层级主管制（Hierarchical / Manager–Worker）**：设一位主管 Agent（Manager / Orchestrator）统一接需求、拆任务并派发给手下的专职执行 Agent，所有执行者只向主管汇报、彼此不私聊。它同样是**当前生产最主流的形态之一**，特别适合需要动态决定“先派谁、要不要并行派 3 个人、不满意再打回重做”的复杂编排（例如 Module 5 评分项目里的 Planner + Executor 路由给研究/写作/编辑）。\n\n后两种拓扑则需要格外克制：第三种是**多层深层级（Deeper Hierarchy）**，即大主管下面再设子主管（例如研究主管下再挂网页检索和事实核查），沟通链路拉长、调试与状态同步成本陡增，目前生产极少使用；第四种是**全互联群聊（All-to-All）**，任意 Agent 都可以向任意其他 Agent 发消息，输出最难预测、容易陷入死循环或跑题，吴恩达明确指出它只适合“允许一定混乱度、重探索不重确定性”的头脑风暴或开放研究，绝不适合严肃交易流水线。",
+        "pandaTip": "架构评审万能口诀：能用线性流水线搞定，就别上主管制；能用单层主管制搞定，就别套多层主管；除非明确允许探索混乱，否则远离全互联群聊。",
+        "humanViewLabel": "四大通信拓扑光谱",
+        "humanViewSummary": "从最可控到最难控依次为：线性流水线（主流）→ 单层层级主管制（主流）→ 多层深层级（少用）→ 全互联群聊（仅限容忍混乱的探索场景）。",
+        "modelViewLabel": "四大拓扑结构速查图",
+        "modelViewMono": "1. Linear (Most Common):\n   [A] -> [B] -> [C] -> [D]\n\n2. Hierarchical Manager (Most Common):\n          [Manager]\n         /    |    \\\n      [W1]  [W2]  [W3]\n\n3. Deeper Hierarchy (Rare):\n   [CEO] -> [SubMgr] -> [Search, Verify]\n\n4. All-to-All (Unpredictable):\n   [A] <-> [B] <-> [C] <-> [A]",
+        "keyPoints": [
+          "线性流水线（A → B → C）：最常见、最可控、延迟与成本最好预测，适合顺序明确的生产任务",
+          "层级主管制（Manager–Worker）：同样是最主流形态，由总管动态派单、并发扇出并集中汇总验收",
+          "多层深层级（总管 → 子主管 → 执行者）：层级过深导致上下文损耗与排查难度暴涨，实际很少使用",
+          "全互联群聊（All-to-All）：任意互发消息、不可预测性最高，仅适用于容忍混乱度的探索型场景"
+        ],
+        "comparisonPair": {
+          "badTitle": "过度设计：把常规报告做成 3 层官僚体系或全员群聊",
+          "badText": "明明 3 步就能写完的周报，却搞出大主管+子主管+全互联讨论室，信息层层失真、Token 翻五倍还天天死循环。",
+          "goodTitle": "务实选型：默认线性流水线，动态分支再升单层主管",
+          "goodText": "固定阶段用线性接力；需要并行查多信源或按质检结果打回返工时，升级为单层 Manager–Worker，保持通信图扁平清晰。"
+        },
+        "diagramSteps": [
+          {
+            "id": "t1",
+            "badge": "稳 · 主流",
+            "title": "线性流水线",
+            "caption": "A→B→C 单向接力，审计最清晰",
+            "sfSymbol": "arrow.right.circle.fill"
+          },
+          {
+            "id": "t2",
+            "badge": "活 · 主流",
+            "title": "层级主管制",
+            "caption": "单层总管派发与汇总，兼顾灵活与受控",
+            "sfSymbol": "person.crop.circle.badge.checkmark"
+          },
+          {
+            "id": "t3",
+            "badge": "重 · 少用",
+            "title": "多层深层级",
+            "caption": "多级经理层层转述，损耗大难排障",
+            "sfSymbol": "square.stack.3d.down.right.fill"
+          },
+          {
+            "id": "t4",
+            "badge": "乱 · 慎用",
+            "title": "全互联群聊",
+            "caption": "任意互通易跑偏，仅限探索型任务",
+            "sfSymbol": "bubble.left.and.bubble.right.fill"
+          }
+        ]
+      },
+      "quickCheck": {
+        "prompt": "下列关于四大多智能体通信拓扑的工程判断，哪一项最符合吴恩达 Module 5 的实践结论？",
+        "options": [
+          "全互联群聊（All-to-All）因为信息最充分，应该作为金融和客服生产系统的默认首选",
+          "线性流水线和单层层级主管制是目前生产最常见、最可控的两种主流形态；深层级较少使用，全互联群聊最难预测",
+          "线性流水线已经过时，只有嵌套 3 层以上的多层深层级才算真正的多智能体系统"
+        ],
+        "correctIndex": 1,
+        "explanation": "生产系统优先追求可控性与可排查性：线性流水线和单层主管制覆盖了绝大多数高价值落地场景，深层级与全互联群聊复杂度与失控风险极高。"
+      },
+      "protocolDrawer": {
+        "drawerTitle": "协议示例 · Manager–Worker 派单与汇总消息格式",
+        "protocolLabel": "TOPOLOGY · Manager-Worker Dispatch",
+        "monoPayload": "# Hierarchical Manager-Worker (Flat 1-Layer)\n[Manager] -> dispatch_parallel([\n  {\"to\": \"arxiv_worker\",  \"task\": \"find 3 papers\"},\n  {\"to\": \"tavily_worker\", \"task\": \"2026 benchmarks\"}\n])\n[Workers] -> report ONLY back to Manager\n[Manager] -> quality_gate -> dispatch(\"writer\")\n# Never let workers free-chat with each other!",
+        "annotations": [
+          {
+            "marker": "01",
+            "label": "单层扁平控制面",
+            "detail": "总管直接对接一线专职执行者，省去中间子主管转述带来的信息折损。"
+          },
+          {
+            "marker": "02",
+            "label": "并行扇出降延迟",
+            "detail": "主管可把互不依赖的 arXiv 与网页检索同时发出，汇总后再交写作节点。"
+          },
+          {
+            "marker": "03",
+            "label": "禁止平级私聊防乱",
+            "detail": "所有交接都经主管收敛与验收，彻底杜绝全互联群聊式的死循环扯皮。"
+          }
+        ]
+      },
+      "challenge": {
+        "archetype": "protocol_routing_stepper",
+        "instruction": "追踪下方多智能体研究系统的 3 步需求演变，预测架构师最终应该选择哪一种通信拓扑：",
+        "items": [
+          {
+            "id": "tp-1",
+            "label": "全互联群聊（All-to-All）：让 arXiv、Tavily、写作、审稿 4 个 Agent 在群里自由插话决定收工",
+            "detail": "不可预测性极高且极易反复扯皮超预算"
+          },
+          {
+            "id": "tp-2",
+            "label": "单层层级主管制（Hierarchical Manager–Worker）：总管并行派发检索与质检，不足则打回，通过后交给写作与编辑",
+            "detail": "精准兼顾动态并行检索、质量打回与可控审计"
+          },
+          {
+            "id": "tp-3",
+            "label": "4 层深层级官僚架构：总管 → 调研总监 → 学术组长 → arXiv 专员",
+            "detail": "层级过深、延迟与信息损耗严重，完全过度设计"
+          },
+          {
+            "id": "tp-4",
+            "label": "纯单向线性流水线且完全不支持根据质检结果打回补查",
+            "detail": "无法满足论文证据不足时动态补搜的返工需求"
+          }
+        ],
+        "correctItemIDs": [
+          "tp-2"
+        ],
+        "requiresExactOrder": false,
+        "successCelebration": "拓扑选型一针见血！单层层级主管制既支持并行查多信源和质量打回，又保持扁平审计轨迹可控。",
+        "coaching": {
+          "whatHit": "没有对准“并行派发 + 动态打回补搜 + 严格成本可控”三条核心约束，选了过度复杂或无法返工的拓扑。",
+          "prodBlast": "选全互联群聊会让账单和幻觉失控，选多层深层级会让延迟翻倍且极难排障，选死板线性则无法补漏。",
+          "mantra": "固定顺序选线性，动态并行与返工选单层主管，严防多层官僚与失控群聊。"
+        },
+        "template": "trace_step_predict",
+        "exercisePayload": {
+          "tracePredict": {
+            "headerTitle": "研究系统拓扑选型 · 需求约束推演",
+            "frames": [
+              {
+                "id": "tf-1",
+                "stepLabel": "Step 1",
+                "actor": "Requirement",
+                "eventSummary": "任务需同时查 arXiv 论文、Tavily 新闻与 Wikipedia 背景，压缩总等待耗时",
+                "stateSnapshot": "need_parallel_fanout: true"
+              },
+              {
+                "id": "tf-2",
+                "stepLabel": "Step 2",
+                "actor": "Quality Gate",
+                "eventSummary": "若初稿证据不足，需要能动态打回让研究节点补搜 1 轮，而非直接输出残稿",
+                "stateSnapshot": "need_conditional_retry: true"
+              },
+              {
+                "id": "tf-3",
+                "stepLabel": "Step 3",
+                "actor": "Ops Budget",
+                "eventSummary": "要求全链路审计清晰、单任务成本封顶且严禁无限自由讨论",
+                "stateSnapshot": "strict_budget_and_audit: true"
+              }
+            ],
+            "predictPrompt": "综合以上 3 条约束，最适合落地的通信拓扑是？"
+          }
+        }
+      },
+      "vaultCard": {
+        "number": 46,
+        "title": "四大多智能体通信拓扑选型卡",
+        "oneLineMantra": "生产首选线性流水线与单层主管制，少用深层级，探索之外慎碰全互联群聊。",
+        "plainSummary": "【是什么】多智能体协作的四种信息流拓扑：线性流水线（A→B→C）、层级主管制（Manager–Worker）、多层深层级与全互联群聊（All-to-All）。\n【实例】固定步骤的太阳镜营销用线性流水线；需要并行搜 arXiv/Tavily 且按质量打回返工的研究系统用单层层级主管制。\n【高频翻车】在严肃业务里直接搭全互联群聊，导致 Agent 互相礼貌致谢、跑题死循环、账单失控。",
+        "protocolTemplate": "Linear       : A -> B -> C (most controllable)\nHierarchical : Manager <-> Workers (mainstream)\nDeep Tree    : Mgr -> SubMgr -> W (rare, noisy)\nAll-to-All   : Mesh chat (exploratory only!)",
+        "productionChecklist": [
+          "默认从最简单的线性流水线起步，只有存在并行扇出或动态返工需求时再升级为主管制",
+          "采用层级主管制时尽量压平为单层，避免多层经理转述造成上下文失真与延迟翻倍",
+          "禁止在金融、客服、交易等强合规业务中使用无约束的全互联群聊拓扑",
+          "无论选哪种拓扑，都为整个会话配置全局最大跳数（max_hops）与美元成本熔断帽"
+        ],
+        "tags": [
+          "#通信拓扑",
+          "#线性流水线",
+          "#层级主管制"
+        ]
+      },
+      "evolutionTip": {
+        "badgeMono": "拓扑演进 · 自由群聊多智能体 → 扁平受控的线性/主管拓扑",
+        "title": "告别失控的自由群聊，回归可审计的扁平协作拓扑",
+        "legacyBehavior": "早期多智能体框架热衷演示多个角色在共享群聊里自由抢麦讨论，看着热闹但线上复现率低、成本高昂。",
+        "modernStandard": "工业界收敛到线性流水线与单层 Manager–Worker，把控制流收口到显式编排器中，兼顾并行效率与确定性审计。",
+        "migrationAction": "审查现有群聊式多智能体链路，关闭非必要的平级互发通道，收敛为线性接力或单层主管调度。"
+      },
+      "fsrsSeed": {
+        "cardId": "fsrs-06-06",
+        "frontPrompt": "吴恩达总结了哪四种多智能体通信拓扑？哪两种在生产最常见，哪种最难预测？",
+        "backAnswer": "四种拓扑分别是：线性流水线（Linear）、层级主管制（Hierarchical Manager–Worker）、多层深层级（Deeper Hierarchy）和全互联群聊（All-to-All）。其中线性流水线和单层层级主管制最常见且最可控；全互联群聊最难预测，只适合容忍混乱的探索型任务。",
+        "protocolHint": "DLAI M5 · 4 Multi-Agent Topologies",
+        "initialIntervalsDays": [
+          1,
+          3,
+          7,
+          21
+        ]
+      },
+      "codeExample": {
+        "title": "单层主管并行派发与验收调度",
+        "language": "python",
+        "code": "import asyncio\n\nasync def manager_run(topic: str) -> str:\n    # 单层主管并行扇出，禁止子 Agent 互聊\n    papers, news = await asyncio.gather(\n        arxiv_worker.run(topic),\n        tavily_worker.run(topic),\n    )\n    evidence = verify_evidence(papers, news)\n    draft = await writer_worker.run(evidence)\n    return await editor_worker.run(draft)",
+        "simulatedOutput": "[Manager] Fan-out: arxiv + tavily (parallel)\n[Manager] Evidence check PASS (6 sources)\n[Writer]  Draft complete -> [Editor] Final OK",
+        "outputLabel": "拓扑调度"
+      }
+    },
+    {
+      "id": "ch-06-07",
+      "pillar": "planning-multi-agent",
+      "code": "6.7",
+      "slug": "plan-6-7-compounding-failure-typed-routing-handoffs",
+      "title": "多智能体生产防雷：复合失效率、强类型路由与 Swarm Handoffs",
+      "estimatedMinutes": 5,
+      "tags": [
+        "#复合失效率",
+        "#强类型路由",
+        "#Swarm接力"
+      ],
+      "hookBlock": {
+        "kickerMono": "UNIT 06 · LESSON 6.7",
+        "sfSymbol": "exclamationmark.triangle.fill",
+        "headline": "4 个 Agent 每个都有 90% 准确率，串起来上线怎么只剩 65.6%？",
+        "body": "教学 Demo 能跑通，一上生产就天天翻车？拆解多跳串联的乘法雪崩陷阱、彻底替换掉脆弱的裸 json.loads() 与子串路由，并给 Swarm 去中心化接力装上防乒乓死循环熔断器。"
+      },
+      "conceptBlock": {
+        "sectionTitle": "多智能体生产防雷：复合失效率、强类型路由与 Swarm Handoffs",
+        "hookLine": "链路越长误差按指数放大：砍掉多余跳数，用 Structured Outputs 替代正则扒壳，给接力锁死跳数上限",
+        "paragraphs": [
+          "先算一笔每个多智能体工程师都必须刻在脑子里的乘法账——**复合失效率（Compounding Failure Rate）**。假设你搭了一条 4 步串联的多智能体流水线，每一步单测准确率看着都不错，高达 90%。可一旦串成整链，只要中间任意一步翻车整单就废，端到端成功率立刻跌成 `0.9 × 0.9 × 0.9 × 0.9 = 65.6%`！要是串到 8 步，成功率直接腰斩到 `43%`。所以每多拆一个 Agent，都要先算清它带来的收益能不能覆盖协调税和乘法掉分。",
+          "第二个高频线上大雷藏在**路由层解析**里。在不少教学 Demo（包括 Module 1/5 的快速原型）中，为了省事常写出两类高危代码：一类是子串路由（`if \"research\" in step_text:`），只要写作步骤里提了一句“总结刚才的 research 发现”，就会被误路由回研究节点死循环；另一类是让模型吐文本后用裸 `json.loads()` 加正则剥离 Markdown 反引号，模型偶尔多说一句“好的，这是结果：”整条链路当场抛 `JSONDecodeError` 崩溃。",
+          "生产级解法非常干净：把所有规划器和路由器的输出全部升级为**强类型 Structured Outputs（JSON Schema `strict: true`）**，用严格枚举 `Literal[\"research\", \"writer\", \"editor\", \"done\"]` 锁死目标节点，再配合 Pydantic 校验与有界重试，让路由层崩溃率从 5% 直接压到接近 0%。",
+          "如果你的业务采用去中心化的 **Swarm Handoffs**（比如客服分诊后直接把对话接力给账单专家或技术专家，省去绕回总控的延迟），还必须装好三道防死循环保险丝：① **单向交接白名单**，防账单和技术互相踢皮球；② **硬性 `max_hops` 跳数帽**（通常 3–5 跳）与同类缺陷签名熔断，连退两次立刻停机转人工；③ **交接摘要过滤（`input_filter`）**，只把精简任务上下文交过去，别把几万字闲聊拖垮下游。"
+        ],
+        "plainExplanation": "先算一笔每个多智能体工程师都必须刻在脑子里的乘法账——**复合失效率（Compounding Failure Rate）**。假设你搭了一条 4 步串联的多智能体流水线，每一步单测准确率看着都不错，高达 90%。可一旦串成整链，只要中间任意一步翻车整单就废，端到端成功率立刻跌成 `0.9 × 0.9 × 0.9 × 0.9 = 65.6%`！要是串到 8 步，成功率直接腰斩到 `43%`。所以每多拆一个 Agent，都要先算清它带来的收益能不能覆盖协调税和乘法掉分。\n\n第二个高频线上大雷藏在**路由层解析**里。在不少教学 Demo（包括 Module 1/5 的快速原型）中，为了省事常写出两类高危代码：一类是子串路由（`if \"research\" in step_text:`），只要写作步骤里提了一句“总结刚才的 research 发现”，就会被误路由回研究节点死循环；另一类是让模型吐文本后用裸 `json.loads()` 加正则剥离 Markdown 反引号，模型偶尔多说一句“好的，这是结果：”整条链路当场抛 `JSONDecodeError` 崩溃。\n\n生产级解法非常干净：把所有规划器和路由器的输出全部升级为**强类型 Structured Outputs（JSON Schema `strict: true`）**，用严格枚举 `Literal[\"research\", \"writer\", \"editor\", \"done\"]` 锁死目标节点，再配合 Pydantic 校验与有界重试，让路由层崩溃率从 5% 直接压到接近 0%。\n\n如果你的业务采用去中心化的 **Swarm Handoffs**（比如客服分诊后直接把对话接力给账单专家或技术专家，省去绕回总控的延迟），还必须装好三道防死循环保险丝：① **单向交接白名单**，防账单和技术互相踢皮球；② **硬性 `max_hops` 跳数帽**（通常 3–5 跳）与同类缺陷签名熔断，连退两次立刻停机转人工；③ **交接摘要过滤（`input_filter`）**，只把精简任务上下文交过去，别把几万字闲聊拖垮下游。",
+        "pandaTip": "压降复合失效率最快的办法往往不是换更贵的模型，而是把 6 步冗余串联压缩成 2–3 步，并在每步出口加确定性校验门禁。",
+        "humanViewLabel": "复合失效率与路由防线",
+        "humanViewSummary": "多跳串联下 4 步各 90% 整链仅剩 65.6%（0.9^4）；生产路由必须用 Structured Outputs 强枚举替换裸 json.loads() 与子串匹配，Swarm 接力必配单向白名单、跳数帽与摘要过滤。",
+        "modelViewLabel": "强类型路由契约 vs 脆弱子串路由",
+        "modelViewMono": "from pydantic import BaseModel\nfrom typing import Literal\n\nclass RouteDecision(BaseModel):\n    next_agent: Literal[\n        \"research\", \"writer\", \"editor\", \"done\"\n    ]\n    handoff_summary: str\n    hop_count: int  # guard: hop_count <= 4",
+        "keyPoints": [
+          "复合失效率陷阱：4 个串联节点各 90% 可靠时，端到端仅剩 0.9^4 = 65.6%，多拆一跳必须算清收益账",
+          "禁用脆弱的子串匹配（'research' in step）与裸 json.loads() 正则扒壳，避免误路由与解析崩溃",
+          "生产路由层强制启用 Structured Outputs（JSON Schema strict: true）+ Enum 白名单锁死目标节点",
+          "Swarm Handoffs 必配三保险：单向交接白名单、max_hops 跳数熔断与精简 input_filter 摘要交接"
+        ],
+        "comparisonPair": {
+          "badTitle": "Demo 隐患：裸 json.loads() + 子串路由 + 无限互踢",
+          "badText": "靠 'research' in text 分发任务，拿正则硬扒 JSON，Swarm 专家之间允许双向自由转接且不限跳数，线上频繁误派和死循环。",
+          "goodTitle": "生产标准：Structured Outputs 枚举 + 跳数与防乒乓熔断",
+          "goodText": "用 JSON Schema strict: true 锁死路由枚举，限制全局 max_hops <= 4，同一缺陷回退超限立即冻结并输出人工升级包。"
+        }
+      },
+      "quickCheck": {
+        "prompt": "一条由 4 个串联 Agent 组成的流水线，若每个 Agent 的单步成功率均为 90% 且彼此独立，整条链路的端到端一次通过率大约是多少？",
+        "options": [
+          "仍然是 90%",
+          "大约 65.6%（0.9 的 4 次方），凸显多跳串联存在显著的复合失效率",
+          "会提升到 99%，因为 Agent 越多越准确"
+        ],
+        "correctIndex": 1,
+        "explanation": "独立串联步骤的整链成功率等于各步成功率相乘：0.9^4 = 0.6561（约 65.6%）。这也是生产中必须精简跳数并在关键边界加验证门禁的数学依据。"
+      },
+      "protocolDrawer": {
+        "drawerTitle": "协议示例 · Swarm Handoff 守卫与复合可靠率预算",
+        "protocolLabel": "RELIABILITY · Typed Route & Handoff Guard",
+        "monoPayload": "# Compounding Reliability Math\n# 4 hops @ 90% -> 0.90^4 = 65.6%\n# 4 hops @ 98% -> 0.98^4 = 92.2%\n\n# Swarm Handoff Policy\n{\n  \"schema_strict\": true,\n  \"allowed_edges\": [\"triage->billing\", \"triage->tech\"],\n  \"max_hops\": 4,\n  \"same_defect_retry_limit\": 2,\n  \"handoff_input_filter\": \"summary_only\"\n}",
+        "annotations": [
+          {
+            "marker": "01",
+            "label": "指数放大效应",
+            "detail": "把单步可靠率从 90% 提到 98%，4 步整链就能从 65.6% 跃升到 92.2%，单点质量极其关键。"
+          },
+          {
+            "marker": "02",
+            "label": "有向边防互踢",
+            "detail": "allowed_edges 禁止 billing 与 tech 互相回踢，从拓扑上根治乒乓死循环。"
+          },
+          {
+            "marker": "03",
+            "label": "摘要过滤省上下文",
+            "detail": "交接时只传结构化摘要而非整段历史闲聊，避免下游被噪点淹没。"
+          }
+        ]
+      },
+      "challenge": {
+        "archetype": "guard_switch_replay",
+        "instruction": "线上多智能体客服近期因裸 JSON 解析报错和专家互踢皮球导致整链通过率跌破 65%。请调节下方跳数上限、单步重试上限并开启关键路由开关：",
+        "items": [
+          {
+            "id": "rg-1",
+            "label": "开启 Structured Outputs（strict: true）替换裸 json.loads() 与子串路由",
+            "detail": "根治路由解析崩溃与误分发"
+          },
+          {
+            "id": "rg-2",
+            "label": "开启单向交接白名单与精简摘要过滤（input_filter）",
+            "detail": "阻断乒乓死循环并控制下游上下文长度"
+          },
+          {
+            "id": "rg-3",
+            "label": "允许无限跳数直到两个专家自己商量出结果",
+            "detail": "高危反模式，极易触发无限循环烧光预算"
+          }
+        ],
+        "correctItemIDs": [
+          "rg-1",
+          "rg-2"
+        ],
+        "requiresExactOrder": false,
+        "successCelebration": "多智能体防雷护栏已全部锁紧！跳数封顶、强类型路由与防乒乓白名单同步生效，彻底消除解析崩溃与互踢死循环。",
+        "coaching": {
+          "whatHit": "跳数上限设置过高、同缺陷重试未收敛，或忘了开启 Structured Outputs 强类型路由与防乒乓交接开关。",
+          "prodBlast": "不设 max_hops 且依赖裸字符串路由时，单条异常工单就会在专家节点间无限来回转接，拉爆账单与延迟。",
+          "mantra": "警惕 0.9^4 复合掉分：路由必用 Structured Outputs 锁枚举，接力必设 max_hops 与单向白名单。"
+        },
+        "template": "param_guard_simulator",
+        "exercisePayload": {
+          "paramSim": {
+            "headerTitle": "多智能体路由与 Swarm Handoff 护栏仿真",
+            "scenarioSummary": "将全局最大交接跳数控制在 2–5 跳、同类缺陷回退控制在 1–2 次，并开启强类型路由与单向交接守卫。",
+            "sliders": [
+              {
+                "id": "sl-max-hops",
+                "label": "最大交接跳数 max_hops",
+                "unit": "跳",
+                "minValue": 1,
+                "maxValue": 20,
+                "step": 1,
+                "initialValue": 15,
+                "targetMin": 2,
+                "targetMax": 5
+              },
+              {
+                "id": "sl-defect-retry",
+                "label": "同缺陷最大回退次数",
+                "unit": "次",
+                "minValue": 0,
+                "maxValue": 8,
+                "step": 1,
+                "initialValue": 6,
+                "targetMin": 1,
+                "targetMax": 2
+              }
+            ],
+            "toggles": [
+              {
+                "id": "tg-strict-route",
+                "label": "强类型 Structured Outputs 路由",
+                "detail": "用 JSON Schema 枚举替换子串匹配与裸 json.loads()",
+                "initialOn": false,
+                "expectedOn": true
+              },
+              {
+                "id": "tg-dag-handoff",
+                "label": "Swarm 单向白名单 + 摘要过滤",
+                "detail": "阻断双向互踢皮球并裁剪冗余交接历史",
+                "initialOn": false,
+                "expectedOn": true
+              }
+            ],
+            "passReadout": "路由校验 PASS：强类型零解析崩溃，max_hops <= 5 且无乒乓回环，整链稳定性达标。",
+            "failReadout": "风险告警：存在裸文本路由崩溃、跳数过长导致复合失效率飙升或双向互踢死循环隐患。"
+          }
+        }
+      },
+      "vaultCard": {
+        "number": 47,
+        "title": "复合失效率、强类型路由与 Swarm 防环",
+        "oneLineMantra": "4 步各 90% 整链仅 65.6%；路由用 Structured Outputs 锁枚举，Swarm 接力锁单向白名单与 max_hops。",
+        "plainSummary": "【是什么】多智能体上生产的三大稳定性基石：控制串联跳数对抗复合失效率、以强类型路由取代脆弱正则解析、为 Swarm 接力配防乒乓熔断。\n【实例】用 Pydantic Literal 枚举 + JSON Schema strict: true 替代 if 'research' in step；设定 max_hops=4 与同缺陷最多回退 2 次。\n【高频翻车】在 Demo 里用裸 json.loads() 或子串匹配做分发，线上模型多吐一句客套话即全链抛错或无限误路由。",
+        "protocolTemplate": "Math   : 0.90^4 = 65.6% (keep hops minimal!)\nRouter : JSON Schema strict=true + Enum target\nSwarm  : DAG allowlist + max_hops<=5\n         + input_filter(summary) + escalation",
+        "productionChecklist": [
+          "上线前按串联步数核算复合可靠率，合并非必要中间节点以压低误差放大",
+          "全面替换子串路由与裸 json.loads() 正则扒壳，改用 Structured Outputs 强枚举路由",
+          "为 Swarm Handoffs 配置单向有向白名单与 max_hops 硬上限，同一缺陷连退 2 次自动转人工",
+          "使用 input_filter 在交接时仅传递精简任务摘要与引用 ID，避免冗长聊天史污染下游"
+        ],
+        "tags": [
+          "#复合失效率",
+          "#强类型路由",
+          "#Swarm接力"
+        ]
+      },
+      "evolutionTip": {
+        "badgeMono": "路由演进 · 子串匹配 / 裸 json.loads() → Structured Outputs + 熔断守卫",
+        "title": "从易碎文本分发升级为强类型路由与有界接力",
+        "legacyBehavior": "原型代码常用字符串包含判断或正则截取 JSON 路由给下游 Agent，且不限制专家间互相转接的次数。",
+        "modernStandard": "路由层全面采用受限解码 JSON Schema 枚举输出，并在 Swarm 接力中强制单向白名单、跳数帽与缺陷熔断。",
+        "migrationAction": "把所有多智能体分发节点改为强类型 RouteDecision Schema，并补齐全局 hop_count 计数与人工升级兜底。"
+      },
+      "fsrsSeed": {
+        "cardId": "fsrs-06-07",
+        "frontPrompt": "4 个各 90% 可靠的串联 Agent 整链成功率是多少？为什么必须淘汰裸 json.loads() 和子串路由？",
+        "backAnswer": "整链仅 0.9^4 = 65.6%。子串路由容易因正文中偶然提及角色关键词而误分发，裸 json.loads() 一旦遇到模型附带的说明文字或格式偏差就会抛错崩溃；生产必须改用 Structured Outputs（JSON Schema strict: true）强枚举路由，并为 Swarm 接力加单向白名单和 max_hops 上限。",
+        "protocolHint": "Multi-Agent · 0.9^4 & Typed Routing",
+        "initialIntervalsDays": [
+          1,
+          3,
+          7,
+          21
+        ]
+      },
+      "codeExample": {
+        "title": "强类型路由与 Swarm 跳数熔断守卫",
+        "language": "python",
+        "code": "from typing import Literal\nfrom pydantic import BaseModel\n\nclass Route(BaseModel):\n    target: Literal[\"billing\", \"tech\", \"human\"]\n    summary: str\n\ndef dispatch(route: Route, hops: int) -> str:\n    if hops >= 4:\n        return escalate_human(route.summary)\n    return AGENTS[route.target].run(\n        route.summary, hops=hops + 1\n    )",
+        "simulatedOutput": "[Route] Schema strict PASS -> target=billing\n[Guard] hops=2/4 within limit\n[Handoff] Passed 42-token summary (filtered)",
+        "outputLabel": "路由输出"
+      }
+    },
+    {
+      "id": "ch-06-08",
+      "pillar": "planning-multi-agent",
+      "code": "6.8",
+      "slug": "plan-6-8-open-protocols-a2a-and-ag-ui",
+      "title": "跨系统开放协作协议：A2A v1.0 与 AG-UI",
+      "estimatedMinutes": 5,
+      "tags": [
+        "#A2A协议",
+        "#AG-UI",
+        "#开放协议栈"
+      ],
+      "hookBlock": {
+        "kickerMono": "UNIT 06 · LESSON 6.8",
+        "sfSymbol": "network",
+        "headline": "自家工具用 MCP，跨公司黑盒智能体协作和前端实时交互靠什么协议？",
+        "body": "当协作走出单个代码库——你的采购 Agent 要对接供应商的外部 Agent，前端页面又要实时展示每一步工具进度和人工审批弹窗——私有胶水代码会瞬间失控。一课吃透 A2A v1.0 与 AG-UI 的核心契约。"
+      },
+      "conceptBlock": {
+        "sectionTitle": "跨系统开放协作协议：A2A v1.0 与 AG-UI",
+        "hookLine": "MCP 纵向连白盒工具，A2A v1.0 横向连跨组织黑盒智能体，AG-UI 打通后端 Agent 与前端实时状态流",
+        "paragraphs": [
+          "学到这里，我们把 2026 年开放智能体协议版图拼上最后两块拼图。在 Unit 4 我们学过 **MCP**，它解决的是“纵向连接”——让你的 Agent 标准化调用自家或第三方透明的**白盒工具与只读数据源**。可如果合作公司的法务 Agent 或物流 Agent 需要跟你协作，对方不可能把内部提示词、私有知识库和工具代码全暴露成 MCP 工具给你看。",
+          "这就是 **A2A v1.0（Agent-to-Agent Protocol）** 诞生的原因：它专门处理跨团队、跨框架、跨公司的**黑盒智能体横向协作**。每个合规的 A2A 智能体都在固定路径 `/.well-known/agent-card.json` 发布一份数字名片（Agent Card），声明自己会什么技能、支持哪种鉴权和端点地址，并附带 **JWS 数字签名**防冒充。双方无需共享内部记忆，全靠标准化的有状态工单（`Task`）异步协作。",
+          "A2A 工单状态机有一条铁律叫**终态不可变（terminal-is-final）**：一张工单一旦进入 `completed`、`failed` 或 `canceled` 终态，就永久封存作为审计账本，绝不能把旧工单强行改回 `working`；用户如果要追问或追加需求，必须省略旧 `taskId`、携带同一个 `contextId` 发起一张新工单。同时若用 Webhook 接收长任务推送，服务端必须校验目标 URL 封锁私网 IP，严防 SSRF 攻击。",
+          "再看面向用户的“最后一公里”——**AG-UI（Agent-User Interaction Protocol）**。传统 REST 接口只能傻等 30 秒吐出最终文字，而现代 Agent 需要边思考边流式展示进度、局部刷新右侧画布表格、随时弹出人工确认按钮。AG-UI 用标准化的 **SSE 事件流**（如 `TEXT_MESSAGE_CONTENT`、`TOOL_CALL_START`、`STATE_DELTA`）加上 **RFC 6902 JSON Patch** 增量更新前端共享状态，让任何后端框架（LangGraph、CrewAI、自研循环）都能无缝对接同一套前端交互界面，彻底告别一套框架写一套前后端私有胶水代码。"
+        ],
+        "plainExplanation": "学到这里，我们把 2026 年开放智能体协议版图拼上最后两块拼图。在 Unit 4 我们学过 **MCP**，它解决的是“纵向连接”——让你的 Agent 标准化调用自家或第三方透明的**白盒工具与只读数据源**。可如果合作公司的法务 Agent 或物流 Agent 需要跟你协作，对方不可能把内部提示词、私有知识库和工具代码全暴露成 MCP 工具给你看。\n\n这就是 **A2A v1.0（Agent-to-Agent Protocol）** 诞生的原因：它专门处理跨团队、跨框架、跨公司的**黑盒智能体横向协作**。每个合规的 A2A 智能体都在固定路径 `/.well-known/agent-card.json` 发布一份数字名片（Agent Card），声明自己会什么技能、支持哪种鉴权和端点地址，并附带 **JWS 数字签名**防冒充。双方无需共享内部记忆，全靠标准化的有状态工单（`Task`）异步协作。\n\nA2A 工单状态机有一条铁律叫**终态不可变（terminal-is-final）**：一张工单一旦进入 `completed`、`failed` 或 `canceled` 终态，就永久封存作为审计账本，绝不能把旧工单强行改回 `working`；用户如果要追问或追加需求，必须省略旧 `taskId`、携带同一个 `contextId` 发起一张新工单。同时若用 Webhook 接收长任务推送，服务端必须校验目标 URL 封锁私网 IP，严防 SSRF 攻击。\n\n再看面向用户的“最后一公里”——**AG-UI（Agent-User Interaction Protocol）**。传统 REST 接口只能傻等 30 秒吐出最终文字，而现代 Agent 需要边思考边流式展示进度、局部刷新右侧画布表格、随时弹出人工确认按钮。AG-UI 用标准化的 **SSE 事件流**（如 `TEXT_MESSAGE_CONTENT`、`TOOL_CALL_START`、`STATE_DELTA`）加上 **RFC 6902 JSON Patch** 增量更新前端共享状态，让任何后端框架（LangGraph、CrewAI、自研循环）都能无缝对接同一套前端交互界面，彻底告别一套框架写一套前后端私有胶水代码。",
+        "pandaTip": "记住 2026 三大开放协议的分工口诀：MCP 往下连工具，A2A 往横连外脑，AG-UI 往上连用户界面，彼此互补绝不冲突。",
+        "humanViewLabel": "三大开放协议分工图",
+        "humanViewSummary": "MCP 纵向连白盒工具；A2A v1.0 通过验签 /.well-known/agent-card.json 与终态不可变 Task 实现跨系统黑盒协作；AG-UI 通过 SSE 与 RFC 6902 STATE_DELTA 同步前后端流式状态。",
+        "modelViewLabel": "A2A 名片发现与 AG-UI 增量事件",
+        "modelViewMono": "# 1. A2A Discovery\nGET /.well-known/agent-card.json\n  -> verify JWS signature + skills + auth\n\n# 2. AG-UI SSE State Patch (RFC 6902)\nevent: STATE_DELTA\ndata: {\"delta\":[\n  {\"op\":\"replace\",\"path\":\"/step\",\"value\":2}\n]}",
+        "keyPoints": [
+          "三大开放协议分工：MCP 纵向连工具数据、A2A 横向连跨组织黑盒智能体、AG-UI 负责前后端实时交互",
+          "A2A v1.0 通过 /.well-known/agent-card.json 暴露能力名片并验 JWS 签名，无需泄露内部提示词与记忆",
+          "A2A 严守终态不可变（terminal-is-final）：追加任务需带同 contextId 建新 Task，异步回调必防 SSRF",
+          "AG-UI 基于 SSE 事件流与 RFC 6902 STATE_DELTA 增量同步状态，原生支撑流式进度与人机共驾审批"
+        ],
+        "comparisonPair": {
+          "badTitle": "混用协议：拿 MCP 硬包合作公司 Agent + 前后端全量传状态",
+          "badText": "强行把外部黑盒智能体塞进短超时同步 MCP 工具导致频频断连，前端每轮靠轮询拉几十 KB 全量 JSON 导致界面卡顿撕裂。",
+          "goodTitle": "正交协议栈：MCP + A2A v1.0 + AG-UI 各司其职",
+          "goodText": "内部工具走 MCP，外部黑盒异步任务走 A2A（验签名片 + contextId 续新单），前端用 AG-UI SSE 增量同步进度与审批弹窗。"
+        },
+        "diagramSteps": [
+          {
+            "id": "o1",
+            "badge": "纵向 · 工具",
+            "title": "MCP 协议",
+            "caption": "标准化对接内部白盒工具与只读资源",
+            "sfSymbol": "wrench.fill"
+          },
+          {
+            "id": "o2",
+            "badge": "横向 · 外脑",
+            "title": "A2A v1.0",
+            "caption": "Agent Card 验签发现 + 不可变 Task 协作",
+            "sfSymbol": "arrow.left.arrow.right.circle.fill"
+          },
+          {
+            "id": "o3",
+            "badge": "向上 · 界面",
+            "title": "AG-UI 协议",
+            "caption": "SSE 事件流 + RFC 6902 局部增量同步 UI",
+            "sfSymbol": "macwindow.on.rectangle"
+          },
+          {
+            "id": "o4",
+            "badge": "共驾 · 审批",
+            "title": "人机协同闭环",
+            "caption": "前端展示工具轨迹并触发人工确认恢复",
+            "sfSymbol": "hand.raised.fill"
+          }
+        ]
+      },
+      "quickCheck": {
+        "prompt": "在 A2A v1.0 协议中，如果一张跨公司协作工单已经进入 completed 终态，用户想接着上一轮结果追加一条新要求，应该怎么做？",
+        "options": [
+          "把原工单的状态从 completed 强行改回 working 继续执行",
+          "省略旧 taskId、携带同一个 contextId 发起一张新的 Task，既延续对话上下文又保护历史终态账本不可变",
+          "删除 /.well-known/agent-card.json 并重启对方服务器"
+        ],
+        "correctIndex": 1,
+        "explanation": "A2A 规范坚持终态不可变（terminal-is-final），已完结工单永久封存以保证审计可追溯；追加需求应沿用同一 contextId 创建新 Task。"
+      },
+      "protocolDrawer": {
+        "drawerTitle": "协议示例 · A2A 名片发现、新单续接与 AG-UI 事件流",
+        "protocolLabel": "OPEN PROTOCOLS · A2A v1.0 & AG-UI",
+        "monoPayload": "# A2A Follow-up after terminal Task\nPOST /a2a/tasks/send\n{\n  \"contextId\": \"ctx-order-901\",  # keep context\n  \"message\": {\"role\": \"user\", \"text\": \"加急发货\"}\n}  # omit old terminal taskId!\n\n# AG-UI Frontend Stream\nevent: TOOL_CALL_START\ndata: {\"tool\": \"check_inventory\"}\nevent: STATE_DELTA\ndata: {\"delta\":[{\"op\":\"add\",\"path\":\"/ok\",\"value\":true}]}",
+        "annotations": [
+          {
+            "marker": "01",
+            "label": "contextId 串起多张工单",
+            "detail": "旧 Task 终态封存不动，新 Task 通过相同 contextId 自动继承会话脉络。"
+          },
+          {
+            "marker": "02",
+            "label": "Webhook 必查 SSRF",
+            "detail": "A2A 推送通知回调地址必须解析 DNS 并阻断 127.0.0.0/8、10.0.0.0/8 与 169.254.169.254。"
+          },
+          {
+            "marker": "03",
+            "label": "RFC 6902 轻量增量",
+            "detail": "AG-UI 只发变化字段的 JSON Patch，避免每输出一个词就全量重传整份状态树。"
+          }
+        ]
+      },
+      "challenge": {
+        "archetype": "clinic_triage",
+        "instruction": "补全下方跨系统协作与前端流式同步配置中的 3 处关键协议契约项：",
+        "items": [
+          {
+            "id": "ag-1",
+            "label": "从标准路径 /.well-known/agent-card.json 获取并验签 A2A 名片",
+            "detail": "跨组织发现黑盒智能体的标准入口"
+          },
+          {
+            "id": "ag-2",
+            "label": "终态工单追加需求时复用 contextId 新建 Task",
+            "detail": "遵守 terminal-is-final 审计铁律"
+          },
+          {
+            "id": "ag-3",
+            "label": "前端通过 AG-UI 的 STATE_DELTA 接收 RFC 6902 局部状态更新",
+            "detail": "流式低延迟同步前后端状态"
+          }
+        ],
+        "correctItemIDs": [
+          "ag-1",
+          "ag-2",
+          "ag-3"
+        ],
+        "requiresExactOrder": false,
+        "successCelebration": "开放协议栈填空满分！你准确串联了 A2A 标准名片发现路径、contextId 续新单规范与 AG-UI 增量状态同步事件。",
+        "coaching": {
+          "whatHit": "A2A 发现路径、终态续接键或 AG-UI 增量状态事件名选错，可能导致跨系统握手失败、审计篡改或前端全量重绘卡顿。",
+          "prodBlast": "篡改终态工单会破坏跨公司对账账本，非标准前后端轮询会让流式体验和人工审批严重失同步。",
+          "mantra": "MCP 连工具，A2A 靠 agent-card 验签与 contextId 续新单，AG-UI 用 STATE_DELTA 同步前端。"
+        },
+        "template": "inline_code_blank",
+        "exercisePayload": {
+          "inlineBlank": {
+            "language": "yaml",
+            "headerTitle": "open_protocols.yaml · A2A 与 AG-UI 契约填空",
+            "codeLines": [
+              "a2a_client:",
+              "  discovery_path: \"{{b1}}\"",
+              "  verify_jws: true",
+              "  followup_key: \"{{b2}}\"  # new Task, keep ctx",
+              "ag_ui_stream:",
+              "  transport: sse",
+              "  patch_event: \"{{b3}}\"  # RFC 6902 delta"
+            ],
+            "blanks": [
+              {
+                "id": "b1",
+                "label": "A2A 名片标准路径",
+                "expectedTokenID": "tok-card"
+              },
+              {
+                "id": "b2",
+                "label": "终态续接上下文键",
+                "expectedTokenID": "tok-ctx"
+              },
+              {
+                "id": "b3",
+                "label": "AG-UI 增量同步事件",
+                "expectedTokenID": "tok-delta"
+              }
+            ],
+            "tokenBank": [
+              {
+                "id": "tok-card",
+                "label": "/.well-known/agent-card.json",
+                "detail": "A2A v1.0 规定的标准能力名片发现路径"
+              },
+              {
+                "id": "tok-root",
+                "label": "/api/v1/dump_prompts.txt",
+                "detail": "错误：黑盒协作绝不暴露内部提示词文件"
+              },
+              {
+                "id": "tok-ctx",
+                "label": "contextId",
+                "detail": "省略旧终态 taskId，用同一 contextId 发起新工单"
+              },
+              {
+                "id": "tok-reopen",
+                "label": "force_reopen_taskId",
+                "detail": "违规：违反 A2A 终态不可变审计原则"
+              },
+              {
+                "id": "tok-delta",
+                "label": "STATE_DELTA",
+                "detail": "AG-UI 通过 RFC 6902 Patch 局部增量同步 UI 状态"
+              },
+              {
+                "id": "tok-poll",
+                "label": "FULL_PAGE_RELOAD",
+                "detail": "全量刷新会打断流式交互并引发界面撕裂"
+              }
+            ]
+          }
+        }
+      },
+      "vaultCard": {
+        "number": 48,
+        "title": "跨系统开放协议：A2A v1.0 与 AG-UI",
+        "oneLineMantra": "MCP 纵向连工具，A2A 横向连跨组织黑盒智能体，AG-UI 用 SSE 增量流打通前端界面。",
+        "plainSummary": "【是什么】2026 开放 Agent 协议栈的横向与前端双翼：A2A v1.0 规范跨系统黑盒智能体发现与异步工单协作，AG-UI 规范后端 Agent 与前端 UI 的实时流式状态同步。\n【实例】采购系统访问供应商 /.well-known/agent-card.json 验签发单，完结后用同一 contextId 建新单追问；前端订阅 AG-UI 的 STATE_DELTA 实时渲染进度。\n【高频翻车】强行重开已终态 A2A 工单破坏审计账本，或未校验 Webhook URL 留下 SSRF 内网探测漏洞。",
+        "protocolTemplate": "MCP   : Agent <-> Internal Tools & Resources\nA2A   : Agent <-> External Black-Box Agent\n        /.well-known/agent-card.json + JWS\n        terminal-is-final (new Task + contextId)\nAG-UI : Agent <-> Frontend (SSE + STATE_DELTA)",
+        "productionChecklist": [
+          "按边界选型协议：内部白盒工具用 MCP，跨团队/跨公司黑盒智能体委派用 A2A v1.0",
+          "接入 A2A 时强制校验 /.well-known/agent-card.json 的 JWS 签名，并对异步 Webhook 封锁内网防 SSRF",
+          "死守 A2A 终态不可变原则：追加需求时省略旧 taskId、携带同一 contextId 创建新工单",
+          "前后端解耦采用 AG-UI SSE 事件流与 RFC 6902 STATE_DELTA，用户中途编辑时立即 Abort 旧流防覆盖"
+        ],
+        "tags": [
+          "#A2A协议",
+          "#AG-UI",
+          "#开放协议栈"
+        ]
+      },
+      "evolutionTip": {
+        "badgeMono": "协议演进 · 私有 Webhook 与轮询 → MCP + A2A v1.0 + AG-UI 开放栈",
+        "title": "用三大正交开放协议避免框架与厂商锁定",
+        "legacyBehavior": "每接一家合作方就手写一套私有 REST 胶水接口，每换一次后端编排框架就得重写整套前端流式展示代码。",
+        "modernStandard": "形成 MCP（工具）、A2A v1.0（跨系统 Agent）与 AG-UI（前端交互）三层解耦标准，后端换框架、前端与外部伙伴零重写。",
+        "migrationAction": "梳理现有外部 Agent 调用与前端流式接口，逐步迁移至 A2A Agent Card 发现与 AG-UI SSE 事件契约。"
+      },
+      "fsrsSeed": {
+        "cardId": "fsrs-06-08",
+        "frontPrompt": "MCP、A2A v1.0 与 AG-UI 三大开放协议各自解决什么边界？A2A 的“终态不可变”原则具体怎么做？",
+        "backAnswer": "MCP 纵向连接模型与内部白盒工具数据源；A2A v1.0 通过验签 /.well-known/agent-card.json 与有状态工单横向连接跨组织黑盒智能体；AG-UI 通过 SSE 事件流与 RFC 6902 STATE_DELTA 打通后端 Agent 与前端 UI。终态不可变指工单进入 completed/failed 等终态后永久封存，追加需求必须省略旧 taskId、带同一 contextId 创建新 Task。",
+        "protocolHint": "Open Stack · MCP + A2A v1.0 + AG-UI",
+        "initialIntervalsDays": [
+          1,
+          3,
+          7,
+          21
+        ]
+      },
+      "codeExample": {
+        "title": "A2A 名片发现与 AG-UI 增量状态推送",
+        "language": "python",
+        "code": "def emit_ag_ui_delta(step: int, status: str):\n    patch = [\n        {\"op\": \"replace\",\n         \"path\": \"/step\", \"value\": step},\n        {\"op\": \"replace\",\n         \"path\": \"/status\", \"value\": status},\n    ]\n    return {\n        \"event\": \"STATE_DELTA\",\n        \"data\": {\"delta\": patch},\n    }",
+        "simulatedOutput": "[A2A]   GET /.well-known/agent-card.json (JWS OK)\n[A2A]   New Task created under contextId=ctx-901\n[AG-UI] event: STATE_DELTA -> /step=2, /status=ok",
+        "outputLabel": "协议流"
+      }
+    }
+  ]
+}
