@@ -21,7 +21,7 @@ public enum PrimaryTab: String, CaseIterable, Hashable, Identifiable, Sendable {
 
     public var accessibilityLabel: String {
         switch self {
-        case .pathMap: "课程路线，浏览全部 8 个学习单元"
+        case .pathMap: "课程路线，浏览全部 7 个学习单元"
         case .practiceLab: "专项练习，闪卡间隔复习与互动实验"
         case .craftVault: "知识笔记，检索与收藏课程卡片"
         case .profile: "我的成长，查看掌握进度、节奏与设置"
@@ -51,7 +51,6 @@ public enum PrimaryTab: String, CaseIterable, Hashable, Identifiable, Sendable {
 public enum PracticeHubSegment: String, CaseIterable, Hashable, Identifiable, Sendable {
     case flashcardReview
     case interactiveLabs
-    case playground
 
     public var id: String { rawValue }
 
@@ -59,7 +58,6 @@ public enum PracticeHubSegment: String, CaseIterable, Hashable, Identifiable, Se
         switch self {
         case .flashcardReview: "闪卡复习"
         case .interactiveLabs: "互动实验"
-        case .playground: "自由实验"
         }
     }
 
@@ -67,7 +65,6 @@ public enum PracticeHubSegment: String, CaseIterable, Hashable, Identifiable, Se
         switch self {
         case .flashcardReview: "rectangle.stack.fill"
         case .interactiveLabs: "wrench.and.screwdriver.fill"
-        case .playground: "cpu.fill"
         }
     }
 }

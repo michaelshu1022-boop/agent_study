@@ -3,6 +3,9 @@ import SwiftUI
 /// Strictly leaf-localized 6-step Harness trajectory scrubber and 3-guardrail switch lab
 /// delivering O(1) 120Hz fluidity across all 8 (`2^3`) guardrail combinations.
 public struct HarnessTraceScrubberLabView: View {
+    private let onDrillPassed: (@MainActor () -> Void)?
+
+    @Environment(\.colorScheme) private var colorScheme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.accessibilityDifferentiateWithoutColor) private var differentiateWithoutColor
     @ScaledMetric(relativeTo: .headline) private var toggleIconWidth: CGFloat = 24
@@ -10,12 +13,15 @@ public struct HarnessTraceScrubberLabView: View {
     @State private var config: HarnessGuardrailConfig = .bareMetal
     @State private var activeStepIndex: Int = 0
     @State private var showsMonoTrace: Bool = false
+    @State private var verifiedMaskKey: String?
     @State private var cursorHapticCount: Int = 0
     @State private var switchHapticCount: Int = 0
     @State private var verdictSuccessCount: Int = 0
     @State private var verdictFaultCount: Int = 0
 
-    public init() {}
+    public init(onDrillPassed: (@MainActor () -> Void)? = nil) {
+        self.onDrillPassed = onDrillPassed
+    }
 
     public var body: some View {
         let palette = SharedDesignTokens.spacePalette(for: PillarID.evalsErrorAnalysis.rawValue)
@@ -25,6 +31,10 @@ public struct HarnessTraceScrubberLabView: View {
         VStack(alignment: .leading, spacing: SharedDesignTokens.Space.sm16) {
             verdictSummaryCard(report: report, accent: palette.accent)
             guardrailSwitchSection(accent: palette.accent)
+            primaryVerifyButton(report: report)
+            if verifiedMaskKey == report.config.maskKey {
+                verificationBanner(report: report)
+            }
             stepPlaybackSection(report: report, activeIndex: clampedIndex, accent: palette.accent)
         }
         .onChange(of: config) { _, newValue in
@@ -34,6 +44,10 @@ public struct HarnessTraceScrubberLabView: View {
         .sensoryFeedback(.selection, trigger: switchHapticCount)
         .sensoryFeedback(.success, trigger: verdictSuccessCount)
         .sensoryFeedback(.warning, trigger: verdictFaultCount)
+    }
+
+    private var onTerracottaForeground: Color {
+        colorScheme == .dark ? SharedDesignTokens.canvasPrimary : SharedDesignTokens.inkPrimary
     }
 
     private func verdictSummaryCard(report: HarnessSimulationReport, accent: Color) -> some View {
@@ -116,6 +130,48 @@ public struct HarnessTraceScrubberLabView: View {
         }
     }
 
+    private func primaryVerifyButton(report: HarnessSimulationReport) -> some View {
+        let shape = RoundedRectangle(cornerRadius: SharedDesignTokens.Radius.inset, style: .continuous)
+        let isFullPass = report.verdictCode == .verifiedProductionPass
+        return Button { executeVerification(report: report) } label: {
+            HStack(spacing: SharedDesignTokens.Space.xs8) {
+                Image(systemName: isFullPass ? "checkmark.shield.fill" : "play.fill")
+                    .font(SharedTypography.subheadline.weight(.bold))
+                    .accessibilityHidden(true)
+                Text("执行验证 · 检测配置 \(report.config.maskKey)")
+                    .font(SharedTypography.cardTitle)
+            }
+            .foregroundStyle(isFullPass ? (colorScheme == .dark ? SharedDesignTokens.canvasPrimary : Color.white) : onTerracottaForeground)
+            .frame(maxWidth: .infinity, minHeight: SharedDesignTokens.minimumTapTarget + 8)
+            .background {
+                shape.fill(isFullPass ? SharedDesignTokens.statusVerified : SharedDesignTokens.accentTerracotta)
+            }
+            .contentShape(.rect)
+        }
+        .buttonStyle(TactilePressButtonStyle())
+    }
+
+    private func verificationBanner(report: HarnessSimulationReport) -> some View {
+        let isPass = report.verdictCode == .verifiedProductionPass
+        let tint = isPass ? SharedDesignTokens.statusVerified : SharedDesignTokens.statusFault
+        let shape = RoundedRectangle(cornerRadius: SharedDesignTokens.Radius.inset, style: .continuous)
+        return VStack(alignment: .leading, spacing: SharedDesignTokens.Space.xxs4) {
+            SemanticStatusBadgeView(
+                label: isPass ? "验证通过 · 可安全上线 (pass^8 \(report.passAt8Percent)%)" : "存在放行风险 · 建议补齐缺失护栏",
+                tone: isPass ? .verified : .fault,
+                systemImage: isPass ? "checkmark.seal.fill" : "exclamationmark.triangle.fill"
+            )
+            Text(report.explanation)
+                .font(SharedTypography.footnote)
+                .foregroundStyle(SharedDesignTokens.inkPrimary)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .padding(SharedDesignTokens.Space.compact12)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background { shape.fill(tint.opacity(0.08)) }
+        .overlay { shape.strokeBorder(tint.opacity(0.45), lineWidth: 1.5) }
+    }
+
     private func presetButton(title: String, isActive: Bool, accent: Color, action: @escaping @MainActor () -> Void) -> some View {
         let shape = RoundedRectangle(cornerRadius: SharedDesignTokens.Radius.inset, style: .continuous)
         return Button(action: action) {
@@ -137,6 +193,7 @@ public struct HarnessTraceScrubberLabView: View {
                         lineWidth: isActive ? (differentiateWithoutColor ? 2 : 1.5) : 1
                     )
                 }
+                .contentShape(.rect)
         }
         .buttonStyle(TactilePressButtonStyle())
         .accessibilityAddTraits(isActive ? .isSelected : [])
@@ -189,6 +246,7 @@ public struct HarnessTraceScrubberLabView: View {
                     .frame(minWidth: SharedDesignTokens.minimumTapTarget, minHeight: SharedDesignTokens.minimumTapTarget)
                     .background { shape.fill(SharedDesignTokens.surfaceCard) }
                     .overlay { shape.strokeBorder(SharedDesignTokens.borderHairline, lineWidth: 1) }
+                    .contentShape(.rect)
             }
             .buttonStyle(TactilePressButtonStyle())
             .disabled(activeIndex == 0)
@@ -201,6 +259,7 @@ public struct HarnessTraceScrubberLabView: View {
                     .frame(minWidth: SharedDesignTokens.minimumTapTarget, minHeight: SharedDesignTokens.minimumTapTarget)
                     .background { shape.fill(SharedDesignTokens.surfaceCard) }
                     .overlay { shape.strokeBorder(SharedDesignTokens.borderHairline, lineWidth: 1) }
+                    .contentShape(.rect)
             }
             .buttonStyle(TactilePressButtonStyle())
             .disabled(activeIndex >= report.steps.count - 1)
@@ -217,6 +276,33 @@ public struct HarnessTraceScrubberLabView: View {
                 VStack(alignment: .leading, spacing: SharedDesignTokens.Space.xs8) {
                     stepLeading
                     stepButtons
+                }
+            }
+
+            HStack(spacing: SharedDesignTokens.Space.xxs4) {
+                ForEach(report.steps) { step in
+                    let isSelected = step.index == activeIndex
+                    Button { selectStep(step.index) } label: {
+                        Text("0\(step.index + 1)")
+                            .font(SharedTypography.protocolBadge)
+                            .monospacedDigit()
+                            .foregroundStyle(isSelected ? SharedDesignTokens.inkPrimary : SharedDesignTokens.inkSecondary)
+                            .frame(maxWidth: .infinity, minHeight: SharedDesignTokens.minimumTapTarget)
+                            .background {
+                                if isSelected {
+                                    ZStack { shape.fill(SharedDesignTokens.surfaceCard); shape.fill(step.tone.tintColor.opacity(0.14)) }
+                                } else {
+                                    shape.fill(SharedDesignTokens.surfaceInset)
+                                }
+                            }
+                            .overlay {
+                                shape.strokeBorder(isSelected ? step.tone.tintColor : SharedDesignTokens.borderHairline, lineWidth: isSelected ? 1.5 : 1)
+                            }
+                            .contentShape(.rect)
+                    }
+                    .buttonStyle(TactilePressButtonStyle())
+                    .accessibilityLabel("第 \(step.index + 1) 步，\(step.shortTitle)")
+                    .accessibilityAddTraits(isSelected ? .isSelected : [])
                 }
             }
 
@@ -275,6 +361,19 @@ public struct HarnessTraceScrubberLabView: View {
         case .fault: "高危风险"
         case .neutral: "正常执行"
         case .accent: "重点关注"
+        }
+    }
+
+    private func executeVerification(report: HarnessSimulationReport) {
+        withAnimation(SharedDesignTokens.standardSpring(reduceMotion: reduceMotion)) {
+            verifiedMaskKey = report.config.maskKey
+            activeStepIndex = report.interceptedStepIndex ?? max(0, report.steps.count - 1)
+            if report.verdictCode == .verifiedProductionPass {
+                verdictSuccessCount += 1
+                onDrillPassed?()
+            } else {
+                verdictFaultCount += 1
+            }
         }
     }
 

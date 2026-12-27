@@ -100,7 +100,7 @@ public struct InteractiveDarkCodeCardView: View {
             Text(example.title)
                 .font(SharedTypography.footnote.weight(.semibold))
                 .foregroundStyle(DarkPalette.titleInk)
-                .lineLimit(2)
+                .multilineTextAlignment(.leading)
                 .fixedSize(horizontal: false, vertical: true)
         }
     }
@@ -308,7 +308,7 @@ public struct InteractiveDarkCodeCardView: View {
                 Text(example.outputLabel)
                     .font(SharedTypography.footnote.weight(.medium))
                     .foregroundStyle(DarkPalette.mutedInk)
-                    .lineLimit(2)
+                    .multilineTextAlignment(.leading)
                     .fixedSize(horizontal: false, vertical: true)
 
                 Spacer(minLength: 0)
@@ -364,5 +364,122 @@ public struct InteractiveDarkCodeCardView: View {
         if willExpand {
             onRunPreview?()
         }
+    }
+}
+
+// MARK: - Deterministic Protocol Metadata & Anatomy Parser
+
+internal enum ProtocolFieldTone: Hashable, Sendable { case accent, verified, warning, neutral }
+
+internal struct ProtocolInspectorMeta: Hashable, Sendable {
+    let protocolTag, sourceActor, targetActor, syntaxLanguage: String
+}
+
+internal struct ProtocolAnatomyRow: Identifiable, Hashable, Sendable {
+    let id: Int
+    let fieldName, typeBadge, valueText: String
+    let tone: ProtocolFieldTone
+}
+
+internal struct ProtocolChecklistEntry: Hashable, Sendable {
+    let title: String?
+    let detail: String
+}
+
+internal enum ProtocolInspectorParser: Sendable {
+    static func inspectMeta(label: String, payload: String) -> ProtocolInspectorMeta {
+        let lowerLabel = label.lowercased()
+        let lowerBody = payload.lowercased()
+
+        if lowerLabel.contains("mcp") || lowerLabel.contains("a2a") || lowerBody.contains("jsonrpc") {
+            return ProtocolInspectorMeta(protocolTag: "JSON-RPC", sourceActor: "Agent / Host", targetActor: "MCP / Server", syntaxLanguage: "json")
+        }
+        if lowerLabel.contains("sql") || (lowerBody.contains("select ") && lowerBody.contains("from ")) {
+            return ProtocolInspectorMeta(protocolTag: "SQL", sourceActor: "Agent / Planner", targetActor: "SQL / DB", syntaxLanguage: "sql")
+        }
+        if lowerLabel.contains("http") || payload.contains("POST ") || payload.contains("GET ") || payload.contains("HTTP/") {
+            return ProtocolInspectorMeta(protocolTag: "HTTP", sourceActor: "Agent / Client", targetActor: "LLM / API", syntaxLanguage: "http")
+        }
+        if lowerLabel.contains("schema") || lowerBody.contains("basemodel") || lowerBody.contains("\"properties\"") || lowerBody.contains("\"required\"") {
+            return ProtocolInspectorMeta(protocolTag: "JSON Schema", sourceActor: "Agent / Client", targetActor: "Tool / Schema", syntaxLanguage: lowerBody.contains("class ") ? "python" : "json")
+        }
+        if lowerLabel.contains("python") || payload.contains("def ") || payload.contains("import ") {
+            return ProtocolInspectorMeta(protocolTag: "Python", sourceActor: "Agent / Host", targetActor: "Tool / Runtime", syntaxLanguage: "python")
+        }
+        let lang = payload.trimmingCharacters(in: .whitespacesAndNewlines).hasPrefix("{") ? "json" : "yaml"
+        return ProtocolInspectorMeta(protocolTag: "Workflow", sourceActor: "Agent / Client", targetActor: "Tool / LLM", syntaxLanguage: lang)
+    }
+
+    static func parseAnatomy(payload: String) -> [ProtocolAnatomyRow] {
+        let skip: Set<String> = ["{", "}", "]", "},", ");", ")"]
+        let lines = payload
+            .components(separatedBy: .newlines)
+            .map { $0.trimmingCharacters(in: .whitespaces) }
+            .filter { !$0.isEmpty && !skip.contains($0) }
+
+        var rows: [ProtocolAnatomyRow] = []
+        for line in lines where rows.count < 10 {
+            if let parsed = parseLine(line, id: rows.count) { rows.append(parsed) }
+        }
+        guard !rows.isEmpty else {
+            return lines.prefix(6).enumerated().map { idx, line in
+                ProtocolAnatomyRow(id: idx, fieldName: "Line \(idx + 1)", typeBadge: "STEP", valueText: line, tone: .neutral)
+            }
+        }
+        return rows
+    }
+
+    private static func parseLine(_ line: String, id: Int) -> ProtocolAnatomyRow? {
+        if line.hasPrefix("#") || line.hasPrefix("//") {
+            let text = String(line.drop(while: { $0 == "#" || $0 == "/" || $0 == " " }))
+            guard !text.isEmpty else { return nil }
+            if let colon = text.firstIndex(of: ":"), text.distance(from: text.startIndex, to: colon) <= 22 {
+                let key = String(text[..<colon]).trimmingCharacters(in: .whitespaces)
+                let val = String(text[text.index(after: colon)...]).trimmingCharacters(in: .whitespaces)
+                let isWarn = key.contains("坑") || key.contains("高危") || key.contains("旧")
+                return ProtocolAnatomyRow(id: id, fieldName: key, typeBadge: isWarn ? "RISK" : "RULE", valueText: val, tone: isWarn ? .warning : .accent)
+            }
+            return ProtocolAnatomyRow(id: id, fieldName: "说明", typeBadge: "NOTE", valueText: text, tone: .neutral)
+        }
+        if line.hasPrefix("POST ") || line.hasPrefix("GET ") || line.hasPrefix("PUT ") || line.hasPrefix("HTTP/") {
+            let parts = line.split(separator: " ", maxSplits: 1).map(String.init)
+            return ProtocolAnatomyRow(id: id, fieldName: parts[0], typeBadge: "HTTP", valueText: parts.count > 1 ? parts[1] : "", tone: .verified)
+        }
+        if line.hasPrefix("->") || line.hasPrefix("<-") {
+            let isReturn = line.hasPrefix("<-")
+            let rest = String(line.dropFirst(2)).trimmingCharacters(in: .whitespaces)
+            return ProtocolAnatomyRow(id: id, fieldName: isReturn ? "回传结果" : "发起调用", typeBadge: isReturn ? "RET" : "CALL", valueText: rest, tone: isReturn ? .verified : .accent)
+        }
+        if line.hasPrefix("\""), let colon = line.firstIndex(of: ":") {
+            let rawKey = String(line[..<colon]).trimmingCharacters(in: CharacterSet(charactersIn: "\" "))
+            let rawVal = String(line[line.index(after: colon)...]).trimmingCharacters(in: CharacterSet(charactersIn: " ,"))
+            return ProtocolAnatomyRow(id: id, fieldName: rawKey, typeBadge: inferValueBadge(rawVal), valueText: rawVal.trimmingCharacters(in: CharacterSet(charactersIn: "\"")), tone: .accent)
+        }
+        if line.hasPrefix("def ") || line.hasPrefix("class ") {
+            let isClass = line.hasPrefix("class ")
+            let body = String(line.dropFirst(isClass ? 6 : 4)).trimmingCharacters(in: CharacterSet(charactersIn: ": "))
+            let name = body.split(separator: "(", maxSplits: 1).first.map(String.init) ?? body
+            return ProtocolAnatomyRow(id: id, fieldName: name, typeBadge: isClass ? "SCHEMA" : "FN", valueText: body, tone: .accent)
+        }
+        if let eq = line.firstIndex(of: "="), !line.contains("=="), line.distance(from: line.startIndex, to: eq) <= 24 {
+            let key = String(line[..<eq]).trimmingCharacters(in: .whitespaces)
+            let val = String(line[line.index(after: eq)...]).trimmingCharacters(in: .whitespaces)
+            return ProtocolAnatomyRow(id: id, fieldName: key, typeBadge: inferValueBadge(val), valueText: val, tone: .verified)
+        }
+        if let colon = line.firstIndex(of: ":"), line.distance(from: line.startIndex, to: colon) <= 24 {
+            let key = String(line[..<colon]).trimmingCharacters(in: .whitespaces)
+            let val = String(line[line.index(after: colon)...]).trimmingCharacters(in: .whitespaces)
+            return ProtocolAnatomyRow(id: id, fieldName: key, typeBadge: inferValueBadge(val), valueText: val, tone: .accent)
+        }
+        return ProtocolAnatomyRow(id: id, fieldName: "步骤 \(id + 1)", typeBadge: "STEP", valueText: line, tone: .neutral)
+    }
+
+    private static func inferValueBadge(_ val: String) -> String {
+        if val.hasPrefix("{") { return "OBJ" }
+        if val.hasPrefix("[") { return "ARR" }
+        if val == "true" || val == "false" || val == "True" || val == "False" { return "BOOL" }
+        if val.first?.isNumber == true || val.hasPrefix("-") { return "NUM" }
+        if val.hasPrefix("\"") || val.hasPrefix("'") { return "STR" }
+        return "EXPR"
     }
 }

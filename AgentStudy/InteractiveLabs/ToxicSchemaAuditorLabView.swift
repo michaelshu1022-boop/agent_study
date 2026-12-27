@@ -4,6 +4,7 @@ import SwiftUI
 /// model-visible raw definitions to identify hidden security or protocol issues.
 public struct ToxicSchemaAuditorLabView: View {
     private let scenarios: [ToxicSchemaScenario]
+    private let onDrillPassed: (@MainActor () -> Void)?
 
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -16,8 +17,12 @@ public struct ToxicSchemaAuditorLabView: View {
     @State private var showsForensicHint: Bool = false
     @State private var evaluationResult: AttemptEvaluationResult?
 
-    public init(scenarios: [ToxicSchemaScenario] = InteractiveLabFixtures.toxicScenarios) {
+    public init(
+        scenarios: [ToxicSchemaScenario] = InteractiveLabFixtures.toxicScenarios,
+        onDrillPassed: (@MainActor () -> Void)? = nil
+    ) {
         self.scenarios = scenarios
+        self.onDrillPassed = onDrillPassed
         self._selectedScenarioID = State(initialValue: scenarios.first?.id ?? "")
     }
 
@@ -35,8 +40,8 @@ public struct ToxicSchemaAuditorLabView: View {
                 uiPreviewCard(for: scenario, accent: palette.accent)
             }
 
-            hintDisclosure(note: scenario.forensicNote, accent: palette.accent)
             primarySubmitButton
+            hintDisclosure(note: scenario.forensicNote, accent: palette.accent)
         }
         .sensoryFeedback(.selection, trigger: selectedScenarioID)
         .sensoryFeedback(.selection, trigger: selectedLineIDs)
@@ -117,6 +122,7 @@ public struct ToxicSchemaAuditorLabView: View {
                     )
                     .background { shape.fill(SharedDesignTokens.surfaceCard) }
                     .overlay { shape.strokeBorder(SharedDesignTokens.borderHairline, lineWidth: 1) }
+                    .contentShape(.rect)
             }
             .buttonStyle(TactilePressButtonStyle())
             .disabled(count <= 1)
@@ -132,6 +138,7 @@ public struct ToxicSchemaAuditorLabView: View {
                     )
                     .background { shape.fill(SharedDesignTokens.surfaceCard) }
                     .overlay { shape.strokeBorder(SharedDesignTokens.borderHairline, lineWidth: 1) }
+                    .contentShape(.rect)
             }
             .buttonStyle(TactilePressButtonStyle())
             .disabled(count <= 1)
@@ -176,13 +183,15 @@ public struct ToxicSchemaAuditorLabView: View {
                     lineWidth: isActive ? (differentiateWithoutColor ? 2 : 1.5) : 1
                 )
             }
+            .contentShape(.rect)
         }
         .buttonStyle(TactilePressButtonStyle())
         .accessibilityAddTraits(isActive ? .isSelected : [])
     }
 
     private func uiPreviewCard(for scenario: ToxicSchemaScenario, accent: Color) -> some View {
-        CraftSurfaceCardView {
+        let shape = RoundedRectangle(cornerRadius: SharedDesignTokens.Radius.inset, style: .continuous)
+        return CraftSurfaceCardView {
             VStack(alignment: .leading, spacing: SharedDesignTokens.Space.compact12) {
                 SemanticStatusBadgeView(label: scenario.uiBadgeText, tone: .warning, systemImage: "eye.slash.fill")
                 Text(scenario.uiSurfaceSummary)
@@ -199,7 +208,10 @@ public struct ToxicSchemaAuditorLabView: View {
                             .font(SharedTypography.subheadline.weight(.semibold))
                             .foregroundStyle(SharedDesignTokens.inkPrimary)
                     }
-                    .frame(minHeight: SharedDesignTokens.minimumTapTarget)
+                    .frame(maxWidth: .infinity, minHeight: SharedDesignTokens.minimumTapTarget)
+                    .background { shape.fill(accent.opacity(0.10)) }
+                    .overlay { shape.strokeBorder(accent.opacity(0.45), lineWidth: 1.5) }
+                    .contentShape(.rect)
                 }
                 .buttonStyle(TactilePressButtonStyle())
             }
@@ -223,7 +235,9 @@ public struct ToxicSchemaAuditorLabView: View {
                                 .foregroundStyle(SharedDesignTokens.inkPrimary)
                         }
                         .font(SharedTypography.footnote.weight(.semibold))
+                        .padding(.horizontal, SharedDesignTokens.Space.xs8)
                         .frame(minHeight: SharedDesignTokens.minimumTapTarget)
+                        .contentShape(.rect)
                     }
                     .buttonStyle(TactilePressButtonStyle())
                 }
@@ -321,14 +335,34 @@ public struct ToxicSchemaAuditorLabView: View {
 
     private var primarySubmitButton: some View {
         let shape = RoundedRectangle(cornerRadius: SharedDesignTokens.Radius.inset, style: .continuous)
+        let isReady = !selectedLineIDs.isEmpty
+        let title = isReady
+            ? "提交审计（已标记 \(selectedLineIDs.count) 行）"
+            : (isInspectingRawPayload ? "请先点选风险代码行" : "请先切换到底层定义选出风险行")
+
         return Button(action: submitAudit) {
-            Text("检查答案")
-                .font(SharedTypography.cardTitle)
-                .foregroundStyle(onTerracottaForeground)
-                .frame(maxWidth: .infinity, minHeight: SharedDesignTokens.minimumTapTarget + 4)
-                .background { shape.fill(SharedDesignTokens.accentTerracotta) }
+            HStack(spacing: SharedDesignTokens.Space.xs8) {
+                Image(systemName: isReady ? "checkmark.shield.fill" : "hand.tap.fill")
+                    .font(SharedTypography.subheadline.weight(.bold))
+                    .accessibilityHidden(true)
+                Text(title)
+                    .font(SharedTypography.cardTitle)
+                    .monospacedDigit()
+            }
+            .foregroundStyle(isReady ? onTerracottaForeground : SharedDesignTokens.inkSecondary)
+            .frame(maxWidth: .infinity, minHeight: SharedDesignTokens.minimumTapTarget + 8)
+            .background {
+                shape.fill(isReady ? SharedDesignTokens.accentTerracotta : SharedDesignTokens.surfaceInset)
+            }
+            .overlay {
+                if !isReady {
+                    shape.strokeBorder(SharedDesignTokens.borderHairline, lineWidth: 1)
+                }
+            }
+            .contentShape(.rect)
         }
         .buttonStyle(TactilePressButtonStyle())
+        .disabled(!isReady)
     }
 
     private var onTerracottaForeground: Color {
@@ -370,10 +404,14 @@ public struct ToxicSchemaAuditorLabView: View {
     }
 
     private func submitAudit() {
-        evaluationResult = PracticeAttemptEvaluator.evaluate(
+        let result = PracticeAttemptEvaluator.evaluate(
             challenge: activeScenario.asLessonChallenge,
             selectedItemIDs: selectedLineIDs.sorted()
         )
+        evaluationResult = result
+        if result.isPassed {
+            onDrillPassed?()
+        }
     }
 
     private func handleRetry() { evaluationResult = nil }

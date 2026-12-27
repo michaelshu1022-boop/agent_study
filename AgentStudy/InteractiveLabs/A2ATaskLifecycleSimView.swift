@@ -3,6 +3,8 @@ import SwiftUI
 /// Interactive A2A 8-state lifecycle simulator demonstrating Agent Card discovery paths,
 /// all 4 terminal states, `terminal-is-final` protection, and `contextId` continuation.
 public struct A2ATaskLifecycleSimView: View {
+    private let onDrillPassed: (@MainActor () -> Void)?
+
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.accessibilityDifferentiateWithoutColor) private var differentiateWithoutColor
@@ -18,16 +20,21 @@ public struct A2ATaskLifecycleSimView: View {
     @State private var selectionHapticCount: Int = 0
     @State private var successHapticCount: Int = 0
     @State private var warningHapticCount: Int = 0
+    @State private var hasVerifiedTerminalGuard: Bool = false
+    @State private var hasStartedFollowUpTask: Bool = false
+    @State private var hasReportedPass: Bool = false
 
-    public init() {}
+    public init(onDrillPassed: (@MainActor () -> Void)? = nil) {
+        self.onDrillPassed = onDrillPassed
+    }
 
     public var body: some View {
         let palette = SharedDesignTokens.spacePalette(for: PillarID.planningMultiAgent.rawValue)
 
         VStack(alignment: .leading, spacing: SharedDesignTokens.Space.sm16) {
             activeTaskBanner(accent: palette.accent)
-            eightStateAtlasSection(accent: palette.accent)
             transitionControlSection(accent: palette.accent)
+            eightStateAtlasSection(accent: palette.accent)
             wireHistoryDisclosure(accent: palette.accent)
             agentCardDisclosure(accent: palette.accent)
         }
@@ -38,7 +45,8 @@ public struct A2ATaskLifecycleSimView: View {
     }
 
     private func activeTaskBanner(accent: Color) -> some View {
-        CraftSurfaceCardView {
+        let missionDone = hasVerifiedTerminalGuard && hasStartedFollowUpTask
+        return CraftSurfaceCardView {
             VStack(alignment: .leading, spacing: SharedDesignTokens.Space.compact12) {
                 ViewThatFits(in: .horizontal) {
                     HStack(spacing: SharedDesignTokens.Space.xs8) { taskIdentityBadges(accent: accent) }
@@ -49,6 +57,11 @@ public struct A2ATaskLifecycleSimView: View {
                     .font(SharedTypography.cardTitle)
                     .foregroundStyle(SharedDesignTokens.inkPrimary)
                     .fixedSize(horizontal: false, vertical: true)
+
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: SharedDesignTokens.Space.xs8) { missionProgressBadges(missionDone: missionDone) }
+                    VStack(alignment: .leading, spacing: SharedDesignTokens.Space.xxs4) { missionProgressBadges(missionDone: missionDone) }
+                }
 
                 if let rejectionBannerText {
                     VStack(alignment: .leading, spacing: SharedDesignTokens.Space.xxs4) {
@@ -69,6 +82,24 @@ public struct A2ATaskLifecycleSimView: View {
         }
         .offset(x: reduceMotion ? 0 : bounceOffsetX)
         .opacity(reduceMotion ? flashOpacity : 1.0)
+    }
+
+    @ViewBuilder
+    private func missionProgressBadges(missionDone: Bool) -> some View {
+        if missionDone {
+            SemanticStatusBadgeView(label: "演练通关 · 已掌握终态与续建", tone: .verified, systemImage: "checkmark.seal.fill")
+        } else {
+            SemanticStatusBadgeView(
+                label: hasVerifiedTerminalGuard ? "1. 已验证终态保护" : "1. 触发一次终态保护",
+                tone: hasVerifiedTerminalGuard ? .verified : .neutral,
+                systemImage: hasVerifiedTerminalGuard ? "checkmark.circle.fill" : "circle"
+            )
+            SemanticStatusBadgeView(
+                label: hasStartedFollowUpTask ? "2. 已同上下文续建" : "2. 同 contextId 续建",
+                tone: hasStartedFollowUpTask ? .verified : .neutral,
+                systemImage: hasStartedFollowUpTask ? "checkmark.circle.fill" : "circle"
+            )
+        }
     }
 
     @ViewBuilder
@@ -149,14 +180,23 @@ public struct A2ATaskLifecycleSimView: View {
 
         return VStack(alignment: .leading, spacing: SharedDesignTokens.Space.compact12) {
             HStack(spacing: SharedDesignTokens.Space.xs8) {
-                Text(machine.state.isTerminal ? "任务已进入终态，可验证终态保护" : "选择下一步状态事件")
+                Text(machine.state.isTerminal ? "任务已进入终态，可验证终态保护" : "触发状态事件推进任务")
                     .font(SharedTypography.cardTitle)
                     .foregroundStyle(SharedDesignTokens.inkPrimary)
                 Spacer(minLength: SharedDesignTokens.Space.xs8)
-                Button("重置状态", action: resetMachine)
+                Button(action: resetMachine) {
+                    HStack(spacing: SharedDesignTokens.Space.xxs4) {
+                        Image(systemName: "arrow.counterclockwise")
+                            .accessibilityHidden(true)
+                        Text("重置")
+                    }
                     .font(SharedTypography.footnote.weight(.semibold))
                     .foregroundStyle(SharedDesignTokens.inkSecondary)
+                    .padding(.horizontal, SharedDesignTokens.Space.xs8)
                     .frame(minHeight: SharedDesignTokens.minimumTapTarget)
+                    .contentShape(.rect)
+                }
+                .buttonStyle(TactilePressButtonStyle())
             }
 
             if machine.state.isTerminal {
@@ -174,7 +214,7 @@ public struct A2ATaskLifecycleSimView: View {
                     }
                     .padding(.horizontal, SharedDesignTokens.Space.compact12)
                     .padding(.vertical, SharedDesignTokens.Space.xs8)
-                    .frame(maxWidth: .infinity, minHeight: SharedDesignTokens.minimumTapTarget)
+                    .frame(maxWidth: .infinity, minHeight: SharedDesignTokens.minimumTapTarget + 4)
                     .background {
                         ZStack {
                             shape.fill(SharedDesignTokens.surfaceCard)
@@ -182,6 +222,7 @@ public struct A2ATaskLifecycleSimView: View {
                         }
                     }
                     .overlay { shape.strokeBorder(SharedDesignTokens.statusFault, lineWidth: differentiateWithoutColor ? 2 : 1.5) }
+                    .contentShape(.rect)
                 }
                 .buttonStyle(TactilePressButtonStyle())
 
@@ -193,8 +234,9 @@ public struct A2ATaskLifecycleSimView: View {
                         .fixedSize(horizontal: false, vertical: true)
                         .padding(.horizontal, SharedDesignTokens.Space.compact12)
                         .padding(.vertical, SharedDesignTokens.Space.xs8)
-                        .frame(maxWidth: .infinity, minHeight: SharedDesignTokens.minimumTapTarget + 4)
+                        .frame(maxWidth: .infinity, minHeight: SharedDesignTokens.minimumTapTarget + 8)
                         .background { shape.fill(SharedDesignTokens.statusVerified) }
+                        .contentShape(.rect)
                 }
                 .buttonStyle(TactilePressButtonStyle())
             } else {
@@ -318,6 +360,8 @@ public struct A2ATaskLifecycleSimView: View {
     private func triggerTerminalBounce() {
         let outcome = machine.apply(.sendFollowUpMessage)
         rejectionBannerText = outcome.detail
+        hasVerifiedTerminalGuard = true
+        checkMissionCompletion()
         warningHapticCount += 1
 
         cancelBounceAnimation()
@@ -352,8 +396,16 @@ public struct A2ATaskLifecycleSimView: View {
         withAnimation(SharedDesignTokens.standardSpring(reduceMotion: reduceMotion)) {
             _ = machine.startFollowUpTask()
             rejectionBannerText = nil
+            hasStartedFollowUpTask = true
+            checkMissionCompletion()
             successHapticCount += 1
         }
+    }
+
+    private func checkMissionCompletion() {
+        guard hasVerifiedTerminalGuard, hasStartedFollowUpTask, !hasReportedPass else { return }
+        hasReportedPass = true
+        onDrillPassed?()
     }
 
     private func resetMachine() {

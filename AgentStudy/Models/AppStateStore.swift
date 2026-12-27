@@ -13,6 +13,7 @@ public final class AppStateStore {
     public var activePillar: PillarID = PillarID.learningOrder.first ?? .llmFoundations
     public var tabPaths: [PrimaryTab: [AppDestination]] = [:]
     public var selectedPracticeSegment: PracticeHubSegment = .flashcardReview
+    public var isImmersivePracticeActive: Bool = false
     public var isCommandPalettePresented = false
 
     public private(set) var streakDays: Int = 0
@@ -166,6 +167,7 @@ public final class AppStateStore {
     }
 
     public func selectTab(_ tab: PrimaryTab) {
+        if isImmersivePracticeActive { isImmersivePracticeActive = false }
         guard selectedTab != tab else { return }
         selectedTab = tab
     }

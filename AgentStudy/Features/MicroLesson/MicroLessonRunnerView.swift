@@ -32,9 +32,6 @@ public struct MicroLessonRunnerView: View {
         }
         .adaptiveNavigationBarHidden()
         .task(id: chapter.id) { await store.load(for: chapter) }
-        .sheet(item: $bindableStore.coachingResult, onDismiss: { store.handleCoachingSheetDismissed() }) { result in
-            coachingSheet(result: result)
-        }
         .sheet(isPresented: $bindableStore.isShowingRemediationSheet, onDismiss: { store.handleRemediationSheetDismissed() }) {
             if let remediationCase = store.activeRemediationCase {
                 remediationSheet(remediationCase: remediationCase)
@@ -72,27 +69,6 @@ public struct MicroLessonRunnerView: View {
             onToggleFavorite: { Task { await store.toggleCurrentCardFavorite() } },
             onContinueNext: { _ in store.openNextChapterIfAvailable() },
             onReturnToMap: { dismiss() }
-        )
-    }
-
-    private func coachingSheet(result: AttemptEvaluationResult) -> some View {
-        CoachingFeedbackSheetView(
-            result: result, pillar: chapter.pillar,
-            protocolReferenceTitle: store.currentLesson?.protocolDrawer.protocolLabel,
-            primaryActionTitle: store.coachingPrimaryActionTitle,
-            missContinueTitle: "继续",
-            missFooterNote: "没关系，已悄悄记入本课末尾的「错题回炉」，点「继续」即可往前走。",
-            showsRetryOnMiss: false,
-            onRetry: { store.retryChallengeFromCoaching() },
-            onPrimaryAction: {
-                store.continueAfterCoaching()
-                if result.isPassed && !store.hasPendingMissedReview {
-                    Task { await store.persistLessonCompletionIfNeeded() }
-                }
-            },
-            onInspectProtocol: {
-                withAnimation(SharedDesignTokens.standardSpring(reduceMotion: reduceMotion)) { store.openProtocolDrawerFromCoaching() }
-            }
         )
     }
 
@@ -282,28 +258,58 @@ public struct MicroLessonRunnerView: View {
         palette: SharedDesignTokens.WorldSpacePalette,
         isProtocolDrawerExpanded: Binding<Bool>
     ) -> some View {
-        ScrollViewReader { proxy in
-            ScrollView {
-                VStack(alignment: .leading, spacing: 0) {
-                    Color.clear.frame(height: 0).id("step-top-anchor")
-                    VStack(alignment: .leading, spacing: SharedDesignTokens.Space.sm16) {
-                        activeStepContent(lesson: lesson, palette: palette, isProtocolDrawerExpanded: isProtocolDrawerExpanded)
+        let hasBanner = store.activeFeedbackBanner != nil
+        return ZStack(alignment: .bottom) {
+            ScrollViewReader { proxy in
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 0) {
+                        Color.clear.frame(height: 0).id("step-top-anchor")
+                        VStack(alignment: .leading, spacing: SharedDesignTokens.Space.sm16) {
+                            activeStepContent(lesson: lesson, palette: palette, isProtocolDrawerExpanded: isProtocolDrawerExpanded)
+                        }
                     }
+                    .padding(.horizontal, SharedDesignTokens.Space.sm16)
+                    .padding(.top, SharedDesignTokens.Space.compact12)
+                    .padding(.bottom, hasBanner ? 248 : SharedDesignTokens.Space.sm16)
+                    .frame(maxWidth: 720, alignment: .leading)
+                    .frame(maxWidth: .infinity)
                 }
-                .padding(.horizontal, SharedDesignTokens.Space.sm16)
-                .padding(.top, SharedDesignTokens.Space.compact12)
-                .padding(.bottom, SharedDesignTokens.Space.sm16)
-                .frame(maxWidth: 720, alignment: .leading)
-                .frame(maxWidth: .infinity)
+                .scrollIndicators(.hidden)
+                .adaptiveBottomActionBar(isPresented: !hasBanner) { stickyBottomActionBar(lesson: lesson) }
+                .onChange(of: store.activeStep) { _, _ in
+                    withAnimation(SharedDesignTokens.standardSpring(reduceMotion: reduceMotion)) { proxy.scrollTo("step-top-anchor", anchor: .top) }
+                }
+                .onChange(of: store.protocolDrawerFocusTrigger) { _, _ in
+                    withAnimation(SharedDesignTokens.standardSpring(reduceMotion: reduceMotion)) { proxy.scrollTo("protocol-drawer-anchor", anchor: .top) }
+                }
             }
-            .scrollIndicators(.hidden)
-            .adaptiveBottomActionBar { stickyBottomActionBar(lesson: lesson) }
-            .onChange(of: store.activeStep) { _, _ in
-                withAnimation(SharedDesignTokens.standardSpring(reduceMotion: reduceMotion)) { proxy.scrollTo("step-top-anchor", anchor: .top) }
+
+            if let banner = store.activeFeedbackBanner {
+                celebrationBannerOverlay(banner: banner)
+                    .transition(celebrationBannerTransition)
+                    .zIndex(20)
             }
-            .onChange(of: store.protocolDrawerFocusTrigger) { _, _ in
-                withAnimation(SharedDesignTokens.standardSpring(reduceMotion: reduceMotion)) { proxy.scrollTo("protocol-drawer-anchor", anchor: .top) }
-            }
+        }
+        .animation(SharedDesignTokens.standardSpring(reduceMotion: reduceMotion), value: store.activeFeedbackBanner?.id)
+        .sensoryFeedback(trigger: store.activeFeedbackBanner?.id) { _, _ in
+            guard let banner = store.activeFeedbackBanner else { return nil }
+            return banner.isPassed ? .success : .warning
+        }
+    }
+
+    @ViewBuilder
+    private func celebrationBannerOverlay(banner: LessonFeedbackBannerPayload) -> some View {
+        if banner.secondaryActionTitle != nil {
+            DuolingoCelebrationBannerView(
+                payload: banner,
+                onPrimaryAction: { handleBannerContinue(banner) },
+                onSecondaryAction: { handleBannerSecondary() }
+            )
+        } else {
+            DuolingoCelebrationBannerView(
+                payload: banner,
+                onPrimaryAction: { handleBannerContinue(banner) }
+            )
         }
     }
 
@@ -328,48 +334,30 @@ public struct MicroLessonRunnerView: View {
         }
     }
 
-    private func challengeStepView(
-        lesson: MicroLesson,
-        palette: SharedDesignTokens.WorldSpacePalette
-    ) -> some View {
+    private func challengeStepView(lesson: MicroLesson, palette: SharedDesignTokens.WorldSpacePalette) -> some View {
         MicroLessonChallengeView(
-            challenge: lesson.challenge,
-            palette: palette,
-            orderedItems: store.orderedChallengeItems,
-            shuffledInlineTokens: store.shuffledInlineTokens,
-            selectedItemIDs: store.selectedChallengeItemIDs,
-            inlineBlankSelections: store.inlineBlankSelections,
-            simSliderValues: store.simSliderValues,
-            simEnabledToggles: store.simEnabledToggles,
-            hasSubmitted: store.hasSubmittedChallenge,
-            isPassed: store.hasPassedChallenge,
-            isHistoricallyCompleted: store.isCurrentLessonCompleted,
+            challenge: lesson.challenge, palette: palette, orderedItems: store.orderedChallengeItems,
+            shuffledInlineTokens: store.shuffledInlineTokens, selectedItemIDs: store.selectedChallengeItemIDs,
+            inlineBlankSelections: store.inlineBlankSelections, simSliderValues: store.simSliderValues,
+            simEnabledToggles: store.simEnabledToggles, hasSubmitted: store.hasSubmittedChallenge,
+            isPassed: store.hasPassedChallenge, isHistoricallyCompleted: store.isCurrentLessonCompleted,
             hasActiveInput: store.hasActiveChallengeInput,
             onSelectItem: { store.selectChallengeItem($0) },
-            onAssignInlineBlank: { blankID, tokenID in
-                store.assignInlineBlank(blankID: blankID, tokenID: tokenID)
-            },
-            onUpdateSimSlider: { sliderID, value in
-                store.updateSimSlider(id: sliderID, value: value)
-            },
-            onToggleSimGuard: { toggleID in
-                store.toggleSimGuard(id: toggleID)
-            },
+            onAssignInlineBlank: { store.assignInlineBlank(blankID: $0, tokenID: $1) },
+            onUpdateSimSlider: { store.updateSimSlider(id: $0, value: $1) },
+            onToggleSimGuard: { store.toggleSimGuard(id: $0) },
             onResetSelection: { store.resetChallengeSelection() }
         )
     }
 
     private func hookAndConceptView(
-        lesson: MicroLesson,
-        palette: SharedDesignTokens.WorldSpacePalette,
-        mode: CraftHookAndConceptView.DisplayMode
+        lesson: MicroLesson, palette: SharedDesignTokens.WorldSpacePalette, mode: CraftHookAndConceptView.DisplayMode
     ) -> some View {
         CraftHookAndConceptView(
-            lesson: lesson,
-            palette: palette,
-            selectedQuickCheckIndex: store.selectedQuickCheckIndex,
-            displayMode: mode,
-            onSelectQuickCheck: { store.selectQuickCheckOption($0) },
+            lesson: lesson, palette: palette, selectedQuickCheckIndex: store.selectedQuickCheckIndex, displayMode: mode,
+            onSelectQuickCheck: { index in
+                withAnimation(SharedDesignTokens.standardSpring(reduceMotion: reduceMotion)) { store.selectQuickCheckOption(index) }
+            },
             onResetQuickCheck: { store.resetQuickCheck() },
             onRunCodePreview: { store.markConceptInspected() }
         )
@@ -394,12 +382,9 @@ public struct MicroLessonRunnerView: View {
                 )
             }
             Text(lesson.title)
-                .font(SharedTypography.sectionTitle)
-                .foregroundStyle(SharedDesignTokens.inkPrimary)
-                .lineSpacing(3)
-                .multilineTextAlignment(.leading)
-                .fixedSize(horizontal: false, vertical: true)
-                .frame(maxWidth: .infinity, alignment: .leading)
+                .font(SharedTypography.sectionTitle).foregroundStyle(SharedDesignTokens.inkPrimary)
+                .lineSpacing(3).multilineTextAlignment(.leading)
+                .fixedSize(horizontal: false, vertical: true).frame(maxWidth: .infinity, alignment: .leading)
         }
     }
 
@@ -416,8 +401,7 @@ public struct MicroLessonRunnerView: View {
                 summaryStepCTA
             }
         }
-        .frame(maxWidth: 720)
-        .frame(maxWidth: .infinity)
+        .frame(maxWidth: 720).frame(maxWidth: .infinity)
     }
 
     private var challengeStepCTA: some View {
@@ -426,9 +410,13 @@ public struct MicroLessonRunnerView: View {
         return primaryActionButton(title: store.challengeSubmitButtonTitle, isEnabled: isEnabled, useVerifiedFill: canAdvance) {
             if canAdvance {
                 Task { await store.advanceFromChallengeStep() }
-            } else if store.submitChallengeAttempt(bundledFlashcards: appState.flashcards)?.isPassed == true,
-                      !store.hasPendingMissedReview {
-                Task { await store.persistLessonCompletionIfNeeded() }
+            } else {
+                let result = withAnimation(SharedDesignTokens.standardSpring(reduceMotion: reduceMotion)) {
+                    store.submitChallengeAttempt(bundledFlashcards: appState.flashcards)
+                }
+                if result?.isPassed == true, !store.hasPendingMissedReview {
+                    Task { await store.persistLessonCompletionIfNeeded() }
+                }
             }
         }
     }
@@ -451,11 +439,8 @@ public struct MicroLessonRunnerView: View {
     private var secondaryReturnButton: some View {
         let shape = RoundedRectangle(cornerRadius: SharedDesignTokens.Radius.inset, style: .continuous)
         return Button { dismiss() } label: {
-            Text("返回课程")
-                .font(SharedTypography.cardTitle)
-                .foregroundStyle(SharedDesignTokens.inkPrimary)
-                .frame(maxWidth: .infinity, minHeight: SharedDesignTokens.minimumTapTarget)
-                .contentShape(.rect)
+            Text("返回课程").font(SharedTypography.cardTitle).foregroundStyle(SharedDesignTokens.inkPrimary)
+                .frame(maxWidth: .infinity, minHeight: SharedDesignTokens.minimumTapTarget).contentShape(.rect)
                 .background { shape.fill(SharedDesignTokens.surfaceCard) }
                 .overlay { shape.strokeBorder(SharedDesignTokens.borderHairline, lineWidth: 1) }
         }
@@ -468,22 +453,30 @@ public struct MicroLessonRunnerView: View {
         let shape = RoundedRectangle(cornerRadius: SharedDesignTokens.Radius.inset, style: .continuous)
         let fillColor: Color = useVerifiedFill ? SharedDesignTokens.statusVerified : SharedDesignTokens.accentTerracotta
         let activeForeground: Color = useVerifiedFill ? onVerifiedForeground : onPrimaryAccentForeground
-
         return Button(action: action) {
             Text(title)
-                .font(SharedTypography.cardTitle)
-                .foregroundStyle(isEnabled ? activeForeground : SharedDesignTokens.inkSecondary)
-                .multilineTextAlignment(.center)
-                .fixedSize(horizontal: false, vertical: true)
-                .padding(.horizontal, SharedDesignTokens.Space.compact12)
-                .padding(.vertical, SharedDesignTokens.Space.xs8)
-                .frame(maxWidth: .infinity, minHeight: SharedDesignTokens.minimumTapTarget)
-                .contentShape(.rect)
+                .font(SharedTypography.cardTitle).foregroundStyle(isEnabled ? activeForeground : SharedDesignTokens.inkSecondary)
+                .multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
+                .padding(.horizontal, SharedDesignTokens.Space.compact12).padding(.vertical, SharedDesignTokens.Space.xs8)
+                .frame(maxWidth: .infinity, minHeight: SharedDesignTokens.minimumTapTarget).contentShape(.rect)
                 .background { shape.fill(isEnabled ? fillColor : SharedDesignTokens.surfaceInset) }
                 .overlay { shape.strokeBorder(isEnabled ? fillColor : SharedDesignTokens.borderHairline, lineWidth: 1) }
         }
-        .disabled(!isEnabled)
-        .buttonStyle(TactilePressButtonStyle())
+        .disabled(!isEnabled).buttonStyle(TactilePressButtonStyle())
+    }
+
+    private func handleBannerContinue(_ banner: LessonFeedbackBannerPayload) {
+        let shouldPersist = store.activeStep == .challenge && banner.isPassed && !store.hasPendingMissedReview
+        withAnimation(SharedDesignTokens.standardSpring(reduceMotion: reduceMotion)) { store.continueFromFeedbackBanner() }
+        if shouldPersist { Task { await store.persistLessonCompletionIfNeeded() } }
+    }
+
+    private func handleBannerSecondary() {
+        withAnimation(SharedDesignTokens.standardSpring(reduceMotion: reduceMotion)) { store.handleSecondaryBannerAction() }
+    }
+
+    private var celebrationBannerTransition: AnyTransition {
+        reduceMotion ? .opacity : .move(edge: .bottom).combined(with: .opacity)
     }
 
     private func advanceWithSpring() {

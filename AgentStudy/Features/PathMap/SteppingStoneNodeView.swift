@@ -48,9 +48,13 @@ internal struct SteppingStoneNodeView: View {
         let unitPalette = PathUnitVisualPalette.palette(for: pillar)
         let ringAccent = unitPalette.readableForeground(for: colorScheme)
 
+        let isSelectedCompleted = state == .completed && isSelected
+
         ZStack {
             if state == .active {
                 activeSegmentedRing(accent: ringAccent)
+            } else if isSelectedCompleted {
+                completedGoldSelectionGlow
             } else if isSelected {
                 selectionHaloRing(accent: ringAccent)
             }
@@ -65,6 +69,7 @@ internal struct SteppingStoneNodeView: View {
                     symbolName: nodeSymbolName,
                     symbolColor: discSymbolColor,
                     showsSelectionBorder: differentiateWithoutColor && isSelected,
+                    isSelectedCompleted: isSelectedCompleted,
                     reduceMotion: reduceMotion
                 )
             )
@@ -78,6 +83,10 @@ internal struct SteppingStoneNodeView: View {
         }
         .opacity(state == .locked ? 0.72 : 1.0)
         .frame(width: 96, height: 96)
+        .animation(
+            SharedDesignTokens.snappySpring(reduceMotion: reduceMotion),
+            value: isSelectedCompleted
+        )
     }
 
     private func activeSegmentedRing(accent: Color) -> some View {
@@ -102,6 +111,28 @@ internal struct SteppingStoneNodeView: View {
         }
         .frame(width: 88, height: 88)
         .accessibilityHidden(true)
+    }
+
+    private var completedGoldSelectionGlow: some View {
+        let peakOpacity: Double = colorScheme == .dark ? 0.42 : 0.30
+        let midOpacity: Double = colorScheme == .dark ? 0.16 : 0.12
+        return Ellipse()
+            .fill(
+                RadialGradient(
+                    colors: [
+                        PathUnitVisualPalette.completedGoldFace.opacity(peakOpacity),
+                        PathUnitVisualPalette.completedGoldFace.opacity(midOpacity),
+                        .clear
+                    ],
+                    center: .center,
+                    startRadius: 10,
+                    endRadius: 48
+                )
+            )
+            .frame(width: 94, height: 84)
+            .offset(y: 3)
+            .transition(.opacity)
+            .accessibilityHidden(true)
     }
 
     private func selectionHaloRing(accent: Color) -> some View {
@@ -197,17 +228,33 @@ private struct DuolingoDiscButtonStyle: ButtonStyle {
     let symbolName: String
     let symbolColor: Color
     let showsSelectionBorder: Bool
+    let isSelectedCompleted: Bool
     let reduceMotion: Bool
 
     func makeBody(configuration: Configuration) -> some View {
         let depressed = configuration.isPressed
         let faceOffsetY: CGFloat = depressed && !reduceMotion ? 5 : 0
+        let discScale: CGFloat = {
+            if reduceMotion { return 1.0 }
+            if depressed { return 0.98 }
+            return isSelectedCompleted ? 1.06 : 1.0
+        }()
+        let innerSpecularOpacity: Double = isSelectedCompleted ? 0.50 : 0.24
+        let innerSpecularWidth: CGFloat = (showsSelectionBorder || isSelectedCompleted) ? 2.2 : 1.5
 
         ZStack {
             Ellipse()
                 .fill(lipColor)
                 .frame(width: 72, height: 64)
                 .offset(y: 7)
+                .shadow(
+                    color: isSelectedCompleted
+                        ? PathUnitVisualPalette.completedGoldLip.opacity(0.38)
+                        : .clear,
+                    radius: isSelectedCompleted ? 10 : 0,
+                    x: 0,
+                    y: isSelectedCompleted ? 4 : 0
+                )
 
             ZStack {
                 Ellipse()
@@ -216,8 +263,8 @@ private struct DuolingoDiscButtonStyle: ButtonStyle {
 
                 Ellipse()
                     .stroke(
-                        Color.white.opacity(0.24),
-                        lineWidth: showsSelectionBorder ? 2.5 : 1.5
+                        Color.white.opacity(innerSpecularOpacity),
+                        lineWidth: innerSpecularWidth
                     )
                     .frame(width: 66, height: 58)
 
@@ -228,11 +275,16 @@ private struct DuolingoDiscButtonStyle: ButtonStyle {
             .offset(y: faceOffsetY)
             .opacity(depressed && reduceMotion ? 0.85 : 1.0)
         }
+        .scaleEffect(discScale)
         .frame(width: 72, height: 74)
         .contentShape(Circle())
         .animation(
             SharedDesignTokens.snappySpring(reduceMotion: reduceMotion),
             value: depressed
+        )
+        .animation(
+            SharedDesignTokens.snappySpring(reduceMotion: reduceMotion),
+            value: isSelectedCompleted
         )
     }
 }

@@ -16,6 +16,7 @@ public struct CompactTabShellView: View {
 
     public var body: some View {
         let showsCustomTabBar = appState.path(for: appState.selectedTab).isEmpty
+            && !appState.isImmersivePracticeActive
         let activeAccent = SharedDesignTokens.spacePalette(for: appState.activePillar.rawValue).accent
 
         ZStack {
@@ -57,6 +58,9 @@ public struct CompactTabShellView: View {
     private func handleTabSelection(_ tab: PrimaryTab) {
         visitedTabs.insert(tab)
         if appState.selectedTab == tab {
+            if appState.isImmersivePracticeActive {
+                appState.isImmersivePracticeActive = false
+            }
             appState.setPath([], for: tab)
         } else {
             appState.selectTab(tab)

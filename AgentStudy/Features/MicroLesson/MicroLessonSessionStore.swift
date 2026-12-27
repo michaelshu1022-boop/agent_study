@@ -79,6 +79,8 @@ public final class MicroLessonSessionStore {
     public private(set) var hasCompletedChallengeAttempt: Bool = false
     public private(set) var challengeAttemptCount: Int = 0
     public private(set) var hasPassedChallenge: Bool = false
+    public private(set) var correctStreakCount: Int = 0
+    public var activeFeedbackBanner: LessonFeedbackBannerPayload?
     public var coachingResult: AttemptEvaluationResult?
     public private(set) var missedReviewQueue: [MissedReviewItem] = []
     public private(set) var activeMissedReviewItem: MissedReviewItem?
@@ -206,30 +208,34 @@ public final class MicroLessonSessionStore {
 
     public func retryLoad() async { await load(for: chapter, forceReload: true) }
     public func goToStep(_ step: LessonStep) {
-        activeStep = step
+        activeFeedbackBanner = nil; activeStep = step
         switch step {
         case .concept: markSegmentReached(.readHook); case .quickCheck: markSegmentReached(.inspectConcept)
         case .challenge: markSegmentReached(.challenge); case .summary: markSegmentReached(.vaultCard)
         }
     }
     public func advanceStep() { if let next = LessonStep(rawValue: activeStep.rawValue + 1) { goToStep(next) } }
-    public func goToPreviousStep() { if let prev = LessonStep(rawValue: activeStep.rawValue - 1) { activeStep = prev } }
+    public func goToPreviousStep() { if let prev = LessonStep(rawValue: activeStep.rawValue - 1) { activeFeedbackBanner = nil; activeStep = prev } }
     public func markSegmentReached(_ segment: LessonSegment) { if segment > highestReachedSegment { highestReachedSegment = segment } }
     public func markConceptInspected() { markSegmentReached(.inspectConcept) }
-    public func resetQuickCheck() { selectedQuickCheckIndex = nil }
+    public func resetQuickCheck() { selectedQuickCheckIndex = nil; if activeStep == .quickCheck { activeFeedbackBanner = nil } }
     public func toggleProtocolDrawer() { setProtocolDrawerExpanded(!isProtocolDrawerExpanded) }
 
     public func selectQuickCheckOption(_ index: Int) {
         guard let lesson = currentLesson, lesson.quickCheck.options.indices.contains(index) else { return }
         selectedQuickCheckIndex = index; quickCheckAttemptCount += 1; markSegmentReached(.inspectConcept)
         let isCorrect = index == lesson.quickCheck.correctIndex
+        correctStreakCount = isCorrect ? (correctStreakCount + 1) : 0
         if isCorrect {
-            markSegmentReached(.quickCheck)
-            removeMissedReviewItem(for: .quickCheck)
+            markSegmentReached(.quickCheck); removeMissedReviewItem(for: .quickCheck)
         } else if enqueuedMissedSources.insert(.quickCheck).inserted {
             let remCase = LessonMissedReviewBuilder.makeQuickCheckCase(lesson: lesson, bundledFlashcards: appState.flashcards)
             missedReviewQueue.append(MissedReviewItem(id: remCase.id, source: .quickCheck, remediationCase: remCase))
         }
+        activeFeedbackBanner = LessonCelebrationBannerFactory.makeQuickCheckBanner(
+            lesson: lesson, selectedIndex: index, isCorrect: isCorrect,
+            streakCount: correctStreakCount, attemptCount: quickCheckAttemptCount
+        )
         recordAttempt(
             for: lesson, source: .quickCheck, isCorrect: isCorrect,
             matchedCount: isCorrect ? 1 : 0, expectedCount: 1, mistakeTag: isCorrect ? nil : "quick-check"
@@ -243,7 +249,8 @@ public final class MicroLessonSessionStore {
 
     public func openProtocolDrawerFromCoaching() {
         pendingTakeawayAfterCoachingDismiss = false; pendingMissedReviewAfterCoachingDismiss = false
-        coachingResult = nil; activeStep = .challenge; setProtocolDrawerExpanded(true); protocolDrawerFocusTrigger += 1
+        activeFeedbackBanner = nil; coachingResult = nil; activeStep = .challenge
+        setProtocolDrawerExpanded(true); protocolDrawerFocusTrigger += 1
     }
 
     public func isChallengeItemSelected(_ itemID: String) -> Bool { selectedChallengeItemIDs.contains(itemID) }
@@ -251,16 +258,14 @@ public final class MicroLessonSessionStore {
 
     public func selectChallengeItem(_ itemID: String) {
         guard let challenge = currentLesson?.challenge, isValidChallengeSelectableID(itemID, in: challenge) else { return }
-        let previous = selectedChallengeItemIDs
-        markSegmentReached(.challenge)
+        let previous = selectedChallengeItemIDs; markSegmentReached(.challenge)
         switch challengeSelectionMode {
-        case .singleSelect:
-            selectedChallengeItemIDs = selectedChallengeItemIDs == [itemID] ? [] : [itemID]
+        case .singleSelect: selectedChallengeItemIDs = selectedChallengeItemIDs == [itemID] ? [] : [itemID]
         case .multiSelect, .orderedSequence:
             if let existing = selectedChallengeItemIDs.firstIndex(of: itemID) { selectedChallengeItemIDs.remove(at: existing) }
             else { selectedChallengeItemIDs.append(itemID) }
         }
-        if selectedChallengeItemIDs != previous { hasPassedChallenge = false; hasSubmittedChallenge = false }
+        if selectedChallengeItemIDs != previous { hasPassedChallenge = false; hasSubmittedChallenge = false; activeFeedbackBanner = nil }
     }
 
     public func assignInlineBlank(blankID: String, tokenID: String?) {
@@ -271,13 +276,13 @@ public final class MicroLessonSessionStore {
             guard inlineBlank.tokenBank.contains(where: { $0.id == tokenID }) else { return }
             inlineBlankSelections[blankID] = tokenID
         } else { inlineBlankSelections.removeValue(forKey: blankID) }
-        hasPassedChallenge = false; hasSubmittedChallenge = false
+        hasPassedChallenge = false; hasSubmittedChallenge = false; activeFeedbackBanner = nil
     }
 
     public func updateSimSlider(id: String, value: Double) {
         guard let rule = currentLesson?.challenge.exercisePayload?.paramSim?.sliders.first(where: { $0.id == id }) else { return }
         markSegmentReached(.challenge); simSliderValues[id] = min(max(value, rule.minValue), rule.maxValue)
-        hasPassedChallenge = false; hasSubmittedChallenge = false
+        hasPassedChallenge = false; hasSubmittedChallenge = false; activeFeedbackBanner = nil
     }
 
     public func toggleSimGuard(id: String) {
@@ -285,16 +290,18 @@ public final class MicroLessonSessionStore {
               toggles.contains(where: { $0.id == id }) else { return }
         markSegmentReached(.challenge)
         if simEnabledToggles.contains(id) { simEnabledToggles.remove(id) } else { simEnabledToggles.insert(id) }
-        hasPassedChallenge = false; hasSubmittedChallenge = false
+        hasPassedChallenge = false; hasSubmittedChallenge = false; activeFeedbackBanner = nil
     }
 
     public func resetChallengeSelection() {
-        selectedChallengeItemIDs = []; inlineBlankSelections = [:]; hasSubmittedChallenge = false; hasPassedChallenge = false
+        selectedChallengeItemIDs = []; inlineBlankSelections = [:]; hasSubmittedChallenge = false
+        hasPassedChallenge = false; activeFeedbackBanner = nil
         initializeSimulatorDefaults(from: currentLesson?.challenge.exercisePayload?.paramSim)
     }
 
     public func retryChallenge() {
-        selectedChallengeItemIDs = []; inlineBlankSelections = [:]; hasSubmittedChallenge = false; hasPassedChallenge = false
+        selectedChallengeItemIDs = []; inlineBlankSelections = [:]; hasSubmittedChallenge = false
+        hasPassedChallenge = false; activeFeedbackBanner = nil
         if let lesson = currentLesson { configureExerciseState(for: lesson, reshuffle: true) }
     }
 
@@ -305,6 +312,7 @@ public final class MicroLessonSessionStore {
         hasSubmittedChallenge = true; hasCompletedChallengeAttempt = true
 
         let result = evaluateCurrentChallenge(lesson.challenge)
+        correctStreakCount = result.isPassed ? (correctStreakCount + 1) : 0
         recordAttempt(
             for: lesson, source: .lessonChallenge, isCorrect: result.isPassed,
             matchedCount: result.matchedCount, expectedCount: max(1, result.expectedCount),
@@ -326,27 +334,36 @@ public final class MicroLessonSessionStore {
             }
         }
         coachingResult = result
+        activeFeedbackBanner = LessonCelebrationBannerFactory.makeChallengeBanner(
+            lesson: lesson, result: result, streakCount: correctStreakCount,
+            attemptCount: challengeAttemptCount, hasPendingMissedReview: hasPendingMissedReview,
+            formattedCardNumber: currentFormattedCardNumber
+        )
         return result
     }
 
-    public func continueAfterCoaching() {
-        guard let lesson = currentLesson else { return }
-        takeawayCard = lesson.vaultCard; markSegmentReached(.vaultCard)
-        pendingMissedReviewAfterCoachingDismiss = hasPendingMissedReview
-        pendingTakeawayAfterCoachingDismiss = !hasPendingMissedReview
-        coachingResult = nil
+    public func continueFromFeedbackBanner() {
+        let step = activeStep; activeFeedbackBanner = nil; coachingResult = nil
+        if step == .quickCheck { advanceStep() }
+        else if step == .challenge {
+            if let lesson = currentLesson { takeawayCard = lesson.vaultCard; markSegmentReached(.vaultCard) }
+            if hasPendingMissedReview { beginMissedReviewQueueIfNeeded() } else { finishLessonIntoSummary() }
+        }
     }
-
-    public func prepareTakeawayFromCoaching() { continueAfterCoaching() }
+    public func handleSecondaryBannerAction() {
+        if activeStep == .quickCheck { resetQuickCheck() } else if activeStep == .challenge { openProtocolDrawerFromCoaching() }
+    }
+    public func continueAfterCoaching() { continueFromFeedbackBanner() }
+    public func prepareTakeawayFromCoaching() { continueFromFeedbackBanner() }
     public func retryChallengeFromCoaching() {
-        pendingTakeawayAfterCoachingDismiss = false; pendingMissedReviewAfterCoachingDismiss = false
-        coachingResult = nil; retryChallenge()
+        pendingTakeawayAfterCoachingDismiss = false; pendingMissedReviewAfterCoachingDismiss = false; coachingResult = nil; retryChallenge()
     }
     public func handleCoachingSheetDismissed() {
         if pendingMissedReviewAfterCoachingDismiss { pendingMissedReviewAfterCoachingDismiss = false; beginMissedReviewQueueIfNeeded() }
         else if pendingTakeawayAfterCoachingDismiss { pendingTakeawayAfterCoachingDismiss = false; finishLessonIntoSummary() }
     }
     public func advanceFromChallengeStep() async {
+        activeFeedbackBanner = nil
         if hasPendingMissedReview { beginMissedReviewQueueIfNeeded() } else { await completeLessonAndPresentTakeaway() }
     }
     public func beginMissedReviewQueueIfNeeded() {
@@ -416,9 +433,7 @@ public final class MicroLessonSessionStore {
         case .inlineCodeBlank where challenge.exercisePayload?.inlineBlank != nil:
             return PracticeAttemptEvaluator.evaluateInlineBlanks(challenge: challenge, selections: inlineBlankSelections)
         case .paramGuardSimulator where challenge.exercisePayload?.paramSim != nil:
-            return PracticeAttemptEvaluator.evaluateParamSimulator(
-                challenge: challenge, sliderValues: simSliderValues, enabledToggles: simEnabledToggles
-            )
+            return PracticeAttemptEvaluator.evaluateParamSimulator(challenge: challenge, sliderValues: simSliderValues, enabledToggles: simEnabledToggles)
         case .debugLineHunt where challenge.exercisePayload?.debugHunt != nil:
             return PracticeAttemptEvaluator.evaluateDebugLines(challenge: challenge, selectedLineIDs: selectedChallengeItemIDs)
         default:
@@ -469,7 +484,8 @@ public final class MicroLessonSessionStore {
         sessionSeed = 0; orderedChallengeItems = []; shuffledInlineTokens = []
         selectedChallengeItemIDs = []; inlineBlankSelections = [:]; simSliderValues = [:]; simEnabledToggles = []
         hasSubmittedChallenge = false; hasCompletedChallengeAttempt = false; challengeAttemptCount = 0; hasPassedChallenge = false
-        coachingResult = nil; missedReviewQueue = []; activeMissedReviewItem = nil; activeRemediationCase = nil
+        correctStreakCount = 0; activeFeedbackBanner = nil; coachingResult = nil
+        missedReviewQueue = []; activeMissedReviewItem = nil; activeRemediationCase = nil
         completedMissedReviewCount = 0; totalMissedReviewCount = 0; isShowingRemediationSheet = false
         takeawayCard = nil; isTakeawaySheetPresented = false
         pendingTakeawayAfterCoachingDismiss = false; pendingMissedReviewAfterCoachingDismiss = false

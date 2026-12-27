@@ -242,27 +242,54 @@ public enum HarnessTrajectoryEngine: Sendable {
 // MARK: - Practice Lab Enum & Compact Scenarios
 
 public enum PracticeLabKind: String, CaseIterable, Hashable, Identifiable, Sendable {
-    case toxicSchemaAuditor, packetCapsuleAssembler, a2aTaskLifecycle, harnessTraceScrubber
-    case agentParadigmLab, incidentReplayDesk
-    public var id: String { rawValue }; public var shortTitle: String { meta.0 }; public var fullTitle: String { meta.1 }
-    public var subtitle: String { meta.2 }; public var symbolName: String { meta.3 }
-    private var meta: (String, String, String, String) {
+    case contextBudgetGame = "context-budget-game"
+    case reflectionForgeGame = "reflection-forge-game"
+    case errorTriageGame = "error-triage-game"
+    case toxicSchemaAuditor
+    case packetCapsuleAssembler
+    case a2aTaskLifecycle
+    case harnessTraceScrubber
+    case agentParadigmLab
+    case incidentReplayDesk
+
+    public var id: String { rawValue }
+    public var shortTitle: String { meta.0 }
+    public var fullTitle: String { meta.1 }
+    public var subtitle: String { meta.2 }
+    public var symbolName: String { meta.3 }
+    public var gameTag: String { meta.4 }
+    public var primaryPillar: PillarID { meta.5 }
+
+    private var meta: (String, String, String, String, String, PillarID) {
         switch self {
-        case .toxicSchemaAuditor: ("安全排查", "安全漏洞排查", "对比界面展示与底层定义，识别隐藏风险字段", "exclamationmark.shield.fill")
-        case .packetCapsuleAssembler: ("流程排序", "协议流程排序", "按正确协议顺序排列 JSON-RPC、Skill 与循环步骤", "puzzlepiece.extension.fill")
-        case .a2aTaskLifecycle: ("状态模拟", "A2A 任务状态模拟", "演练 8 种任务状态流转、终态保护与上下文续建", "arrow.triangle.branch")
-        case .harnessTraceScrubber: ("护栏模拟", "运行护栏模拟", "切换 3 项安全护栏，对比不同配置下的执行轨迹", "slider.horizontal.3")
-        case .agentParadigmLab: ("范式选型", "架构范式选型", "对比 Router、Copilot、Autopilot、Supervisor 与 Swarm 的适用场景", "arrow.triangle.swap")
-        case .incidentReplayDesk: ("故障排查", "故障排查练习", "分析 8 个典型线上故障案例，选择最稳妥的修复方案", "stopwatch.fill")
+        case .contextBudgetGame:
+            ("预算调参", "Token 预算与上下文裁剪室", "调校工具加载、摘要压缩与 KV-Cache，守住成本与准确度", "gauge.with.dots.needle.67percent", "预算调参", .llmFoundations)
+        case .reflectionForgeGame:
+            ("反思炼丹", "Reflection 迭代炼丹炉", "挑选外部反馈策略驱动 V1 → V2 迭代，见证指标跃升", "flame.fill", "反思炼丹", .reflectionPattern)
+        case .errorTriageGame:
+            ("误差排期", "误差归因排期官", "归因真实 Trace 定位瓶颈，锁定下周 ROI 最高模块", "chart.bar.xaxis", "误差排期", .evalsErrorAnalysis)
+        case .toxicSchemaAuditor:
+            ("漏洞排雷", "安全漏洞排查", "对比界面展示与底层定义，揪出隐藏投毒与协议陷阱", "exclamationmark.shield.fill", "漏洞排雷", .toolUseMcp)
+        case .packetCapsuleAssembler:
+            ("协议拼装", "协议流程排序", "按正确协议顺序拼装 JSON-RPC、Skill 与循环控制步骤", "puzzlepiece.extension.fill", "协议拼装", .llmFoundations)
+        case .a2aTaskLifecycle:
+            ("状态机", "A2A 任务状态模拟", "演练 8 种任务状态流转、终态保护与同上下文续建", "arrow.triangle.branch", "状态机", .planningMultiAgent)
+        case .harnessTraceScrubber:
+            ("链路回溯", "运行护栏模拟", "切换 3 项安全护栏并回放 6 步轨迹，拦截测试篡改", "slider.horizontal.3", "链路回溯", .evalsErrorAnalysis)
+        case .agentParadigmLab:
+            ("范式推演", "架构范式选型", "对比 Router、Copilot、Autopilot、Supervisor 与 Swarm 边界", "arrow.triangle.swap", "范式推演", .agenticWorkflows)
+        case .incidentReplayDesk:
+            ("故障抢修", "线上故障排查", "限时复盘 8 个典型线上故障现场，做出稳妥止血决策", "stopwatch.fill", "故障抢修", .productionEngineering)
         }
     }
+
     public static func recommended(for pillar: PillarID) -> PracticeLabKind {
         switch pillar {
-        case .llmFoundations: .packetCapsuleAssembler
+        case .llmFoundations: .contextBudgetGame
         case .agenticWorkflows: .agentParadigmLab
-        case .reflectionPattern: .harnessTraceScrubber
+        case .reflectionPattern: .reflectionForgeGame
         case .toolUseMcp: .toxicSchemaAuditor
-        case .evalsErrorAnalysis: .harnessTraceScrubber
+        case .evalsErrorAnalysis: .errorTriageGame
         case .planningMultiAgent: .a2aTaskLifecycle
         case .productionEngineering: .incidentReplayDesk
         }

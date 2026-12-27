@@ -4,6 +4,7 @@ import SwiftUI
 /// while enforcing strict `requiresExactOrder` grading through `PracticeAttemptEvaluator`.
 public struct PacketCapsuleAssemblerView: View {
     private let scenarios: [PacketCapsuleScenario]
+    private let onDrillPassed: (@MainActor () -> Void)?
 
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -17,8 +18,12 @@ public struct PacketCapsuleAssemblerView: View {
     @State private var showsProtocolHint: Bool = false
     @State private var evaluationResult: AttemptEvaluationResult?
 
-    public init(scenarios: [PacketCapsuleScenario] = InteractiveLabFixtures.capsuleScenarios) {
+    public init(
+        scenarios: [PacketCapsuleScenario] = InteractiveLabFixtures.capsuleScenarios,
+        onDrillPassed: (@MainActor () -> Void)? = nil
+    ) {
         self.scenarios = scenarios
+        self.onDrillPassed = onDrillPassed
         self._selectedScenarioID = State(initialValue: scenarios.first?.id ?? "")
     }
 
@@ -32,8 +37,8 @@ public struct PacketCapsuleAssemblerView: View {
             exerciseStepperHeader(scenario: scenario, accent: palette.accent)
             assemblyTraySection(scenario: scenario, assembledItems: assembledItems, accent: palette.accent)
             candidateStepsSection(remainingItems: remainingItems, accent: palette.accent)
+            primarySubmitButton(expectedCount: scenario.correctCapsuleIDs.count)
             hintDisclosure(note: scenario.expectedSequenceNote, accent: palette.accent)
-            primarySubmitButton
         }
         .sensoryFeedback(.selection, trigger: selectedScenarioID)
         .sensoryFeedback(.selection, trigger: assembledIDs)
@@ -119,6 +124,7 @@ public struct PacketCapsuleAssemblerView: View {
                     )
                     .background { shape.fill(SharedDesignTokens.surfaceCard) }
                     .overlay { shape.strokeBorder(SharedDesignTokens.borderHairline, lineWidth: 1) }
+                    .contentShape(.rect)
             }
             .buttonStyle(TactilePressButtonStyle())
             .disabled(count <= 1)
@@ -134,6 +140,7 @@ public struct PacketCapsuleAssemblerView: View {
                     )
                     .background { shape.fill(SharedDesignTokens.surfaceCard) }
                     .overlay { shape.strokeBorder(SharedDesignTokens.borderHairline, lineWidth: 1) }
+                    .contentShape(.rect)
             }
             .buttonStyle(TactilePressButtonStyle())
             .disabled(count <= 1)
@@ -166,7 +173,9 @@ public struct PacketCapsuleAssemblerView: View {
                                     .foregroundStyle(SharedDesignTokens.inkPrimary)
                             }
                             .font(SharedTypography.footnote.weight(.semibold))
+                            .padding(.horizontal, SharedDesignTokens.Space.xs8)
                             .frame(minHeight: SharedDesignTokens.minimumTapTarget)
+                            .contentShape(.rect)
                         }
                         .buttonStyle(TactilePressButtonStyle())
                     }
@@ -237,9 +246,15 @@ public struct PacketCapsuleAssemblerView: View {
                 .foregroundStyle(SharedDesignTokens.inkSecondary)
 
             if remainingItems.isEmpty {
-                Text("全部候选步骤已排列完成，点击下方按钮检查顺序。")
-                    .font(SharedTypography.footnote)
-                    .foregroundStyle(SharedDesignTokens.inkSecondary)
+                HStack(spacing: SharedDesignTokens.Space.xs8) {
+                    Image(systemName: "checkmark.circle.fill")
+                        .foregroundStyle(SharedDesignTokens.statusVerified)
+                        .accessibilityHidden(true)
+                    Text("全部候选步骤已排列完成，点击下方按钮立即检查顺序。")
+                        .font(SharedTypography.footnote.weight(.medium))
+                        .foregroundStyle(SharedDesignTokens.inkPrimary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
             } else {
                 VStack(spacing: SharedDesignTokens.Space.xs8) {
                     ForEach(remainingItems) { item in
@@ -318,16 +333,36 @@ public struct PacketCapsuleAssemblerView: View {
         )
     }
 
-    private var primarySubmitButton: some View {
+    private func primarySubmitButton(expectedCount: Int) -> some View {
         let shape = RoundedRectangle(cornerRadius: SharedDesignTokens.Radius.inset, style: .continuous)
+        let isReady = !assembledIDs.isEmpty
+        let title = isReady
+            ? "检查顺序（已选 \(assembledIDs.count)/\(expectedCount)）"
+            : "请先点选上方步骤（0/\(expectedCount)）"
+
         return Button(action: submitAssembly) {
-            Text("检查答案")
-                .font(SharedTypography.cardTitle)
-                .foregroundStyle(onTerracottaForeground)
-                .frame(maxWidth: .infinity, minHeight: SharedDesignTokens.minimumTapTarget + 4)
-                .background { shape.fill(SharedDesignTokens.accentTerracotta) }
+            HStack(spacing: SharedDesignTokens.Space.xs8) {
+                Image(systemName: isReady ? "checkmark.seal.fill" : "hand.tap.fill")
+                    .font(SharedTypography.subheadline.weight(.bold))
+                    .accessibilityHidden(true)
+                Text(title)
+                    .font(SharedTypography.cardTitle)
+                    .monospacedDigit()
+            }
+            .foregroundStyle(isReady ? onTerracottaForeground : SharedDesignTokens.inkSecondary)
+            .frame(maxWidth: .infinity, minHeight: SharedDesignTokens.minimumTapTarget + 8)
+            .background {
+                shape.fill(isReady ? SharedDesignTokens.accentTerracotta : SharedDesignTokens.surfaceInset)
+            }
+            .overlay {
+                if !isReady {
+                    shape.strokeBorder(SharedDesignTokens.borderHairline, lineWidth: 1)
+                }
+            }
+            .contentShape(.rect)
         }
         .buttonStyle(TactilePressButtonStyle())
+        .disabled(!isReady)
     }
 
     private var onTerracottaForeground: Color {
@@ -366,10 +401,14 @@ public struct PacketCapsuleAssemblerView: View {
     }
 
     private func submitAssembly() {
-        evaluationResult = PracticeAttemptEvaluator.evaluate(
+        let result = PracticeAttemptEvaluator.evaluate(
             challenge: activeScenario.asLessonChallenge,
             selectedItemIDs: assembledIDs
         )
+        evaluationResult = result
+        if result.isPassed {
+            onDrillPassed?()
+        }
     }
 
     private func handleRetry() { evaluationResult = nil }

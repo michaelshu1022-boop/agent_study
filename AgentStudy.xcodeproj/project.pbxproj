@@ -180,6 +180,9 @@
 		E5F60718293A4B5C6D7E8F90 /* PandaStreakVisualPalette.swift in Sources */ = {isa = PBXBuildFile; fileRef = D4E5F60718293A4B5C6D7E8F /* PandaStreakVisualPalette.swift */; };
 		9B02E2D3C4F5A6B708192A3B /* LessonEditorialHookView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9B01E2D3C4F5A6B708192A3B /* LessonEditorialHookView.swift */; };
 		9B04E2D3C4F5A6B708192A3B /* LessonMiniDiagramCardView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9B03E2D3C4F5A6B708192A3B /* LessonMiniDiagramCardView.swift */; };
+		C010B0D6E7014A9F8C210002 /* ContextBudgetGameView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C010B0D6E7014A9F8C210001 /* ContextBudgetGameView.swift */; };
+		C010B0D6E7014A9F8C210004 /* ReflectionForgeGameView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C010B0D6E7014A9F8C210003 /* ReflectionForgeGameView.swift */; };
+		C010B0D6E7014A9F8C210006 /* ErrorTriageGameView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C010B0D6E7014A9F8C210005 /* ErrorTriageGameView.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -372,6 +375,9 @@
 		293A4B5C6D7E8F90A1B2C3D4 /* PandaStreakWidgetViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PandaStreakWidgetViews.swift; sourceTree = "<group>"; };
 		9B01E2D3C4F5A6B708192A3B /* LessonEditorialHookView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LessonEditorialHookView.swift; sourceTree = "<group>"; };
 		9B03E2D3C4F5A6B708192A3B /* LessonMiniDiagramCardView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LessonMiniDiagramCardView.swift; sourceTree = "<group>"; };
+		C010B0D6E7014A9F8C210001 /* ContextBudgetGameView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContextBudgetGameView.swift; sourceTree = "<group>"; };
+		C010B0D6E7014A9F8C210003 /* ReflectionForgeGameView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReflectionForgeGameView.swift; sourceTree = "<group>"; };
+		C010B0D6E7014A9F8C210005 /* ErrorTriageGameView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ErrorTriageGameView.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -407,6 +413,8 @@
 				85923C72BAFDC5DA1F541214 /* AgentParadigmLabView.swift */,
 				A77FAEBF4787C8FEEF5B4D3F /* AgentParadigmSimModels.swift */,
 				4BAC430480469AD04ADEABCE /* CoachingFeedbackSheetView.swift */,
+				C010B0D6E7014A9F8C210001 /* ContextBudgetGameView.swift */,
+				C010B0D6E7014A9F8C210005 /* ErrorTriageGameView.swift */,
 				85D9C5201DFF165DBBD108B4 /* HarnessTraceScrubberLabView.swift */,
 				C4F323A72B9F5EE0A721739A /* IncidentReplayLabView.swift */,
 				E0053E5FFFDBD49B47CC9708 /* IncidentReplayModels.swift */,
@@ -414,6 +422,7 @@
 				C1D97C8705F0DF3BB81FA9C1 /* PracticeAttemptEvaluator.swift */,
 				2BFB4DAFE0130441DBE933EC /* PracticeLabScenarios.swift */,
 				500FA358845C035DA323ED94 /* ProtocolSimModels.swift */,
+				C010B0D6E7014A9F8C210003 /* ReflectionForgeGameView.swift */,
 				A1D03A9D993DA1D5C7F12CAF /* ToxicSchemaAuditorLabView.swift */,
 			);
 			path = InteractiveLabs;
@@ -1020,6 +1029,9 @@
 				E5F60718293A4B5C6D7E8F90 /* PandaStreakVisualPalette.swift in Sources */,
 				9B02E2D3C4F5A6B708192A3B /* LessonEditorialHookView.swift in Sources */,
 				9B04E2D3C4F5A6B708192A3B /* LessonMiniDiagramCardView.swift in Sources */,
+				C010B0D6E7014A9F8C210002 /* ContextBudgetGameView.swift in Sources */,
+				C010B0D6E7014A9F8C210004 /* ReflectionForgeGameView.swift in Sources */,
+				C010B0D6E7014A9F8C210006 /* ErrorTriageGameView.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

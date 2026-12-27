@@ -37,7 +37,7 @@ public final class CraftVaultStore {
     }
 
     public enum StatusFilter: String, CaseIterable, Hashable, Identifiable, Sendable {
-        case allLearned, mastered, needsReview, all, unlocked, favorited, withEvolutionTip
+        case allLearned, mastered, needsReview, favorited, withEvolutionTip
         public var id: String { rawValue }
 
         public var title: String {
@@ -45,8 +45,6 @@ public final class CraftVaultStore {
             case .allLearned: "全部已学"
             case .mastered: "已掌握"
             case .needsReview: "待巩固"
-            case .all: "全部知识点"
-            case .unlocked: "已解锁"
             case .favorited: "已收藏"
             case .withEvolutionTip: "版本变更"
             }
@@ -57,8 +55,6 @@ public final class CraftVaultStore {
             case .allLearned: "books.vertical.fill"
             case .mastered: "checkmark.seal.fill"
             case .needsReview: "arrow.triangle.2.circlepath"
-            case .all: "square.grid.2x2.fill"
-            case .unlocked: "lock.open.fill"
             case .favorited: "bookmark.fill"
             case .withEvolutionTip: "clock.arrow.2.circlepath"
             }
@@ -113,7 +109,7 @@ public final class CraftVaultStore {
 
     public private(set) var filteredCards: [VaultCardCatalogEntry] = []
     public private(set) var groupedFilteredCards: [UnitCardGroup] = []
-    public private(set) var foundationPreviewCards: [VaultCardCatalogEntry] = []
+    public private(set) var accessibleCardCount: Int = 0
     public private(set) var availableTags: [String] = CraftVaultStore.canonicalTags
     public private(set) var metrics: ProgressMetrics = .empty
 
@@ -125,6 +121,7 @@ public final class CraftVaultStore {
     @ObservationIgnored private var unlockedNumbers: Set<Int> = []
     @ObservationIgnored private var favoriteNumbers: Set<Int> = []
     @ObservationIgnored private var masteredNumbers: Set<Int> = []
+    @ObservationIgnored private var notedNumbers: Set<Int> = []
     @ObservationIgnored private var masteryStates: [String: SkillMasteryState] = [:]
     @ObservationIgnored private var stageByCardNumber: [Int: KnowledgeMasteryStage] = [:]
     @ObservationIgnored private var scoreByCardNumber: [Int: Int] = [:]
@@ -154,20 +151,22 @@ public final class CraftVaultStore {
 
     public var secondaryFilterCount: Int {
         var count = (selectedPillar != nil ? 1 : 0) + (selectedTag != nil ? 1 : 0)
-        if selectedStatus == .all || selectedStatus == .favorited || selectedStatus == .withEvolutionTip || selectedStatus == .unlocked {
+        if selectedStatus == .favorited || selectedStatus == .withEvolutionTip {
             count += 1
         }
         return count
     }
 
     public func sync(with appState: AppStateStore) {
+        let linkedNoteCards = Set(appState.personalNotes.compactMap(\.linkedCardNumber))
         sync(
             cards: appState.vaultCards,
             completedChapterIDs: appState.completedChapterIDs,
             unlockedCardNumbers: appState.unlockedCardNumbers,
             favoriteCardNumbers: appState.favoriteCardNumbers,
             masteredCardNumbers: appState.masteredCardNumbers,
-            skillMasteryStates: appState.skillMasteryStates
+            skillMasteryStates: appState.skillMasteryStates,
+            notedCardNumbers: linkedNoteCards
         )
     }
 
@@ -177,7 +176,8 @@ public final class CraftVaultStore {
         unlockedCardNumbers: Set<Int> = [],
         favoriteCardNumbers: Set<Int> = [],
         masteredCardNumbers: Set<Int> = [],
-        skillMasteryStates: [String: SkillMasteryState] = [:]
+        skillMasteryStates: [String: SkillMasteryState] = [:],
+        notedCardNumbers: Set<Int> = []
     ) {
         let signature = cards.map(\.cardNumber)
         if signature != cachedCatalogSignature {
@@ -185,7 +185,6 @@ public final class CraftVaultStore {
             cachedCatalogSignature = signature
             cardsByNumber = Dictionary(uniqueKeysWithValues: cards.map { ($0.cardNumber, $0) })
             haystacksByNumber.removeAll(keepingCapacity: true)
-            foundationPreviewCards = Array(cards.filter { $0.pillar == .llmFoundations }.prefix(4))
             availableTags = Self.extractTopTags(from: cards)
         }
         completedChapters = completedChapterIDs
@@ -193,6 +192,7 @@ public final class CraftVaultStore {
         favoriteNumbers = favoriteCardNumbers
         masteredNumbers = masteredCardNumbers
         masteryStates = skillMasteryStates
+        notedNumbers = notedCardNumbers
 
         rebuildMasteryCaches()
         recomputeFilteredCards()
@@ -220,11 +220,9 @@ public final class CraftVaultStore {
 
     public func count(for status: StatusFilter) -> Int {
         switch status {
-        case .allLearned: metrics.learnedCount
+        case .allLearned: accessibleCardCount
         case .mastered: metrics.masteredCount
         case .needsReview: metrics.needsReviewCount
-        case .all: metrics.totalCount
-        case .unlocked: metrics.unlockedCount
         case .favorited: metrics.favoriteCount
         case .withEvolutionTip: metrics.evolutionCount
         }
@@ -364,7 +362,7 @@ public final class CraftVaultStore {
         var stages: [Int: KnowledgeMasteryStage] = [:]
         var scores: [Int: Int] = [:]
         var remediation: Set<Int> = []
-        var mCount = 0, cCount = 0, lCount = 0, uCount = 0, fCount = 0, eCount = 0
+        var mCount = 0, cCount = 0, lCount = 0, uCount = 0, fCount = 0, eCount = 0, aCount = 0
 
         for entry in allCards {
             let num = entry.cardNumber
@@ -388,12 +386,16 @@ public final class CraftVaultStore {
             case .learning: lCount += 1
             case .notStarted: break
             }
+            let isFavorite = favoriteNumbers.contains(num)
+            let isEligible = stage.isLearned || isFavorite || notedNumbers.contains(num)
+            if isEligible { aCount += 1 }
             if unlockedNumbers.contains(num) || completedChapters.contains(entry.chapterID) { uCount += 1 }
-            if favoriteNumbers.contains(num) { fCount += 1 }
-            if entry.hasEvolutionTip { eCount += 1 }
+            if isFavorite { fCount += 1 }
+            if isEligible && entry.hasEvolutionTip { eCount += 1 }
         }
 
         stageByCardNumber = stages; scoreByCardNumber = scores; remediationCardNumbers = remediation
+        if accessibleCardCount != aCount { accessibleCardCount = aCount }
         let updated = ProgressMetrics(
             totalCount: allCards.count, learnedCount: mCount + cCount + lCount,
             unlockedCount: uCount, favoriteCount: fCount,
@@ -456,16 +458,21 @@ public final class CraftVaultStore {
         return built
     }
 
+    private func isEligibleForNotes(_ entry: VaultCardCatalogEntry) -> Bool {
+        let stage = stageByCardNumber[entry.cardNumber] ?? .notStarted
+        return stage.isLearned
+            || favoriteNumbers.contains(entry.cardNumber)
+            || notedNumbers.contains(entry.cardNumber)
+    }
+
     private func matchesStatus(_ entry: VaultCardCatalogEntry) -> Bool {
         let stage = stageByCardNumber[entry.cardNumber] ?? .notStarted
         switch selectedStatus {
-        case .allLearned: return stage.isLearned
+        case .allLearned: return isEligibleForNotes(entry)
         case .mastered: return stage == .mastered
         case .needsReview: return stage == .consolidating || stage == .learning
-        case .all: return true
-        case .unlocked: return unlockedNumbers.contains(entry.cardNumber) || completedChapters.contains(entry.chapterID)
         case .favorited: return favoriteNumbers.contains(entry.cardNumber)
-        case .withEvolutionTip: return entry.hasEvolutionTip
+        case .withEvolutionTip: return isEligibleForNotes(entry) && entry.hasEvolutionTip
         }
     }
 

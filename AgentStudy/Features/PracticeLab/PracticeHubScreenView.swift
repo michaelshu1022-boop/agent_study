@@ -1,8 +1,8 @@
 import SwiftUI
 
-/// Visual `练习` Hub presenting tactile practice mode cards with custom squircle emblems,
-/// live FSRS due / mastery indicators, and generous breathing room, transitioning smoothly
-/// into focused Flashcard Review (`闪卡复习`), Interactive Labs (`互动实验`), or Free Playground (`自由实验`).
+/// Visual `练习` Hub presenting tactile Flashcard Review (`闪卡`) and all 9 Play-to-Learn
+/// Interactive Engineering Labs (`实验`), toggling `appState.isImmersivePracticeActive`
+/// when inside an active workspace so the floating TabBar never obstructs bottom action CTAs.
 public struct PracticeHubScreenView: View {
     @Environment(AppStateStore.self) private var environmentAppState: AppStateStore?
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
@@ -14,6 +14,8 @@ public struct PracticeHubScreenView: View {
 
     private let injectedAppState: AppStateStore?
     @State private var isShowingWorkspace = false
+
+    private static let visibleSegments: [PracticeHubSegment] = [.flashcardReview, .interactiveLabs]
 
     public init(appState: AppStateStore? = nil) {
         self.injectedAppState = appState
@@ -45,10 +47,31 @@ public struct PracticeHubScreenView: View {
         .adaptiveNavigationBarHidden()
         .sensoryFeedback(.selection, trigger: appState.selectedPracticeSegment)
         .task { await appState.loadInitialDataIfNeeded() }
-        .onAppear { if appState.pendingPracticeLabID != nil { isShowingWorkspace = true } }
+        .onAppear {
+            if appState.pendingPracticeLabID != nil {
+                appState.selectedPracticeSegment = .interactiveLabs
+                isShowingWorkspace = true
+            }
+            appState.isImmersivePracticeActive = isShowingWorkspace
+        }
+        .onDisappear {
+            appState.isImmersivePracticeActive = false
+        }
+        .onChange(of: isShowingWorkspace) { _, showing in
+            appState.isImmersivePracticeActive = showing
+        }
+        .onChange(of: appState.isImmersivePracticeActive) { _, active in
+            if !active && isShowingWorkspace {
+                isShowingWorkspace = false
+            }
+        }
         .onChange(of: appState.pendingPracticeLabID) { _, newValue in
             if newValue != nil {
-                withAnimation(SharedDesignTokens.snappySpring(reduceMotion: reduceMotion)) { isShowingWorkspace = true }
+                withAnimation(SharedDesignTokens.snappySpring(reduceMotion: reduceMotion)) {
+                    appState.selectedPracticeSegment = .interactiveLabs
+                    isShowingWorkspace = true
+                    appState.isImmersivePracticeActive = true
+                }
             }
         }
     }
@@ -62,7 +85,6 @@ public struct PracticeHubScreenView: View {
         let dailyCap = appState.effectiveDailyReviewCap(overdueCount: dueCount)
         let todayDrills = ledger.completedDrillCount
         let recommendedLab = PracticeLabKind.recommended(for: appState.activePillar)
-        let unitReadable = PathUnitVisualPalette.palette(for: appState.activePillar).readableForeground(for: colorScheme)
 
         return ScrollView {
             VStack(alignment: .leading, spacing: SharedDesignTokens.Space.sm16) {
@@ -73,50 +95,19 @@ public struct PracticeHubScreenView: View {
                     weakPointsBannerCard(appState: appState, weakCount: plan.weakObjectiveCount)
                 }
 
-                VStack(alignment: .leading, spacing: SharedDesignTokens.Space.compact12) {
-                    Text("实战与拓展").font(SharedTypography.cardTitle).foregroundStyle(SharedDesignTokens.inkPrimary).accessibilityAddTraits(.isHeader)
+                playToLearnLabsSection(
+                    appState: appState,
+                    recommendedLab: recommendedLab,
+                    todayDrills: todayDrills
+                )
 
-                    LazyVGrid(columns: gridColumns, spacing: SharedDesignTokens.Space.compact12) {
-                        practiceModeCard(
-                            title: "互动工程实验", subtitle: "6 个协议与运行时仿真实验，在沙盒中动手排障",
-                            badgeLabel: "推荐 · \(recommendedLab.shortTitle)", badgeTone: .accent(unitReadable), badgeSymbol: "sparkles",
-                            symbolName: "wrench.and.screwdriver.fill",
-                            palette: SharedDesignTokens.spacePalette(for: appState.activePillar.rawValue)
-                        ) { enterWorkspace(.interactiveLabs, appState: appState) }
-
-                        practiceModeCard(
-                            title: "线上故障排查", subtitle: "还原 8 个典型生产事故现场，做出稳妥修复决策",
-                            badgeLabel: todayDrills > 0 ? "今日已完成 \(todayDrills) 次" : "8 个实战案例",
-                            badgeTone: todayDrills > 0 ? .verified : .neutral,
-                            badgeSymbol: todayDrills > 0 ? "checkmark.circle.fill" : "stopwatch.fill",
-                            symbolName: "bolt.shield.fill",
-                            palette: SharedDesignTokens.spacePalette(for: PillarID.productionEngineering.rawValue)
-                        ) {
-                            appState.requestPracticeLab("incidentReplayDesk", pillar: .productionEngineering)
-                            withAnimation(SharedDesignTokens.snappySpring(reduceMotion: reduceMotion)) { isShowingWorkspace = true }
-                        }
-
-                        practiceModeCard(
-                            title: "自由架构实验", subtitle: "自由组合开放协议与协作范式，实时生成工程蓝图",
-                            badgeLabel: "协议 × 范式",
-                            badgeTone: .accent(PathUnitVisualPalette.palette(for: .evalsErrorAnalysis).readableForeground(for: colorScheme)),
-                            badgeSymbol: "slider.horizontal.3", symbolName: "cpu.fill",
-                            palette: SharedDesignTokens.spacePalette(for: PillarID.evalsErrorAnalysis.rawValue)
-                        ) { enterWorkspace(.playground, appState: appState) }
-
-                        practiceModeCard(
-                            title: "工程面试备考", subtitle: "能力维度评估、架构选型决策树与高频追问演练",
-                            badgeLabel: appState.careerSelfAuditIDs.isEmpty ? "能力自检" : "已自检 \(appState.careerSelfAuditIDs.count) 项",
-                            badgeTone: appState.careerSelfAuditIDs.isEmpty ? .neutral : .verified,
-                            badgeSymbol: "briefcase.fill", symbolName: "briefcase.fill",
-                            palette: SharedDesignTokens.spacePalette(for: PillarID.planningMultiAgent.rawValue)
-                        ) { appState.push(.careerArena, on: .practiceLab) }
-                    }
-                }
+                careerArenaBannerCard(appState: appState)
             }
-            .padding(.horizontal, SharedDesignTokens.Space.sm16).padding(.top, SharedDesignTokens.Space.sm16)
+            .padding(.horizontal, SharedDesignTokens.Space.sm16)
+            .padding(.top, SharedDesignTokens.Space.sm16)
             .padding(.bottom, SharedDesignTokens.Space.lg32)
-            .frame(maxWidth: horizontalSizeClass == .regular ? 960 : .infinity, alignment: .leading).frame(maxWidth: .infinity)
+            .frame(maxWidth: horizontalSizeClass == .regular ? 960 : .infinity, alignment: .leading)
+            .frame(maxWidth: .infinity)
         }
         .scrollIndicators(.hidden)
     }
@@ -245,36 +236,153 @@ public struct PracticeHubScreenView: View {
         .buttonStyle(TactilePressButtonStyle())
     }
 
-    private func practiceModeCard(
-        title: String, subtitle: String, badgeLabel: String, badgeTone: SemanticStatusTone,
-        badgeSymbol: String, symbolName: String, palette: SharedDesignTokens.WorldSpacePalette,
-        action: @escaping @MainActor () -> Void
+    private func playToLearnLabsSection(
+        appState: AppStateStore,
+        recommendedLab: PracticeLabKind,
+        todayDrills: Int
+    ) -> some View {
+        VStack(alignment: .leading, spacing: SharedDesignTokens.Space.compact12) {
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: SharedDesignTokens.Space.xs8) {
+                    Text("边玩边练 · 9 大工程实验")
+                        .font(SharedTypography.cardTitle)
+                        .foregroundStyle(SharedDesignTokens.inkPrimary)
+                        .accessibilityAddTraits(.isHeader)
+                    Spacer(minLength: SharedDesignTokens.Space.xs8)
+                    SemanticStatusBadgeView(
+                        label: todayDrills > 0 ? "今日通关 \(todayDrills) 次" : "点击即玩",
+                        tone: todayDrills > 0 ? .verified : .neutral,
+                        systemImage: todayDrills > 0 ? "checkmark.circle.fill" : "gamecontroller.fill"
+                    )
+                }
+                VStack(alignment: .leading, spacing: SharedDesignTokens.Space.xxs4) {
+                    Text("边玩边练 · 9 大工程实验")
+                        .font(SharedTypography.cardTitle)
+                        .foregroundStyle(SharedDesignTokens.inkPrimary)
+                        .accessibilityAddTraits(.isHeader)
+                    SemanticStatusBadgeView(
+                        label: todayDrills > 0 ? "今日通关 \(todayDrills) 次" : "点击即玩",
+                        tone: todayDrills > 0 ? .verified : .neutral,
+                        systemImage: todayDrills > 0 ? "checkmark.circle.fill" : "gamecontroller.fill"
+                    )
+                }
+            }
+
+            LazyVGrid(columns: gridColumns, spacing: SharedDesignTokens.Space.compact12) {
+                ForEach(PracticeLabKind.allCases) { lab in
+                    labLaunchCard(
+                        lab: lab,
+                        isRecommended: lab == recommendedLab,
+                        appState: appState
+                    )
+                }
+            }
+        }
+    }
+
+    private func labLaunchCard(
+        lab: PracticeLabKind,
+        isRecommended: Bool,
+        appState: AppStateStore
     ) -> some View {
         let cardShape = RoundedRectangle(cornerRadius: SharedDesignTokens.Radius.card, style: .continuous)
-        return Button(action: action) {
+        let palette = SharedDesignTokens.spacePalette(for: lab.primaryPillar.rawValue)
+        let readableAccent = PathUnitVisualPalette.palette(for: lab.primaryPillar).readableForeground(for: colorScheme)
+
+        return Button { launchLab(lab, appState: appState) } label: {
             VStack(alignment: .leading, spacing: SharedDesignTokens.Space.compact12) {
                 HStack(alignment: .top, spacing: SharedDesignTokens.Space.compact12) {
-                    RaycastSquircleIconView(symbolName: symbolName, palette: palette, size: 44)
+                    RaycastSquircleIconView(symbolName: lab.symbolName, palette: palette, size: 42)
                     Spacer(minLength: SharedDesignTokens.Space.xs8)
-                    SemanticStatusBadgeView(label: badgeLabel, tone: badgeTone, systemImage: badgeSymbol)
+                    HStack(spacing: SharedDesignTokens.Space.xxs4) {
+                        if isRecommended {
+                            SemanticStatusBadgeView(label: "推荐", tone: .accent(readableAccent), systemImage: "sparkles")
+                        }
+                        SemanticStatusBadgeView(label: lab.gameTag, tone: .accent(readableAccent))
+                    }
                 }
                 VStack(alignment: .leading, spacing: SharedDesignTokens.Space.xxs4) {
                     HStack(spacing: SharedDesignTokens.Space.xs8) {
-                        Text(title).font(SharedTypography.cardTitle).foregroundStyle(SharedDesignTokens.inkPrimary)
+                        Text(lab.fullTitle)
+                            .font(SharedTypography.cardTitle)
+                            .foregroundStyle(SharedDesignTokens.inkPrimary)
+                            .fixedSize(horizontal: false, vertical: true)
                         Spacer(minLength: SharedDesignTokens.Space.xxs4)
-                        Image(systemName: "chevron.right").font(SharedTypography.footnote.weight(.semibold))
-                            .foregroundStyle(SharedDesignTokens.inkSecondary).accessibilityHidden(true)
+                        Image(systemName: "play.circle.fill")
+                            .font(SharedTypography.cardTitle)
+                            .foregroundStyle(readableAccent)
+                            .accessibilityHidden(true)
                     }
-                    Text(subtitle).font(SharedTypography.footnote).foregroundStyle(SharedDesignTokens.inkSecondary)
-                        .lineSpacing(3).multilineTextAlignment(.leading).fixedSize(horizontal: false, vertical: true)
+                    Text(lab.subtitle)
+                        .font(SharedTypography.footnote)
+                        .foregroundStyle(SharedDesignTokens.inkSecondary)
+                        .lineSpacing(3)
+                        .multilineTextAlignment(.leading)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
             }
-            .padding(SharedDesignTokens.Space.sm16).frame(maxWidth: .infinity, minHeight: SharedDesignTokens.minimumTapTarget, alignment: .leading)
-            .background { cardShape.fill(SharedDesignTokens.surfaceCard) }
-            .overlay { cardShape.strokeBorder(SharedDesignTokens.borderHairline, lineWidth: 1) }.contentShape(.rect)
+            .padding(SharedDesignTokens.Space.sm16)
+            .frame(maxWidth: .infinity, minHeight: SharedDesignTokens.minimumTapTarget, alignment: .leading)
+            .background {
+                ZStack {
+                    cardShape.fill(SharedDesignTokens.surfaceCard)
+                    if isRecommended {
+                        cardShape.fill(palette.accent.opacity(0.05))
+                    }
+                }
+            }
+            .overlay {
+                cardShape.strokeBorder(
+                    isRecommended ? palette.accent.opacity(differentiateWithoutColor ? 0.85 : 0.4) : SharedDesignTokens.borderHairline,
+                    lineWidth: isRecommended ? 1.5 : 1
+                )
+            }
+            .contentShape(.rect)
         }
         .buttonStyle(TactilePressButtonStyle())
-        .accessibilityElement(children: .combine).accessibilityLabel("\(title)，\(badgeLabel)，\(subtitle)")
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel("\(lab.fullTitle)，玩法：\(lab.gameTag)\(isRecommended ? "，推荐" : "")，\(lab.subtitle)")
+    }
+
+    private func careerArenaBannerCard(appState: AppStateStore) -> some View {
+        let cardShape = RoundedRectangle(cornerRadius: SharedDesignTokens.Radius.card, style: .continuous)
+        let palette = SharedDesignTokens.spacePalette(for: PillarID.planningMultiAgent.rawValue)
+        let badge = appState.careerSelfAuditIDs.isEmpty ? "能力自检" : "已自检 \(appState.careerSelfAuditIDs.count) 项"
+
+        return Button {
+            appState.isImmersivePracticeActive = false
+            appState.push(.careerArena, on: .practiceLab)
+        } label: {
+            HStack(spacing: SharedDesignTokens.Space.compact12) {
+                RaycastSquircleIconView(symbolName: "briefcase.fill", palette: palette, size: 42)
+                VStack(alignment: .leading, spacing: 3) {
+                    HStack(spacing: SharedDesignTokens.Space.xs8) {
+                        Text("工程面试备考").font(SharedTypography.cardTitle).foregroundStyle(SharedDesignTokens.inkPrimary)
+                        SemanticStatusBadgeView(
+                            label: badge,
+                            tone: appState.careerSelfAuditIDs.isEmpty ? .neutral : .verified
+                        )
+                    }
+                    Text("能力维度评估、架构选型决策树与高频追问演练")
+                        .font(SharedTypography.footnote)
+                        .foregroundStyle(SharedDesignTokens.inkSecondary)
+                        .lineLimit(2)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                Image(systemName: "chevron.right")
+                    .font(SharedTypography.footnote.weight(.semibold))
+                    .foregroundStyle(SharedDesignTokens.inkSecondary)
+                    .accessibilityHidden(true)
+            }
+            .padding(SharedDesignTokens.Space.sm16)
+            .frame(maxWidth: .infinity, minHeight: SharedDesignTokens.minimumTapTarget, alignment: .leading)
+            .background { cardShape.fill(SharedDesignTokens.surfaceCard) }
+            .overlay { cardShape.strokeBorder(SharedDesignTokens.borderHairline, lineWidth: 1) }
+            .contentShape(.rect)
+        }
+        .buttonStyle(TactilePressButtonStyle())
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel("工程面试备考，\(badge)，能力维度评估、架构选型决策树与高频追问演练")
     }
 
     // MARK: - Active Focused Workspace Bar & Content
@@ -285,7 +393,7 @@ public struct PracticeHubScreenView: View {
         let dueCount = appState.dailyLearningPlan.dueReviewCount
 
         return HStack(spacing: SharedDesignTokens.Space.xs8) {
-            Button { exitWorkspace() } label: {
+            Button { exitWorkspace(appState: appState) } label: {
                 HStack(spacing: 3) {
                     Image(systemName: "chevron.left").font(SharedTypography.footnote.weight(.bold))
                     Text("练习").font(SharedTypography.footnote.weight(.semibold)).lineLimit(1)
@@ -298,7 +406,7 @@ public struct PracticeHubScreenView: View {
             .buttonStyle(TactilePressButtonStyle()).accessibilityLabel("返回专项练习中心")
 
             HStack(spacing: SharedDesignTokens.Space.xxs4) {
-                ForEach(PracticeHubSegment.allCases) { segment in
+                ForEach(Self.visibleSegments) { segment in
                     compactSegmentButton(
                         segment: segment, isSelected: appState.selectedPracticeSegment == segment,
                         accent: accent, showsDueDot: segment == .flashcardReview && dueCount > 0, appState: appState
@@ -318,11 +426,7 @@ public struct PracticeHubScreenView: View {
         segment: PracticeHubSegment, isSelected: Bool, accent: Color, showsDueDot: Bool, appState: AppStateStore
     ) -> some View {
         let pillShape = RoundedRectangle(cornerRadius: SharedDesignTokens.Radius.pill, style: .continuous)
-        let shortLabel: String = switch segment {
-        case .flashcardReview: "闪卡"
-        case .interactiveLabs: "实验"
-        case .playground: "自由"
-        }
+        let shortLabel = segment == .flashcardReview ? "闪卡" : "实验"
         return Button { selectSegment(segment, appState: appState) } label: {
             HStack(spacing: SharedDesignTokens.Space.xxs4) {
                 Text(shortLabel).font(.system(.footnote, design: .rounded).weight(isSelected ? .bold : .medium))
@@ -343,32 +447,48 @@ public struct PracticeHubScreenView: View {
 
     @ViewBuilder
     private func activeSegmentContent(appState: AppStateStore) -> some View {
-        switch appState.selectedPracticeSegment {
-        case .flashcardReview:
+        if appState.selectedPracticeSegment == .flashcardReview {
             ReviewDeskScreenView(
                 appState: appState, isEmbeddedInPracticeHub: true,
                 onLaunchFaultDrill: { appState.requestPracticeLab("incidentReplayDesk", pillar: .productionEngineering) },
-                onOpenCareerArena: { appState.push(.careerArena, on: .practiceLab) }
+                onOpenCareerArena: {
+                    appState.isImmersivePracticeActive = false
+                    appState.push(.careerArena, on: .practiceLab)
+                }
             )
-        case .interactiveLabs:
+        } else {
             PracticeArenaHostView(appState: appState, isEmbeddedInPracticeHub: true)
-        case .playground:
-            LearningPlaygroundView(appState: appState, isEmbeddedInPracticeHub: true)
+        }
+    }
+
+    private func launchLab(_ lab: PracticeLabKind, appState: AppStateStore) {
+        appState.requestPracticeLab(lab.rawValue, pillar: lab.primaryPillar)
+        withAnimation(SharedDesignTokens.snappySpring(reduceMotion: reduceMotion)) {
+            appState.selectedPracticeSegment = .interactiveLabs
+            isShowingWorkspace = true
+            appState.isImmersivePracticeActive = true
         }
     }
 
     private func enterWorkspace(_ segment: PracticeHubSegment, appState: AppStateStore) {
         withAnimation(SharedDesignTokens.snappySpring(reduceMotion: reduceMotion)) {
-            appState.selectedPracticeSegment = segment; isShowingWorkspace = true
+            appState.selectedPracticeSegment = segment
+            isShowingWorkspace = true
+            appState.isImmersivePracticeActive = true
         }
     }
 
-    private func exitWorkspace() {
-        withAnimation(SharedDesignTokens.snappySpring(reduceMotion: reduceMotion)) { isShowingWorkspace = false }
+    private func exitWorkspace(appState: AppStateStore) {
+        withAnimation(SharedDesignTokens.snappySpring(reduceMotion: reduceMotion)) {
+            isShowingWorkspace = false
+            appState.isImmersivePracticeActive = false
+        }
     }
 
     private func selectSegment(_ segment: PracticeHubSegment, appState: AppStateStore) {
         guard appState.selectedPracticeSegment != segment else { return }
-        withAnimation(SharedDesignTokens.snappySpring(reduceMotion: reduceMotion)) { appState.selectedPracticeSegment = segment }
+        withAnimation(SharedDesignTokens.snappySpring(reduceMotion: reduceMotion)) {
+            appState.selectedPracticeSegment = segment
+        }
     }
 }

@@ -43,8 +43,9 @@ public struct CraftHookAndConceptView: View {
         VStack(alignment: .leading, spacing: SharedDesignTokens.Space.sm16) {
             if displayMode == .all || displayMode == .conceptOnly {
                 LessonEditorialHookView(lesson: lesson, accentColor: palette.accent)
-                FocusedConceptCardView(lesson: lesson, accentColor: palette.accent)
+                FocusedConceptCardView(lesson: lesson, accentColor: palette.accent, scope: .principlesOnly)
                 LessonMiniDiagramCardView(lesson: lesson, accentColor: palette.accent)
+                FocusedConceptCardView(lesson: lesson, accentColor: palette.accent, scope: .takeawaysOnly)
                 InteractiveDarkCodeCardView(
                     example: lesson.resolvedCodeExample,
                     accentColor: palette.accent,
@@ -217,7 +218,7 @@ public struct CraftHookAndConceptView: View {
                     .buttonStyle(TactilePressButtonStyle())
                 }
             }
-            Text(FocusedConceptCardView.parseEditorialInlineSpans(lesson.quickCheck.explanation))
+            Text(FocusedConceptCardView.parseEditorialInlineSpans(lesson.quickCheck.explanation, accentColor: palette.accent))
                 .font(SharedTypography.subheadline).foregroundStyle(SharedDesignTokens.inkPrimary)
                 .lineSpacing(5).fixedSize(horizontal: false, vertical: true)
             if !isCorrect {
@@ -264,5 +265,192 @@ public struct CraftHookAndConceptView: View {
         if isSelected && isCorrectOption { return "已选，回答正确" }
         if isSelected { return "已选，请查看下方解析" }
         return isCorrectOption ? "正确项" : "未选中"
+    }
+}
+
+// MARK: - Inline Markdown & Technical Term Span Highlighter
+
+internal enum EditorialSpanHighlighter: Sendable {
+    private static let techLowercaseWords: Set<String> = [
+        "token", "tokens", "usage", "prompt", "prompts", "schema", "tool", "tools",
+        "json", "sql", "http", "mcp", "api", "llm", "rag", "bpe", "eval", "evals",
+        "trace", "agent", "agents", "python", "tiktoken", "strict", "enum", "role",
+        "system", "user", "assistant", "indent", "separators", "required", "rubric",
+        "hitl", "sandbox", "context", "cache", "timeout", "retry", "async", "await"
+    ]
+
+    static func parseInlineSpans(_ content: String, accentColor: Color) -> AttributedString {
+        var result = AttributedString()
+        var cursor = content.startIndex
+        let end = content.endIndex
+
+        while cursor < end {
+            if content[cursor...].hasPrefix("**"),
+               let start = content.index(cursor, offsetBy: 2, limitedBy: end),
+               let close = content.range(of: "**", range: start..<end) {
+                let inner = content[start..<close.lowerBound]
+                if !inner.isEmpty {
+                    result.append(parseBoldSegment(String(inner), accentColor: accentColor))
+                    cursor = close.upperBound
+                    continue
+                }
+            }
+            if content[cursor] == "`",
+               let start = content.index(cursor, offsetBy: 1, limitedBy: end),
+               let close = content[start..<end].firstIndex(of: "`") {
+                let inner = content[start..<close]
+                if !inner.isEmpty {
+                    result.append(styledCodeSpan(String(inner), accentColor: accentColor, bold: false))
+                    cursor = content.index(after: close)
+                    continue
+                }
+            }
+            let nextStop = nextSpanDelimiter(in: content, after: content.index(after: cursor))
+            result.append(highlightTechnicalTerms(in: String(content[cursor..<nextStop]), accentColor: accentColor))
+            cursor = nextStop
+        }
+        return result
+    }
+
+    private static func parseBoldSegment(_ inner: String, accentColor: Color) -> AttributedString {
+        guard inner.contains("`") else {
+            var run = AttributedString(inner)
+            run.inlinePresentationIntent = .stronglyEmphasized
+            return run
+        }
+        var result = AttributedString()
+        var cursor = inner.startIndex
+        let end = inner.endIndex
+        while cursor < end {
+            if inner[cursor] == "`",
+               let start = inner.index(cursor, offsetBy: 1, limitedBy: end),
+               let close = inner[start..<end].firstIndex(of: "`") {
+                let slice = inner[start..<close]
+                if !slice.isEmpty {
+                    result.append(styledCodeSpan(String(slice), accentColor: accentColor, bold: true))
+                    cursor = inner.index(after: close)
+                    continue
+                }
+            }
+            let nextTick = inner[inner.index(after: cursor)..<end].firstIndex(of: "`") ?? end
+            var textRun = AttributedString(String(inner[cursor..<nextTick]))
+            textRun.inlinePresentationIntent = .stronglyEmphasized
+            result.append(textRun)
+            cursor = nextTick
+        }
+        return result
+    }
+
+    private static func styledCodeSpan(_ text: String, accentColor: Color, bold: Bool) -> AttributedString {
+        var run = AttributedString(" \(text) ")
+        run.inlinePresentationIntent = bold ? [.stronglyEmphasized, .code] : .code
+        run.foregroundColor = accentColor
+        run.backgroundColor = accentColor.opacity(0.11)
+        return run
+    }
+
+    private static func highlightTechnicalTerms(in plain: String, accentColor: Color) -> AttributedString {
+        guard !plain.isEmpty else { return AttributedString() }
+        let chars = Array(plain)
+        var output = AttributedString()
+        var buffer = ""
+        var i = 0
+
+        func flushBuffer() {
+            if !buffer.isEmpty {
+                output.append(AttributedString(buffer))
+                buffer.removeAll(keepingCapacity: true)
+            }
+        }
+
+        while i < chars.count {
+            let ch = chars[i]
+            if isMetricStart(chars, at: i) {
+                let endIdx = scanMetricEnd(chars, from: i)
+                let token = String(chars[i..<endIdx])
+                if token.contains("%") || token.hasPrefix("$") || token.hasSuffix("K") || token.hasSuffix("M") || token.hasSuffix("x") {
+                    flushBuffer()
+                    var run = AttributedString(token)
+                    run.inlinePresentationIntent = .stronglyEmphasized
+                    run.foregroundColor = accentColor
+                    output.append(run)
+                    i = endIdx
+                    continue
+                }
+            }
+            if ch.isASCII && (ch.isLetter || ch == "_") {
+                let endIdx = scanIdentifierEnd(chars, from: i)
+                let token = String(chars[i..<endIdx])
+                if isHighlightableTechTerm(token) {
+                    flushBuffer()
+                    var run = AttributedString(token)
+                    run.inlinePresentationIntent = .code
+                    run.foregroundColor = accentColor
+                    output.append(run)
+                    i = endIdx
+                    continue
+                }
+                buffer.append(token)
+                i = endIdx
+                continue
+            }
+            buffer.append(ch)
+            i += 1
+        }
+        flushBuffer()
+        return output
+    }
+
+    private static func isMetricStart(_ chars: [Character], at idx: Int) -> Bool {
+        let ch = chars[idx]
+        if ch == "$" && idx + 1 < chars.count && chars[idx + 1].isNumber { return true }
+        return ch.isASCII && ch.isNumber && (idx == 0 || !chars[idx - 1].isLetter)
+    }
+
+    private static func scanMetricEnd(_ chars: [Character], from start: Int) -> Int {
+        var i = start
+        if chars[i] == "$" { i += 1 }
+        while i < chars.count {
+            let c = chars[i]
+            if c.isASCII && (c.isNumber || c == "." || c == "," || c == "%" || c == "K" || c == "M" || c == "B" || c == "x" || c == "×") {
+                i += 1
+            } else if (c == "–" || c == "-") && i + 1 < chars.count && chars[i + 1].isNumber {
+                i += 1
+            } else { break }
+        }
+        return i
+    }
+
+    private static func scanIdentifierEnd(_ chars: [Character], from start: Int) -> Int {
+        var i = start
+        while i < chars.count {
+            let c = chars[i]
+            if c.isASCII && (c.isLetter || c.isNumber || c == "_" || c == "^") {
+                i += 1
+            } else if (c == "-" || c == ".") && i + 1 < chars.count && chars[i + 1].isASCII && chars[i + 1].isLetter {
+                i += 1
+            } else if c == "(" && i + 1 < chars.count && chars[i + 1] == ")" {
+                i += 2; break
+            } else { break }
+        }
+        return i
+    }
+
+    private static func isHighlightableTechTerm(_ token: String) -> Bool {
+        guard token.count >= 2 else { return false }
+        if token.contains("_") || token.contains("()") || token.contains("-") || token.contains(".") || token.contains("^") {
+            return true
+        }
+        if techLowercaseWords.contains(token.lowercased()) { return true }
+        return token.filter { $0.isASCII && $0.isUppercase }.count >= 2
+    }
+
+    private static func nextSpanDelimiter(in text: String, after start: String.Index) -> String.Index {
+        var idx = start
+        while idx < text.endIndex {
+            if text[idx] == "`" || text[idx...].hasPrefix("**") { return idx }
+            idx = text.index(after: idx)
+        }
+        return text.endIndex
     }
 }

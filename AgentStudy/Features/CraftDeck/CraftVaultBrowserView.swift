@@ -1,9 +1,9 @@
 import SwiftUI
 
 /// Customized Knowledge-Mastery Notes workspace (`知识点笔记`).
-/// Displays real mastery progress (`已掌握 / 巩固中 / 学习中`) from `AppStateStore`,
-/// 4 primary filter pills (`全部已学 / 已掌握 / 待巩固 / 个人笔记`), unit-grouped bespoke cards,
-/// and a motivating Day-1 empty state with Unit 01 foundation previews.
+/// Displays strictly user-unlocked, completed, bookmarked, or noted knowledge points
+/// alongside 4 primary filter pills (`全部已学 / 已掌握 / 待巩固 / 个人笔记`), unit-grouped bespoke cards,
+/// and a serene Day-1 empty state guiding learners to complete Lesson 1.
 public struct CraftVaultBrowserView: View {
     private enum PrimaryFilterPill: String, CaseIterable, Identifiable, Sendable {
         case allLearned, mastered, needsReview, personalNotes
@@ -65,7 +65,7 @@ public struct CraftVaultBrowserView: View {
                     else { knowledgePointsContentSection }
                 }
                 .padding(.horizontal, SharedDesignTokens.Space.sm16).padding(.top, SharedDesignTokens.Space.sm16)
-                .padding(.bottom, SharedDesignTokens.Space.lg32)
+                .padding(.bottom, SharedDesignTokens.Space.xl48)
                 .frame(maxWidth: horizontalSizeClass == .regular ? 1040 : .infinity, alignment: .leading).frame(maxWidth: .infinity)
             }
             .scrollIndicators(.hidden)
@@ -88,6 +88,7 @@ public struct CraftVaultBrowserView: View {
         .onChange(of: appState.favoriteCardNumbers) { vaultStore.sync(with: appState) }
         .onChange(of: appState.masteredCardNumbers) { vaultStore.sync(with: appState) }
         .onChange(of: appState.skillMasteryStates) { vaultStore.sync(with: appState) }
+        .onChange(of: appState.personalNotes) { vaultStore.sync(with: appState) }
         .onChange(of: appState.noteCollections) {
             if let id = selectedCollectionID, !appState.noteCollections.contains(where: { $0.id == id }) { selectedCollectionID = nil }
         }
@@ -133,7 +134,7 @@ public struct CraftVaultBrowserView: View {
 
     private var isZeroProgressDefaultState: Bool {
         selectedTab == .allLearned && vaultStore.selectedStatus == .allLearned
-            && vaultStore.metrics.learnedCount == 0 && vaultStore.trimmedSearchQuery.isEmpty && !hasActiveSecondaryFilters
+            && vaultStore.accessibleCardCount == 0 && vaultStore.trimmedSearchQuery.isEmpty && !hasActiveSecondaryFilters
     }
 
     private var headerSection: some View {
@@ -150,7 +151,6 @@ public struct CraftVaultBrowserView: View {
             .buttonStyle(TactilePressButtonStyle())
 
             Menu {
-                Button { selectFullCatalogMode() } label: { Label("浏览全部 \(totalCatalogCount) 项知识点", systemImage: "square.grid.2x2") }
                 Button { isCollectionSheetPresented = true } label: { Label("管理收藏夹", systemImage: "folder.badge.gearshape") }
                 Button { markdownSheetMode = .exportMarkdown } label: { Label("Markdown 导入 / 导出", systemImage: "doc.text") }
             } label: {
@@ -187,7 +187,7 @@ public struct CraftVaultBrowserView: View {
 
     private func badgeCount(for pill: PrimaryFilterPill) -> Int {
         switch pill {
-        case .allLearned: vaultStore.metrics.learnedCount
+        case .allLearned: vaultStore.accessibleCardCount
         case .mastered: vaultStore.metrics.masteredCount
         case .needsReview: vaultStore.metrics.needsReviewCount
         case .personalNotes: appState.personalNotes.count
@@ -208,10 +208,10 @@ public struct CraftVaultBrowserView: View {
         return HStack(spacing: SharedDesignTokens.Space.xs8) {
             Image(systemName: "magnifyingglass").font(SharedTypography.subheadline.weight(.semibold))
                 .foregroundStyle(SharedDesignTokens.inkSecondary).accessibilityHidden(true)
-            TextField("搜索知识点、代码模板或个人笔记", text: query)
+            TextField("搜索已学知识点、模板或个人笔记", text: query)
                 .font(SharedTypography.body).foregroundStyle(SharedDesignTokens.inkPrimary)
                 .autocorrectionDisabled().textInputAutocapitalization(.never)
-                .submitLabel(.search).accessibilityLabel("搜索知识点和个人笔记")
+                .submitLabel(.search).accessibilityLabel("搜索已学知识点和个人笔记")
             if !vaultStore.searchQuery.isEmpty {
                 Button { vaultStore.clearSearchQuery() } label: {
                     Label("清空搜索词", systemImage: "xmark.circle.fill").labelStyle(.iconOnly)
@@ -250,7 +250,7 @@ public struct CraftVaultBrowserView: View {
     private var activeFilterBanner: some View {
         let pillShape = RoundedRectangle(cornerRadius: SharedDesignTokens.Radius.pill, style: .continuous)
         var labels: [String] = []
-        if vaultStore.selectedStatus == .all || vaultStore.selectedStatus == .favorited || vaultStore.selectedStatus == .withEvolutionTip || vaultStore.selectedStatus == .unlocked {
+        if vaultStore.selectedStatus == .favorited || vaultStore.selectedStatus == .withEvolutionTip {
             labels.append(vaultStore.selectedStatus.title)
         }
         if let pillar = vaultStore.selectedPillar { labels.append("\(pillar.learningUnitLabel) · \(pillar.shortTitle)") }
@@ -276,7 +276,7 @@ public struct CraftVaultBrowserView: View {
             CraftSurfaceCardView(isInset: true) {
                 HStack(spacing: SharedDesignTokens.Space.compact12) {
                     ProgressView()
-                    Text("正在整理 \(totalCatalogCount) 项定制知识点…").font(SharedTypography.subheadline).foregroundStyle(SharedDesignTokens.inkSecondary)
+                    Text("正在整理专属知识笔记…").font(SharedTypography.subheadline).foregroundStyle(SharedDesignTokens.inkSecondary)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading).padding(.vertical, SharedDesignTokens.Space.xs8)
             }
@@ -287,45 +287,55 @@ public struct CraftVaultBrowserView: View {
                 buttonTitle: "重新加载", buttonSymbol: "arrow.clockwise", action: reloadCurriculum
             )
         } else if isZeroProgressDefaultState {
-            zeroProgressEmptyAndPreviewSection
+            sereneZeroProgressCard
         } else if displayedGroups.isEmpty {
             emptyFilteredKnowledgeCard
         } else {
             VStack(alignment: .leading, spacing: SharedDesignTokens.Space.md24) {
-                ForEach(displayedGroups) { group in unitGroupSection(group: group, isPreview: false) }
+                ForEach(displayedGroups) { group in unitGroupSection(group: group) }
             }
         }
     }
 
-    private var zeroProgressEmptyAndPreviewSection: some View {
-        VStack(alignment: .leading, spacing: SharedDesignTokens.Space.md24) {
-            KnowledgeZeroProgressCard(
-                totalCatalogCount: totalCatalogCount,
-                onStartFirstUnit: { openFirstUnitLesson() },
-                onBrowseAll: { selectFullCatalogMode() }
-            )
-            if !vaultStore.foundationPreviewCards.isEmpty {
-                let previewGroup = CraftVaultStore.UnitCardGroup(
-                    pillar: .llmFoundations, entries: vaultStore.foundationPreviewCards, masteredInUnit: 0, totalInUnit: 8
+    private var sereneZeroProgressCard: some View {
+        CraftSurfaceCardView(isInset: false) {
+            VStack(spacing: SharedDesignTokens.Space.sm16) {
+                RaycastSquircleIconView(
+                    symbolName: "text.book.closed.fill",
+                    palette: SharedDesignTokens.spacePalette(for: PillarID.llmFoundations.rawValue),
+                    size: 52
                 )
-                unitGroupSection(group: previewGroup, isPreview: true)
+                VStack(spacing: SharedDesignTokens.Space.xs8) {
+                    Text("你的专属知识笔记库").font(SharedTypography.sectionTitle).foregroundStyle(SharedDesignTokens.inkPrimary)
+                    Text("学完第 1 课后，你的专属知识笔记会自动沉淀在这里，随学习进度逐步收录核心洞察、结构化协议模板与上线核对清单。")
+                        .font(SharedTypography.subheadline).foregroundStyle(SharedDesignTokens.inkSecondary)
+                        .lineSpacing(5).multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
+                }
+                primaryTerracottaButton(title: "前往课程开始学习", symbolName: "book.fill") { jumpToCoursesTab() }
             }
+            .frame(maxWidth: .infinity).padding(.vertical, SharedDesignTokens.Space.sm16)
         }
     }
 
     private var emptyFilteredKnowledgeCard: some View {
-        let isMastered = selectedTab == .mastered && !hasActiveSecondaryFilters && vaultStore.trimmedSearchQuery.isEmpty
-        let isReview = selectedTab == .needsReview && !hasActiveSecondaryFilters && vaultStore.trimmedSearchQuery.isEmpty
-        let title = isMastered ? "还没有标记已掌握的知识点" : (isReview ? "当前没有待巩固的知识点" : "当前筛选下暂无知识点")
-        let desc = isMastered ? "完成课程后在知识点详情页标记「已掌握」，或通过闪卡复习达到精通。"
-            : (isReview ? "已学知识点都已稳固掌握，可以继续学习新课程或浏览全部目录。" : "可以重置筛选条件，或切换到「全部知识点」浏览完整课程体系。")
+        if hasActiveSecondaryFilters || !vaultStore.trimmedSearchQuery.isEmpty {
+            return unavailableActionCard(
+                title: "当前筛选下暂无已学知识点", systemImage: "line.3.horizontal.decrease.circle",
+                description: "可以重置筛选条件，回到已解锁沉淀的知识点列表。",
+                buttonTitle: "重置筛选", buttonSymbol: "arrow.counterclockwise"
+            ) { animateFilter { vaultStore.resetFilters(); selectedTab = .allLearned; selectedCollectionID = nil } }
+        }
+        let isMastered = selectedTab == .mastered, isReview = selectedTab == .needsReview
+        let title = isMastered ? "还没有标记已掌握的知识点" : (isReview ? "当前没有待巩固的知识点" : "暂未沉淀知识点笔记")
+        let desc = isMastered ? "学完课程后可在知识点详情页标记「已掌握」，或通过闪卡间隔复习稳固记忆。"
+            : (isReview ? "已学知识点都已稳固掌握，可以前往课程继续探索下一课。" : "学完第 1 课后，你的专属知识笔记会自动沉淀在这里。")
         return unavailableActionCard(
-            title: title, systemImage: isReview ? "checkmark.seal.fill" : "line.3.horizontal.decrease.circle",
-            description: desc, buttonTitle: "浏览全部知识点", buttonSymbol: "square.grid.2x2"
-        ) { selectFullCatalogMode() }
+            title: title, systemImage: isReview ? "checkmark.seal.fill" : "book.closed.fill",
+            description: desc, buttonTitle: "前往课程", buttonSymbol: "book.fill"
+        ) { jumpToCoursesTab() }
     }
 
-    private func unitGroupSection(group: CraftVaultStore.UnitCardGroup, isPreview: Bool) -> some View {
+    private func unitGroupSection(group: CraftVaultStore.UnitCardGroup) -> some View {
         let unitReadable = PathUnitVisualPalette.palette(for: group.pillar).readableForeground(for: colorScheme)
         let badgeShape = RoundedRectangle(cornerRadius: SharedDesignTokens.Radius.pill, style: .continuous)
 
@@ -333,12 +343,12 @@ public struct CraftVaultBrowserView: View {
             HStack(spacing: SharedDesignTokens.Space.xs8) {
                 Image(systemName: group.pillar.symbolName).font(SharedTypography.subheadline.weight(.semibold))
                     .foregroundStyle(unitReadable).accessibilityHidden(true)
-                Text(isPreview ? "第 1 单元基础知识点预览" : "\(group.pillar.learningUnitLabel) · \(group.pillar.shortTitle)")
+                Text("\(group.pillar.learningUnitLabel) · \(group.pillar.shortTitle)")
                     .font(SharedTypography.cardTitle).foregroundStyle(SharedDesignTokens.inkPrimary).accessibilityAddTraits(.isHeader)
                 Spacer(minLength: SharedDesignTokens.Space.xs8)
-                Text(isPreview ? "已解锁预览" : "已掌握 \(group.masteredInUnit)/\(group.totalInUnit)")
+                Text("已掌握 \(group.masteredInUnit)/\(group.totalInUnit)")
                     .font(SharedTypography.protocolBadge).monospacedDigit()
-                    .foregroundStyle(isPreview ? unitReadable : SharedDesignTokens.inkSecondary)
+                    .foregroundStyle(SharedDesignTokens.inkSecondary)
                     .padding(.horizontal, SharedDesignTokens.Space.xs8).padding(.vertical, 4)
                     .background { badgeShape.fill(SharedDesignTokens.surfaceInset) }
             }
@@ -351,7 +361,7 @@ public struct CraftVaultBrowserView: View {
                         needsRemediation: vaultStore.needsRemediation(for: entry.cardNumber),
                         isFavorited: appState.isCardFavorited(entry.cardNumber),
                         personalNoteCount: linkedNotes.count, latestNoteTitle: linkedNotes.first?.displayTitle,
-                        isPreviewMode: isPreview, isLessonCompleted: appState.isChapterCompleted(entry.chapterID),
+                        isPreviewMode: false, isLessonCompleted: appState.isChapterCompleted(entry.chapterID),
                         onOpenDetail: { handleOpenDetail(for: entry) },
                         onToggleFavorite: { handleToggleFavorite(cardNumber: entry.cardNumber) },
                         onOpenLesson: { handleOpenLesson(for: entry) },
@@ -456,19 +466,15 @@ public struct CraftVaultBrowserView: View {
         }
     }
 
-    private func selectFullCatalogMode() { animateFilter { selectedTab = .allLearned; vaultStore.selectStatus(.all) } }
-
     private func createNewPersonalNote() {
         var note = appState.createBlankNote(linkedPillar: selectedTab != .personalNotes ? vaultStore.selectedPillar : nil)
         if let selectedCollectionID { note.collectionIDs.insert(selectedCollectionID) }
         editingNote = note
     }
 
-    private func openFirstUnitLesson() {
-        appState.selectPillar(.llmFoundations)
-        if let first = appState.manifest?.worlds.first(where: { $0.id == .llmFoundations })?.chapters.first {
-            appState.openChapterRespectingLock(first)
-        } else { appState.selectTab(.pathMap) }
+    private func jumpToCoursesTab() {
+        appState.setPath([], for: .pathMap)
+        appState.selectTab(.pathMap)
     }
 
     private func reloadCurriculum() { Task { await appState.loadInitialDataIfNeeded(); vaultStore.sync(with: appState); hasAttemptedInitialLoad = true } }

@@ -116,10 +116,10 @@ public struct LessonMiniDiagramCardView: View {
                         .fixedSize(horizontal: false, vertical: true)
                 }
 
-                Text(step.caption)
+                Text(FocusedConceptCardView.parseEditorialInlineSpans(step.caption, accentColor: accentColor))
                     .font(SharedTypography.subheadline)
                     .foregroundStyle(SharedDesignTokens.inkSecondary)
-                    .lineSpacing(4)
+                    .lineSpacing(4.5)
                     .multilineTextAlignment(.leading)
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -127,6 +127,14 @@ public struct LessonMiniDiagramCardView: View {
         }
         .padding(SharedDesignTokens.Space.compact12)
         .background { tileShape.fill(SharedDesignTokens.surfaceInset) }
+        .overlay(alignment: .leading) {
+            RoundedRectangle(cornerRadius: 2, style: .continuous)
+                .fill(accentColor.opacity(0.55))
+                .frame(width: 3)
+                .padding(.vertical, 8)
+                .padding(.leading, 1)
+                .accessibilityHidden(true)
+        }
         .overlay { tileShape.strokeBorder(SharedDesignTokens.borderHairline, lineWidth: 1) }
         .offset(y: animatedOffset)
         .opacity((reduceMotion || hasAppeared) ? 1 : 0.01)
@@ -185,14 +193,13 @@ public struct LessonMiniDiagramCardView: View {
                 Text(resolvedTitle)
                     .font(SharedTypography.footnote.weight(.semibold))
                     .foregroundStyle(tint)
-                    .lineLimit(1)
-                    .fixedSize(horizontal: true, vertical: false)
+                    .fixedSize(horizontal: false, vertical: true)
             }
 
-            Text(bodyText)
+            Text(FocusedConceptCardView.parseEditorialInlineSpans(bodyText, accentColor: tint))
                 .font(SharedTypography.subheadline)
                 .foregroundStyle(SharedDesignTokens.inkPrimary)
-                .lineSpacing(4.5)
+                .lineSpacing(5)
                 .multilineTextAlignment(.leading)
                 .fixedSize(horizontal: false, vertical: true)
         }
@@ -215,6 +222,7 @@ public struct LessonMiniDiagramCardView: View {
         let boxShape = RoundedRectangle(cornerRadius: SharedDesignTokens.Radius.inset, style: .continuous)
         let humanLabel = lesson.conceptBlock.humanViewLabel.trimmingCharacters(in: .whitespacesAndNewlines)
         let modelLabel = lesson.conceptBlock.modelViewLabel.trimmingCharacters(in: .whitespacesAndNewlines)
+        let summaryLines = EditorialTextEngine.splitSentences(lesson.conceptBlock.humanViewSummary)
 
         return VStack(alignment: .leading, spacing: SharedDesignTokens.Space.compact12) {
             VStack(alignment: .leading, spacing: SharedDesignTokens.Space.xs8) {
@@ -230,12 +238,16 @@ public struct LessonMiniDiagramCardView: View {
                         .fixedSize(horizontal: true, vertical: false)
                 }
 
-                Text(lesson.conceptBlock.humanViewSummary)
-                    .font(SharedTypography.subheadline)
-                    .foregroundStyle(SharedDesignTokens.inkPrimary)
-                    .lineSpacing(4.5)
-                    .multilineTextAlignment(.leading)
-                    .fixedSize(horizontal: false, vertical: true)
+                VStack(alignment: .leading, spacing: SharedDesignTokens.Space.xs8) {
+                    ForEach(Array(summaryLines.enumerated()), id: \.offset) { _, line in
+                        Text(FocusedConceptCardView.parseEditorialInlineSpans(line, accentColor: accentColor))
+                            .font(SharedTypography.subheadline)
+                            .foregroundStyle(SharedDesignTokens.inkPrimary)
+                            .lineSpacing(5)
+                            .multilineTextAlignment(.leading)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                }
             }
             .padding(SharedDesignTokens.Space.compact12)
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -257,10 +269,10 @@ public struct LessonMiniDiagramCardView: View {
                                 .font(SharedTypography.footnote.weight(.semibold))
                                 .foregroundStyle(SharedDesignTokens.statusVerified)
                                 .accessibilityHidden(true)
-                            Text(guardrail)
+                            Text(FocusedConceptCardView.parseEditorialInlineSpans(guardrail, accentColor: accentColor))
                                 .font(SharedTypography.footnote)
                                 .foregroundStyle(SharedDesignTokens.inkSecondary)
-                                .lineSpacing(4)
+                                .lineSpacing(4.5)
                                 .fixedSize(horizontal: false, vertical: true)
                         }
                     }

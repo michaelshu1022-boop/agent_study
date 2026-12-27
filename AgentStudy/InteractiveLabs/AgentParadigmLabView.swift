@@ -5,6 +5,7 @@ import SwiftUI
 /// context handoff, and failure guardrails.
 public struct AgentParadigmLabView: View {
     private let scenarios: [AgentParadigmScenario]
+    private let onDrillPassed: (@MainActor () -> Void)?
 
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -20,8 +21,12 @@ public struct AgentParadigmLabView: View {
     @State private var copilotHumanEdited: Bool = true
     @State private var evaluationResult: PracticeEvaluationResult?
 
-    public init(scenarios: [AgentParadigmScenario] = AgentParadigmEngine.scenarios) {
+    public init(
+        scenarios: [AgentParadigmScenario] = AgentParadigmEngine.scenarios,
+        onDrillPassed: (@MainActor () -> Void)? = nil
+    ) {
         self.scenarios = scenarios
+        self.onDrillPassed = onDrillPassed
         self._selectedScenarioID = State(initialValue: scenarios.first?.id ?? "")
     }
 
@@ -33,9 +38,9 @@ public struct AgentParadigmLabView: View {
             exerciseStepperHeader(scenario: scenario, accent: palette.accent)
             paradigmChipGrid(accent: palette.accent)
             threeAxisComparisonCard(for: selectedParadigm, accent: palette.accent)
+            primarySubmitButton
             behaviorProbeDisclosure(for: selectedParadigm, accent: palette.accent)
             rationaleHintDisclosure(scenario: scenario, accent: palette.accent)
-            primarySubmitButton
         }
         .sensoryFeedback(.selection, trigger: selectedScenarioID)
         .sensoryFeedback(.selection, trigger: selectedParadigm)
@@ -118,6 +123,7 @@ public struct AgentParadigmLabView: View {
                     .frame(minWidth: SharedDesignTokens.minimumTapTarget, minHeight: SharedDesignTokens.minimumTapTarget)
                     .background { shape.fill(SharedDesignTokens.surfaceCard) }
                     .overlay { shape.strokeBorder(SharedDesignTokens.borderHairline, lineWidth: 1) }
+                    .contentShape(.rect)
             }
             .buttonStyle(TactilePressButtonStyle())
             .disabled(count <= 1)
@@ -130,6 +136,7 @@ public struct AgentParadigmLabView: View {
                     .frame(minWidth: SharedDesignTokens.minimumTapTarget, minHeight: SharedDesignTokens.minimumTapTarget)
                     .background { shape.fill(SharedDesignTokens.surfaceCard) }
                     .overlay { shape.strokeBorder(SharedDesignTokens.borderHairline, lineWidth: 1) }
+                    .contentShape(.rect)
             }
             .buttonStyle(TactilePressButtonStyle())
             .disabled(count <= 1)
@@ -347,11 +354,17 @@ public struct AgentParadigmLabView: View {
     private var primarySubmitButton: some View {
         let shape = RoundedRectangle(cornerRadius: SharedDesignTokens.Radius.inset, style: .continuous)
         return Button(action: submitSelection) {
-            Text("检查答案")
-                .font(SharedTypography.cardTitle)
-                .foregroundStyle(onTerracottaForeground)
-                .frame(maxWidth: .infinity, minHeight: SharedDesignTokens.minimumTapTarget + 4)
-                .background { shape.fill(SharedDesignTokens.accentTerracotta) }
+            HStack(spacing: SharedDesignTokens.Space.xs8) {
+                Image(systemName: "play.fill")
+                    .font(SharedTypography.subheadline.weight(.bold))
+                    .accessibilityHidden(true)
+                Text("运行推演 · 验证 \(selectedParadigm.shortTag)")
+                    .font(SharedTypography.cardTitle)
+            }
+            .foregroundStyle(onTerracottaForeground)
+            .frame(maxWidth: .infinity, minHeight: SharedDesignTokens.minimumTapTarget + 8)
+            .background { shape.fill(SharedDesignTokens.accentTerracotta) }
+            .contentShape(.rect)
         }
         .buttonStyle(TactilePressButtonStyle())
     }
@@ -379,7 +392,11 @@ public struct AgentParadigmLabView: View {
     }
 
     private func submitSelection() {
-        evaluationResult = AgentParadigmEngine.evaluateSelection(scenario: activeScenario, chosen: selectedParadigm)
+        let result = AgentParadigmEngine.evaluateSelection(scenario: activeScenario, chosen: selectedParadigm)
+        evaluationResult = result
+        if result.isPassed {
+            onDrillPassed?()
+        }
     }
 
     private func handleRetry() { evaluationResult = nil }

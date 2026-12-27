@@ -60,7 +60,7 @@ public struct ReviewDeskScreenView: View {
                 .frame(maxWidth: .infinity)
                 .padding(.horizontal, SharedDesignTokens.Space.sm16)
                 .padding(.top, isEmbeddedInPracticeHub ? SharedDesignTokens.Space.xs8 : SharedDesignTokens.Space.sm16)
-                .padding(.bottom, SharedDesignTokens.Space.lg32)
+                .padding(.bottom, SharedDesignTokens.Space.xl48)
             }
             .scrollIndicators(.hidden)
             .adaptiveBottomActionBar(isPresented: hasBottomActionDock) { bottomActionDock }
@@ -338,19 +338,23 @@ public struct ReviewDeskScreenView: View {
     @ViewBuilder
     private var bottomActionDock: some View {
         if store.selectedMode == .todayReview {
-            if store.currentCard != nil {
-                if store.isCardFlipped {
-                    ratingDock
-                } else {
-                    primaryTerracottaButton(title: "查看答案", systemImage: "eye.fill") {
-                        store.revealBackFace()
+            Group {
+                if store.currentCard != nil {
+                    if store.isCardFlipped {
+                        ratingDock
+                    } else {
+                        primaryTerracottaButton(title: "查看答案", systemImage: "eye.fill") {
+                            store.revealBackFace()
+                        }
+                    }
+                } else if !appState.flashcards.isEmpty {
+                    primaryTerracottaButton(title: "再练一组", systemImage: "arrow.clockwise") {
+                        store.startExtraPracticeRound(using: appState)
                     }
                 }
-            } else if !appState.flashcards.isEmpty {
-                primaryTerracottaButton(title: "再练一组", systemImage: "arrow.clockwise") {
-                    store.startExtraPracticeRound(using: appState)
-                }
             }
+            .frame(maxWidth: horizontalSizeClass == .regular ? 720 : .infinity)
+            .frame(maxWidth: .infinity)
         }
     }
 
@@ -375,20 +379,33 @@ public struct ReviewDeskScreenView: View {
         case .easy14d: SharedDesignTokens.statusVerified
         }
 
+        let shortMeta: (label: String, interval: String) = switch rating {
+        case .again10m: ("重来", "10 分钟")
+        case .good3d: ("记得", "3 天")
+        case .easy14d: ("熟练", "14 天")
+        }
+
         return Button { Task { await store.submitRating(rating, using: appState) } } label: {
-            VStack(spacing: SharedDesignTokens.Space.xxs4) {
-                Image(systemName: rating.systemImage)
-                    .font(SharedTypography.footnote.weight(.semibold))
-                    .foregroundStyle(isPrimaryChoice ? onTerracottaForeground : accent)
-                    .accessibilityHidden(true)
-                Text(rating.title)
-                    .font(SharedTypography.footnote.weight(.semibold))
-                    .foregroundStyle(isPrimaryChoice ? onTerracottaForeground : SharedDesignTokens.inkPrimary)
-                    .multilineTextAlignment(.center)
-                    .fixedSize(horizontal: false, vertical: true)
+            VStack(spacing: 3) {
+                HStack(spacing: SharedDesignTokens.Space.xxs4) {
+                    Image(systemName: rating.systemImage)
+                        .font(SharedTypography.footnote.weight(.semibold))
+                        .foregroundStyle(isPrimaryChoice ? onTerracottaForeground : accent)
+                        .accessibilityHidden(true)
+                    Text(shortMeta.label)
+                        .font(SharedTypography.subheadline.weight(.semibold))
+                        .foregroundStyle(isPrimaryChoice ? onTerracottaForeground : SharedDesignTokens.inkPrimary)
+                        .lineLimit(1)
+                }
+                Text(shortMeta.interval)
+                    .font(SharedTypography.protocolBadge)
+                    .monospacedDigit()
+                    .foregroundStyle(isPrimaryChoice ? onTerracottaForeground.opacity(0.84) : SharedDesignTokens.inkSecondary)
+                    .lineLimit(1)
             }
-            .padding(SharedDesignTokens.Space.xs8)
-            .frame(maxWidth: .infinity, minHeight: SharedDesignTokens.minimumTapTarget)
+            .padding(.horizontal, SharedDesignTokens.Space.xs8)
+            .padding(.vertical, SharedDesignTokens.Space.xs8)
+            .frame(maxWidth: .infinity, minHeight: 52)
             .background { shape.fill(isPrimaryChoice ? SharedDesignTokens.accentTerracotta : SharedDesignTokens.surfaceCard) }
             .overlay { shape.strokeBorder(isPrimaryChoice ? Color.clear : accent.opacity(0.45), lineWidth: 1) }
             .contentShape(.rect)
@@ -406,7 +423,7 @@ public struct ReviewDeskScreenView: View {
                 Text(title).font(SharedTypography.cardTitle).fixedSize(horizontal: false, vertical: true)
             }
             .foregroundStyle(onTerracottaForeground)
-            .frame(maxWidth: .infinity, minHeight: SharedDesignTokens.minimumTapTarget)
+            .frame(maxWidth: .infinity, minHeight: 52)
             .padding(.horizontal, SharedDesignTokens.Space.sm16)
             .background { shape.fill(SharedDesignTokens.accentTerracotta) }
             .contentShape(.rect)

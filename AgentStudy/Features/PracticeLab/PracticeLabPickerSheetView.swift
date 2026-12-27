@@ -1,7 +1,7 @@
 import SwiftUI
 
-/// Collapsible visual lab switcher sheet grouping the 6 interactive labs into two scannable
-/// categories with per-lab themed squircle emblems and recommended-for-unit badges.
+/// Collapsible visual lab switcher sheet grouping all 9 Play-to-Learn interactive engineering
+/// labs into three scannable categories with themed squircle emblems, gameplay tags, and unit recommendations.
 public struct PracticeLabPickerSheetView: View {
     private let selectedLab: PracticeLabKind
     private let recommendedLab: PracticeLabKind
@@ -12,14 +12,20 @@ public struct PracticeLabPickerSheetView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.accessibilityDifferentiateWithoutColor) private var differentiateWithoutColor
 
-    private static let coreProtocolLabs: [PracticeLabKind] = [
-        .toxicSchemaAuditor,
-        .packetCapsuleAssembler,
-        .a2aTaskLifecycle,
-        .harnessTraceScrubber
+    private static let playToLearnGames: [PracticeLabKind] = [
+        .contextBudgetGame,
+        .reflectionForgeGame,
+        .errorTriageGame
     ]
 
-    private static let paradigmAndReplayLabs: [PracticeLabKind] = [
+    private static let protocolAndSecurityLabs: [PracticeLabKind] = [
+        .toxicSchemaAuditor,
+        .packetCapsuleAssembler,
+        .a2aTaskLifecycle
+    ]
+
+    private static let guardrailsAndOpsLabs: [PracticeLabKind] = [
+        .harnessTraceScrubber,
         .agentParadigmLab,
         .incidentReplayDesk
     ]
@@ -43,17 +49,23 @@ public struct PracticeLabPickerSheetView: View {
             VStack(alignment: .leading, spacing: SharedDesignTokens.Space.md24) {
                 sheetHeader
                 labGroupSection(
-                    title: "核心协议与运行控制 (4)",
-                    labs: Self.coreProtocolLabs,
+                    title: "边玩边练 · 核心互动游戏 (3)",
+                    labs: Self.playToLearnGames,
                     accent: palette.accent
                 )
                 labGroupSection(
-                    title: "架构与故障排查 (2)",
-                    labs: Self.paradigmAndReplayLabs,
+                    title: "协议、安全与状态沙盒 (3)",
+                    labs: Self.protocolAndSecurityLabs,
+                    accent: palette.accent
+                )
+                labGroupSection(
+                    title: "护栏、范式与故障复盘 (3)",
+                    labs: Self.guardrailsAndOpsLabs,
                     accent: palette.accent
                 )
             }
             .padding(SharedDesignTokens.Space.sm16)
+            .padding(.bottom, SharedDesignTokens.Space.lg32)
         }
         .scrollIndicators(.hidden)
         .background { SharedDesignTokens.canvasPrimary.ignoresSafeArea() }
@@ -66,7 +78,7 @@ public struct PracticeLabPickerSheetView: View {
     private var sheetHeader: some View {
         HStack(alignment: .center, spacing: SharedDesignTokens.Space.xs8) {
             VStack(alignment: .leading, spacing: SharedDesignTokens.Space.xxs4) {
-                Text("切换练习专题")
+                Text("切换互动实验（共 9 个）")
                     .font(SharedTypography.sectionTitle)
                     .foregroundStyle(SharedDesignTokens.inkPrimary)
                 Text("当前单元：\(activePillar.learningUnitLabel) · \(activePillar.shortTitle)")
@@ -110,7 +122,7 @@ public struct PracticeLabPickerSheetView: View {
     private func labOptionRow(lab: PracticeLabKind, accent: Color) -> some View {
         let isSelected = lab == selectedLab
         let isRecommended = lab == recommendedLab
-        let labPalette = palette(for: lab)
+        let labPalette = SharedDesignTokens.spacePalette(for: lab.primaryPillar.rawValue)
         let shape = RoundedRectangle(cornerRadius: SharedDesignTokens.Radius.card, style: .continuous)
 
         return Button { chooseLab(lab) } label: {
@@ -123,6 +135,7 @@ public struct PracticeLabPickerSheetView: View {
                             Text(lab.fullTitle)
                                 .font(SharedTypography.cardTitle)
                                 .foregroundStyle(SharedDesignTokens.inkPrimary)
+                            gameTagBadge(lab: lab, labAccent: labPalette.accent)
                             if isRecommended {
                                 recommendedBadge(accent: accent)
                             }
@@ -131,8 +144,11 @@ public struct PracticeLabPickerSheetView: View {
                             Text(lab.fullTitle)
                                 .font(SharedTypography.cardTitle)
                                 .foregroundStyle(SharedDesignTokens.inkPrimary)
-                            if isRecommended {
-                                recommendedBadge(accent: accent)
+                            HStack(spacing: SharedDesignTokens.Space.xs8) {
+                                gameTagBadge(lab: lab, labAccent: labPalette.accent)
+                                if isRecommended {
+                                    recommendedBadge(accent: accent)
+                                }
                             }
                         }
                     }
@@ -169,30 +185,20 @@ public struct PracticeLabPickerSheetView: View {
             .contentShape(.rect)
         }
         .buttonStyle(TactilePressButtonStyle())
-        .accessibilityLabel("\(lab.fullTitle)，\(lab.subtitle)\(isRecommended ? "，本单元推荐" : "")")
+        .accessibilityLabel("\(lab.fullTitle)，玩法：\(lab.gameTag)，\(lab.subtitle)\(isRecommended ? "，本单元推荐" : "")")
         .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 
-    private func palette(for lab: PracticeLabKind) -> SharedDesignTokens.WorldSpacePalette {
-        switch lab {
-        case .toxicSchemaAuditor:
-            return SharedDesignTokens.spacePalette(for: PillarID.toolUseMcp.rawValue)
-        case .packetCapsuleAssembler:
-            return SharedDesignTokens.spacePalette(for: PillarID.llmFoundations.rawValue)
-        case .a2aTaskLifecycle:
-            return SharedDesignTokens.spacePalette(for: PillarID.planningMultiAgent.rawValue)
-        case .harnessTraceScrubber:
-            return SharedDesignTokens.spacePalette(for: PillarID.evalsErrorAnalysis.rawValue)
-        case .agentParadigmLab:
-            return SharedDesignTokens.spacePalette(for: PillarID.agenticWorkflows.rawValue)
-        case .incidentReplayDesk:
-            return SharedDesignTokens.spacePalette(for: PillarID.productionEngineering.rawValue)
-        }
+    private func gameTagBadge(lab: PracticeLabKind, labAccent: Color) -> some View {
+        SemanticStatusBadgeView(
+            label: lab.gameTag,
+            tone: .accent(labAccent)
+        )
     }
 
     private func recommendedBadge(accent: Color) -> some View {
         SemanticStatusBadgeView(
-            label: "本单元推荐",
+            label: "推荐",
             tone: .accent(accent),
             systemImage: "sparkles"
         )

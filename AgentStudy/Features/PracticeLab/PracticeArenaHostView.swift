@@ -1,7 +1,7 @@
 import SwiftUI
 
-/// Single-focus Interactive Practice ("练习") tab hosting all 6 hands-on labs
-/// behind a clean top bar (title + active lab subtitle + 1 topic switcher pill).
+/// Single-focus Interactive Practice ("练习") stage hosting all 9 Play-to-Learn labs
+/// behind a compact top bar (title + gameplay tag + 1 topic switcher pill) with generous bottom clearance.
 public struct PracticeArenaHostView: View {
     private let appState: AppStateStore
     private let initialLab: PracticeLabKind?
@@ -22,24 +22,25 @@ public struct PracticeArenaHostView: View {
         self.appState = appState
         self.initialLab = initialLab
         self.isEmbeddedInPracticeHub = isEmbeddedInPracticeHub
-        self._selectedLab = State(initialValue: initialLab ?? .toxicSchemaAuditor)
+        self._selectedLab = State(initialValue: initialLab ?? .contextBudgetGame)
     }
 
     public var body: some View {
         let pillar = appState.activePillar
-        let palette = SharedDesignTokens.spacePalette(for: pillar.rawValue)
+        let labPalette = SharedDesignTokens.spacePalette(for: selectedLab.primaryPillar.rawValue)
 
         ArcSpaceFrameView(activePillar: pillar) {
             ScrollView {
                 VStack(alignment: .leading, spacing: SharedDesignTokens.Space.sm16) {
-                    compactTopBar(palette: palette)
+                    compactTopBar(palette: labPalette)
                     activeLabStage
+                        .id(selectedLab)
                 }
                 .frame(maxWidth: 820, alignment: .leading)
                 .frame(maxWidth: .infinity)
                 .padding(.horizontal, SharedDesignTokens.Space.sm16)
                 .padding(.top, isEmbeddedInPracticeHub ? SharedDesignTokens.Space.xs8 : SharedDesignTokens.Space.sm16)
-                .padding(.bottom, SharedDesignTokens.Space.sm16)
+                .padding(.bottom, 48)
             }
             .scrollIndicators(.hidden)
         }
@@ -67,25 +68,32 @@ public struct PracticeArenaHostView: View {
 
         return ViewThatFits(in: .horizontal) {
             HStack(alignment: .center, spacing: SharedDesignTokens.Space.compact12) {
-                topBarTitleView
+                topBarTitleView(accent: palette.accent)
                 Spacer(minLength: SharedDesignTokens.Space.xs8)
                 switcher
             }
             VStack(alignment: .leading, spacing: SharedDesignTokens.Space.xs8) {
-                topBarTitleView
+                topBarTitleView(accent: palette.accent)
                 switcher
             }
         }
     }
 
     @ViewBuilder
-    private var topBarTitleView: some View {
+    private func topBarTitleView(accent: Color) -> some View {
         if isEmbeddedInPracticeHub {
-            Text(selectedLab.fullTitle)
-                .font(SharedTypography.sectionTitle)
-                .foregroundStyle(SharedDesignTokens.inkPrimary)
-                .fixedSize(horizontal: false, vertical: true)
-                .accessibilityAddTraits(.isHeader)
+            VStack(alignment: .leading, spacing: SharedDesignTokens.Space.xxs4) {
+                Text(selectedLab.fullTitle)
+                    .font(SharedTypography.sectionTitle)
+                    .foregroundStyle(SharedDesignTokens.inkPrimary)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityAddTraits(.isHeader)
+                SemanticStatusBadgeView(
+                    label: selectedLab.gameTag,
+                    tone: .accent(accent),
+                    systemImage: selectedLab.symbolName
+                )
+            }
         } else {
             VStack(alignment: .leading, spacing: 2) {
                 Text("互动练习")
@@ -93,7 +101,7 @@ public struct PracticeArenaHostView: View {
                     .foregroundStyle(SharedDesignTokens.inkPrimary)
                     .fixedSize(horizontal: false, vertical: true)
                     .accessibilityAddTraits(.isHeader)
-                Text(selectedLab.fullTitle)
+                Text("\(selectedLab.fullTitle) · \(selectedLab.gameTag)")
                     .font(SharedTypography.footnote.weight(.medium))
                     .foregroundStyle(SharedDesignTokens.inkSecondary)
                     .lineLimit(1)
@@ -110,7 +118,7 @@ public struct PracticeArenaHostView: View {
                     .font(SharedTypography.footnote.weight(.semibold))
                     .foregroundStyle(accent)
                     .accessibilityHidden(true)
-                Text("切换专题")
+                Text("切换实验 (9)")
                     .font(SharedTypography.subheadline.weight(.semibold))
                     .foregroundStyle(SharedDesignTokens.inkPrimary)
                     .lineLimit(1)
@@ -136,34 +144,55 @@ public struct PracticeArenaHostView: View {
             .contentShape(.rect)
         }
         .buttonStyle(TactilePressButtonStyle())
-        .accessibilityLabel("切换练习专题，当前：\(selectedLab.fullTitle)")
-        .accessibilityHint("轻点查看并切换全部 6 个互动练习专题")
+        .accessibilityLabel("切换互动实验，当前：\(selectedLab.fullTitle)")
+        .accessibilityHint("轻点查看并切换全部 9 个互动工程实验")
     }
 
     @ViewBuilder
     private var activeLabStage: some View {
+        let store = appState
         switch selectedLab {
+        case .contextBudgetGame:
+            ContextBudgetGameView(
+                onDrillPassed: { Task { @MainActor in await store.recordFaultDrillCompletion() } }
+            )
+        case .reflectionForgeGame:
+            ReflectionForgeGameView(
+                onDrillPassed: { Task { @MainActor in await store.recordFaultDrillCompletion() } }
+            )
+        case .errorTriageGame:
+            ErrorTriageGameView(
+                onDrillPassed: { Task { @MainActor in await store.recordFaultDrillCompletion() } }
+            )
         case .toxicSchemaAuditor:
             ToxicSchemaAuditorLabView(
                 scenarios: InteractiveLabFixtures.toxicScenarios
-                    + ProductionFrameworkGuardEngine.frameworkToxicScenarios
+                    + ProductionFrameworkGuardEngine.frameworkToxicScenarios,
+                onDrillPassed: { Task { @MainActor in await store.recordFaultDrillCompletion() } }
             )
         case .packetCapsuleAssembler:
             PacketCapsuleAssemblerView(
                 scenarios: InteractiveLabFixtures.capsuleScenarios
-                    + ProductionFrameworkGuardEngine.frameworkCapsuleScenarios
+                    + ProductionFrameworkGuardEngine.frameworkCapsuleScenarios,
+                onDrillPassed: { Task { @MainActor in await store.recordFaultDrillCompletion() } }
             )
         case .a2aTaskLifecycle:
-            A2ATaskLifecycleSimView()
+            A2ATaskLifecycleSimView(
+                onDrillPassed: { Task { @MainActor in await store.recordFaultDrillCompletion() } }
+            )
         case .harnessTraceScrubber:
-            HarnessTraceScrubberLabView()
+            HarnessTraceScrubberLabView(
+                onDrillPassed: { Task { @MainActor in await store.recordFaultDrillCompletion() } }
+            )
         case .agentParadigmLab:
-            AgentParadigmLabView()
+            AgentParadigmLabView(
+                onDrillPassed: { Task { @MainActor in await store.recordFaultDrillCompletion() } }
+            )
         case .incidentReplayDesk:
             IncidentReplayLabView(
-                initialUntimedMode: appState.untimedFaultDrillMode,
-                onUntimedModeChanged: { appState.setUntimedFaultDrillMode($0) },
-                onDrillPassed: { Task { await appState.recordFaultDrillCompletion() } }
+                initialUntimedMode: store.untimedFaultDrillMode,
+                onUntimedModeChanged: { store.setUntimedFaultDrillMode($0) },
+                onDrillPassed: { Task { @MainActor in await store.recordFaultDrillCompletion() } }
             )
         }
     }

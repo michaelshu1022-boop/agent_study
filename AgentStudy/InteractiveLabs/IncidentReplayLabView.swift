@@ -42,8 +42,8 @@ public struct IncidentReplayLabView: View {
             exerciseStepperHeader(ticket: ticket, accent: palette.accent)
             logDisclosure(snippet: ticket.monoLogSnippet, accent: palette.accent)
             optionsListSection(ticket: ticket, accent: palette.accent)
-            rootCauseHintDisclosure(note: ticket.rootCauseNote, accent: palette.accent)
             primarySubmitButton
+            rootCauseHintDisclosure(note: ticket.rootCauseNote, accent: palette.accent)
         }
         .sensoryFeedback(.selection, trigger: selectedTicketID)
         .sensoryFeedback(.selection, trigger: selectedOptionID)
@@ -154,6 +154,7 @@ public struct IncidentReplayLabView: View {
                     lineWidth: isUntimedMode ? (differentiateWithoutColor ? 2 : 1.5) : 1
                 )
             }
+            .contentShape(.rect)
         }
         .buttonStyle(TactilePressButtonStyle())
         .accessibilityLabel(isUntimedMode ? "免计时模式已开启，轻点恢复 30 秒倒计时" : "倒计时进行中，轻点切换免计时模式")
@@ -169,6 +170,7 @@ public struct IncidentReplayLabView: View {
                     .frame(minWidth: SharedDesignTokens.minimumTapTarget, minHeight: SharedDesignTokens.minimumTapTarget)
                     .background { shape.fill(SharedDesignTokens.surfaceCard) }
                     .overlay { shape.strokeBorder(SharedDesignTokens.borderHairline, lineWidth: 1) }
+                    .contentShape(.rect)
             }
             .buttonStyle(TactilePressButtonStyle())
             .disabled(count <= 1)
@@ -181,6 +183,7 @@ public struct IncidentReplayLabView: View {
                     .frame(minWidth: SharedDesignTokens.minimumTapTarget, minHeight: SharedDesignTokens.minimumTapTarget)
                     .background { shape.fill(SharedDesignTokens.surfaceCard) }
                     .overlay { shape.strokeBorder(SharedDesignTokens.borderHairline, lineWidth: 1) }
+                    .contentShape(.rect)
             }
             .buttonStyle(TactilePressButtonStyle())
             .disabled(count <= 1)
@@ -293,14 +296,29 @@ public struct IncidentReplayLabView: View {
 
     private var primarySubmitButton: some View {
         let shape = RoundedRectangle(cornerRadius: SharedDesignTokens.Radius.inset, style: .continuous)
+        let isReady = selectedOptionID != nil
         return Button(action: submitDiagnosis) {
-            Text("检查答案")
-                .font(SharedTypography.cardTitle)
-                .foregroundStyle(onTerracottaForeground)
-                .frame(maxWidth: .infinity, minHeight: SharedDesignTokens.minimumTapTarget + 4)
-                .background { shape.fill(SharedDesignTokens.accentTerracotta) }
+            HStack(spacing: SharedDesignTokens.Space.xs8) {
+                Image(systemName: isReady ? "checkmark.seal.fill" : "hand.tap.fill")
+                    .font(SharedTypography.subheadline.weight(.bold))
+                    .accessibilityHidden(true)
+                Text(isReady ? "提交复盘" : "请先选择一项修复方案")
+                    .font(SharedTypography.cardTitle)
+            }
+            .foregroundStyle(isReady ? onTerracottaForeground : SharedDesignTokens.inkSecondary)
+            .frame(maxWidth: .infinity, minHeight: SharedDesignTokens.minimumTapTarget + 8)
+            .background {
+                shape.fill(isReady ? SharedDesignTokens.accentTerracotta : SharedDesignTokens.surfaceInset)
+            }
+            .overlay {
+                if !isReady {
+                    shape.strokeBorder(SharedDesignTokens.borderHairline, lineWidth: 1)
+                }
+            }
+            .contentShape(.rect)
         }
         .buttonStyle(TactilePressButtonStyle())
+        .disabled(!isReady)
     }
 
     @MainActor

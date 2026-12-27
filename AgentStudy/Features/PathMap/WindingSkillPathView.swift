@@ -129,7 +129,7 @@ internal struct WindingSkillPathView: View {
             trophyMilestoneNode(isUnitCompleted: isUnitCompleted)
                 .padding(.top, SharedDesignTokens.Space.xxs4)
         }
-        .padding(.vertical, 4)
+        .padding(.vertical, 8)
         .frame(maxWidth: .infinity)
         .animation(SharedDesignTokens.snappySpring(reduceMotion: reduceMotion), value: effectiveSelectedID)
     }
