@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// Application entry point for AgentStudy.
-/// Hoists `AppStateStore` above `horizontalSizeClass` and exposes iPadOS hardware keyboard shortcuts.
+/// Hoists `AppStateStore` above `horizontalSizeClass` and exposes iPadOS `⌘1`–`⌘5` keyboard shortcuts.
 @main
 public struct AgentStudyApp: App {
     @State private var appState = AppStateStore(
@@ -15,6 +15,7 @@ public struct AgentStudyApp: App {
     public var body: some Scene {
         WindowGroup {
             RootAdaptiveShellView(appState: appState)
+                .environment(appState)
                 .task {
                     await appState.loadInitialDataIfNeeded()
                 }

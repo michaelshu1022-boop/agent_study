@@ -116,11 +116,14 @@ public final class MicroLessonSessionStore {
     public private(set) var hasPassedChallenge: Bool = false
 
     public var coachingResult: AttemptEvaluationResult?
+    public private(set) var activeRemediationCase: MistakeRemediationCase?
+    public var isShowingRemediationSheet: Bool = false
     public private(set) var takeawayCard: VaultCardPayload?
     public var isTakeawaySheetPresented: Bool = false
     public private(set) var persistedChapterIDs: Set<String> = []
     public private(set) var completingChapterIDs: Set<String> = []
     @ObservationIgnored private var pendingTakeawayAfterCoachingDismiss: Bool = false
+    @ObservationIgnored private var completedRemediationCaseID: String?
 
     public init(chapter: ChapterIndexEntry, appState: AppStateStore) {
         self.chapter = chapter
@@ -228,7 +231,13 @@ public final class MicroLessonSessionStore {
         selectedQuickCheckIndex = index
         quickCheckAttemptCount += 1
         markSegmentReached(.inspectConcept)
-        if index == lesson.quickCheck.correctIndex { markSegmentReached(.quickCheck) }
+        let isCorrect = index == lesson.quickCheck.correctIndex
+        if isCorrect { markSegmentReached(.quickCheck) }
+        recordAttempt(
+            for: lesson, source: .quickCheck, isCorrect: isCorrect,
+            matchedCount: isCorrect ? 1 : 0, expectedCount: 1,
+            mistakeTag: isCorrect ? nil : "quick-check"
+        )
     }
 
     public func resetQuickCheck() { selectedQuickCheckIndex = nil }
@@ -289,23 +298,51 @@ public final class MicroLessonSessionStore {
     }
 
     @discardableResult
-    public func submitChallengeAttempt() -> AttemptEvaluationResult? {
+    public func submitChallengeAttempt(bundledFlashcards: [FlashcardItem]? = nil) -> AttemptEvaluationResult? {
         guard let lesson = currentLesson else { return nil }
         markSegmentReached(.challenge)
         challengeAttemptCount += 1
 
-        let result = PracticeAttemptEvaluator.evaluate(
-            challenge: lesson.challenge,
-            selectedItemIDs: selectedChallengeItemIDs
+        let result = PracticeAttemptEvaluator.evaluate(challenge: lesson.challenge, selectedItemIDs: selectedChallengeItemIDs)
+        recordAttempt(
+            for: lesson, source: .lessonChallenge, isCorrect: result.isPassed,
+            matchedCount: result.matchedCount, expectedCount: max(1, result.expectedCount),
+            mistakeTag: result.isPassed ? nil : lesson.challenge.archetype.rawValue
         )
-        coachingResult = result
 
         if result.isPassed {
             hasPassedChallenge = true
             takeawayCard = lesson.vaultCard
             markSegmentReached(.vaultCard)
+            activeRemediationCase = nil
+            completedRemediationCaseID = nil
+            isShowingRemediationSheet = false
+            coachingResult = result
+        } else {
+            coachingResult = nil
+            completedRemediationCaseID = nil
+            activeRemediationCase = MistakeRemediationEngine.buildCase(
+                lesson: lesson, evaluation: result, bundledFlashcards: bundledFlashcards ?? appState.flashcards
+            )
+            isShowingRemediationSheet = true
         }
         return result
+    }
+
+    public func completeRemediationLoop(passedVerification: Bool) {
+        isShowingRemediationSheet = false
+        resetChallengeSelection()
+        guard let remediationCase = activeRemediationCase,
+              completedRemediationCaseID != remediationCase.id else { return }
+        completedRemediationCaseID = remediationCase.id
+        Task { await appState.enqueueMistakeRemediation(for: remediationCase, passedVerification: passedVerification) }
+    }
+
+    public func handleRemediationSheetDismissed() {
+        if !isShowingRemediationSheet {
+            activeRemediationCase = nil
+            completedRemediationCaseID = nil
+        }
     }
 
     public func retryChallengeFromCoaching() {
@@ -339,7 +376,6 @@ public final class MicroLessonSessionStore {
         takeawayCard = lesson.vaultCard
         markSegmentReached(.vaultCard)
         await persistLessonCompletionIfNeeded()
-
         if coachingResult != nil {
             pendingTakeawayAfterCoachingDismiss = true
             coachingResult = nil
@@ -369,7 +405,6 @@ public final class MicroLessonSessionStore {
         guard let next = nextChapter(in: appState) else { return }
         isTakeawaySheetPresented = false
         appState.selectPillar(next.pillar)
-
         let tab = appState.selectedTab
         var path = appState.path(for: tab)
         if path.last == .microLesson(chapter) {
@@ -378,6 +413,20 @@ public final class MicroLessonSessionStore {
         } else {
             appState.push(.microLesson(next), on: tab)
         }
+    }
+
+    private func recordAttempt(
+        for lesson: MicroLesson, source: LearningAttemptSource, isCorrect: Bool,
+        matchedCount: Int, expectedCount: Int, mistakeTag: String?
+    ) {
+        let attempt = LearningAttemptRecord(
+            id: "\(source.rawValue)-\(lesson.id)-\(UUID().uuidString)", timestamp: .now,
+            pillar: lesson.pillar, chapterID: lesson.id,
+            objectiveID: LearningObjectiveCatalogBuilder.objectiveID(forChapterID: lesson.id),
+            source: source, isCorrect: isCorrect, matchedCount: matchedCount,
+            expectedCount: expectedCount, mistakeTag: mistakeTag
+        )
+        Task { await appState.recordLearningAttempt(attempt) }
     }
 
     private func resetForNewChapter(_ newChapter: ChapterIndexEntry) {
@@ -391,6 +440,9 @@ public final class MicroLessonSessionStore {
         challengeAttemptCount = 0
         hasPassedChallenge = false
         coachingResult = nil
+        activeRemediationCase = nil
+        completedRemediationCaseID = nil
+        isShowingRemediationSheet = false
         takeawayCard = nil
         isTakeawaySheetPresented = false
         pendingTakeawayAfterCoachingDismiss = false

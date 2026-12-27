@@ -90,16 +90,17 @@ public final class ReviewDeskStore {
         let todayKey = FSRSSchedulerService.dayKey(for: now, calendar: calendar)
         let activeLedger = DailyReviewLedger.active(from: appState.dailyReviewLedger, dayKey: todayKey)
 
+        let deck = appState.reviewableFlashcards
         untimedAccessibilityMode = appState.untimedFaultDrillMode
         todayCompletedFlashcards = activeLedger.completedFlashcardIDs.count
         todayCompletedDrills = activeLedger.completedDrillCount
         totalDueCount = scheduler.dueCount(
-            cards: appState.flashcards,
+            cards: deck,
             states: appState.fsrsCardStates,
             now: now
         )
         dailyQueue = scheduler.buildDailyQueue(
-            cards: appState.flashcards,
+            cards: deck,
             states: appState.fsrsCardStates,
             ledger: appState.dailyReviewLedger,
             now: now,
@@ -117,7 +118,7 @@ public final class ReviewDeskStore {
     }
 
     public func startExtraPracticeRound(using appState: AppStateStore) {
-        let allCards = appState.flashcards
+        let allCards = appState.reviewableFlashcards
         guard !allCards.isEmpty else { return }
 
         let states = appState.fsrsCardStates

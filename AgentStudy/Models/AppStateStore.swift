@@ -1,14 +1,18 @@
 import Foundation
 import Observation
+import OSLog
 
 /// Hoisted root application state owned above `horizontalSizeClass` so resizing
 /// iPad Pro 10.5 Split View or rotating iPhone 17 never drops active navigation or progress.
 @MainActor
 @Observable
 public final class AppStateStore {
-    public var selectedTab: PrimaryTab = .pathMap
+    private static let logger = Logger(subsystem: "com.michaelshu.agentstudy", category: "AppStatePersistence")
+
+    public var selectedTab: PrimaryTab = .today
     public var activePillar: PillarID = .mcp
     public var tabPaths: [PrimaryTab: [AppDestination]] = [:]
+    public var selectedPracticeSegment: PracticeHubSegment = .flashcardReview
     public var isCommandPalettePresented = false
 
     public private(set) var streakDays: Int = 0
@@ -19,12 +23,22 @@ public final class AppStateStore {
     public private(set) var masteredCardNumbers: Set<Int> = []
     public private(set) var lastStudiedChapterID: String?
     public private(set) var lastStudyDayKey: String?
-    public private(set) var fsrsCardStates: [String: FSRSCardState] = [:]
-    public private(set) var dailyReviewLedger: DailyReviewLedger?
+    public internal(set) var fsrsCardStates: [String: FSRSCardState] = [:]
+    public internal(set) var dailyReviewLedger: DailyReviewLedger?
     public private(set) var weekendShieldSnooze = false
     public private(set) var careerSelfAuditIDs: Set<String> = []
+    public internal(set) var learnerProfile: LearnerProfile = .default
+    public internal(set) var skillMasteryStates: [String: SkillMasteryState] = [:]
+    public internal(set) var attemptRecords: [LearningAttemptRecord] = []
+    public internal(set) var skippedUnitPillars: Set<PillarID> = []
+    public internal(set) var unitExamScores: [PillarID: Int] = [:]
     public private(set) var pendingPracticeLabID: String?
     public private(set) var untimedFaultDrillMode: Bool = false
+
+    public private(set) var persistenceSaveError: String?
+    public private(set) var hasPendingUnsavedChanges: Bool = false
+    public private(set) var isRetryingPersistence: Bool = false
+    public private(set) var lastPersistedAt: Date?
 
     public private(set) var manifest: CurriculumManifest?
     public private(set) var flashcards: [FlashcardItem] = []
@@ -155,6 +169,7 @@ public final class AppStateStore {
     }
 
     public func requestPracticeLab(_ labRawValue: String, pillar: PillarID) {
+        selectedPracticeSegment = .interactiveLabs
         pendingPracticeLabID = labRawValue
         selectPillar(pillar)
         setPath([], for: .practiceLab)
@@ -231,6 +246,17 @@ public final class AppStateStore {
                 if rating == .easy14d { masteredCardNumbers.insert(vaultCardNumber) }
             }
         }
+        if let card = reviewableFlashcards.first(where: { $0.id == cardID }) {
+            let chapter = manifest?.worlds.first(where: { $0.id == card.pillar })?.chapters.first(where: { $0.code == card.chapterCode })
+            let objectiveID = chapter.map { LearningObjectiveCatalogBuilder.objectiveID(forChapterID: $0.id) } ?? "obj-\(card.id)"
+            applyLearningAttempt(LearningAttemptRecord(
+                id: "flashcard-\(cardID)-\(UUID().uuidString)", timestamp: reviewedAt,
+                pillar: card.pillar, chapterID: chapter?.id, objectiveID: objectiveID,
+                source: .flashcardReview, isCorrect: rating != .again10m,
+                matchedCount: rating == .again10m ? 0 : 1, expectedCount: 1,
+                mistakeTag: rating == .again10m ? "fsrs-again" : nil
+            ))
+        }
         advanceStreak(completedAt: reviewedAt, calendar: calendar)
         await persistAndSync(now: reviewedAt, forceWidgetReload: true)
     }
@@ -274,20 +300,22 @@ public final class AppStateStore {
     public func handleDeepLink(_ url: URL) -> Bool {
         guard let link = AppDeepLink.parse(url) else { return false }
         switch link {
+        case .today:
+            setPath([], for: .today); selectTab(.today)
+        case .profile:
+            setPath([], for: .profile); selectTab(.profile)
         case .resumeNextLesson:
             selectTab(.pathMap)
             if let next = resolveNextUncompletedChapterEntry() {
-                selectPillar(next.pillar)
-                push(.microLesson(next), on: .pathMap)
+                selectPillar(next.pillar); push(.microLesson(next), on: .pathMap)
             }
         case .microLesson(let chapterID):
             selectTab(.pathMap)
             if let chapter = manifest?.worlds.flatMap(\.chapters).first(where: { $0.id == chapterID || $0.code == chapterID }) {
-                selectPillar(chapter.pillar)
-                push(.microLesson(chapter), on: .pathMap)
+                selectPillar(chapter.pillar); push(.microLesson(chapter), on: .pathMap)
             }
         case .reviewDesk, .quickReviewDrill:
-            setPath([], for: .reviewClinic); selectTab(.reviewClinic)
+            openFlashcardReview()
         case .craftVault:
             setPath([], for: .craftVault); selectTab(.craftVault)
         case .vaultCard(let number):
@@ -316,6 +344,17 @@ public final class AppStateStore {
         )
     }
 
+    public func retryPendingPersistence() async {
+        guard !isRetryingPersistence else { return }
+        isRetryingPersistence = true
+        defer { isRetryingPersistence = false }
+        await persistAndSync(now: .now, forceWidgetReload: true)
+    }
+
+    public func dismissPersistenceErrorBanner() {
+        persistenceSaveError = nil
+    }
+
     public static func dayKey(for date: Date, calendar: Calendar = .current) -> String {
         FSRSShieldOutcome.formatDayKey(for: date, calendar: calendar)
     }
@@ -327,7 +366,9 @@ public final class AppStateStore {
             streakDays: streakDays, freezeShields: freezeShields, activePillar: activePillar,
             lastStudiedChapterID: lastStudiedChapterID, lastStudyDayKey: lastStudyDayKey,
             updatedAt: updatedAt, fsrsCardStates: fsrsCardStates, dailyReviewLedger: dailyReviewLedger,
-            weekendShieldSnooze: weekendShieldSnooze, careerSelfAuditIDs: careerSelfAuditIDs
+            weekendShieldSnooze: weekendShieldSnooze, careerSelfAuditIDs: careerSelfAuditIDs,
+            learnerProfile: learnerProfile, skillMasteryStates: skillMasteryStates,
+            attemptRecords: attemptRecords, skippedUnitPillars: skippedUnitPillars, unitExamScores: unitExamScores
         )
     }
 
@@ -345,18 +386,38 @@ public final class AppStateStore {
         dailyReviewLedger = snapshot.dailyReviewLedger
         weekendShieldSnooze = snapshot.weekendShieldSnooze
         careerSelfAuditIDs = snapshot.careerSelfAuditIDs
+        learnerProfile = snapshot.learnerProfile
+        skillMasteryStates = snapshot.skillMasteryStates
+        attemptRecords = Array(snapshot.attemptRecords.suffix(Self.maxAttemptRecordCount))
+        skippedUnitPillars = snapshot.skippedUnitPillars
+        unitExamScores = snapshot.unitExamScores
     }
 
-    private func advanceStreak(completedAt: Date, calendar: Calendar) {
+    internal func advanceStreak(completedAt: Date, calendar: Calendar) {
+        let todayKey = Self.dayKey(for: completedAt, calendar: calendar)
         let outcome = FSRSShieldOutcome.evaluate(
             streakDays: streakDays, lastStudyDayKey: lastStudyDayKey,
             freezeShields: freezeShields, weekendSnoozeEnabled: weekendShieldSnooze,
             now: completedAt, calendar: calendar
         )
-        streakDays = outcome.updatedStreakDays
-        freezeShields = outcome.remainingShields
-        let todayKey = Self.dayKey(for: completedAt, calendar: calendar)
+        let pauseProtectsStreak = learnerProfile.isGoalPaused || learnerProfile.pausedSince != nil
+        if pauseProtectsStreak && (!outcome.preservedStreak || outcome.consumedShields > 0) {
+            streakDays = max(streakDays, 1)
+        } else {
+            streakDays = outcome.updatedStreakDays
+            freezeShields = outcome.remainingShields
+        }
         if lastStudyDayKey == nil || (lastStudyDayKey ?? "") < todayKey { lastStudyDayKey = todayKey }
+        if !learnerProfile.isGoalPaused && learnerProfile.pausedSince != nil {
+            learnerProfile.pausedSince = nil
+        }
+    }
+
+    internal func bridgePausedStreakOnResume(resumedAt: Date, calendar: Calendar = .current) {
+        guard streakDays > 0, let previousKey = lastStudyDayKey,
+              let yesterday = calendar.date(byAdding: .day, value: -1, to: calendar.startOfDay(for: resumedAt)) else { return }
+        let yesterdayKey = Self.dayKey(for: yesterday, calendar: calendar)
+        if previousKey < yesterdayKey { lastStudyDayKey = yesterdayKey }
     }
 
     private func resolvedWidgetDueCount(now: Date) -> Int {
@@ -364,7 +425,7 @@ public final class AppStateStore {
             return unlockedCardNumbers.subtracting(masteredCardNumbers).count
         }
         let ledger = DailyReviewLedger.active(from: dailyReviewLedger, dayKey: Self.dayKey(for: now))
-        let dueEligible = flashcards.reduce(0) { count, card in
+        let dueEligible = reviewableFlashcards.reduce(0) { count, card in
             guard !ledger.completedFlashcardIDs.contains(card.id) else { return count }
             if let state = fsrsCardStates[card.id] { return count + (state.dueAt <= now ? 1 : 0) }
             return count + 1
@@ -372,9 +433,25 @@ public final class AppStateStore {
         return min(ledger.remainingFlashcardQuota, dueEligible)
     }
 
-    private func persistAndSync(now: Date, forceWidgetReload: Bool) async {
-        if let progressService { try? await progressService.saveProgress(makeProgressSnapshot(updatedAt: now)) }
-        if let snapshotBridge { await snapshotBridge.publish(makeWidgetSnapshot(now: now), forceReload: forceWidgetReload) }
+    internal func persistAndSync(now: Date, forceWidgetReload: Bool) async {
+        if let progressService {
+            do {
+                try await progressService.saveProgress(makeProgressSnapshot(updatedAt: now))
+                persistenceSaveError = nil
+                hasPendingUnsavedChanges = false
+                lastPersistedAt = now
+            } catch {
+                Self.logger.error("保存本地学习进度失败：\(error.localizedDescription, privacy: .public)")
+                persistenceSaveError = "学习进度保存失败，请检查设备存储空间后重试。"
+                hasPendingUnsavedChanges = true
+            }
+        }
+        if let snapshotBridge {
+            let published = await snapshotBridge.publish(makeWidgetSnapshot(now: now), forceReload: forceWidgetReload)
+            if !published {
+                Self.logger.warning("桌面小组件快照同步未成功，将在下次学习后重试。")
+            }
+        }
     }
 
     private func resolveNextUncompletedChapterEntry() -> ChapterIndexEntry? {

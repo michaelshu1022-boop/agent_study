@@ -33,9 +33,23 @@ public struct MicroLessonRunnerView: View {
         .sheet(item: $bindableStore.coachingResult, onDismiss: { store.handleCoachingSheetDismissed() }) { result in
             coachingSheet(result: result)
         }
+        .sheet(isPresented: $bindableStore.isShowingRemediationSheet, onDismiss: { store.handleRemediationSheetDismissed() }) {
+            if let remediationCase = store.activeRemediationCase {
+                remediationSheet(remediationCase: remediationCase)
+            }
+        }
         .sheet(isPresented: $bindableStore.isTakeawaySheetPresented) {
             if let lesson = store.currentLesson { takeawayView(lesson: lesson, isEmbedded: false) }
         }
+    }
+
+    private func remediationSheet(remediationCase: MistakeRemediationCase) -> some View {
+        MistakeRemediationSheetView(
+            remediationCase: remediationCase,
+            onComplete: { passedVerification in
+                store.completeRemediationLoop(passedVerification: passedVerification)
+            }
+        )
     }
 
     private func takeawayView(lesson: MicroLesson, isEmbedded: Bool) -> some View {
@@ -257,20 +271,19 @@ public struct MicroLessonRunnerView: View {
     private func hookAndConceptView(
         lesson: MicroLesson,
         palette: SharedDesignTokens.WorldSpacePalette,
-        mode: CraftHookAndConceptView<DualPerspectiveCardView>.DisplayMode
+        mode: CraftHookAndConceptView<ThreeLayerConceptCardView>.DisplayMode
     ) -> some View {
         CraftHookAndConceptView(
-            hookBlock: lesson.hookBlock, estimatedMinutes: lesson.estimatedMinutes,
-            tags: lesson.tags, quickCheck: lesson.quickCheck, palette: palette,
-            selectedQuickCheckIndex: store.selectedQuickCheckIndex, displayMode: mode,
+            lesson: lesson,
+            palette: palette,
+            selectedQuickCheckIndex: store.selectedQuickCheckIndex,
+            displayMode: mode,
             onSelectQuickCheck: { store.selectQuickCheckOption($0) },
-            onResetQuickCheck: { store.resetQuickCheck() }
-        ) {
-            DualPerspectiveCardView(
-                conceptBlock: lesson.conceptBlock, palette: palette,
-                onPerspectiveExplored: { store.markConceptInspected() }
-            )
-        }
+            onResetQuickCheck: { store.resetQuickCheck() },
+            onLayerExplored: { layer in
+                if layer != .oneSentence { store.markConceptInspected() }
+            }
+        )
     }
 
     private func protocolExampleDisclosure(
@@ -325,7 +338,7 @@ public struct MicroLessonRunnerView: View {
         return primaryActionButton(title: title, isEnabled: isEnabled, useVerifiedFill: isPassed) {
             if isPassed {
                 Task { await store.completeLessonAndPresentTakeaway() }
-            } else if store.submitChallengeAttempt()?.isPassed == true {
+            } else if store.submitChallengeAttempt(bundledFlashcards: appState.flashcards)?.isPassed == true {
                 Task { await store.persistLessonCompletionIfNeeded() }
             }
         }

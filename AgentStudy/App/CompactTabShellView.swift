@@ -1,7 +1,7 @@
 import SwiftUI
 
-/// Compact-width 4-tab navigation shell for iPhone 17 (`iOS 26.2`) and iPad Slide Over (`iPadOS 17.7`).
-/// Progressively adopts iOS 18 `Tab` API and keeps all 4 tabs persistently visible on iOS 26+.
+/// Compact-width 5-tab navigation shell for iPhone 17 (`iOS 26.2`) and iPad Slide Over (`iPadOS 17.7`).
+/// Progressively adopts iOS 18 `Tab` API and keeps all 5 tabs persistently visible on iOS 26+.
 public struct CompactTabShellView: View {
     private let appState: AppStateStore
     private let studioStore: CustomizationStudioStore?
@@ -87,22 +87,16 @@ public struct CompactTabShellView: View {
     @ViewBuilder
     private func tabRootView(for tab: PrimaryTab) -> some View {
         switch tab {
+        case .today:
+            TodayHomeScreenView(appState: appState)
         case .pathMap:
             PathMapScreenView(appState: appState, showsCompactWorldStrip: true)
+        case .practiceLab:
+            PracticeHubScreenView(appState: appState)
         case .craftVault:
             CraftVaultBrowserView(appState: appState)
-        case .practiceLab:
-            PracticeArenaHostView(appState: appState)
-        case .reviewClinic:
-            ReviewDeskScreenView(
-                appState: appState,
-                onLaunchFaultDrill: {
-                    appState.requestPracticeLab("incidentReplayDesk", pillar: .careerInterviewArena)
-                },
-                onOpenCareerArena: {
-                    appState.push(.careerArena, on: .reviewClinic)
-                }
-            )
+        case .profile:
+            ProfileOverviewScreenView(appState: appState)
         }
     }
 }

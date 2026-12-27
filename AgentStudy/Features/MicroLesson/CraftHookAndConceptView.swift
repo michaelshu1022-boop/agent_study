@@ -61,31 +61,14 @@ public struct CraftHookAndConceptView<ConceptSlot: View>: View {
     }
 
     private var introSection: some View {
-        VStack(alignment: .leading, spacing: SharedDesignTokens.Space.compact12) {
-            HStack(spacing: SharedDesignTokens.Space.xs8) {
-                Image(systemName: "sparkles")
-                    .font(SharedTypography.footnote)
-                    .foregroundStyle(palette.accent)
-                    .accessibilityHidden(true)
-                Text("问题导入")
-                    .font(SharedTypography.protocolBadge)
-                    .foregroundStyle(SharedDesignTokens.inkPrimary)
-                Text("· 约 \(estimatedMinutes) 分钟")
-                    .font(SharedTypography.footnote)
-                    .foregroundStyle(SharedDesignTokens.inkSecondary)
-            }
-
-            Text(hookBlock.headline)
-                .font(SharedTypography.sectionTitle)
-                .foregroundStyle(SharedDesignTokens.inkPrimary)
-                .lineSpacing(3)
-                .fixedSize(horizontal: false, vertical: true)
-
-            Text(hookBlock.body)
-                .font(SharedTypography.body)
-                .foregroundStyle(SharedDesignTokens.inkPrimary)
-                .lineSpacing(5)
-                .fixedSize(horizontal: false, vertical: true)
+        HStack(spacing: SharedDesignTokens.Space.xs8) {
+            Image(systemName: "clock")
+                .font(SharedTypography.footnote)
+                .foregroundStyle(palette.accent)
+                .accessibilityHidden(true)
+            Text("约 \(estimatedMinutes) 分钟 · 三层渐进讲解")
+                .font(SharedTypography.footnote.weight(.medium))
+                .foregroundStyle(SharedDesignTokens.inkSecondary)
         }
     }
 
@@ -312,5 +295,24 @@ public struct CraftHookAndConceptView<ConceptSlot: View>: View {
         if isSelected && isCorrectOption { return "已选，回答正确" }
         if isSelected { return "已选，请查看下方解析" }
         return isCorrectOption ? "正确项" : "未选中"
+    }
+}
+
+public extension CraftHookAndConceptView where ConceptSlot == ThreeLayerConceptCardView {
+    init(
+        lesson: MicroLesson, palette: SharedDesignTokens.WorldSpacePalette,
+        selectedQuickCheckIndex: Int?, displayMode: DisplayMode = .all,
+        onSelectQuickCheck: @escaping @MainActor (Int) -> Void,
+        onResetQuickCheck: @escaping @MainActor () -> Void = {},
+        onLayerExplored: (@MainActor (ThreeLayerConceptCardView.ExplanationLayer) -> Void)? = nil
+    ) {
+        self.init(
+            hookBlock: lesson.hookBlock, estimatedMinutes: lesson.estimatedMinutes,
+            tags: lesson.tags, quickCheck: lesson.quickCheck, palette: palette,
+            selectedQuickCheckIndex: selectedQuickCheckIndex, displayMode: displayMode,
+            onSelectQuickCheck: onSelectQuickCheck, onResetQuickCheck: onResetQuickCheck
+        ) {
+            ThreeLayerConceptCardView(lesson: lesson, palette: palette, onLayerExplored: onLayerExplored)
+        }
     }
 }

@@ -5,6 +5,7 @@ import SwiftUI
 /// separating extended drills (`故障排查练习` / `面试备考`) into a clean top toggle and post-quota state.
 public struct ReviewDeskScreenView: View {
     private let appState: AppStateStore
+    private let isEmbeddedInPracticeHub: Bool
     private let onLaunchFaultDrill: @MainActor () -> Void
     private let onOpenCareerArena: @MainActor () -> Void
 
@@ -18,10 +19,12 @@ public struct ReviewDeskScreenView: View {
 
     public init(
         appState: AppStateStore,
+        isEmbeddedInPracticeHub: Bool = false,
         onLaunchFaultDrill: @escaping @MainActor () -> Void = {},
         onOpenCareerArena: @escaping @MainActor () -> Void = {}
     ) {
         self.appState = appState
+        self.isEmbeddedInPracticeHub = isEmbeddedInPracticeHub
         self.onLaunchFaultDrill = onLaunchFaultDrill
         self.onOpenCareerArena = onOpenCareerArena
     }
@@ -45,14 +48,18 @@ public struct ReviewDeskScreenView: View {
         ArcSpaceFrameView(activePillar: activeDisplayPillar) {
             ScrollView {
                 VStack(alignment: .leading, spacing: SharedDesignTokens.Space.sm16) {
-                    compactHeaderBar(palette: palette)
-                    modeSegmentedControl
+                    if isEmbeddedInPracticeHub {
+                        embeddedUtilityBar(palette: palette)
+                    } else {
+                        compactHeaderBar(palette: palette)
+                        modeSegmentedControl
+                    }
                     activeContentSection(palette: palette)
                 }
                 .frame(maxWidth: horizontalSizeClass == .regular ? 720 : .infinity, alignment: .leading)
                 .frame(maxWidth: .infinity)
                 .padding(.horizontal, SharedDesignTokens.Space.sm16)
-                .padding(.top, SharedDesignTokens.Space.sm16)
+                .padding(.top, isEmbeddedInPracticeHub ? SharedDesignTokens.Space.xs8 : SharedDesignTokens.Space.sm16)
                 .padding(.bottom, SharedDesignTokens.Space.lg32)
             }
             .scrollIndicators(.hidden)
@@ -66,6 +73,7 @@ public struct ReviewDeskScreenView: View {
             store.refresh(from: appState)
         }
         .onChange(of: appState.flashcards.count) { _, _ in store.refresh(from: appState) }
+        .onChange(of: appState.fsrsCardStates) { _, _ in store.refresh(from: appState) }
         .onChange(of: appState.dailyReviewLedger) { _, _ in store.refresh(from: appState) }
         .onChange(of: appState.untimedFaultDrillMode) { _, newValue in store.setUntimedAccessibilityMode(newValue) }
         .sheet(isPresented: $bindableStore.isSettingsSheetPresented) {
@@ -83,46 +91,114 @@ public struct ReviewDeskScreenView: View {
         }
     }
 
-    private func compactHeaderBar(palette: SharedDesignTokens.WorldSpacePalette) -> some View {
+    private func embeddedUtilityBar(palette: SharedDesignTokens.WorldSpacePalette) -> some View {
+        let progress = progressPill(palette: palette)
+        let toggle = embeddedModeToggleButton(palette: palette)
+        let settings = settingsButton
+
+        return ViewThatFits(in: .horizontal) {
+            HStack(alignment: .center, spacing: SharedDesignTokens.Space.xs8) {
+                progress
+                Spacer(minLength: SharedDesignTokens.Space.xs8)
+                toggle
+                settings
+            }
+            VStack(alignment: .leading, spacing: SharedDesignTokens.Space.xs8) {
+                HStack(alignment: .center, spacing: SharedDesignTokens.Space.xs8) {
+                    progress
+                    Spacer(minLength: SharedDesignTokens.Space.xs8)
+                    settings
+                }
+                toggle
+            }
+        }
+    }
+
+    private func embeddedModeToggleButton(palette: SharedDesignTokens.WorldSpacePalette) -> some View {
+        let isExtended = store.selectedMode == .extendedPractice
+        let shape = RoundedRectangle(cornerRadius: SharedDesignTokens.Radius.pill, style: .continuous)
+        let labelText = isExtended ? "返回今日复习" : "扩展练习"
+        let symbolName = isExtended ? "arrow.uturn.backward" : "sparkles"
+
+        return Button {
+            withAnimation(SharedDesignTokens.snappySpring(reduceMotion: reduceMotion)) {
+                store.selectMode(isExtended ? .todayReview : .extendedPractice)
+            }
+        } label: {
+            HStack(spacing: SharedDesignTokens.Space.xxs4) {
+                Image(systemName: symbolName)
+                    .font(SharedTypography.footnote.weight(.semibold))
+                    .foregroundStyle(isExtended ? palette.accent : SharedDesignTokens.inkSecondary)
+                    .accessibilityHidden(true)
+                Text(labelText)
+                    .font(SharedTypography.footnote.weight(.semibold))
+                    .foregroundStyle(SharedDesignTokens.inkPrimary)
+                    .lineLimit(1)
+            }
+            .padding(.horizontal, SharedDesignTokens.Space.compact12)
+            .frame(minHeight: SharedDesignTokens.minimumTapTarget)
+            .background { shape.fill(SharedDesignTokens.surfaceCard) }
+            .overlay {
+                shape.strokeBorder(
+                    isExtended ? palette.accent.opacity(0.6) : SharedDesignTokens.borderHairline,
+                    lineWidth: 1
+                )
+            }
+            .contentShape(.rect)
+        }
+        .buttonStyle(TactilePressButtonStyle())
+        .accessibilityLabel(labelText)
+        .accessibilityHint(isExtended ? "返回今日闪卡复习队列" : "切换至再练一组、故障排查练习与面试备考")
+    }
+
+    private func progressPill(palette: SharedDesignTokens.WorldSpacePalette) -> some View {
         let badgeShape = RoundedRectangle(cornerRadius: SharedDesignTokens.Radius.pill, style: .continuous)
         let progressText = store.isExtraPracticeRound
             ? "加练剩余 \(store.extraRoundRemainingCount) 张"
             : "今日 \(store.displayedCompletedFlashcards) / \(store.dailyFlashcardQuota)"
 
-        let controlsCluster = HStack(spacing: SharedDesignTokens.Space.xs8) {
-            HStack(spacing: SharedDesignTokens.Space.xxs4) {
-                Image(systemName: "checkmark.circle.fill")
-                    .font(SharedTypography.footnote)
-                    .foregroundStyle(palette.accent)
-                    .accessibilityHidden(true)
-                Text(progressText)
-                    .font(SharedTypography.protocolBadge)
-                    .monospacedDigit()
-                    .contentTransition(.numericText())
-                    .foregroundStyle(SharedDesignTokens.inkPrimary)
-            }
-            .padding(.horizontal, SharedDesignTokens.Space.compact12)
-            .padding(.vertical, SharedDesignTokens.Space.xs8)
-            .background { badgeShape.fill(SharedDesignTokens.surfaceInset) }
-            .overlay { badgeShape.strokeBorder(SharedDesignTokens.borderHairline, lineWidth: 1) }
-            .accessibilityElement(children: .combine)
-            .accessibilityLabel(
-                store.isExtraPracticeRound
-                    ? "加练剩余 \(store.extraRoundRemainingCount) 张"
-                    : "今日已完成 \(store.displayedCompletedFlashcards) 张，目标 \(store.dailyFlashcardQuota) 张"
-            )
+        return HStack(spacing: SharedDesignTokens.Space.xxs4) {
+            Image(systemName: "checkmark.circle.fill")
+                .font(SharedTypography.footnote)
+                .foregroundStyle(palette.accent)
+                .accessibilityHidden(true)
+            Text(progressText)
+                .font(SharedTypography.protocolBadge)
+                .monospacedDigit()
+                .contentTransition(.numericText())
+                .foregroundStyle(SharedDesignTokens.inkPrimary)
+        }
+        .padding(.horizontal, SharedDesignTokens.Space.compact12)
+        .padding(.vertical, SharedDesignTokens.Space.xs8)
+        .background { badgeShape.fill(SharedDesignTokens.surfaceInset) }
+        .overlay { badgeShape.strokeBorder(SharedDesignTokens.borderHairline, lineWidth: 1) }
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel(
+            store.isExtraPracticeRound
+                ? "加练剩余 \(store.extraRoundRemainingCount) 张"
+                : "今日已完成 \(store.displayedCompletedFlashcards) 张，目标 \(store.dailyFlashcardQuota) 张"
+        )
+    }
 
-            Button { store.openSettings() } label: {
-                Label("复习设置", systemImage: "gearshape")
-                    .labelStyle(.iconOnly)
-                    .font(SharedTypography.cardTitle)
-                    .foregroundStyle(SharedDesignTokens.inkPrimary)
-                    .frame(minWidth: SharedDesignTokens.minimumTapTarget, minHeight: SharedDesignTokens.minimumTapTarget)
-                    .background { badgeShape.fill(SharedDesignTokens.surfaceCard) }
-                    .overlay { badgeShape.strokeBorder(SharedDesignTokens.borderHairline, lineWidth: 1) }
-                    .contentShape(.rect)
-            }
-            .buttonStyle(TactilePressButtonStyle())
+    private var settingsButton: some View {
+        let badgeShape = RoundedRectangle(cornerRadius: SharedDesignTokens.Radius.pill, style: .continuous)
+        return Button { store.openSettings() } label: {
+            Label("复习设置", systemImage: "gearshape")
+                .labelStyle(.iconOnly)
+                .font(SharedTypography.cardTitle)
+                .foregroundStyle(SharedDesignTokens.inkPrimary)
+                .frame(minWidth: SharedDesignTokens.minimumTapTarget, minHeight: SharedDesignTokens.minimumTapTarget)
+                .background { badgeShape.fill(SharedDesignTokens.surfaceCard) }
+                .overlay { badgeShape.strokeBorder(SharedDesignTokens.borderHairline, lineWidth: 1) }
+                .contentShape(.rect)
+        }
+        .buttonStyle(TactilePressButtonStyle())
+    }
+
+    private func compactHeaderBar(palette: SharedDesignTokens.WorldSpacePalette) -> some View {
+        let controlsCluster = HStack(spacing: SharedDesignTokens.Space.xs8) {
+            progressPill(palette: palette)
+            settingsButton
         }
 
         let titleText = Text("闪卡复习")
@@ -154,7 +230,7 @@ public struct ReviewDeskScreenView: View {
                     Text(mode.title)
                         .font(SharedTypography.subheadline.weight(isSelected ? .semibold : .regular))
                         .foregroundStyle(isSelected ? SharedDesignTokens.inkPrimary : SharedDesignTokens.inkSecondary)
-                        .frame(maxWidth: .infinity, minHeight: 38).contentShape(.rect)
+                        .frame(maxWidth: .infinity, minHeight: SharedDesignTokens.minimumTapTarget).contentShape(.rect)
                         .background {
                             if isSelected {
                                 let fill = pillShape.fill(SharedDesignTokens.surfaceCard)

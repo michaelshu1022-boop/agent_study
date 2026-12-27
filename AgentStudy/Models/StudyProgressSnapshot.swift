@@ -25,7 +25,7 @@ public enum CardMasteryLevel: String, CaseIterable, Codable, Hashable, Sendable 
 
 /// Versioned local study progress snapshot persisted atomically to UTF-8 JSON.
 public struct StudyProgressSnapshot: Codable, Hashable, Sendable {
-    public static let currentSchemaVersion = 1
+    public static let currentSchemaVersion = 2
     public static let maxFreezeShields = 2
 
     public let schemaVersion: Int
@@ -43,6 +43,11 @@ public struct StudyProgressSnapshot: Codable, Hashable, Sendable {
     public var dailyReviewLedger: DailyReviewLedger?
     public var weekendShieldSnooze: Bool
     public var careerSelfAuditIDs: Set<String>
+    public var learnerProfile: LearnerProfile
+    public var skillMasteryStates: [String: SkillMasteryState]
+    public var attemptRecords: [LearningAttemptRecord]
+    public var skippedUnitPillars: Set<PillarID>
+    public var unitExamScores: [PillarID: Int]
 
     public static var initial: StudyProgressSnapshot {
         StudyProgressSnapshot()
@@ -63,7 +68,12 @@ public struct StudyProgressSnapshot: Codable, Hashable, Sendable {
         fsrsCardStates: [String: FSRSCardState] = [:],
         dailyReviewLedger: DailyReviewLedger? = nil,
         weekendShieldSnooze: Bool = false,
-        careerSelfAuditIDs: Set<String> = []
+        careerSelfAuditIDs: Set<String> = [],
+        learnerProfile: LearnerProfile = .default,
+        skillMasteryStates: [String: SkillMasteryState] = [:],
+        attemptRecords: [LearningAttemptRecord] = [],
+        skippedUnitPillars: Set<PillarID> = [],
+        unitExamScores: [PillarID: Int] = [:]
     ) {
         self.schemaVersion = max(1, schemaVersion)
         self.completedChapterIDs = completedChapterIDs
@@ -80,6 +90,11 @@ public struct StudyProgressSnapshot: Codable, Hashable, Sendable {
         self.dailyReviewLedger = dailyReviewLedger
         self.weekendShieldSnooze = weekendShieldSnooze
         self.careerSelfAuditIDs = careerSelfAuditIDs
+        self.learnerProfile = learnerProfile
+        self.skillMasteryStates = skillMasteryStates
+        self.attemptRecords = attemptRecords
+        self.skippedUnitPillars = skippedUnitPillars
+        self.unitExamScores = Self.sanitizedExamScores(unitExamScores)
     }
 
     private enum CodingKeys: String, CodingKey {
@@ -98,6 +113,11 @@ public struct StudyProgressSnapshot: Codable, Hashable, Sendable {
         case dailyReviewLedger
         case weekendShieldSnooze
         case careerSelfAuditIDs
+        case learnerProfile
+        case skillMasteryStates
+        case attemptRecords
+        case skippedUnitPillars
+        case unitExamScores
     }
 
     public init(from decoder: Decoder) throws {
@@ -117,6 +137,25 @@ public struct StudyProgressSnapshot: Codable, Hashable, Sendable {
         let decodedLedger = try container.decodeIfPresent(DailyReviewLedger.self, forKey: .dailyReviewLedger)
         let decodedSnooze = try container.decodeIfPresent(Bool.self, forKey: .weekendShieldSnooze)
         let decodedAuditIDs = try container.decodeIfPresent(Set<String>.self, forKey: .careerSelfAuditIDs)
+        let decodedProfile = try container.decodeIfPresent(LearnerProfile.self, forKey: .learnerProfile)
+        let decodedMastery = try container.decodeIfPresent([String: SkillMasteryState].self, forKey: .skillMasteryStates)
+        let decodedAttempts = try container.decodeIfPresent([LearningAttemptRecord].self, forKey: .attemptRecords)
+        let decodedSkipped = try container.decodeIfPresent(Set<PillarID>.self, forKey: .skippedUnitPillars)
+
+        let decodedExamScores: [PillarID: Int]
+        if let rawExamMap = try? container.decodeIfPresent([String: Int].self, forKey: .unitExamScores) {
+            var mapped: [PillarID: Int] = [:]
+            for (rawKey, score) in rawExamMap {
+                if let pillar = PillarID(rawValue: rawKey) {
+                    mapped[pillar] = min(100, max(0, score))
+                }
+            }
+            decodedExamScores = mapped
+        } else if let directExamMap = try? container.decodeIfPresent([PillarID: Int].self, forKey: .unitExamScores) {
+            decodedExamScores = Self.sanitizedExamScores(directExamMap)
+        } else {
+            decodedExamScores = [:]
+        }
 
         self.init(
             schemaVersion: decodedSchema ?? Self.currentSchemaVersion,
@@ -133,8 +172,40 @@ public struct StudyProgressSnapshot: Codable, Hashable, Sendable {
             fsrsCardStates: decodedFSRSStates ?? [:],
             dailyReviewLedger: decodedLedger,
             weekendShieldSnooze: decodedSnooze ?? false,
-            careerSelfAuditIDs: decodedAuditIDs ?? []
+            careerSelfAuditIDs: decodedAuditIDs ?? [],
+            learnerProfile: decodedProfile ?? .default,
+            skillMasteryStates: decodedMastery ?? [:],
+            attemptRecords: decodedAttempts ?? [],
+            skippedUnitPillars: decodedSkipped ?? [],
+            unitExamScores: decodedExamScores
         )
+    }
+
+    public func encode(to encoder: Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        try container.encode(schemaVersion, forKey: .schemaVersion)
+        try container.encode(completedChapterIDs, forKey: .completedChapterIDs)
+        try container.encode(unlockedCardNumbers, forKey: .unlockedCardNumbers)
+        try container.encode(favoriteCardNumbers, forKey: .favoriteCardNumbers)
+        try container.encode(masteredCardNumbers, forKey: .masteredCardNumbers)
+        try container.encode(streakDays, forKey: .streakDays)
+        try container.encode(freezeShields, forKey: .freezeShields)
+        try container.encode(activePillar, forKey: .activePillar)
+        try container.encodeIfPresent(lastStudiedChapterID, forKey: .lastStudiedChapterID)
+        try container.encodeIfPresent(lastStudyDayKey, forKey: .lastStudyDayKey)
+        try container.encode(updatedAt, forKey: .updatedAt)
+        try container.encode(fsrsCardStates, forKey: .fsrsCardStates)
+        try container.encodeIfPresent(dailyReviewLedger, forKey: .dailyReviewLedger)
+        try container.encode(weekendShieldSnooze, forKey: .weekendShieldSnooze)
+        try container.encode(careerSelfAuditIDs, forKey: .careerSelfAuditIDs)
+        try container.encode(learnerProfile, forKey: .learnerProfile)
+        try container.encode(skillMasteryStates, forKey: .skillMasteryStates)
+        try container.encode(attemptRecords, forKey: .attemptRecords)
+        try container.encode(skippedUnitPillars, forKey: .skippedUnitPillars)
+        let rawExamScores = Dictionary(
+            uniqueKeysWithValues: unitExamScores.map { ($0.key.rawValue, min(100, max(0, $0.value))) }
+        )
+        try container.encode(rawExamScores, forKey: .unitExamScores)
     }
 
     public func masteryLevel(for cardNumber: Int) -> CardMasteryLevel {
@@ -145,6 +216,14 @@ public struct StudyProgressSnapshot: Codable, Hashable, Sendable {
         } else {
             .unseen
         }
+    }
+
+    private static func sanitizedExamScores(_ raw: [PillarID: Int]) -> [PillarID: Int] {
+        var result: [PillarID: Int] = [:]
+        for (pillar, score) in raw {
+            result[pillar] = min(100, max(0, score))
+        }
+        return result
     }
 }
 

@@ -24,12 +24,20 @@ public struct RootAdaptiveShellView: View {
                 CompactTabShellView(appState: appState, studioStore: studioStore)
             }
         }
+        .environment(appState)
+        .safeAreaInset(edge: .top, spacing: 0) {
+            persistenceErrorInset
+        }
         .overlay(alignment: .bottomTrailing) {
             floatingCapsuleOverlay
         }
         .animation(
             SharedDesignTokens.standardSpring(reduceMotion: reduceMotion),
             value: studioStore.activeCapsuleSession?.sessionID
+        )
+        .animation(
+            SharedDesignTokens.snappySpring(reduceMotion: reduceMotion),
+            value: appState.persistenceSaveError
         )
         .task {
             await appState.loadInitialDataIfNeeded()
@@ -42,6 +50,25 @@ public struct RootAdaptiveShellView: View {
             CommandPaletteSheetView(appState: appState)
                 .presentationDetents([.medium, .large])
                 .presentationDragIndicator(.visible)
+        }
+    }
+
+    @ViewBuilder
+    private var persistenceErrorInset: some View {
+        if let errorMessage = appState.persistenceSaveError {
+            PersistenceErrorBannerView(
+                message: errorMessage,
+                isRetrying: appState.isRetryingPersistence,
+                onRetry: {
+                    Task { await appState.retryPendingPersistence() }
+                },
+                onDismiss: {
+                    appState.dismissPersistenceErrorBanner()
+                }
+            )
+            .padding(.horizontal, SharedDesignTokens.Space.sm16)
+            .padding(.vertical, SharedDesignTokens.Space.xs8)
+            .transition(reduceMotion ? .opacity : .move(edge: .top).combined(with: .opacity))
         }
     }
 
@@ -67,8 +94,9 @@ public struct RootAdaptiveShellView: View {
     private func openCapsuleDestination(for session: FloatingStudyCapsuleSession) {
         switch session.workflow {
         case .emergencyClinic30s:
-            appState.selectTab(.reviewClinic)
+            appState.openFlashcardReview()
         case .traceDebugRunner:
+            appState.selectedPracticeSegment = .interactiveLabs
             appState.selectTab(.practiceLab)
         case .microLessonPomodoro, .dailyStreakRescue:
             let deepLink: AppDeepLink = session.chapterCode.contains("/")

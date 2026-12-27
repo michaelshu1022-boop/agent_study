@@ -5,6 +5,7 @@ import SwiftUI
 public struct PracticeArenaHostView: View {
     private let appState: AppStateStore
     private let initialLab: PracticeLabKind?
+    private let isEmbeddedInPracticeHub: Bool
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.accessibilityDifferentiateWithoutColor) private var differentiateWithoutColor
@@ -13,9 +14,14 @@ public struct PracticeArenaHostView: View {
     @State private var hasAppliedInitialRecommendation: Bool = false
     @State private var isLabPickerPresented: Bool = false
 
-    public init(appState: AppStateStore, initialLab: PracticeLabKind? = nil) {
+    public init(
+        appState: AppStateStore,
+        initialLab: PracticeLabKind? = nil,
+        isEmbeddedInPracticeHub: Bool = false
+    ) {
         self.appState = appState
         self.initialLab = initialLab
+        self.isEmbeddedInPracticeHub = isEmbeddedInPracticeHub
         self._selectedLab = State(initialValue: initialLab ?? .toxicSchemaAuditor)
     }
 
@@ -31,7 +37,9 @@ public struct PracticeArenaHostView: View {
                 }
                 .frame(maxWidth: 820, alignment: .leading)
                 .frame(maxWidth: .infinity)
-                .padding(SharedDesignTokens.Space.sm16)
+                .padding(.horizontal, SharedDesignTokens.Space.sm16)
+                .padding(.top, isEmbeddedInPracticeHub ? SharedDesignTokens.Space.xs8 : SharedDesignTokens.Space.sm16)
+                .padding(.bottom, SharedDesignTokens.Space.sm16)
             }
             .scrollIndicators(.hidden)
         }
@@ -55,28 +63,40 @@ public struct PracticeArenaHostView: View {
     }
 
     private func compactTopBar(palette: SharedDesignTokens.WorldSpacePalette) -> some View {
-        let titleColumn = VStack(alignment: .leading, spacing: 2) {
-            Text("互动练习")
-                .font(SharedTypography.sectionTitle)
-                .foregroundStyle(SharedDesignTokens.inkPrimary)
-                .fixedSize(horizontal: false, vertical: true)
-            Text(selectedLab.fullTitle)
-                .font(SharedTypography.footnote.weight(.medium))
-                .foregroundStyle(SharedDesignTokens.inkSecondary)
-                .lineLimit(1)
-        }
-
         let switcher = labSwitcherPill(accent: palette.accent)
 
         return ViewThatFits(in: .horizontal) {
             HStack(alignment: .center, spacing: SharedDesignTokens.Space.compact12) {
-                titleColumn
+                topBarTitleView
                 Spacer(minLength: SharedDesignTokens.Space.xs8)
                 switcher
             }
             VStack(alignment: .leading, spacing: SharedDesignTokens.Space.xs8) {
-                titleColumn
+                topBarTitleView
                 switcher
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var topBarTitleView: some View {
+        if isEmbeddedInPracticeHub {
+            Text(selectedLab.fullTitle)
+                .font(SharedTypography.sectionTitle)
+                .foregroundStyle(SharedDesignTokens.inkPrimary)
+                .fixedSize(horizontal: false, vertical: true)
+                .accessibilityAddTraits(.isHeader)
+        } else {
+            VStack(alignment: .leading, spacing: 2) {
+                Text("互动练习")
+                    .font(SharedTypography.sectionTitle)
+                    .foregroundStyle(SharedDesignTokens.inkPrimary)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityAddTraits(.isHeader)
+                Text(selectedLab.fullTitle)
+                    .font(SharedTypography.footnote.weight(.medium))
+                    .foregroundStyle(SharedDesignTokens.inkSecondary)
+                    .lineLimit(1)
             }
         }
     }

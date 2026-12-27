@@ -1,48 +1,75 @@
 import Foundation
 
-/// Top-level primary navigation tabs aligned with the 4-bar adaptive shell
-/// and Raycast-style iPadOS keyboard shortcuts (`⌘1`–`⌘4`).
+/// Top-level primary navigation tabs aligned with the 5-bar adaptive shell
+/// and iPadOS keyboard shortcuts (`⌘1`–`⌘5`).
 public enum PrimaryTab: String, CaseIterable, Hashable, Identifiable, Sendable {
+    case today
     case pathMap
-    case craftVault
     case practiceLab
-    case reviewClinic
+    case craftVault
+    case profile
 
     public var id: String { rawValue }
 
     public var title: String {
         switch self {
-        case .pathMap: "学习"
-        case .craftVault: "笔记"
+        case .today: "今日"
+        case .pathMap: "课程"
         case .practiceLab: "练习"
-        case .reviewClinic: "复习"
+        case .craftVault: "笔记"
+        case .profile: "我的"
         }
     }
 
     public var accessibilityLabel: String {
         switch self {
-        case .pathMap: "学习路径，浏览全部课程单元"
+        case .today: "今日学习，查看每日学习计划与推荐任务"
+        case .pathMap: "课程路线，浏览全部 9 个学习单元"
+        case .practiceLab: "专项练习，闪卡间隔复习与互动实验"
         case .craftVault: "知识笔记，检索与收藏课程卡片"
-        case .practiceLab: "互动练习，专项协议与场景演练"
-        case .reviewClinic: "闪卡复习，间隔重复记忆巩固"
+        case .profile: "我的成长，查看掌握进度、节奏与设置"
         }
     }
 
     public var symbolName: String {
         switch self {
-        case .pathMap: "house.fill"
-        case .craftVault: "bookmark.fill"
+        case .today: "calendar"
+        case .pathMap: "map.fill"
         case .practiceLab: "dumbbell.fill"
-        case .reviewClinic: "rectangle.stack.fill"
+        case .craftVault: "text.book.closed.fill"
+        case .profile: "person.crop.circle.fill"
         }
     }
 
     public var shortcutDigit: Character {
         switch self {
-        case .pathMap: "1"
-        case .craftVault: "2"
+        case .today: "1"
+        case .pathMap: "2"
         case .practiceLab: "3"
-        case .reviewClinic: "4"
+        case .craftVault: "4"
+        case .profile: "5"
+        }
+    }
+}
+
+/// Top-level mode switcher inside the unified `练习` tab (`PracticeHubScreenView`).
+public enum PracticeHubSegment: String, CaseIterable, Hashable, Identifiable, Sendable {
+    case flashcardReview
+    case interactiveLabs
+
+    public var id: String { rawValue }
+
+    public var displayTitle: String {
+        switch self {
+        case .flashcardReview: "闪卡复习"
+        case .interactiveLabs: "互动实验"
+        }
+    }
+
+    public var symbolName: String {
+        switch self {
+        case .flashcardReview: "rectangle.stack.fill"
+        case .interactiveLabs: "wrench.and.screwdriver.fill"
         }
     }
 }
@@ -58,6 +85,8 @@ public enum AppDestination: Hashable, Sendable {
 
 /// Strictly validated `agentstudy://` deep links shared across Widgets, Dynamic Island, and Control Center.
 public enum AppDeepLink: Equatable, Hashable, Sendable {
+    case today
+    case profile
     case resumeNextLesson
     case microLesson(chapterID: String)
     case reviewDesk
@@ -76,6 +105,10 @@ public enum AppDeepLink: Equatable, Hashable, Sendable {
         }
         let segments = url.pathComponents.filter { $0 != "/" && !$0.isEmpty }
         switch host {
+        case "today":
+            return segments.isEmpty ? .today : nil
+        case "profile":
+            return segments.isEmpty ? .profile : nil
         case "resume":
             return segments.isEmpty ? .resumeNextLesson : nil
         case "lesson":
@@ -109,6 +142,10 @@ public enum AppDeepLink: Equatable, Hashable, Sendable {
         let segmentAllowed = CharacterSet.urlPathAllowed.subtracting(CharacterSet(charactersIn: "/"))
         let raw: String
         switch self {
+        case .today:
+            raw = "agentstudy://today"
+        case .profile:
+            raw = "agentstudy://profile"
         case .resumeNextLesson:
             raw = "agentstudy://resume"
         case .microLesson(let chapterID):

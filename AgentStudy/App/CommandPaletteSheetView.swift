@@ -340,8 +340,7 @@ public struct CommandPaletteSheetView: View {
             appState.selectTab(.craftVault)
             appState.push(.vaultCardDetail(cardNumber), on: .craftVault)
         case .flashcard:
-            appState.selectTab(.reviewClinic)
-            appState.setPath([], for: .reviewClinic)
+            appState.openFlashcardReview()
         }
         dismiss()
     }
