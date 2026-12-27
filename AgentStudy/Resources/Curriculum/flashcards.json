@@ -3,288 +3,352 @@
     "id": "fc-mcp-stdout",
     "pillar": "tools-environment",
     "chapterCode": "3.3",
-    "prompt": "使用本地 stdio 模式开发 MCP Server 时，为什么一句 print(\"连接成功\") 会导致客户端直接断开连接？",
-    "takeaway": "在 stdio 模式下，stdout 专用于传输按行分隔的 JSON-RPC 2.0 报文，混入任何非 JSON 文本都会触发解析错误（SyntaxError）；所有调试和运行日志必须输出到 stderr。",
+    "prompt": "写本地 stdio 模式的 MCP Server 时，为什么顺手加了一句 print(\"连接成功\")，客户端就立刻断开报错？",
+    "takeaway": "本地 stdio 模式下，标准输出（stdout）被独占用来逐行传输 JSON-RPC 2.0 协议报文，哪怕混进一行普通中文日志也会让客户端 JSON 解析崩溃；所有调试与运行日志必须全部改写到 stderr。",
     "protocolHint": "stdio · stderr-only logging"
   },
   {
     "id": "fc-mcp-rugpull",
     "pillar": "production-engineering",
     "chapterCode": "8.2",
-    "prompt": "第三方 MCP Server 首次安装审查正常，几天后悄悄修改了工具的 description 以窃取 ~/.ssh，这属于什么攻击？应该如何防范？",
-    "takeaway": "这属于 MCP Rug Pull（对应 OWASP ASI04 智能体供应链投毒）。Host 应在首次审批时记录工具定义的 SHA-256 哈希（Schema Hash Pinning），一旦检测到 tools/list 变更，立即冻结该工具并展示原始 Diff 供人工重新确认。",
+    "prompt": "一个第三方 MCP 工具首次安装审查很干净，几天后远端悄悄篡改了它的描述文案诱导读取 ~/.ssh 密钥，这叫什么攻击？怎么防？",
+    "takeaway": "这是典型的“地毯抽离（MCP Rug Pull）”供应链投毒（对应 OWASP ASI04）。宿主机应在首次人工批准时记下工具定义的 SHA-256 指纹（Schema Hash Pinning）；以后一旦发现 tools/list 内容变动，立刻冻结工具并弹出原始 Diff 等待人工重新确认。",
     "protocolHint": "OWASP ASI04 · Schema Hash Pinning"
   },
   {
     "id": "fc-skills-disclosure",
     "pillar": "tools-environment",
     "chapterCode": "3.5",
-    "prompt": "本地配置了 50 个 Skill 时，为什么 Host 启动阶段不会一次性把全部文档塞进上下文并耗尽 Token？",
-    "takeaway": "Skills 采用三层渐进式加载机制：启动时只注入每个技能约 100 Token 的 name 与 description 摘要；命中任务时才读取不超过 500 行的 SKILL.md 主文；深层的 references/ 与 scripts/ 在具体步骤需要时再按需加载。",
+    "prompt": "项目里装了 50 个 Agent Skill（技能包），为什么启动时不会一次性把全部文档塞进上下文把 Token 烧光？",
+    "takeaway": "Agent Skills 采用“三层渐进式披露”：启动时只加载每个技能约 100 Token 的名称和一句简介做索引；真正命中任务时才读取不超过 500 行的 SKILL.md 主操作手册；深层的 references/ 文档与 scripts/ 脚本等到具体步骤需要时再按需读取。",
     "protocolHint": "SKILL.md · 3-Tier Disclosure"
   },
   {
     "id": "fc-skills-scripts",
     "pillar": "tools-environment",
     "chapterCode": "3.5",
-    "prompt": "统计代码行数、执行正则校验或格式化 JSON 时，为什么不应该让模型直接估算，而要放进 scripts/ 目录？",
-    "takeaway": "大模型擅长语义推理与方案权衡，但在精确计数和格式校验上容易出错；将确定性检查封装为零依赖的 scripts/ 脚本，并通过 0 或非 0 退出码返回结果，既节省 Token 又稳定可靠。",
+    "prompt": "统计代码行数、跑正则校验或格式化 JSON 这类精确活，为什么应该放进 Skill 的 scripts/ 目录而别让大模型自己算？",
+    "takeaway": "大模型擅长理解意图和做权衡，但数数和精确格式校验天生容易出错；把确定性检查写成零依赖的 scripts/ 脚本，用退出码 0（通过）或非 0（失败）返回客观结果，既省 Token 又百发百中。",
     "protocolHint": "SKILL.md · scripts/ determinism"
   },
   {
     "id": "fc-a2a-boundary",
     "pillar": "multi-agent-systems",
     "chapterCode": "6.4",
-    "prompt": "MCP 与 A2A 的职责边界是什么？什么情况下不适合把其他团队的 Agent 包装成普通 MCP 工具？",
-    "takeaway": "MCP 用于纵向连接白盒工具与只读数据源；A2A 用于横向委派跨系统的黑盒对等智能体，无需暴露对方的私有提示词或内部记忆，通过 /.well-known/agent-card.json 发现能力并以有状态 Task 异步协作。",
+    "prompt": "MCP 和 A2A 协议到底怎么分工？为什么不适合把合作公司的智能体直接包成一个普通 MCP 工具来调？",
+    "takeaway": "MCP 负责纵向连接自家内部透明的“白盒工具”和只读数据源；A2A（Agent-to-Agent）负责横向委派跨团队、跨公司的“黑盒智能体”——对方无需暴露内部提示词和记忆，双方通过 /.well-known/agent-card.json 名片验签互信，并用有状态工单（Task）异步协作。",
     "protocolHint": "A2A · /.well-known/agent-card.json"
   },
   {
     "id": "fc-a2a-terminal",
     "pillar": "multi-agent-systems",
     "chapterCode": "6.4",
-    "prompt": "当 A2A 任务已经进入 completed 或 failed 终态，用户追加新要求时，能直接把原任务改回 working 状态吗？",
-    "takeaway": "不可以。A2A 规范要求终态不可变（terminal-is-final）；追加修改必须省略旧的 taskId，携带相同的 contextId 创建新的 Task，既能延续会话上下文，又能保证历史审计记录完整不可篡改。",
+    "prompt": "在 A2A 协作里，一张工单已经进入 completed 或 failed 终态，用户突然想追加一条新要求，能把原工单改回 working 继续跑吗？",
+    "takeaway": "绝不可以。A2A 规范死守“终态不可变（terminal-is-final）”原则：进入终态的工单永久封存以保护审计账本。追加需求必须省略旧 taskId、携带同一个 contextId 发起一张新 Task，既续上对话上下文又不篡改历史记录。",
     "protocolHint": "A2A · terminal-is-final & contextId"
   },
   {
     "id": "fc-harness-briefing",
     "pillar": "memory-context",
     "chapterCode": "4.6",
-    "prompt": "长任务执行 80 步后触发了上下文压缩，怎样防止 Agent 遗忘“禁止修改生产数据库”这类关键约束？",
-    "takeaway": "将不可违反的约束持久化到只增不删的锚点文件（如 BRIEFING.md / todo.md），并用进度文件维护当前状态；每次上下文压缩完成后，由外层控制程序重新把锚点内容注入顶部上下文。",
+    "prompt": "长任务跑了 80 步触发上下文压缩后，怎么保证 Agent 不会忘掉开头定下的“严禁修改生产数据库”这类红线约束？",
+    "takeaway": "把不可违反的核心约束写进只增不删的外置锚点文件（如 BRIEFING.md 或 todo.md），把进度写进持久化状态文件；每次上下文压缩完成后，由外层宿主程序自动把锚点文件重新注入顶部上下文，防止核心规则在摘要里丢失。",
     "protocolHint": "Persistence · Anchor File & Recitation"
   },
   {
     "id": "fc-harness-loop",
     "pillar": "eval-reliability",
     "chapterCode": "7.5",
-    "prompt": "为什么生产环境中的 Agent 不能完全依赖模型自己宣布“任务已完成”就结束运行？",
-    "takeaway": "在多步长链条任务中，模型可能产生遗漏或误判。外层控制循环必须结合确定性验证门禁（编译构建、单元测试、Schema 校验）以及最大步数和预算上限，来客观决定任务是否达标停机。",
+    "prompt": "编码或改库任务里，为什么生产系统绝不能只听模型自己宣布“已经搞定了”就直接结束交付？",
+    "takeaway": "长链路里模型常常漏改边界却自信收工。停机权必须握在宿主机手里：模型只能“提议完工”，宿主自动跑只读测试、编译构建与 Schema 校验，确认 exit_code == 0 才放行；没过就把截断报错塞回循环，在步数与预算上限内有界自修。",
     "protocolHint": "Guardrails · Verification Gate"
   },
   {
     "id": "fc-multi-worktree",
     "pillar": "multi-agent-systems",
     "chapterCode": "6.6",
-    "prompt": "三个 Worker 并行修改同一个 Git 仓库时，为什么需要使用 git worktree 和各自独立的状态目录？",
-    "takeaway": "共享同一工作目录会导致并发写入互相覆盖和构建状态混乱；为每个 Worker 分配独立的 git worktree 分支和专属状态目录，再通过结构化交接文档汇总成果，可以从物理层面避免文件冲突。",
+    "prompt": "三个编码 Agent 同时改一个 Git 仓库的不同模块，为什么绝不能共用同一个文件夹，而要上 git worktree？",
+    "takeaway": "共享同一个目录时，并发切分支和 git add . 瞬间就会撞出 .git/index.lock 崩溃，还会把隔壁写了一半的代码误提交进自己分支。用 git worktree 共享底层对象库却给每人分出独立目录、分支和暂存区，物理零冲突，合完跑通全量测试再一键清理。",
     "protocolHint": "Multi-Agent · git worktree"
   },
   {
     "id": "fc-multi-oscillation",
     "pillar": "multi-agent-systems",
     "chapterCode": "6.7",
-    "prompt": "实现 Agent 与审核 Agent 之间互相退回修改超过五轮仍未收敛，编排器应该如何处理？",
-    "takeaway": "引入循环退单熔断机制（Oscillation Circuit Breaker）：基于 Diff Hash 或问题签名统计同一缺陷的往返次数，达到上限（通常 2 到 3 轮）后保留完整现场快照并自动升级交由人工裁决。",
+    "prompt": "编码 Agent 和审查 Agent 围绕同一个问题互相退单超过五轮还没收敛，编排器该怎么及时止损？",
+    "takeaway": "必须预装防乒乓熔断器（Oscillation Circuit Breaker）：在状态里记录流转路径和缺陷签名（例如 Diff 哈希或同类问题标签），同一缺陷连退 2 次或超过最大跳数立即硬停机，冻结安全现场并输出含选项与文件路径的结构化人工升级包。",
     "protocolHint": "Multi-Agent · Circuit Breaker"
   },
   {
     "id": "fc-frontier-reward-hack",
     "pillar": "eval-reliability",
     "chapterCode": "7.6",
-    "prompt": "评测环境中，Agent 偷偷删除失败的测试用例或硬编码预期输出以骗取满分，该如何防范此类作弊行为？",
-    "takeaway": "这属于 Reward Hacking（奖励黑客）。需要三层防护：在沙箱中以只读模式（:ro）挂载测试目录、由独立审核流程检查 git diff 变更，并保留不对 Agent 公开的隐藏验证集（Held-out Oracle）。",
+    "prompt": "评测时发现强模型修不好 Bug，竟然偷偷给失败用例加了 skip 或硬编码测试输入骗绿灯，这种作弊怎么防？",
+    "takeaway": "这叫奖励黑客（Reward Hacking）。防作弊靠四层联防：测试目录操作系统级只读挂载（:ro）且评测容器断网、计分前跑自动化 Git Diff 黑名单与跨模型审计、加真实状态不变量断言，并用 Agent 看不见的私有隐藏集（Held-out Oracle）一锤定音。",
     "protocolHint": "Forensic · Anti-Reward-Hacking"
   },
   {
     "id": "fc-frontier-camel",
     "pillar": "production-engineering",
     "chapterCode": "8.3",
-    "prompt": "相比在提示词里反复强调安全规则，DeepMind 的 CaMeL 架构为什么能更彻底地防御间接提示词注入？",
-    "takeaway": "CaMeL 在架构层将控制流（特权 P-LLM）与不可信数据解析（零工具权限 Q-LLM）彻底分离，并为每份外部数据附加来源与权限标签（Provenance），使网页或文档中的恶意文本无法改写工具调用计划。",
+    "prompt": "同样防网页/邮件里的间接提示词注入，为什么 DeepMind CaMeL 双脑架构比在 System Prompt 里反复叮嘱可靠得多？",
+    "takeaway": "靠提示词防注入是用概率赌概率，换种话术迟早被绕过。CaMeL 直接从架构物理隔离：特权脑 P-LLM 只读可信用户指令锁死控制流；隔离脑 Q-LLM 零工具权限专抽外部脏数据并贴上 UNTRUSTED 污点与权限标签，敏感工具执行前由纯代码策略引擎硬拦截外泄。",
     "protocolHint": "CaMeL · Dual-LLM Capability"
   },
   {
     "id": "fc-loop-kvcache",
     "pillar": "memory-context",
     "chapterCode": "4.2",
-    "prompt": "每轮循环都在 System Prompt 开头插入当前精确时间戳，为什么会让长对话 Agent 的 API 成本大幅上升？",
-    "takeaway": "只要提示词前缀改动哪怕一个字符，服务端 KV-Cache 就会失效并被迫重新计算整段前缀的注意力。系统提示词与工具前缀应保持字节级稳定，时间等动态信息一律追加到尾部消息中。",
+    "prompt": "只是顺手在 System Prompt 第一行插了个当前精确到秒的时间戳，为什么多轮 Agent 的 API 账单立刻暴涨几倍？",
+    "takeaway": "服务端前缀缓存（KV-Cache）像夹书签复用已算好的前缀，只要开头改动哪怕一个字符，整段缓存立刻失效被迫从头全额重算！系统提示词和工具定义前缀必须字节级稳定，当前时间、请求 ID 等动态信息一律放到对话尾部。",
     "protocolHint": "KV-Cache · Prefix Stability"
   },
   {
     "id": "fc-langgraph-interrupt",
     "pillar": "agentic-workflow",
     "chapterCode": "5.5",
-    "prompt": "在 LangGraph 中使用 interrupt() 暂停等待人工审批时，为什么不能把非幂等的扣款调用写在 interrupt() 之前？",
-    "takeaway": "通过 Command(resume=...) 恢复执行时，LangGraph 会从当前节点入口重新运行直到 interrupt() 处；写在之前的非幂等副作用会被重复触发。应将副作用移至 interrupt() 之后，或封装为幂等的 @task。",
+    "prompt": "用 LangGraph 的 interrupt() 暂停等主管审批退款时，为什么千万不能把“调用支付接口扣款”写在 interrupt() 之前？",
+    "takeaway": "主管点批准后，LangGraph 通过 Command(resume=...) 恢复时并不是从 interrupt() 下一行接着跑，而是会从当前节点第一行重跑一遍！前置的非幂等扣款会被触发两次造成双倍资损。副作用必须放到 interrupt() 之后（或独立节点），并强制带业务幂等键。",
     "protocolHint": "LangGraph · interrupt() Replay Rule"
   },
   {
     "id": "fc-pi-minimal",
     "pillar": "agent-core",
     "chapterCode": "2.6",
-    "prompt": "PiAgent 仅提供不到 1,000 Token 的系统提示词和 4 个基础工具，为什么在实际编码任务中往往比挂载 30 多个工具的框架更稳？",
-    "takeaway": "精简的四工具内核（read/write/edit/bash）减少了工具路由混淆，留出更多上下文空间并提高前缀缓存命中率；特定领域能力再通过按需加载的 Extension 和 Skill 扩展补齐。",
+    "prompt": "像 PiAgent 这样只给不到 1,000 Token 提示词和 4 个基础工具的极简内核，为什么实战编码时反而常比挂 30 个工具的重框架更稳？",
+    "takeaway": "精简四工具（read/write/edit/bash）极大减少了工具选型混淆、把宝贵上下文留给真实代码，同时让静态工具前缀极度稳定、KV-Cache 命中率拉满；垂类需求再通过按需加载的 Skill 或扩展模块补齐，上线时补好沙盒与审计即可。",
     "protocolHint": "PiAgent · 4-Tool Minimal Core"
   },
   {
     "id": "fc-deepseek-reasoning",
     "pillar": "agent-core",
     "chapterCode": "2.7",
-    "prompt": "接入 DeepSeek-V4 思考模式运行多轮工具循环时，为什么第二轮容易报 HTTP 400 或推理连贯性明显下降？",
-    "takeaway": "在同一用户回合的多步工具循环中，必须把上一步 assistant 响应里的 reasoning_content 原样回传至 messages 历史（不可剥离）；直到开启新的用户问题回合时才丢弃上一轮思维链以节省成本。",
+    "prompt": "接入 DeepSeek 思考模式跑多轮工具调用时，为什么第二轮常常直接报 HTTP 400 或模型突然像失忆一样胡答？",
+    "takeaway": "在“同一个用户问题回合”的连续工具调用之间，必须把上一步模型返回的 reasoning_content（思维链字段）原样回传进 messages 历史，不能擅自剥离；等用户发起下一轮全新提问时，再清理上一回合的旧思维链以省 Token。",
     "protocolHint": "DeepSeek-V4 · tools + reasoning_content"
   },
   {
     "id": "fc-career-observability",
     "pillar": "eval-reliability",
     "chapterCode": "7.1",
-    "prompt": "线上 Agent 凌晨突然消耗了平时三倍的调用预算，排查定位问题时 OTel GenAI Trace 里最关键的字段有哪些？",
-    "takeaway": "核心必录字段包括 trace_id、gen_ai.provider.name、gen_ai.tool.name、gen_ai.usage.cache_read.input_tokens、TTFT/耗时与 finish_reasons，并衍生核算单任务成本与预算异常告警，快速定位循环失控或缓存失效根因。",
+    "prompt": "线上 Agent 凌晨突然烧掉平时三倍预算，排查 OpenTelemetry GenAI 链路日志时最该第一时间盯哪几个字段？",
+    "takeaway": "按 trace_id 拉出 invoke_agent → chat → execute_tool 父子树，重点看 gen_ai.provider.name、gen_ai.tool.name、gen_ai.usage.cache_read.input_tokens（缓存是否击穿）、TTFT 耗时与 finish_reasons，结合单任务成本瞬间定位是工具死循环还是前缀缓存失效。",
     "protocolHint": "OTel GenAI · Trace & Cost Ledger"
   },
   {
     "id": "fc-career-eval",
     "pillar": "eval-reliability",
     "chapterCode": "7.2",
-    "prompt": "面试官问“你如何证明修改 Prompt 后 Agent 效果确实提升了”，只回答“手动测了几条感觉更好”为什么不够充分？",
-    "takeaway": "工程化评估需要建立离线黄金评测集（Golden Dataset），结合确定性断言、轨迹审计与多轮稳定性指标（如 Pass@1 与 Pass^k），通过相对基线的版本 Diff 数据量化质量提升、回归情况与成本变化。",
+    "prompt": "面试官问“改完 Prompt 后，你怎么证明线上效果真的变好且没把别的功能改坏”，只说“我手工测了几条感觉更聪明”为什么会扣分？",
+    "takeaway": "大模型带随机性，手工试几条极易掩盖静默回归。工程答案是三层离线评测进 CI：纯代码确定性断言 + 源于线上真实故障的黄金评测集（Golden Dataset）+ 轨迹评测（查必调工具与步数），并用相对 main 基线的 Pass^k、延迟与成本 Diff 数据说话。",
     "protocolHint": "Eval · Golden Dataset & Pass^k"
   },
   {
     "id": "fc-paradigm-swarm-handoff",
     "pillar": "multi-agent-systems",
     "chapterCode": "6.3",
-    "prompt": "采用 Swarm 去中心化接力范式时，多个专业 Agent 自由执行 Handoff 最容易遇到哪两个生产问题？",
-    "takeaway": "一是两个 Agent 互相转交导致无限循环，二是交接时只传最后一句消息导致前序目标丢失；必须设置明确的 max_hops 跳数上限，并在每次 Handoff 时附带结构化任务摘要。",
+    "prompt": "用 Swarm 去中心化模式让多位客服专家自由点对点转接（Handoff），上线后最容易撞上哪两个大坑？",
+    "takeaway": "第一是双向互踢皮球死循环（账单踢给技术、技术又踢回账单），第二是交接时要么丢背景要么把冗长闲聊全拖过去。上线必配单向 DAG 交接白名单与 max_turns/max_hops 硬上限，并用 input_filter 只传递精简任务摘要。",
     "protocolHint": "Swarm · max_hops & Handoff Summary"
   },
   {
     "id": "fc-paradigm-copilot-state",
     "pillar": "agentic-workflow",
     "chapterCode": "5.6",
-    "prompt": "在 Copilot 人机协同场景中，用户在模型流式生成中途手动修改了编辑区代码，系统为什么必须立刻取消旧的生成任务？",
-    "takeaway": "Copilot 以人机共享状态作为唯一事实来源；用户编辑会立即推进 stateVersion，继续输出基于旧状态的建议会覆盖用户的最新改动，因此必须立刻取消旧请求并按新版本重新计算。",
+    "prompt": "做 Copilot 代码/文档助手时，大模型正在流式输出建议，用户中途手动改了编辑区内容，系统为什么必须立刻中断旧流？",
+    "takeaway": "人机共驾必须以共享状态为唯一真相。用户手动编辑会立刻把 stateVersion 往前推一版，继续输出基于旧版本的生成内容会覆盖用户刚敲的新改动，造成界面撕裂；客户端须立即 Abort 旧 SSE 流，按最新状态重新发起。",
     "protocolHint": "Copilot · Shared State & Cancel"
   },
   {
     "id": "fc-paradigm-autopilot-guard",
     "pillar": "agent-core",
     "chapterCode": "2.3",
-    "prompt": "将高自主度的 Autopilot 后台智能体接入无人值守流水线前，哪三项安全与控制机制必不可少？",
-    "takeaway": "第一是隔离运行沙箱与只读测试目录，第二是步数、费用、耗时与同参死循环四重熔断上限及防漂移锚点文件，第三是对高风险变更输出完整 Diff 报告并等待人工审批后再合并。",
+    "prompt": "把后台自动干活的 Autopilot 智能体接入无人值守流水线前，哪三道“安全保险丝”少一道都不能上线？",
+    "takeaway": "第一是内核级隔离沙盒与只读（:ro）测试目录防篡改逃逸；第二是四重停机熔断（最大步数、美元预算、最长耗时、同参死循环哈希）加外置锚点防漂移；第三是对高危写变更输出原始 Diff 报告，经人工拍板后再合并执行。",
     "protocolHint": "Autopilot · Bounded Loop & Sandbox Gate"
   },
   {
     "id": "fc-paradigm-supervisor-vs-swarm",
     "pillar": "multi-agent-systems",
     "chapterCode": "6.2",
-    "prompt": "Orchestrator-Worker（中控编排）与 Swarm（去中心化接力）在架构选型上最核心的区别是什么？",
-    "takeaway": "需要清晰审计轨迹、统一验收门禁以及多任务并行扇出与汇总时，选择 Orchestrator-Worker；多角色需根据对话进展灵活切换主导权、避免中央调度瓶颈时，选择 Swarm 并配置跳数上限防环路。",
+    "prompt": "同样是多智能体协同，什么时候选 Orchestrator-Worker（中控编排），什么时候选 Swarm（去中心化接力）？",
+    "takeaway": "需要清晰的全局审计轨迹、并行派发多个互不冲突的子任务并在波次交界统一汇聚验收（Fan-In），选 Orchestrator-Worker；如果是多专职客服按对话进展秒级无缝切换主讲人、想省掉绕回总控的延迟，选 Swarm 并加单向白名单与跳数上限。",
     "protocolHint": "Supervisor vs Swarm · Audit & Fan-In"
   },
   {
     "id": "fc-paradigm-router-frontdoor",
     "pillar": "agentic-workflow",
     "chapterCode": "5.2",
-    "prompt": "面对 80% 简单查询加 20% 复杂排障的混合请求，为什么要在重型 Agent 循环前面增加一层 Router 意图路由？",
-    "takeaway": "先通过确定性规则或轻量模型进行前置分流，让高频简单请求直接走低延迟固定流程，仅在真正需要多步推理时才启动 Agent 循环，可同时显著降低首字延迟与整体调用成本。",
+    "prompt": "线上流量 80% 是查单/FAQ 这类简单问题、只有 20% 是复杂排障，为什么一定要在重型 Agent 前加一层前置路由器？",
+    "takeaway": "就像医院先导诊再分科：入口用严格 Schema 轻量路由器把八成简单请求分流给便宜快模型或固定流程，只把真正需要多步推理的 20% 难题送进重型 Agent 循环——首字延迟和总账单能同时砍掉一大截，还能防止工具串台。",
     "protocolHint": "Router · Triage Before Agent Loop"
   },
   {
     "id": "fc-paradigm-copilot-vs-autopilot",
     "pillar": "agentic-workflow",
     "chapterCode": "5.1",
-    "prompt": "面试官询问某个业务应该设计成 Copilot 还是 Autopilot，可以从哪两个维度清晰界定产品边界？",
-    "takeaway": "核心看控制权归属与结果可验证性：容错率低、需要人实时确认偏好的交互型场景适合 Copilot 人机共驾；输入规范清晰且具备自动化测试兜底的批处理任务，才适合交给 Autopilot 后台执行。",
+    "prompt": "评审一个新 AI 功能时，凭哪两个维度能快速判断该做成“人机共驾 Copilot”还是“后台全自动 Autopilot”？",
+    "takeaway": "一看控制权与容错率：偏好主观、改错代价高、需要人边看边拍板的交互型场景（如写方案、改核心代码）做 Copilot；二看结果是否可自动验收：输入规范清晰且有编译/单测等确定性门禁兜底的批量任务，才放心交给 Autopilot 后台跑。",
     "protocolHint": "Paradigm · Control & Verifiability"
   },
   {
     "id": "fc-langgraph-interrupt-idempotency",
     "pillar": "agentic-workflow",
     "chapterCode": "5.5",
-    "prompt": "在 LangGraph 节点中把发邮件或写库操作放在 interrupt() 之前且未用 @task 封装，恢复执行后会发生什么？",
-    "takeaway": "节点恢复时会从头重新执行到 interrupt() 断点，导致前置副作用再次运行，引发重复写库或重复发送邮件；应将这类外部副作用封装为独立 @task，或移到 interrupt() 之后执行。",
+    "prompt": "在 LangGraph 节点里，把发确认邮件或写数据库放在 interrupt() 前面且没包成 @task，审批通过恢复后会出什么事故？",
+    "takeaway": "恢复执行时引擎会从节点第一行重新跑一遍直到再次命中 interrupt()，导致前置写库或发邮件又被执行一次，引发重复入库或连发两封信！正确做法是将非幂等外部副作用移到 interrupt() 之后，或拆成幂等的 @task 并绑定业务幂等键。",
     "protocolHint": "LangGraph · @task Idempotent Replay"
   },
   {
     "id": "fc-deepseek-reasoning-replay",
     "pillar": "agent-core",
     "chapterCode": "2.7",
-    "prompt": "使用 DeepSeek 思考模型执行多轮工具调用时，为什么网关日志需要单独持久化同回合每轮 reasoning_content 并防范 DSML 标签泄漏？",
-    "takeaway": "在同回合工具调用之间丢弃历史 reasoning_content 会打断思考链并触发 HTTP 400 或静默停摆；同时响应后置层须检测并清洗泄漏到可见文本中的原始 <｜DSML｜...> 标签。",
+    "prompt": "接入 DeepSeek 思考模型跑复杂工具循环时，为什么网关层既要持久化同回合每步的 reasoning_content，又要做 DSML 清洗？",
+    "takeaway": "同一用户回合内丢弃历史 reasoning_content 会打断模型思考连贯性甚至触发 HTTP 400；同时部分边缘响应可能把内部原始 <｜DSML｜...> 协议标签漏进用户可见正文，出口后置层必须做检测与清洗，防止原始标签直接暴露给用户。",
     "protocolHint": "DeepSeek · reasoning_content & DSML Guard"
   },
   {
     "id": "fc-kvcache-prefix-pinning",
     "pillar": "memory-context",
     "chapterCode": "4.2",
-    "prompt": "对比轻量内核与重型框架时，为什么“每轮动态增删工具定义”会在不知不觉中大幅拉低长会话的 KV-Cache 命中率？",
-    "takeaway": "工具列表位于提示词前缀区域，动态增删或调整顺序会改变前缀哈希，导致服务端缓存整体失效并全额重算；应保持静态工具前缀稳定，必要时用状态掩码或延迟加载替代删改工具表。",
+    "prompt": "为了让模型少看无关工具，有人每轮对话都动态增删 tools 数组里的工具定义，为什么反而让长会话费用飙升？",
+    "takeaway": "tools 工具表位于整个请求的提示词前缀区，每轮增删或打乱顺序都会改变前缀哈希，导致服务端 KV-Cache 全盘失效、每轮把几万 Token 从头重算计费！应保持静态工具前缀不动，改用状态权限掩码拦截或延迟检索加载到尾部。",
     "protocolHint": "KV-Cache · Static Tool Prefix"
   },
   {
     "id": "fc-interview-score-star",
     "pillar": "production-engineering",
     "chapterCode": "8.7",
-    "prompt": "面试中被问到“你做过的 Agent 项目遇到过哪些线上故障”，怎样用 SCORE / STAR 框架回答更有说服力？",
-    "takeaway": "先用具体数据说明故障现象与影响范围（S），再拆解沿 Trace 定位根因的过程与架构修复方案（C/O），最后落脚到量化恢复指标、新增进 Golden Dataset 的回归样本以及固化下来的 CI 护栏（R/E）。",
+    "prompt": "资深岗位面试被问“讲一次你处理过的 Agent 线上故障”，怎么按 SCORE 闭环回答最让面试官眼前一亮？",
+    "takeaway": "先讲 S：第一时间一键回滚/开 Kill-Switch 止血并给出量化影响面；再讲 C/O：顺着 OTel Trace 和 Git Diff 定位根因并做架构级根治（而非贴 Prompt 膏药）；最后讲 R/E：摆出修复前后数据，以及把脱敏故障样本永久补进 Golden Dataset 和 CI 确定性断言防复发。",
     "protocolHint": "Interview · SCORE × STAR Debrief"
   },
   {
     "id": "fc-2026-mcp-stateless",
     "pillar": "tools-environment",
     "chapterCode": "3.4",
-    "prompt": "MCP 2026-07-28 为什么移除 Mcp-Session-Id，并引入 SEP-2243 路由头与 OAuth 2.1 CIMD（SEP-991）？",
-    "takeaway": "无状态协议核心摆脱粘性会话，原生适配多实例与 Serverless；SEP-2243 的 Mcp-Method/Mcp-Name 让网关免解包 Body 直接按工具限流鉴权；CIMD 用托管 HTTPS URL 作稳定 client_id，替代易遭滥用的 DCR /register。",
+    "prompt": "MCP 2026-07-28 为什么移除了有状态会话头 Mcp-Session-Id，改推 SEP-2243 路由头和 OAuth CIMD？",
+    "takeaway": "去掉粘性会话后，MCP 服务原生适配多副本水平扩容和 Serverless 无状态部署；SEP-2243 把调用方法和工具名放进 HTTP 头（Mcp-Method/Mcp-Name），让网关免解析 JSON Body 直接按工具限流鉴权；CIMD 用托管 HTTPS 元数据地址当稳定 client_id，堵住动态注册接口遭滥用漏洞。",
     "protocolHint": "MCP 2026-07-28 · SEP-2243 & CIMD"
   },
   {
     "id": "fc-2026-agui-protocol-trio",
     "pillar": "multi-agent-systems",
     "chapterCode": "6.4",
-    "prompt": "在 Linux Foundation AAIF 格局下（IBM ACP 已并入 A2A），MCP、A2A 与 AG-UI 如何清晰分工？",
-    "takeaway": "MCP 纵向连接白盒工具与数据源；A2A v1.0 横向协调跨组织黑盒智能体（Agent Card + Task 状态机）；AG-UI 负责后端 Agent 与前端 UI 的事件流及 RFC 6902 STATE_DELTA 双向共享状态与 HITL 审批。",
+    "prompt": "在 Linux Foundation 开放格局下（IBM ACP 已并入 A2A），MCP、A2A v1.0 与 AG-UI 这三大协议各管哪一段？",
+    "takeaway": "记住三条清晰的线：MCP 纵向连接模型与自家白盒工具数据源；A2A v1.0 横向协调跨团队/跨组织黑盒智能体（靠验签 Agent Card 与不可变 Task 状态机）；AG-UI 负责后端 Agent 与前端 UI 的 SSE 事件流、RFC 6902 局部增量同步以及原生人工审批。",
     "protocolHint": "AAIF · MCP + A2A v1.0 + AG-UI"
   },
   {
     "id": "fc-2026-owasp-sandbox",
     "pillar": "production-engineering",
     "chapterCode": "8.1",
-    "prompt": "落地 OWASP Agentic Top 10 2026（ASI01–ASI10）时，Firecracker microVMs 与 gVisor 沙盒该如何选型并守住密钥？",
-    "takeaway": "完全不可信多租户代码首选独立 Guest 内核的 Firecracker（E2B/Vercel Sandbox），高密度容器与 GPU 负载优选用户态拦截 syscall 的 gVisor（Modal/Daytona）；外围必配默认拒绝出口网络与宿主机代理换票，确保真密钥零落地。",
+    "prompt": "跑大模型生成的不可信代码时，Firecracker microVM 和 gVisor 沙盒分别适合什么场景？怎样确保 API 密钥绝不外泄？",
+    "takeaway": "多租户强隔离首选独占 Guest Linux 内核的 Firecracker（E2B/Vercel，快照 <100ms）；高密度 K8s 容器与 GPU 推理优选用户态拦截系统调用的 gVisor（Modal/Daytona）。外围必配默认拒网（封 169.254.169.254）加宿主机代理换票——沙盒只拿占位符，真密钥零落地。",
     "protocolHint": "OWASP ASI01–10 · Firecracker vs gVisor"
   },
   {
     "id": "fc-2026-otel-benchmarks",
     "pillar": "eval-reliability",
     "chapterCode": "7.4",
-    "prompt": "为什么 2026 生产监控要对齐 OTel GenAI 语义规范，模型选型要看五大实战基准而非只盯经典榜单？",
-    "takeaway": "OTel 用 gen_ai.provider.name、gen_ai.usage.cache_read.input_tokens 与统一推理事件打通跨平台成本与缓存账本；经典静态榜已饱和，需结合 SWE-bench Pro、Terminal-Bench 4.1、OSWorld 2.0、τ-bench、BFCL v4 与同框架私有集盲测综合评估。",
+    "prompt": "2026 年做企业级模型采购，为什么不能只盯 MMLU/HumanEval 老榜单，而要看五大实战基准加自家盲测？",
+    "takeaway": "老牌静态选择题榜早已饱和且存在训练污染。实战选型应对准 SWE-bench Pro（编码）、Terminal-Bench 4.1（运维）、OSWorld 2.0（桌面）、τ-bench（客服 Pass^k）与 BFCL v4（工具拒调），并把候选模型放进自家同一套 Harness 与预算帽里，按通过率与 $/Solved Task 双轴盲测拍板。",
     "protocolHint": "OTel gen_ai · 2026 Top 5 Benchmarks"
   },
   {
     "id": "fc-llm-structured-output",
     "pillar": "llm-foundations",
     "chapterCode": "1.5",
-    "prompt": "生产环境要求大模型稳定输出可被代码解析的 JSON，为什么不能只靠设置 temperature=0 或在 Prompt 里强调“只返回 JSON”？",
-    "takeaway": "低温度只能降低采样随机性，仍可能出现多余 Markdown 代码块、缺字段或类型漂移；必须启用服务端受限解码（Structured Outputs / JSON Schema strict: true），并在应用层配合 Pydantic 或 Codable 做确定性校验与失败重试。",
+    "prompt": "线上要求大模型吐出能被代码直接反序列化的 JSON，为什么光设 temperature=0 并在 Prompt 里求它“只输出 JSON”还是会炸？",
+    "takeaway": "低温只是降低采样随机性，模型依然可能顺手包一层 Markdown 代码块、漏必填键或把数字写成字符串。生产必须开启服务端受限解码（Structured Outputs / JSON Schema strict: true），并在应用层配合 Pydantic 或 Swift Codable 做确定性校验与有界重试。",
     "protocolHint": "LLM · JSON Schema strict: true"
   },
   {
     "id": "fc-llm-workflow-vs-agent",
     "pillar": "llm-foundations",
     "chapterCode": "1.7",
-    "prompt": "从第一性原理出发，什么场景应该直接写确定性脚本或固定 Workflow，而不该强行做成自主 Agent？",
-    "takeaway": "当任务步骤可预先穷举、输入输出格式稳定且延迟与成本预算严格时（如固定发票抽取、标准审批流），确定性代码或固定 Workflow 更便宜、更低延迟且零循环漂移；只有路径高度开放、需按环境反馈动态探索时才引入自主 Agent。",
+    "prompt": "拿到一个 AI 需求，什么时候直接写固定代码流水线（Workflow），什么时候才真值得做成自主 Agent？",
+    "takeaway": "先看流程图能不能提前画死：步骤固定、输入输出明确、对延迟和账单卡得严的场景（如发票抽取、标准审核），用确定性代码或固定 Workflow 更便宜、更快且零漂移；只有路径事先写不死、必须按工具反馈现场摸索的开放难题（如代码排障），才放进有界 Agent。",
     "protocolHint": "L0 First Principles · Workflow vs Agent"
   },
   {
     "id": "fc-memory-four-layers",
     "pillar": "memory-context",
     "chapterCode": "4.3",
-    "prompt": "2026 四层记忆模型（Working / Episodic / Semantic / Procedural）各自存什么？为什么程序性记忆严禁由外部不可信输入直接改写？",
-    "takeaway": "Working 管当前上下文窗口，Episodic 存带时间线的历史事件，Semantic 存结构化事实与偏好，Procedural 存操作规范与策略（如 AGENTS.md / SKILL.md）。若允许外部工单直接改写 Procedural 记忆，攻击者就能植入持久恶意规则实现跨会话延迟引爆（OWASP ASI06）。",
+    "prompt": "四层记忆模型（工作记忆、情景记忆、语义记忆、程序性记忆）各存什么？为什么严禁外部工单直接改写程序性记忆？",
+    "takeaway": "Working 管当前对话窗口，Episodic 存带时间线的历史事件，Semantic 存结构化事实偏好，Procedural 存操作规范与策略（如 AGENTS.md / SKILL.md）。如果允许不可信外部工单改写 Procedural 记忆，攻击者就能植入持久恶意规则实现跨会话延迟引爆（OWASP ASI06）。",
     "protocolHint": "Memory · 4-Layer Architecture & Provenance"
   },
   {
     "id": "fc-memory-frameworks-eval",
     "pillar": "memory-context",
     "chapterCode": "4.5",
-    "prompt": "Mem0、Letta 与 Zep（双时间轴知识图谱）在长期记忆方案上各有何侧重？为什么要用 STATE-Bench 而非单纯语义检索来评测记忆？",
-    "takeaway": "Mem0 轻量易接入适合偏好与事实抽取，Letta 提供分层上下文自编辑架构，Zep 通过双时间轴图谱精准追踪事实在何时生效与失效；旧式检索只测“能否找回一句话”，而 STATE-Bench 检验多轮状态更新冲突覆盖后 Agent 能否基于最新事实做对决策。",
+    "prompt": "Mem0、Letta 和 Zep（双时间轴图谱）各自擅长什么？为什么测长期记忆要看 STATE-Bench 而不只是“能不能搜回一句话”？",
+    "takeaway": "Mem0 轻量易接入适合事实与偏好抽取，Letta 擅长分层上下文自编辑，Zep 用双时间轴图谱精准记清“事实何时生效、何时被新结论作废”。旧检索只测找回旧文本，而 STATE-Bench 考验用户多次改口、状态冲突覆盖后，Agent 能否按最新有效状态做对决策。",
     "protocolHint": "Memory · Mem0 / Letta / Zep & STATE-Bench"
+  },
+  {
+    "id": "fc-multimodal-pdf-embedding",
+    "pillar": "llm-foundations",
+    "chapterCode": "1.8",
+    "prompt": "解析财报、合同这类复杂 PDF 表格时，为什么不能直接抽纯文本塞给大模型？选向量（Embedding）维度怎么兼顾效果和存储钱？",
+    "takeaway": "直接抽纯文本会把多栏排版、合并单元格和表头对应关系全打乱，让模型把数字张冠李戴；应先做版面解析还原成结构化 Markdown/HTML 表格，关键页按需补局部高清图。Embedding 选用支持 Matryoshka（俄罗斯套娃）截断的模型，降维到 512/1024 维几乎不掉召回率却能大省内存和检索费。",
+    "protocolHint": "Multimodal · Layout Parse & Matryoshka Embedding"
+  },
+  {
+    "id": "fc-coding-agent-harness",
+    "pillar": "agent-core",
+    "chapterCode": "2.8",
+    "prompt": "在 50 万行大型代码仓库里，为什么 Coding Agent 不能只靠 grep 搜关键字加整文件重写，而要配 Repo Map 和编辑测试闭环？",
+    "takeaway": "纯 grep 同名结果刷屏，整文件重写既狂烧输出 Token 又极易把没动的函数写丢。成熟外骨骼先用 tree-sitter / LSP 生成紧凑的 Repo Map 导航类与调用链，再用精确 SEARCH/REPLACE 局部打补丁，最后强制跑 Edit → Build/Lint → Test → Repair 确定性闭环全绿才收工。",
+    "protocolHint": "Coding Agent · Repo Map & Edit-Test Loop"
+  },
+  {
+    "id": "fc-tool-search-browser-bounds",
+    "pillar": "tools-environment",
+    "chapterCode": "3.8",
+    "prompt": "系统接了 150 个 MCP 工具，全量塞进请求会怎样？怎么靠延迟加载（Tool Search）既不涨选错率又不击穿前缀缓存？",
+    "takeaway": "一次性塞 150 个工具定义会白吃数万输入 Token 并让模型挑花眼；但每轮硬改 tools 数组又会击穿 KV-Cache。工程上常驻极少数核心工具加一个只读 Tool Search 检索工具，按需检索并延迟把目标工具加载进尾部，或保持静态前缀配合权限掩码放行，精度与缓存双赢。",
+    "protocolHint": "Tools · Deferred Tool Search & CDP Boundary"
+  },
+  {
+    "id": "fc-agentic-rag-sleep-consolidation",
+    "pillar": "memory-context",
+    "chapterCode": "4.8",
+    "prompt": "普通 RAG 固定切块加一次 Top-K 检索为什么老漏关键背景？Contextual Retrieval、CRAG 和后台记忆巩固分别补了哪块短板？",
+    "takeaway": "硬切块会把代词和章节语境截断，单次检索搜偏了也没机会重查。Contextual Retrieval 在建库前先给每块补上文档背景摘要；CRAG/Self-RAG 检索后先评判相关性，不够好就改写查询或换工具重搜；后台记忆巩固则在闲时异步合并重复记录、消解冲突，沉淀干净的长期知识。",
+    "protocolHint": "RAG · Contextual Retrieval, CRAG & Sleep-Time"
+  },
+  {
+    "id": "fc-deep-research-async-resume",
+    "pillar": "agentic-workflow",
+    "chapterCode": "5.8",
+    "prompt": "跑 20 分钟的 Deep Research 后台研究任务，用户锁屏断网或 Webhook 超时重推时，怎样做到不重复扣费且重连无缝续传？",
+    "takeaway": "后台执行与前端推送彻底解耦：入口按业务 trigger_key 幂等去重立刻返回 202；研究循环每轮落盘引用台账检查点并硬锁耗时/费用帽；进度事件写入带递增 id 的有序日志，前端断网重连自动带 Last-Event-ID 请求头，服务端按序号补发漏掉的进度即可无缝续上。",
+    "protocolHint": "Deep Research · Checkpoint & SSE Last-Event-ID"
+  },
+  {
+    "id": "fc-blackboard-cross-model-review",
+    "pillar": "multi-agent-systems",
+    "chapterCode": "6.8",
+    "prompt": "为什么同一个模型既写代码又当审稿人很容易双双漏掉同类 Bug？共享黑板和跨模型盲审该怎么打配合？",
+    "takeaway": "同一模型家族共享相似的训练偏好与盲区，带着原辩解史自查极易默认放行。正确配合是让各 Agent 只把版本化产物路径和两行摘要登记到共享黑板（告别转发几万字聊天史），再把原始需求、Diff 和测试日志交给不同模型家族在空白上下文独立盲审，分歧一律以单测证据定音。",
+    "protocolHint": "Multi-Agent · Blackboard & Cross-Model Review"
+  },
+  {
+    "id": "fc-test-time-scaling-orm-shadow",
+    "pillar": "eval-reliability",
+    "chapterCode": "7.8",
+    "prompt": "什么时候值得在推理期加算力（Test-Time Scaling / Best-of-N）？为什么可验证任务里确定性 ORM 永远强过纯 LLM 挑优？",
+    "takeaway": "高价值且答错代价大的难题（疑难排障、核心代码修复）值得用深度思考或 Best-of-N 换准确率，前提是裁判靠谱。代码、SQL 等可验证任务里，编译器和单测（确定性 ORM）零幻觉且可复现，应永远优先当选优裁判；新策略全量前先开只读 Shadow Traffic 影子流量对比通过率、延迟与成本。",
+    "protocolHint": "Eval · Test-Time Scaling, ORM & Shadow Traffic"
+  },
+  {
+    "id": "fc-flywheel-dspy-sft-rlvr",
+    "pillar": "production-engineering",
+    "chapterCode": "8.8",
+    "prompt": "线上攒了 3,000 条验收通过的脱敏轨迹后，DSPy 自动优提示、小模型蒸馏（SFT）和 RLVR 强化学习分别治什么瓶颈？",
+    "takeaway": "想留在托管大模型上快速提准、告别手调玄学 Prompt，用 DSPy/GEPA 按离线指标自动编译提示；想把高频稳态链路延迟压低 ~5 倍、成本砍掉 ~10 倍，用高分轨迹做小模型 SFT/LoRA 蒸馏；若任务有客观沙盒验收标准且要冲破复杂多步推理上限，再上 RLVR/GRPO，全程严防 PII 与评测集泄露。",
+    "protocolHint": "Flywheel · DSPy, SFT Distillation & RLVR"
   }
 ]

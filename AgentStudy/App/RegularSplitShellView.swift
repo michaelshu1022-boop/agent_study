@@ -302,6 +302,6 @@ public struct RegularSplitShellView: View {
     }
 
     private func totalChapterCount(for pillar: PillarID) -> Int {
-        appState.manifest?.worlds.first(where: { $0.id == pillar })?.chapters.count ?? 7
+        appState.manifest?.worlds.first(where: { $0.id == pillar })?.chapters.count ?? 8
     }
 }

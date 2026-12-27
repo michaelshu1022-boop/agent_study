@@ -289,25 +289,117 @@ public enum PandaStreakMood: String, CaseIterable, Codable, Hashable, Identifiab
         let lostStreak = max(max(0, previousStreak), safeStreak)
         switch self {
         case .day1Spark:
-            return safeStreak == 0 ? "完成今天第 1 节，点亮连胜火花" : "连胜刚起步，明天继续保持"
+            return safeStreak == 0 ? "完成今天第 1 节，点亮连胜火花" : "今日已点火，保持手感"
         case .momentumFire:
-            return "距离 7 天周连胜还差 \(max(1, 7 - safeStreak)) 天"
+            return "连续打卡中，距离周连胜还差 \(max(1, 7 - safeStreak)) 天"
         case .weekBlaze:
-            return "已连续学习 \(max(7, safeStreak)) 天，状态在线"
+            return "已连续高燃 \(max(7, safeStreak)) 天，状态在线"
         case .legendaryCrown:
             return "已达成 \(max(30, safeStreak)) 天传奇连胜"
         case .eveningHurry:
-            return safeStreak > 0 ? "今天完成 1 节即可保住 \(safeStreak) 天连胜" : "今晚花 3 分钟点亮第 1 天连胜"
+            return safeStreak > 0 ? "今晚完成 1 节，守住 \(safeStreak) 天连胜" : "今晚花 3 分钟点亮第 1 天连胜"
         case .freezeShielded:
-            return "护盾生效中，今天完成 1 节即可续火"
+            return "冰盾已为你守住连胜，回来续火"
         case .streakBroken:
-            return lostStreak > 0 ? "原 \(lostStreak) 天连胜" : "现在开始就能重新点火"
+            return lostStreak > 0 ? "原 \(lostStreak) 天连胜，马上重燃" : "现在学 1 节，重新点燃火花"
         case .missed2Days:
-            return lostStreak > 0 ? "原 \(lostStreak) 天连胜等你重启" : "随时回来，3 分钟找回手感"
+            return "来学 3 分钟，找回手感吧"
         case .missed5Days:
-            return lostStreak > 0 ? "原 \(lostStreak) 天连胜等你重启" : "打开 1 节微课，把终端重新点亮"
+            return "终端都凉透了，快来暖暖我"
         case .missed7PlusGhost:
-            return "回来学 1 节，立刻把我变回实体"
+            return "熊猫要透明了，快来救救我"
+        }
+    }
+
+    /// Compact top-left counter for Small Home Screen widgets (`7`, `30`, `12`, `0`, `2天`, `7天`).
+    public func smallCounterText(streakDays: Int, missedDays: Int) -> String {
+        let safeStreak = max(0, streakDays)
+        switch self {
+        case .day1Spark, .momentumFire, .weekBlaze, .legendaryCrown, .eveningHurry, .freezeShielded:
+            return "\(safeStreak)"
+        case .streakBroken:
+            return "0"
+        case .missed2Days:
+            return "\(max(2, missedDays))天"
+        case .missed5Days:
+            return "\(max(5, missedDays))天"
+        case .missed7PlusGhost:
+            return "\(max(7, missedDays))天"
+        }
+    }
+
+    /// Crisp 1-line bottom status caption for Small Home Screen widgets.
+    public var smallBottomCaption: String {
+        switch self {
+        case .day1Spark: "起步点火"
+        case .momentumFire: "手感正热"
+        case .weekBlaze: "超燃连胜"
+        case .legendaryCrown: "传奇连胜"
+        case .eveningHurry: "今晚冲刺"
+        case .freezeShielded: "护盾已守护"
+        case .streakBroken: "连胜中断 · 重燃"
+        case .missed2Days: "有点想你了"
+        case .missed5Days: "终端快凉了"
+        case .missed7PlusGhost: "要变透明了"
+        }
+    }
+
+    /// Bold left-column hero headline for Medium Home Screen widgets (`1 天`, `7 天`, `7 天没见`).
+    public func mediumHeroHeadline(streakDays: Int, missedDays: Int) -> String {
+        let safeStreak = max(0, streakDays)
+        switch self {
+        case .day1Spark:
+            return safeStreak == 0 ? "今日起步" : "\(safeStreak) 天"
+        case .momentumFire, .weekBlaze, .legendaryCrown, .freezeShielded:
+            return "\(max(1, safeStreak)) 天"
+        case .eveningHurry:
+            return safeStreak > 0 ? "\(safeStreak) 天" : "今晚冲刺"
+        case .streakBroken:
+            return "连胜中断"
+        case .missed2Days:
+            return "\(max(2, missedDays)) 天没见"
+        case .missed5Days:
+            return "\(max(5, missedDays)) 天没见"
+        case .missed7PlusGhost:
+            return "\(max(7, missedDays)) 天没见"
+        }
+    }
+
+    /// Whether the Medium widget's hero headline pairs with an inline badge icon beside the text.
+    public var showsMediumHeroBadge: Bool {
+        switch self {
+        case .day1Spark, .momentumFire, .weekBlaze, .legendaryCrown, .eveningHurry, .freezeShielded:
+            true
+        case .streakBroken, .missed2Days, .missed5Days, .missed7PlusGhost:
+            false
+        }
+    }
+
+    /// Single concise, warm human subtitle for Medium Home Screen widgets.
+    public func mediumWarmSubtitle(streakDays: Int, missedDays: Int, previousStreak: Int) -> String {
+        let safeStreak = max(0, streakDays)
+        let lostStreak = max(max(0, previousStreak), safeStreak)
+        switch self {
+        case .day1Spark:
+            return safeStreak == 0 ? "学 1 节微课，点亮今日火花" : "今日已点火，保持手感"
+        case .momentumFire:
+            return "手感正热，势头拉满"
+        case .weekBlaze:
+            return "超燃周连胜，状态在线"
+        case .legendaryCrown:
+            return "传奇大师气场，继续领跑"
+        case .eveningHurry:
+            return "今晚还没学，快守住连胜"
+        case .freezeShielded:
+            return "护盾已为你保住连胜"
+        case .streakBroken:
+            return lostStreak > 0 ? "原 \(lostStreak) 天连胜，点此重燃" : "现在开始，重新点燃连胜"
+        case .missed2Days:
+            return "来学 3 分钟，找回手感吧"
+        case .missed5Days:
+            return "终端都凉透了，快来暖暖我"
+        case .missed7PlusGhost:
+            return "熊猫要透明了，快来救救我"
         }
     }
 

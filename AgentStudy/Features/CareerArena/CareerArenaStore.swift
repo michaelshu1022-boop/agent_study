@@ -56,13 +56,13 @@ public final class CareerArenaStore {
 
     @ObservationIgnored private var cachedCompletedByPillar: [PillarID: Int] = [:]
     @ObservationIgnored private var cachedMasteredByPillar: [PillarID: Int] = [:]
-    @ObservationIgnored private var cachedLessonsPerPillar: Int = 7
+    @ObservationIgnored private var cachedLessonsPerPillar: Int = 8
 
     public init() {
         self.report = CareerReadinessEngine.evaluate(
             completedByPillar: [:],
             masteredByPillar: [:],
-            totalLessonsPerPillar: 7,
+            totalLessonsPerPillar: 8,
             selfAuditCompletedCount: 0,
             selfAuditTotalCount: CareerReadinessEngine.selfAuditItems.count
         )
@@ -104,10 +104,10 @@ public final class CareerArenaStore {
     public func sync(with appState: AppStateStore) {
         var completedByPillar: [PillarID: Int] = [:]
         var masteredByPillar: [PillarID: Int] = [:]
-        var lessonsPerPillar = 7
+        var lessonsPerPillar = 8
 
         if let worlds = appState.manifest?.worlds, !worlds.isEmpty {
-            let maxCount = worlds.map(\.chapters.count).max() ?? 7
+            let maxCount = worlds.map(\.chapters.count).max() ?? 8
             lessonsPerPillar = max(1, maxCount)
         }
 

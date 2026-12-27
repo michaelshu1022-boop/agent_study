@@ -100,7 +100,7 @@ public struct ProfileOverviewScreenView: View {
         summaries: [PillarMasterySummary],
         appState: AppStateStore
     ) -> some View {
-        let totalChapters = max(1, appState.manifest?.totalChapters ?? 56)
+        let totalChapters = max(1, appState.manifest?.totalChapters ?? 64)
         let completedChapters = appState.completedChapterIDs.count
         let averageMastery = summaries.isEmpty
             ? Double(completedChapters) / Double(totalChapters)

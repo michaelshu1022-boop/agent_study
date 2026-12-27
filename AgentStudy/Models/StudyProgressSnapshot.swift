@@ -1,6 +1,6 @@
 import Foundation
 
-/// Mastery progression state for collectible Craft Vault cards (`#01`–`#56`).
+/// Mastery progression state for collectible Craft Vault cards (`#01`–`#64`).
 public enum CardMasteryLevel: String, CaseIterable, Codable, Hashable, Sendable {
     case unseen
     case learning
@@ -25,7 +25,7 @@ public enum CardMasteryLevel: String, CaseIterable, Codable, Hashable, Sendable 
 
 /// Versioned local study progress snapshot persisted atomically to UTF-8 JSON.
 public struct StudyProgressSnapshot: Codable, Hashable, Sendable {
-    public static let currentSchemaVersion = 3
+    public static let currentSchemaVersion = 4
     public static let maxFreezeShields = 2
 
     public let schemaVersion: Int
@@ -180,7 +180,7 @@ public struct StudyProgressSnapshot: Codable, Hashable, Sendable {
             }
         }
 
-        if decodedSchema < Self.currentSchemaVersion {
+        if decodedSchema < 3 {
             completed = CurriculumMigrationEngine.migrateChapterIDs(completed)
             unlocked = CurriculumMigrationEngine.migrateCardNumbers(unlocked)
             favorites = CurriculumMigrationEngine.migrateCardNumbers(favorites)
@@ -193,7 +193,7 @@ public struct StudyProgressSnapshot: Codable, Hashable, Sendable {
             capstoneChecks = CurriculumMigrationEngine.migrateCapstoneChecks(capstoneChecks)
         }
 
-        self.init(
+        let decodedSnapshot = StudyProgressSnapshot(
             schemaVersion: max(decodedSchema, Self.currentSchemaVersion),
             completedChapterIDs: completed,
             unlockedCardNumbers: unlocked,
@@ -218,6 +218,12 @@ public struct StudyProgressSnapshot: Codable, Hashable, Sendable {
             unitExamScores: decodedExamScores,
             completedCapstoneChecks: capstoneChecks
         )
+
+        if decodedSchema == 3 {
+            self = CurriculumMigrationEngine.migrateV3ProgressSnapshotToV4(decodedSnapshot)
+        } else {
+            self = decodedSnapshot
+        }
     }
 
     public func encode(to encoder: Encoder) throws {

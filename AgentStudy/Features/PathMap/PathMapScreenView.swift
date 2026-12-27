@@ -108,7 +108,7 @@ public struct PathMapScreenView: View {
                 streakDays: appState.streakDays,
                 freezeShields: appState.freezeShields,
                 completedChapters: appState.completedChapterIDs.count,
-                totalChapters: appState.manifest?.totalChapters ?? 56,
+                totalChapters: appState.manifest?.totalChapters ?? 64,
                 isStudiedToday: isStudiedToday,
                 onOpenUnitSwitcher: openUnitSwitcher
             )
@@ -306,7 +306,7 @@ public struct PathMapScreenView: View {
         var totals: [PillarID: Int] = [:]
         for pillar in PillarID.learningOrder {
             let world = appState.manifest?.worlds.first { $0.id == pillar }
-            totals[pillar] = world?.chapters.count ?? 7
+            totals[pillar] = world?.chapters.count ?? 8
         }
         return totals
     }

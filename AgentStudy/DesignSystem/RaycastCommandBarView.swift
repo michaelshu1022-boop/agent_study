@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// Top command search trigger bar (`⌘K`) providing instant access
-/// to all 8 units, 56 lessons, and flashcards with a guaranteed >= 44pt tap target.
+/// to all 8 units, 64 lessons, and flashcards with a guaranteed >= 44pt tap target.
 public struct RaycastCommandBarView: View {
     private let activePillar: PillarID
     private let resultCount: Int

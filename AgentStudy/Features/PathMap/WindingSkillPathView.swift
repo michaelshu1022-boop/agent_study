@@ -1,10 +1,10 @@
 import SwiftUI
 
-/// Breathable Duolingo-style sinusoidal S-curve learning path displaying 7 circular 3D
+/// Breathable Duolingo-style sinusoidal S-curve learning path displaying 8 circular 3D
 /// stepping-stone nodes, curved solid/dashed path connectors, an interactive mastery exam
 /// trophy milestone, a Fog-of-War veil for locked future units, and a clean next-unit divider.
 internal struct WindingSkillPathView: View {
-    private static let baseSinusoidalOffsets: [CGFloat] = [0, -44, -64, -20, 36, 58, 0]
+    private static let baseSinusoidalOffsets: [CGFloat] = [0, -44, -64, -20, 36, 58, 36, 0]
 
     private let pillar: PillarID
     private let chapters: [ChapterIndexEntry]
@@ -100,32 +100,61 @@ internal struct WindingSkillPathView: View {
     private func unitPathContent(completedInUnit: Int, isUnitCompleted: Bool, effectiveSelectedID: String?) -> some View {
         VStack(spacing: 0) {
             ForEach(Array(chapters.enumerated()), id: \.element.id) { index, chapter in
+                let isSelected = chapter.id == effectiveSelectedID
                 nodeRow(
                     chapter: chapter,
                     index: index,
                     completedInUnit: completedInUnit,
-                    isSelected: chapter.id == effectiveSelectedID,
-                    isUnitCompleted: isUnitCompleted
+                    isSelected: isSelected
                 )
                 .id(chapter.id)
                 if index + 1 < chapters.count {
-                    pathConnectorSegment(
+                    pathConnectorOrGap(
+                        isHiddenForPopover: isSelected,
                         fromOffset: horizontalOffset(for: index),
                         toOffset: horizontalOffset(for: index + 1),
                         isCompletedSegment: completedChapterIDs.contains(chapter.id)
                     )
                 }
             }
-            pathConnectorSegment(
-                fromOffset: horizontalOffset(for: max(0, chapters.count - 1)),
-                toOffset: 0,
-                isCompletedSegment: isUnitCompleted
-            )
+            if !chapters.isEmpty {
+                let isLastSelected = chapters.last?.id == effectiveSelectedID
+                pathConnectorOrGap(
+                    isHiddenForPopover: isLastSelected,
+                    fromOffset: horizontalOffset(for: chapters.count - 1),
+                    toOffset: 0,
+                    isCompletedSegment: isUnitCompleted
+                )
+            }
             trophyMilestoneNode(isUnitCompleted: isUnitCompleted)
                 .padding(.top, SharedDesignTokens.Space.xxs4)
         }
-        .padding(.vertical, 2)
+        .padding(.vertical, 4)
         .frame(maxWidth: .infinity)
+        .animation(SharedDesignTokens.snappySpring(reduceMotion: reduceMotion), value: effectiveSelectedID)
+    }
+
+    @ViewBuilder
+    private func pathConnectorOrGap(
+        isHiddenForPopover: Bool,
+        fromOffset: CGFloat,
+        toOffset: CGFloat,
+        isCompletedSegment: Bool
+    ) -> some View {
+        if isHiddenForPopover {
+            Color.clear
+                .frame(maxWidth: .infinity)
+                .frame(height: SharedDesignTokens.Space.sm16)
+                .accessibilityHidden(true)
+        } else {
+            pathConnectorSegment(
+                fromOffset: fromOffset,
+                toOffset: toOffset,
+                isCompletedSegment: isCompletedSegment
+            )
+            .zIndex(0)
+            .transition(.opacity)
+        }
     }
 
     private func pathConnectorSegment(fromOffset: CGFloat, toOffset: CGFloat, isCompletedSegment: Bool) -> some View {
@@ -140,33 +169,23 @@ internal struct WindingSkillPathView: View {
         return SCurvePathConnectorShape(startOffsetX: fromOffset, endOffsetX: toOffset)
             .stroke(strokeColor, style: strokeStyle)
             .frame(maxWidth: .infinity)
-            .frame(height: 22)
+            .frame(height: 24)
             .accessibilityHidden(true)
     }
 
     private func nodeRow(
-        chapter: ChapterIndexEntry, index: Int, completedInUnit: Int, isSelected: Bool, isUnitCompleted: Bool
+        chapter: ChapterIndexEntry, index: Int, completedInUnit: Int, isSelected: Bool
     ) -> some View {
         let offsetX = horizontalOffset(for: index)
         let state = nodeState(for: chapter)
-        let showsSidekick = isUnitUnlocked && !dynamicTypeSize.isAccessibilitySize && chapter.id == sidekickAnchorChapterID
 
         return VStack(spacing: SharedDesignTokens.Space.xs8) {
-            ZStack {
-                if showsSidekick {
-                    PandaMascotView(
-                        pose: sidekickPose(completedInUnit: completedInUnit, isUnitCompleted: isUnitCompleted),
-                        size: 64, animated: true
-                    )
-                    .offset(x: sidekickOffsetX(for: offsetX))
-                }
-                SteppingStoneNodeView(
-                    chapter: chapter, stepNumber: index + 1, totalSteps: chapters.count, pillar: pillar,
-                    state: state, isSelected: isSelected, completedCountInUnit: completedInUnit,
-                    onTapNode: { onTapNode(chapter) }
-                )
-                .offset(x: offsetX)
-            }
+            SteppingStoneNodeView(
+                chapter: chapter, stepNumber: index + 1, totalSteps: chapters.count, pillar: pillar,
+                state: state, isSelected: isSelected, completedCountInUnit: completedInUnit,
+                onTapNode: { onTapNode(chapter) }
+            )
+            .offset(x: offsetX)
             .frame(maxWidth: .infinity)
 
             if isSelected {
@@ -178,6 +197,7 @@ internal struct WindingSkillPathView: View {
                 .transition(popoverTransition)
             }
         }
+        .zIndex(isSelected ? 2 : 1)
         .animation(SharedDesignTokens.snappySpring(reduceMotion: reduceMotion), value: isSelected)
     }
 
@@ -306,21 +326,6 @@ internal struct WindingSkillPathView: View {
         return .upcoming
     }
 
-    private var sidekickAnchorChapterID: String? {
-        if let activeChapterID, chapters.contains(where: { $0.id == activeChapterID }) { return activeChapterID }
-        if chapters.allSatisfy({ completedChapterIDs.contains($0.id) }) { return chapters.last?.id }
-        return chapters.first?.id
-    }
-
-    private func sidekickPose(completedInUnit: Int, isUnitCompleted: Bool) -> PandaMascotPose {
-        if isUnitCompleted { return .celebrating }
-        return completedInUnit == 0 ? .welcome : .encouraging
-    }
-
-    private func sidekickOffsetX(for nodeOffsetX: CGFloat) -> CGFloat {
-        nodeOffsetX <= 0 ? max(76, 100 + nodeOffsetX * 0.4) : min(-76, -100 + nodeOffsetX * 0.4)
-    }
-
     private func horizontalOffset(for index: Int) -> CGFloat {
         guard !dynamicTypeSize.isAccessibilitySize else { return 0 }
         return Self.baseSinusoidalOffsets[index % Self.baseSinusoidalOffsets.count]
@@ -344,8 +349,9 @@ private struct SCurvePathConnectorShape: Shape {
 
     nonisolated func path(in rect: CGRect) -> Path {
         var path = Path()
-        let start = CGPoint(x: rect.midX + startOffsetX, y: rect.minY)
-        let end = CGPoint(x: rect.midX + endOffsetX, y: rect.maxY)
+        let verticalInset: CGFloat = 3
+        let start = CGPoint(x: rect.midX + startOffsetX, y: rect.minY + verticalInset)
+        let end = CGPoint(x: rect.midX + endOffsetX, y: rect.maxY - verticalInset)
         path.move(to: start)
         path.addCurve(to: end, control1: CGPoint(x: start.x, y: rect.midY), control2: CGPoint(x: end.x, y: rect.midY))
         return path

@@ -1,8 +1,8 @@
 import Foundation
 
-/// Lossless schema v2 -> v3 migration engine remapping all 63 legacy chapters (`ch-01-01..ch-09-07`),
-/// card numbers (`1...63` -> `1...56`), mastery states, FSRS seeds, capstones, and personal notes
-/// onto the canonical 8-unit Agent Engineering Roadmap (`AgentStudy` target only).
+/// Lossless schema v2 -> v4 and v3 -> v4 migration engine remapping all 63 legacy chapters (`ch-01-01..ch-09-07`),
+/// card numbers (`1...63` / v3 `1...56` -> `1...64`), mastery states, FSRS seeds, capstones, and personal notes
+/// onto the canonical 8-unit × 8-lesson Agent Engineering Roadmap (`AgentStudy` target only).
 public enum CurriculumMigrationEngine: Sendable {
     public struct ChapterTarget: Hashable, Sendable {
         public let chapterID: String
@@ -11,9 +11,9 @@ public enum CurriculumMigrationEngine: Sendable {
 
         public init(unit: Int, lesson: Int) {
             let safeUnit = min(8, max(1, unit))
-            let safeLesson = min(7, max(1, lesson))
+            let safeLesson = min(8, max(1, lesson))
             self.chapterID = "ch-0\(safeUnit)-0\(safeLesson)"
-            self.cardNumber = (safeUnit - 1) * 7 + safeLesson
+            self.cardNumber = (safeUnit - 1) * 8 + safeLesson
             self.pillar = PillarID.learningOrder[safeUnit - 1]
         }
     }
@@ -58,17 +58,17 @@ public enum CurriculumMigrationEngine: Sendable {
         "ch-07-01": .init(unit: 2, lesson: 1), "ch-07-02": .init(unit: 2, lesson: 4), "ch-07-03": .init(unit: 2, lesson: 3),
         "ch-07-04": .init(unit: 4, lesson: 2), "ch-07-05": .init(unit: 5, lesson: 4), "ch-07-06": .init(unit: 5, lesson: 5),
         "ch-07-07": .init(unit: 5, lesson: 4),
-        // Old Unit 08: pi-deepseek-harness (#50..#56)
+        // Old Unit 08: pi-deepseek-harness (legacy cards 50..56)
         "ch-08-01": .init(unit: 2, lesson: 6), "ch-08-02": .init(unit: 4, lesson: 6), "ch-08-03": .init(unit: 8, lesson: 4),
         "ch-08-04": .init(unit: 8, lesson: 6), "ch-08-05": .init(unit: 2, lesson: 7), "ch-08-06": .init(unit: 8, lesson: 5),
         "ch-08-07": .init(unit: 2, lesson: 7),
-        // Old Unit 09: career-interview-arena (legacy 57..63)
+        // Old Unit 09: career-interview-arena (legacy cards 57..63)
         "ch-09-01": .init(unit: 8, lesson: 7), "ch-09-02": .init(unit: 8, lesson: 6), "ch-09-03": .init(unit: 7, lesson: 1),
         "ch-09-04": .init(unit: 7, lesson: 2), "ch-09-05": .init(unit: 8, lesson: 7), "ch-09-06": .init(unit: 8, lesson: 7),
         "ch-09-07": .init(unit: 8, lesson: 7)
     ]
 
-    /// Complete 63-entry legacy card number mapping (`1...63` -> `1...56`), derived from `legacyChapterMap`.
+    /// Complete 63-entry legacy card number mapping (`1...63` -> `1...64`), derived from `legacyChapterMap`.
     public static let legacyCardNumberMap: [Int: Int] = {
         var map: [Int: Int] = [:]
         map.reserveCapacity(63)
@@ -158,7 +158,18 @@ public enum CurriculumMigrationEngine: Sendable {
     }
 
     public static func migrateCardNumber(_ legacyNumber: Int) -> Int {
-        legacyCardNumberMap[legacyNumber] ?? min(56, max(1, legacyNumber))
+        legacyCardNumberMap[legacyNumber] ?? min(64, max(1, legacyNumber))
+    }
+
+    /// Lossless bijection remapping R8 v3 card numbers (`1...56`, 7/unit) onto R9 v4 (`1...64`, 8/unit),
+    /// leaving slots `{8, 16, 24, 32, 40, 48, 56, 64}` free for the 8 appended lessons (`ch-01-08`..`ch-08-08`).
+    public static func migrateV3CardNumberToV4(_ v3Card: Int) -> Int {
+        guard (1...56).contains(v3Card) else { return min(64, max(1, v3Card)) }
+        return ((v3Card - 1) / 7) * 8 + ((v3Card - 1) % 7) + 1
+    }
+
+    public static func migrateV3CardNumbersToV4(_ numbers: Set<Int>) -> Set<Int> {
+        Set(numbers.filter { $0 > 0 }.map(migrateV3CardNumberToV4))
     }
 
     public static func migrateChapterIDs(_ ids: Set<String>) -> Set<String> {
@@ -264,7 +275,7 @@ public enum CurriculumMigrationEngine: Sendable {
                 let migratedCard = migrateCardNumber(legacyCard)
                 copy.linkedCardNumber = migratedCard
                 if note.linkedChapterID == nil {
-                    let unitIndex = (migratedCard - 1) / 7
+                    let unitIndex = (migratedCard - 1) / 8
                     if PillarID.learningOrder.indices.contains(unitIndex) {
                         copy.linkedPillar = PillarID.learningOrder[unitIndex]
                     }
@@ -275,6 +286,64 @@ public enum CurriculumMigrationEngine: Sendable {
         var migratedCollections: [Int: Set<UUID>] = [:]
         for (cardNumber, collectionIDs) in snapshot.savedCardCollections where cardNumber > 0 && !collectionIDs.isEmpty {
             migratedCollections[migrateCardNumber(cardNumber), default: []].formUnion(collectionIDs)
+        }
+        return PersonalNotesSnapshot(
+            schemaVersion: PersonalNotesSnapshot.currentSchemaVersion,
+            notes: migratedNotes, collections: snapshot.collections,
+            savedCardCollections: migratedCollections, updatedAt: snapshot.updatedAt
+        )
+    }
+
+    /// Lossless schema v3 -> v4 progress migration: remaps card numbers (`1...56` -> `1...64`)
+    /// while preserving 100% of existing `completedChapterIDs`, FSRS states, streaks, and mastery records.
+    public static func migrateV3ProgressSnapshotToV4(_ snapshot: StudyProgressSnapshot) -> StudyProgressSnapshot {
+        StudyProgressSnapshot(
+            schemaVersion: StudyProgressSnapshot.currentSchemaVersion,
+            completedChapterIDs: snapshot.completedChapterIDs,
+            unlockedCardNumbers: migrateV3CardNumbersToV4(snapshot.unlockedCardNumbers),
+            favoriteCardNumbers: migrateV3CardNumbersToV4(snapshot.favoriteCardNumbers),
+            masteredCardNumbers: migrateV3CardNumbersToV4(snapshot.masteredCardNumbers),
+            streakDays: snapshot.streakDays,
+            freezeShields: snapshot.freezeShields,
+            activePillar: snapshot.activePillar,
+            lastStudiedChapterID: snapshot.lastStudiedChapterID,
+            lastStudyDayKey: snapshot.lastStudyDayKey,
+            lastShieldConsumedDayKey: snapshot.lastShieldConsumedDayKey,
+            previousStreakBeforeBreak: snapshot.previousStreakBeforeBreak,
+            updatedAt: snapshot.updatedAt,
+            fsrsCardStates: snapshot.fsrsCardStates,
+            dailyReviewLedger: snapshot.dailyReviewLedger,
+            weekendShieldSnooze: snapshot.weekendShieldSnooze,
+            careerSelfAuditIDs: snapshot.careerSelfAuditIDs,
+            learnerProfile: snapshot.learnerProfile,
+            skillMasteryStates: snapshot.skillMasteryStates,
+            attemptRecords: snapshot.attemptRecords,
+            skippedUnitPillars: snapshot.skippedUnitPillars,
+            unitExamScores: snapshot.unitExamScores,
+            completedCapstoneChecks: snapshot.completedCapstoneChecks
+        )
+    }
+
+    /// Lossless schema v2 -> v3 personal-notes migration: remaps `linkedCardNumber` and
+    /// `savedCardCollections` keys from R8 v3 (`1...56`) onto R9 v4 (`1...64`).
+    public static func migrateV2PersonalNotesToV3(_ snapshot: PersonalNotesSnapshot) -> PersonalNotesSnapshot {
+        let migratedNotes = snapshot.notes.map { note -> PersonalNote in
+            var copy = note
+            if let v3Card = note.linkedCardNumber, v3Card > 0 {
+                let migratedCard = migrateV3CardNumberToV4(v3Card)
+                copy.linkedCardNumber = migratedCard
+                if note.linkedChapterID == nil {
+                    let unitIndex = (migratedCard - 1) / 8
+                    if PillarID.learningOrder.indices.contains(unitIndex) {
+                        copy.linkedPillar = PillarID.learningOrder[unitIndex]
+                    }
+                }
+            }
+            return copy
+        }
+        var migratedCollections: [Int: Set<UUID>] = [:]
+        for (cardNumber, collectionIDs) in snapshot.savedCardCollections where cardNumber > 0 && !collectionIDs.isEmpty {
+            migratedCollections[migrateV3CardNumberToV4(cardNumber), default: []].formUnion(collectionIDs)
         }
         return PersonalNotesSnapshot(
             schemaVersion: PersonalNotesSnapshot.currentSchemaVersion,

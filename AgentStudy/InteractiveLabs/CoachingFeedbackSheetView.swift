@@ -7,6 +7,9 @@ public struct CoachingFeedbackSheetView: View {
     public let pillar: PillarID
     public let protocolReferenceTitle: String?
     public let primaryActionTitle: String
+    public let missContinueTitle: String
+    public let missFooterNote: String?
+    public let showsRetryOnMiss: Bool
     public let onRetry: @MainActor () -> Void
     public let onPrimaryAction: @MainActor () -> Void
     public let onInspectProtocol: (@MainActor () -> Void)?
@@ -24,6 +27,9 @@ public struct CoachingFeedbackSheetView: View {
         pillar: PillarID,
         protocolReferenceTitle: String? = nil,
         primaryActionTitle: String = "保存本课知识卡",
+        missContinueTitle: String = "继续",
+        missFooterNote: String? = nil,
+        showsRetryOnMiss: Bool = false,
         onRetry: @escaping @MainActor () -> Void,
         onPrimaryAction: @escaping @MainActor () -> Void,
         onInspectProtocol: (@MainActor () -> Void)? = nil
@@ -32,6 +38,9 @@ public struct CoachingFeedbackSheetView: View {
         self.pillar = pillar
         self.protocolReferenceTitle = protocolReferenceTitle
         self.primaryActionTitle = primaryActionTitle
+        self.missContinueTitle = missContinueTitle
+        self.missFooterNote = missFooterNote
+        self.showsRetryOnMiss = showsRetryOnMiss
         self.onRetry = onRetry
         self.onPrimaryAction = onPrimaryAction
         self.onInspectProtocol = onInspectProtocol
@@ -86,16 +95,16 @@ public struct CoachingFeedbackSheetView: View {
 
     private var feedbackLeadBanner: some View {
         let shape = RoundedRectangle(cornerRadius: SharedDesignTokens.Radius.inset, style: .continuous)
-        let accent: Color = result.isPassed ? SharedDesignTokens.statusVerified : SharedDesignTokens.statusFault
+        let accent: Color = result.isPassed ? SharedDesignTokens.statusVerified : SharedDesignTokens.statusWarning
         let pandaPose: PandaMascotPose = result.isPassed ? .celebrating : .debugging
 
         return ViewThatFits(in: .horizontal) {
             HStack(alignment: .center, spacing: SharedDesignTokens.Space.sm16) {
-                PandaMascotView(pose: pandaPose, size: 78, animated: true)
+                PandaMascotView(pose: pandaPose, size: 74, animated: true)
                 feedbackLeadCopy(accent: accent)
             }
             VStack(alignment: .leading, spacing: SharedDesignTokens.Space.compact12) {
-                PandaMascotView(pose: pandaPose, size: 78, animated: true)
+                PandaMascotView(pose: pandaPose, size: 74, animated: true)
                 feedbackLeadCopy(accent: accent)
             }
         }
@@ -111,8 +120,8 @@ public struct CoachingFeedbackSheetView: View {
     }
 
     private func feedbackLeadCopy(accent: Color) -> some View {
-        let leadTitle: String = result.isPassed ? "回答正确！" : "再试一次"
-        let leadSymbol: String = result.isPassed ? "checkmark.circle.fill" : "wrench.and.screwdriver.fill"
+        let leadTitle: String = result.isPassed ? "回答正确！" : "先记住这个直觉"
+        let leadSymbol: String = result.isPassed ? "checkmark.circle.fill" : "lightbulb.fill"
 
         return VStack(alignment: .leading, spacing: SharedDesignTokens.Space.xxs4) {
             HStack(spacing: SharedDesignTokens.Space.xs8) {
@@ -145,7 +154,7 @@ public struct CoachingFeedbackSheetView: View {
     private var statusBadge: some View {
         let badgeLabel: String = result.isPassed
             ? "回答正确 · \(result.matchedCount)/\(result.expectedCount)"
-            : "答案解析"
+            : "直觉解析"
         let badgeTone: SemanticStatusTone = result.isPassed ? .verified : .warning
         let badgeSymbol: String = result.isPassed ? "checkmark.circle.fill" : "lightbulb.fill"
         return SemanticStatusBadgeView(label: badgeLabel, tone: badgeTone, systemImage: badgeSymbol)
@@ -177,12 +186,13 @@ public struct CoachingFeedbackSheetView: View {
 
     private var explanationBreakdownSection: some View {
         VStack(alignment: .leading, spacing: SharedDesignTokens.Space.compact12) {
-            coachingStepCard(stepCode: "01", title: "① 原因分析", bodyText: result.coaching.whatHit, tone: .warning, symbol: "scope")
-            coachingStepCard(stepCode: "02", title: "② 实际影响", bodyText: result.coaching.prodBlast, tone: .fault, symbol: "exclamationmark.triangle.fill")
-            coachingStepCard(stepCode: "03", title: "③ 核心要点", bodyText: result.coaching.mantra, tone: .verified, symbol: "checkmark.seal.fill")
-            Text("答错不扣分，可以随时重新尝试。")
+            coachingStepCard(stepCode: "01", title: "① 为什么偏了", bodyText: result.coaching.whatHit, tone: .warning, symbol: "scope")
+            coachingStepCard(stepCode: "02", title: "② 正确直觉", bodyText: result.coaching.mantra, tone: .verified, symbol: "checkmark.seal.fill")
+            coachingStepCard(stepCode: "03", title: "③ 真实影响", bodyText: result.coaching.prodBlast, tone: .fault, symbol: "exclamationmark.triangle.fill")
+            Text(missFooterNote ?? "答错很正常，看完解析直接点「继续」就能顺畅往前走。")
                 .font(SharedTypography.footnote)
                 .foregroundStyle(SharedDesignTokens.inkSecondary)
+                .lineSpacing(4)
                 .fixedSize(horizontal: false, vertical: true)
         }
     }
@@ -232,7 +242,7 @@ public struct CoachingFeedbackSheetView: View {
                 Text(bodyText)
                     .font(SharedTypography.subheadline)
                     .foregroundStyle(SharedDesignTokens.inkSecondary)
-                    .lineSpacing(4)
+                    .lineSpacing(4.5)
                     .fixedSize(horizontal: false, vertical: true)
             }
         }
@@ -241,11 +251,31 @@ public struct CoachingFeedbackSheetView: View {
 
     private var actionBar: some View {
         VStack(spacing: SharedDesignTokens.Space.xs8) {
+            primaryActionButton
+            if !result.isPassed && showsRetryOnMiss {
+                secondaryRetryButton
+            }
             if onInspectProtocol != nil {
                 inspectProtocolButton
             }
-            primaryActionButton
         }
+    }
+
+    private var secondaryRetryButton: some View {
+        let shape = RoundedRectangle(cornerRadius: SharedDesignTokens.Radius.inset, style: .continuous)
+        return Button(action: handleRetry) {
+            Label("再试一次", systemImage: "arrow.counterclockwise")
+                .font(SharedTypography.subheadline.weight(.semibold))
+                .foregroundStyle(SharedDesignTokens.inkPrimary)
+                .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.horizontal, SharedDesignTokens.Space.compact12)
+                .padding(.vertical, SharedDesignTokens.Space.xs8)
+                .frame(maxWidth: .infinity, minHeight: SharedDesignTokens.minimumTapTarget)
+                .background { shape.fill(SharedDesignTokens.surfaceCard) }
+                .overlay { shape.strokeBorder(SharedDesignTokens.borderHairline, lineWidth: 1) }
+        }
+        .buttonStyle(TactilePressButtonStyle())
     }
 
     private var inspectProtocolButton: some View {
@@ -267,7 +297,7 @@ public struct CoachingFeedbackSheetView: View {
 
     private var primaryActionButton: some View {
         let shape = RoundedRectangle(cornerRadius: SharedDesignTokens.Radius.inset, style: .continuous)
-        return Button(action: handlePrimaryOrRetry) {
+        return Button(action: handlePrimaryAction) {
             Label(primaryButtonTitle, systemImage: primaryButtonSymbol)
                 .font(SharedTypography.cardTitle)
                 .foregroundStyle(primaryButtonForeground)
@@ -289,15 +319,15 @@ public struct CoachingFeedbackSheetView: View {
     }
 
     private var primaryButtonTitle: String {
-        result.isPassed ? primaryActionTitle : "再试一次"
+        result.isPassed ? primaryActionTitle : missContinueTitle
     }
 
     private var primaryButtonSymbol: String {
-        result.isPassed ? "checkmark.circle.fill" : "arrow.counterclockwise"
+        result.isPassed ? "checkmark.circle.fill" : "arrow.right.circle.fill"
     }
 
     private var primaryButtonFill: Color {
-        result.isPassed ? SharedDesignTokens.statusVerified : SharedDesignTokens.statusFault
+        result.isPassed ? SharedDesignTokens.statusVerified : SharedDesignTokens.statusWarning
     }
 
     private var primaryButtonForeground: Color {
@@ -311,12 +341,5 @@ public struct CoachingFeedbackSheetView: View {
     private func handleDismiss() { dismiss() }
     private func handleRetry() { dismiss(); onRetry() }
     private func handlePrimaryAction() { dismiss(); onPrimaryAction() }
-    private func handlePrimaryOrRetry() {
-        if result.isPassed {
-            handlePrimaryAction()
-        } else {
-            handleRetry()
-        }
-    }
     private func handleInspectProtocol() { dismiss(); onInspectProtocol?() }
 }

@@ -102,7 +102,7 @@ public struct CraftHookAndConceptView: View {
     private var quickCheckStatusBadge: some View {
         let isAnswered = selectedQuickCheckIndex != nil
         let isCorrect = selectedQuickCheckIndex == lesson.quickCheck.correctIndex
-        let label = !isAnswered ? "快速自测" : (isCorrect ? "回答正确" : "再看看解析")
+        let label = !isAnswered ? "快速自测" : (isCorrect ? "回答正确" : "先记下这个直觉")
         let tone: SemanticStatusTone = !isAnswered ? .accent(palette.accent) : (isCorrect ? .verified : .warning)
         let symbol = !isAnswered ? "questionmark.circle.fill" : (isCorrect ? "checkmark.circle.fill" : "lightbulb.fill")
         return SemanticStatusBadgeView(label: label, tone: tone, systemImage: symbol)
@@ -190,15 +190,17 @@ public struct CraftHookAndConceptView: View {
         let shape = RoundedRectangle(cornerRadius: SharedDesignTokens.Radius.inset, style: .continuous)
         let isCorrect = selectedQuickCheckIndex == lesson.quickCheck.correctIndex
         let accent = isCorrect ? SharedDesignTokens.statusVerified : SharedDesignTokens.statusWarning
+        let correctLetter = optionLetter(for: lesson.quickCheck.correctIndex)
         return VStack(alignment: .leading, spacing: SharedDesignTokens.Space.xs8) {
             HStack {
                 HStack(spacing: SharedDesignTokens.Space.xxs4) {
                     Image(systemName: isCorrect ? "checkmark.circle.fill" : "lightbulb.fill")
                         .font(SharedTypography.footnote).foregroundStyle(accent).accessibilityHidden(true)
-                    Text(isCorrect ? "回答正确" : "答案解析")
+                    Text(isCorrect ? "回答正确" : "先记下这个直觉 · 正确选项 \(correctLetter)")
                         .font(SharedTypography.cardTitle).foregroundStyle(SharedDesignTokens.inkPrimary)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
-                Spacer()
+                Spacer(minLength: SharedDesignTokens.Space.xs8)
                 if !isCorrect {
                     Button {
                         withAnimation(SharedDesignTokens.snappySpring(reduceMotion: reduceMotion)) { onResetQuickCheck() }
@@ -215,9 +217,16 @@ public struct CraftHookAndConceptView: View {
                     .buttonStyle(TactilePressButtonStyle())
                 }
             }
-            Text(lesson.quickCheck.explanation)
+            Text(FocusedConceptCardView.parseEditorialInlineSpans(lesson.quickCheck.explanation))
                 .font(SharedTypography.subheadline).foregroundStyle(SharedDesignTokens.inkPrimary)
-                .lineSpacing(4).fixedSize(horizontal: false, vertical: true)
+                .lineSpacing(5).fixedSize(horizontal: false, vertical: true)
+            if !isCorrect {
+                Text("答错没关系，已悄悄加入本课末尾的「错题回炉」。直接点下方「继续」即可往前走。")
+                    .font(SharedTypography.footnote)
+                    .foregroundStyle(SharedDesignTokens.inkSecondary)
+                    .lineSpacing(4)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
         }
         .padding(SharedDesignTokens.Space.sm16)
         .frame(maxWidth: .infinity, alignment: .leading)

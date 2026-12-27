@@ -152,7 +152,7 @@ public struct NoteCollection: Identifiable, Codable, Hashable, Sendable {
 
 /// Atomic persistence payload stored independently from `StudyProgressSnapshot`.
 public struct PersonalNotesSnapshot: Codable, Equatable, Sendable {
-    public static let currentSchemaVersion = 2
+    public static let currentSchemaVersion = 3
     public var schemaVersion: Int; public var notes: [PersonalNote]; public var collections: [NoteCollection]
     public var savedCardCollections: [Int: Set<UUID>]; public var updatedAt: Date
     public static var empty: PersonalNotesSnapshot { PersonalNotesSnapshot() }
@@ -185,8 +185,10 @@ public struct PersonalNotesSnapshot: Codable, Equatable, Sendable {
             savedCardCollections: cardCollections,
             updatedAt: try c.decodeIfPresent(Date.self, forKey: .updatedAt) ?? .now
         )
-        if decodedSchema < Self.currentSchemaVersion {
+        if decodedSchema < 2 {
             self = CurriculumMigrationEngine.migratePersonalNotesSnapshot(decoded)
+        } else if decodedSchema == 2 {
+            self = CurriculumMigrationEngine.migrateV2PersonalNotesToV3(decoded)
         } else {
             self = decoded
         }

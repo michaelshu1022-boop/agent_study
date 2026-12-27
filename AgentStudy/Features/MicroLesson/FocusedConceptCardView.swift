@@ -22,7 +22,15 @@ public struct FocusedConceptCardView: View {
         VStack(alignment: .leading, spacing: SharedDesignTokens.Space.sm16) {
             cardHeaderRow
 
+            if let framingLine = distinctPrerequisiteFraming {
+                prerequisiteFramingCallout(text: framingLine)
+            }
+
             editorialParagraphsStack
+
+            if let example = concreteExampleContent {
+                concreteExampleCallout(label: example.label, paragraphs: example.paragraphs)
+            }
 
             if !resolvedKeyPoints.isEmpty {
                 Divider()
@@ -112,18 +120,77 @@ public struct FocusedConceptCardView: View {
         .background { pillShape.fill(SharedDesignTokens.surfaceInset) }
     }
 
+    private func prerequisiteFramingCallout(text: String) -> some View {
+        HStack(alignment: .top, spacing: SharedDesignTokens.Space.xs8) {
+            RoundedRectangle(cornerRadius: 2, style: .continuous)
+                .fill(accentColor)
+                .frame(width: 3)
+                .accessibilityHidden(true)
+
+            editorialMarkdownText(text)
+                .font(SharedTypography.subheadline.weight(.medium))
+                .foregroundStyle(SharedDesignTokens.inkPrimary)
+                .lineSpacing(5)
+                .multilineTextAlignment(.leading)
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .padding(.vertical, 2)
+        .accessibilityElement(children: .combine)
+    }
+
     private var editorialParagraphsStack: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            ForEach(Array(lesson.conceptBlock.editorialParagraphs.enumerated()), id: \.offset) { _, paragraph in
+        VStack(alignment: .leading, spacing: 15) {
+            ForEach(Array(resolvedParagraphs.enumerated()), id: \.offset) { _, paragraph in
                 editorialMarkdownText(paragraph)
                     .font(SharedTypography.body)
                     .foregroundStyle(SharedDesignTokens.inkPrimary)
-                    .lineSpacing(6.5)
+                    .lineSpacing(7)
                     .multilineTextAlignment(.leading)
                     .fixedSize(horizontal: false, vertical: true)
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
         }
+    }
+
+    private func concreteExampleCallout(label: String, paragraphs: [String]) -> some View {
+        let shape = RoundedRectangle(cornerRadius: SharedDesignTokens.Radius.inset, style: .continuous)
+        return VStack(alignment: .leading, spacing: SharedDesignTokens.Space.xs8) {
+            HStack(spacing: SharedDesignTokens.Space.xxs4) {
+                Image(systemName: "text.book.closed.fill")
+                    .font(SharedTypography.footnote.weight(.semibold))
+                    .foregroundStyle(accentColor)
+                    .accessibilityHidden(true)
+                Text(label)
+                    .font(SharedTypography.footnote.weight(.semibold))
+                    .foregroundStyle(accentColor)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+
+            VStack(alignment: .leading, spacing: SharedDesignTokens.Space.xs8) {
+                ForEach(Array(paragraphs.enumerated()), id: \.offset) { _, paragraph in
+                    editorialMarkdownText(paragraph)
+                        .font(SharedTypography.subheadline)
+                        .foregroundStyle(SharedDesignTokens.inkPrimary)
+                        .lineSpacing(5.5)
+                        .multilineTextAlignment(.leading)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                }
+            }
+        }
+        .padding(SharedDesignTokens.Space.compact12)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background {
+            ZStack {
+                shape.fill(SharedDesignTokens.surfaceInset)
+                shape.fill(accentColor.opacity(colorScheme == .dark ? 0.12 : 0.05))
+            }
+        }
+        .overlay {
+            shape.strokeBorder(accentColor.opacity(differentiateWithoutColor ? 0.5 : 0.22), lineWidth: 1)
+        }
+        .accessibilityElement(children: .combine)
     }
 
     private var keyPointsSection: some View {
@@ -166,19 +233,19 @@ public struct FocusedConceptCardView: View {
             editorialMarkdownText(text)
                 .font(SharedTypography.subheadline)
                 .foregroundStyle(SharedDesignTokens.inkPrimary)
-                .lineSpacing(4.5)
+                .lineSpacing(5)
                 .multilineTextAlignment(.leading)
                 .fixedSize(horizontal: false, vertical: true)
                 .frame(maxWidth: .infinity, alignment: .leading)
         }
         .accessibilityElement(children: .combine)
-        .accessibilityLabel("要点 \(number)：\(text)")
+        .accessibilityLabel("要点 \(number)：\(String(Self.parseEditorialInlineSpans(text).characters))")
     }
 
     private func companionTipFooter(text: String) -> some View {
         let shape = RoundedRectangle(cornerRadius: SharedDesignTokens.Radius.inset, style: .continuous)
         let tint = SharedDesignTokens.accentTerracotta
-        let title = hasAuthoredPandaTip ? "熊猫小贴士" : "工程避坑"
+        let title = hasAuthoredPandaTip ? "实践小贴士" : "工程避坑"
 
         return VStack(alignment: .leading, spacing: SharedDesignTokens.Space.xs8) {
             HStack(spacing: SharedDesignTokens.Space.xs8) {
@@ -194,7 +261,7 @@ public struct FocusedConceptCardView: View {
             editorialMarkdownText(text)
                 .font(SharedTypography.subheadline.weight(.medium))
                 .foregroundStyle(SharedDesignTokens.inkPrimary)
-                .lineSpacing(4.5)
+                .lineSpacing(5)
                 .multilineTextAlignment(.leading)
                 .fixedSize(horizontal: false, vertical: true)
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -211,14 +278,14 @@ public struct FocusedConceptCardView: View {
             shape.strokeBorder(tint.opacity(differentiateWithoutColor ? 0.5 : 0.22), lineWidth: 1)
         }
         .accessibilityElement(children: .combine)
-        .accessibilityLabel("\(title)：\(text)")
+        .accessibilityLabel("\(title)：\(String(Self.parseEditorialInlineSpans(text).characters))")
     }
 
     private func editorialMarkdownText(_ content: String) -> Text {
         Text(Self.parseEditorialInlineSpans(content))
     }
 
-    private static func parseEditorialInlineSpans(_ content: String) -> AttributedString {
+    internal static func parseEditorialInlineSpans(_ content: String) -> AttributedString {
         guard content.contains("**") || content.contains("`") else {
             return AttributedString(content)
         }
@@ -232,9 +299,7 @@ public struct FocusedConceptCardView: View {
                let closeRange = content.range(of: "**", range: contentStart..<end) {
                 let inner = content[contentStart..<closeRange.lowerBound]
                 if !inner.isEmpty {
-                    var boldRun = AttributedString(String(inner))
-                    boldRun.inlinePresentationIntent = .stronglyEmphasized
-                    result.append(boldRun)
+                    result.append(parseBoldSegment(String(inner)))
                     cursor = closeRange.upperBound
                     continue
                 }
@@ -258,6 +323,38 @@ public struct FocusedConceptCardView: View {
         return result
     }
 
+    private static func parseBoldSegment(_ inner: String) -> AttributedString {
+        guard inner.contains("`") else {
+            var boldRun = AttributedString(inner)
+            boldRun.inlinePresentationIntent = .stronglyEmphasized
+            return boldRun
+        }
+        var result = AttributedString()
+        var cursor = inner.startIndex
+        let end = inner.endIndex
+
+        while cursor < end {
+            if inner[cursor] == "`",
+               let codeStart = inner.index(cursor, offsetBy: 1, limitedBy: end),
+               let closeIdx = inner[codeStart..<end].firstIndex(of: "`") {
+                let codeSlice = inner[codeStart..<closeIdx]
+                if !codeSlice.isEmpty {
+                    var codeRun = AttributedString(String(codeSlice))
+                    codeRun.inlinePresentationIntent = [.stronglyEmphasized, .code]
+                    result.append(codeRun)
+                    cursor = inner.index(after: closeIdx)
+                    continue
+                }
+            }
+            let nextTick = inner[inner.index(after: cursor)..<end].firstIndex(of: "`") ?? end
+            var textRun = AttributedString(String(inner[cursor..<nextTick]))
+            textRun.inlinePresentationIntent = .stronglyEmphasized
+            result.append(textRun)
+            cursor = nextTick
+        }
+        return result
+    }
+
     private static func nextSpanDelimiter(in text: String, after start: String.Index) -> String.Index {
         let end = text.endIndex
         var idx = start
@@ -273,6 +370,50 @@ public struct FocusedConceptCardView: View {
     private var resolvedSectionTitle: String {
         let trimmed = lesson.conceptBlock.sectionTitle.trimmingCharacters(in: .whitespacesAndNewlines)
         return trimmed.isEmpty ? "核心原理" : trimmed
+    }
+
+    private var distinctPrerequisiteFraming: String? {
+        guard let hookLine = lesson.conceptBlock.hookLine?.trimmingCharacters(in: .whitespacesAndNewlines),
+              !hookLine.isEmpty else { return nil }
+        let hookHeadline = lesson.hookBlock.headline.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard hookLine != hookHeadline else { return nil }
+        return hookLine
+    }
+
+    private var resolvedParagraphs: [String] {
+        let authored = (lesson.conceptBlock.paragraphs ?? [])
+            .flatMap { $0.components(separatedBy: "\n\n") }
+            .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
+            .filter { !$0.isEmpty }
+        let plainChunks = lesson.conceptBlock.plainExplanation
+            .components(separatedBy: "\n\n")
+            .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
+            .filter { !$0.isEmpty }
+        let authoredLength = authored.reduce(0) { $0 + $1.count }
+        let plainLength = plainChunks.reduce(0) { $0 + $1.count }
+        if plainLength > authoredLength + 40 {
+            return plainChunks
+        }
+        if !authored.isEmpty {
+            return authored
+        }
+        return lesson.conceptBlock.editorialParagraphs
+    }
+
+    private var concreteExampleContent: (label: String, paragraphs: [String])? {
+        let hasVisualDiagramOrComparison = !(lesson.conceptBlock.diagramSteps?.isEmpty ?? true)
+            || lesson.conceptBlock.comparisonPair != nil
+        guard hasVisualDiagramOrComparison else { return nil }
+        let summary = lesson.conceptBlock.humanViewSummary.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !summary.isEmpty else { return nil }
+        let rawLabel = lesson.conceptBlock.humanViewLabel.trimmingCharacters(in: .whitespacesAndNewlines)
+        let label = rawLabel.isEmpty ? "具体场景" : "具体场景 · \(rawLabel)"
+        let paragraphs = summary
+            .components(separatedBy: "\n\n")
+            .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
+            .filter { !$0.isEmpty }
+        guard !paragraphs.isEmpty else { return nil }
+        return (label: label, paragraphs: paragraphs)
     }
 
     private var resolvedKeyPoints: [String] {

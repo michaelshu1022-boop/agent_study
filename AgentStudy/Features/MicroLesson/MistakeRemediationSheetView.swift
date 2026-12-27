@@ -1,10 +1,14 @@
 import SwiftUI
 
-/// Full 4-stage closed-loop mistake remediation sheet presented on challenge miss:
-/// ① 定位知识点 → ② 错误原因与真实工程后果 → ③ 换题验证 → ④ 自动进入复习计划并返回重做.
+/// Gentle Duolingo-style end-of-lesson "错题回炉" sheet offering max 1 retry per missed
+/// quick-check/challenge before the lesson summary, plus a non-blocking "先跳过，加入复习" exit.
 public struct MistakeRemediationSheetView: View {
     public let remediationCase: MistakeRemediationCase
+    public let itemIndex: Int
+    public let totalItems: Int
+    public let sourceLabel: String?
     public let onComplete: @MainActor (Bool) -> Void
+    public let onSkip: (@MainActor () -> Void)?
 
     @Environment(\.dismiss) private var dismiss
     @Environment(\.colorScheme) private var colorScheme
@@ -14,47 +18,73 @@ public struct MistakeRemediationSheetView: View {
 
     @State private var selectedOptionIndex: Int?
     @State private var sheetDetent: PresentationDetent = .large
-    @State private var warningHapticToken: String = ""
+    @State private var hapticToken: String = ""
 
     public init(
         remediationCase: MistakeRemediationCase,
-        onComplete: @escaping @MainActor (Bool) -> Void
+        itemIndex: Int = 1,
+        totalItems: Int = 1,
+        sourceLabel: String? = nil,
+        onComplete: @escaping @MainActor (Bool) -> Void,
+        onSkip: (@MainActor () -> Void)? = nil
     ) {
         self.remediationCase = remediationCase
+        self.itemIndex = itemIndex
+        self.totalItems = totalItems
+        self.sourceLabel = sourceLabel
         self.onComplete = onComplete
+        self.onSkip = onSkip
     }
 
     public var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: SharedDesignTokens.Space.sm16) {
-                headerRow
-                locateKnowledgePointStage
-                errorAndImpactStage
-                transferVerificationStage
+        ScrollViewReader { proxy in
+            ScrollView {
+                VStack(alignment: .leading, spacing: SharedDesignTokens.Space.sm16) {
+                    Color.clear.frame(height: 0).id("review-top-anchor")
+                    headerRow
+                    reviewIntroCard
+                    gentleRetryStage
+                }
+                .padding(SharedDesignTokens.Space.sm16)
             }
-            .padding(SharedDesignTokens.Space.sm16)
+            .scrollIndicators(.hidden)
+            .background { SharedDesignTokens.canvasPrimary.ignoresSafeArea() }
+            .adaptiveBottomActionBar { remediationBottomBar }
+            .presentationDetents([.medium, .large], selection: $sheetDetent)
+            .presentationDragIndicator(.visible)
+            .presentationCornerRadius(SharedDesignTokens.Radius.card)
+            .presentationBackground(SharedDesignTokens.canvasPrimary)
+            .sensoryFeedback(.selection, trigger: hapticToken)
+            .sensoryFeedback(trigger: selectedOptionIndex) { _, newIndex in
+                guard let newIndex else { return nil }
+                return newIndex == remediationCase.verificationPrompt.correctIndex ? .success : .warning
+            }
+            .onChange(of: remediationCase.id) { _, newID in
+                selectedOptionIndex = nil
+                hapticToken = newID
+                withAnimation(SharedDesignTokens.standardSpring(reduceMotion: reduceMotion)) {
+                    proxy.scrollTo("review-top-anchor", anchor: .top)
+                }
+            }
+            .task(id: remediationCase.id) { hapticToken = remediationCase.id }
         }
-        .scrollIndicators(.hidden)
-        .background { SharedDesignTokens.canvasPrimary.ignoresSafeArea() }
-        .adaptiveBottomActionBar { remediationBottomBar }
-        .presentationDetents([.medium, .large], selection: $sheetDetent)
-        .presentationDragIndicator(.visible)
-        .presentationCornerRadius(SharedDesignTokens.Radius.card)
-        .presentationBackground(SharedDesignTokens.canvasPrimary)
-        .sensoryFeedback(.warning, trigger: warningHapticToken)
-        .sensoryFeedback(trigger: selectedOptionIndex) { _, newIndex in
-            guard let newIndex else { return nil }
-            return newIndex == remediationCase.verificationPrompt.correctIndex ? .success : .warning
-        }
-        .task(id: remediationCase.id) { warningHapticToken = remediationCase.id }
     }
 
     private var headerRow: some View {
         HStack(alignment: .center, spacing: SharedDesignTokens.Space.xs8) {
-            SemanticStatusBadgeView(label: "错题补救", tone: .warning, systemImage: "arrow.triangle.2.circlepath.circle.fill")
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: SharedDesignTokens.Space.xs8) {
+                    reviewQueueBadge
+                    if let sourceBadgeView { sourceBadgeView }
+                }
+                VStack(alignment: .leading, spacing: SharedDesignTokens.Space.xs8) {
+                    reviewQueueBadge
+                    if let sourceBadgeView { sourceBadgeView }
+                }
+            }
             Spacer(minLength: SharedDesignTokens.Space.xs8)
             Button(action: handleDismiss) {
-                Label("关闭错题补救", systemImage: "xmark.circle.fill")
+                Label("关闭错题回炉", systemImage: "xmark.circle.fill")
                     .labelStyle(.iconOnly)
                     .font(SharedTypography.sectionTitle)
                     .foregroundStyle(SharedDesignTokens.inkSecondary)
@@ -65,79 +95,120 @@ public struct MistakeRemediationSheetView: View {
         }
     }
 
-    private var locateKnowledgePointStage: some View {
-        CraftSurfaceCardView(isInset: true) {
-            VStack(alignment: .leading, spacing: SharedDesignTokens.Space.xs8) {
+    private var reviewQueueBadge: some View {
+        let label = totalItems > 1 ? "错题回炉 · \(itemIndex)/\(totalItems)" : "错题回炉"
+        return SemanticStatusBadgeView(
+            label: label,
+            tone: .warning,
+            systemImage: "arrow.triangle.2.circlepath.circle.fill"
+        )
+    }
+
+    private var sourceBadgeView: SemanticStatusBadgeView? {
+        guard let sourceLabel, !sourceLabel.isEmpty else { return nil }
+        return SemanticStatusBadgeView(
+            label: "\(sourceLabel) · 第 \(remediationCase.chapterCode) 课",
+            tone: .neutral,
+            systemImage: remediationCase.pillar.symbolName
+        )
+    }
+
+    private var reviewIntroCard: some View {
+        let takeawayShape = RoundedRectangle(cornerRadius: SharedDesignTokens.Radius.inset, style: .continuous)
+        return CraftSurfaceCardView(isInset: true) {
+            VStack(alignment: .leading, spacing: SharedDesignTokens.Space.compact12) {
                 ViewThatFits(in: .horizontal) {
                     HStack(alignment: .center, spacing: SharedDesignTokens.Space.compact12) {
-                        PandaMascotView(pose: .debugging, size: 64, animated: true)
-                        locateStageHeaderGroup
+                        PandaMascotView(pose: .encouraging, size: 58, animated: true)
+                        introCopyBlock
                     }
                     VStack(alignment: .leading, spacing: SharedDesignTokens.Space.xs8) {
-                        PandaMascotView(pose: .debugging, size: 64, animated: true)
-                        locateStageHeaderGroup
+                        PandaMascotView(pose: .encouraging, size: 58, animated: true)
+                        introCopyBlock
                     }
                 }
-                Text(remediationCase.knowledgePointTitle).font(SharedTypography.sectionTitle).foregroundStyle(SharedDesignTokens.inkPrimary).fixedSize(horizontal: false, vertical: true)
-                Text("答错不扣分，完成下方补救步骤即可巩固薄弱点并立刻重做本题。").font(SharedTypography.footnote).foregroundStyle(SharedDesignTokens.inkSecondary).fixedSize(horizontal: false, vertical: true)
+
+                VStack(alignment: .leading, spacing: SharedDesignTokens.Space.xxs4) {
+                    HStack(spacing: SharedDesignTokens.Space.xs8) {
+                        Image(systemName: "checkmark.seal.fill")
+                            .font(SharedTypography.footnote)
+                            .foregroundStyle(SharedDesignTokens.statusVerified)
+                            .accessibilityHidden(true)
+                        Text("核心直觉提醒")
+                            .font(SharedTypography.footnote.weight(.semibold))
+                            .foregroundStyle(SharedDesignTokens.inkPrimary)
+                    }
+                    Text(remediationCase.coreTakeaway)
+                        .font(SharedTypography.subheadline)
+                        .foregroundStyle(SharedDesignTokens.inkSecondary)
+                        .lineSpacing(4.5)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                .padding(SharedDesignTokens.Space.compact12)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background {
+                    ZStack {
+                        takeawayShape.fill(SharedDesignTokens.surfaceCard)
+                        takeawayShape.fill(SharedDesignTokens.statusVerified.opacity(0.07))
+                    }
+                }
+                .overlay {
+                    takeawayShape.strokeBorder(
+                        SharedDesignTokens.statusVerified.opacity(differentiateWithoutColor ? 0.65 : 0.28),
+                        lineWidth: 1
+                    )
+                }
             }
         }
     }
 
-    private var locateStageHeaderGroup: some View {
-        VStack(alignment: .leading, spacing: SharedDesignTokens.Space.xs8) {
-            stageHeader(code: "01", title: "① 定位知识点", tone: .warning, symbol: "scope")
-            SemanticStatusBadgeView(label: "\(remediationCase.pillar.learningUnitLabel) · 第 \(remediationCase.chapterCode) 课", tone: .neutral, systemImage: remediationCase.pillar.symbolName)
+    private var introCopyBlock: some View {
+        VStack(alignment: .leading, spacing: SharedDesignTokens.Space.xxs4) {
+            Text(remediationCase.knowledgePointTitle)
+                .font(SharedTypography.cardTitle)
+                .foregroundStyle(SharedDesignTokens.inkPrimary)
+                .fixedSize(horizontal: false, vertical: true)
+            Text("花 15 秒轻度巩固刚才答偏的知识点，答对答错都能顺利完成本课。")
+                .font(SharedTypography.footnote)
+                .foregroundStyle(SharedDesignTokens.inkSecondary)
+                .lineSpacing(4)
+                .fixedSize(horizontal: false, vertical: true)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
-    private var errorAndImpactStage: some View {
-        CraftSurfaceCardView(isInset: true) {
-            VStack(alignment: .leading, spacing: SharedDesignTokens.Space.compact12) {
-                stageHeader(code: "02", title: "② 错误原因与真实工程后果", tone: .fault, symbol: "exclamationmark.triangle.fill")
-                causeItem(label: "错误原因", text: remediationCase.errorReason, tint: SharedDesignTokens.statusWarning)
-                causeItem(label: "工程后果", text: remediationCase.engineeringImpact, tint: SharedDesignTokens.statusFault)
-                causeItem(label: "核心要点", text: remediationCase.coreTakeaway, tint: SharedDesignTokens.statusVerified)
-            }
-        }
-    }
-
-    private func causeItem(label: String, text: String, tint: Color) -> some View {
-        VStack(alignment: .leading, spacing: SharedDesignTokens.Space.xxs4) {
-            HStack(spacing: SharedDesignTokens.Space.xs8) {
-                Circle().fill(tint).frame(width: 7, height: 7).accessibilityHidden(true)
-                Text(label).font(SharedTypography.protocolBadge).foregroundStyle(SharedDesignTokens.inkPrimary)
-            }
-            Text(text).font(SharedTypography.subheadline).foregroundStyle(SharedDesignTokens.inkSecondary).lineSpacing(4).fixedSize(horizontal: false, vertical: true)
-        }
-    }
-
-    private var transferVerificationStage: some View {
+    private var gentleRetryStage: some View {
         let prompt = remediationCase.verificationPrompt
         return CraftSurfaceCardView(isInset: false) {
             VStack(alignment: .leading, spacing: SharedDesignTokens.Space.compact12) {
                 ViewThatFits(in: .horizontal) {
                     HStack(spacing: SharedDesignTokens.Space.xs8) {
-                        stageHeader(code: "03", title: "③ 换题验证", tone: verificationHeaderTone, symbol: "checkmark.shield.fill")
+                        Text("再试一次 · 1 次轻度巩固")
+                            .font(SharedTypography.footnote.weight(.semibold))
+                            .foregroundStyle(SharedDesignTokens.inkSecondary)
                         Spacer(minLength: SharedDesignTokens.Space.xs8)
                         verificationStatusBadge
                     }
                     VStack(alignment: .leading, spacing: SharedDesignTokens.Space.xs8) {
-                        stageHeader(code: "03", title: "③ 换题验证", tone: verificationHeaderTone, symbol: "checkmark.shield.fill")
+                        Text("再试一次 · 1 次轻度巩固")
+                            .font(SharedTypography.footnote.weight(.semibold))
+                            .foregroundStyle(SharedDesignTokens.inkSecondary)
                         verificationStatusBadge
                     }
                 }
+
                 Text(prompt.prompt)
                     .font(SharedTypography.cardTitle)
                     .foregroundStyle(SharedDesignTokens.inkPrimary)
-                    .lineSpacing(4)
+                    .lineSpacing(4.5)
                     .fixedSize(horizontal: false, vertical: true)
+
                 VStack(spacing: SharedDesignTokens.Space.xs8) {
                     ForEach(Array(prompt.options.enumerated()), id: \.offset) { index, optionText in
                         verificationOptionButton(index: index, text: optionText)
                     }
                 }
+
                 if selectedOptionIndex != nil {
                     verificationExplanationBanner.transition(.opacity)
                 }
@@ -167,7 +238,7 @@ public struct MistakeRemediationSheetView: View {
                     .font(SharedTypography.subheadline)
                     .foregroundStyle(SharedDesignTokens.inkPrimary)
                     .multilineTextAlignment(.leading)
-                    .lineSpacing(4)
+                    .lineSpacing(4.5)
                     .fixedSize(horizontal: false, vertical: true)
                     .frame(maxWidth: .infinity, alignment: .leading)
                 if isAnswered && (isCorrectOption || isSelected) {
@@ -183,8 +254,9 @@ public struct MistakeRemediationSheetView: View {
             .background { shape.fill(fillColor) }
             .overlay { shape.strokeBorder(borderColor, lineWidth: (isSelected || (isAnswered && isCorrectOption)) ? 2 : 1) }
         }
+        .disabled(isAnswered)
         .buttonStyle(TactilePressButtonStyle())
-        .accessibilityLabel("验证选项 \(optionLetter(for: index))：\(text)")
+        .accessibilityLabel("回炉选项 \(optionLetter(for: index))：\(text)")
         .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 
@@ -192,13 +264,13 @@ public struct MistakeRemediationSheetView: View {
         let shape = RoundedRectangle(cornerRadius: SharedDesignTokens.Radius.inset, style: .continuous)
         let tint = isVerificationPassed ? SharedDesignTokens.statusVerified : SharedDesignTokens.statusWarning
         return VStack(alignment: .leading, spacing: SharedDesignTokens.Space.xxs4) {
-            Text(isVerificationPassed ? "换题验证通过" : "已展示正确解析")
+            Text(isVerificationPassed ? "这次稳稳答对了！" : "没关系，已自动加入后续复习计划")
                 .font(SharedTypography.protocolBadge)
                 .foregroundStyle(SharedDesignTokens.inkPrimary)
             Text(remediationCase.verificationPrompt.explanation)
                 .font(SharedTypography.footnote)
                 .foregroundStyle(SharedDesignTokens.inkSecondary)
-                .lineSpacing(4)
+                .lineSpacing(4.5)
                 .fixedSize(horizontal: false, vertical: true)
         }
         .padding(SharedDesignTokens.Space.compact12)
@@ -209,68 +281,76 @@ public struct MistakeRemediationSheetView: View {
 
     private var remediationBottomBar: some View {
         let shape = RoundedRectangle(cornerRadius: SharedDesignTokens.Radius.inset, style: .continuous)
-        let isUnlocked = selectedOptionIndex != nil
+        let isAnswered = selectedOptionIndex != nil
         return VStack(spacing: SharedDesignTokens.Space.xs8) {
-            Text(isUnlocked ? "④ 已准备将本知识点自动加入复习计划" : "④ 完成上方换题验证后，自动加入复习计划")
-                .font(SharedTypography.footnote)
-                .foregroundStyle(SharedDesignTokens.inkSecondary)
-                .frame(maxWidth: .infinity, alignment: .leading)
             Button(action: handleCompleteRemediation) {
                 Label(completeButtonTitle, systemImage: completeButtonSymbol)
                     .font(SharedTypography.cardTitle)
-                    .foregroundStyle(isUnlocked ? activeButtonForeground : SharedDesignTokens.inkSecondary)
+                    .foregroundStyle(isAnswered ? activeButtonForeground : SharedDesignTokens.inkSecondary)
                     .multilineTextAlignment(.center)
                     .fixedSize(horizontal: false, vertical: true)
                     .padding(.horizontal, SharedDesignTokens.Space.sm16)
                     .padding(.vertical, SharedDesignTokens.Space.xs8)
                     .frame(maxWidth: .infinity, minHeight: SharedDesignTokens.minimumTapTarget)
                     .contentShape(.rect)
-                    .background { shape.fill(isUnlocked ? activeButtonFill : SharedDesignTokens.surfaceInset) }
-                    .overlay { shape.strokeBorder(isUnlocked ? activeButtonFill : SharedDesignTokens.borderHairline, lineWidth: 1) }
+                    .background { shape.fill(isAnswered ? activeButtonFill : SharedDesignTokens.surfaceInset) }
+                    .overlay { shape.strokeBorder(isAnswered ? activeButtonFill : SharedDesignTokens.borderHairline, lineWidth: 1) }
             }
-            .disabled(!isUnlocked)
+            .disabled(!isAnswered)
             .buttonStyle(TactilePressButtonStyle())
+
+            if !isAnswered {
+                skipToReviewButton
+            }
         }
     }
 
-    private func stageHeader(code: String, title: String, tone: SemanticStatusTone, symbol: String) -> some View {
-        let pillShape = RoundedRectangle(cornerRadius: SharedDesignTokens.Radius.pill, style: .continuous)
-        let tint = tone.tintColor
-        return HStack(spacing: SharedDesignTokens.Space.xs8) {
-            Text(code)
-                .font(SharedTypography.protocolBadge).monospacedDigit()
-                .foregroundStyle(SharedDesignTokens.inkPrimary)
-                .frame(minWidth: badgeMinWidth)
-                .padding(.horizontal, SharedDesignTokens.Space.xs8).padding(.vertical, SharedDesignTokens.Space.xxs4)
-                .background { ZStack { pillShape.fill(SharedDesignTokens.surfaceCard); pillShape.fill(tint.opacity(0.08)) } }
-                .overlay { pillShape.strokeBorder(tint.opacity(differentiateWithoutColor ? 0.95 : 0.55), lineWidth: differentiateWithoutColor ? 1.5 : 1) }
-                .accessibilityHidden(true)
-            Image(systemName: symbol).font(SharedTypography.footnote).foregroundStyle(tint).accessibilityHidden(true)
-            Text(title).font(SharedTypography.cardTitle).foregroundStyle(SharedDesignTokens.inkPrimary).fixedSize(horizontal: false, vertical: true)
+    private var skipToReviewButton: some View {
+        let shape = RoundedRectangle(cornerRadius: SharedDesignTokens.Radius.inset, style: .continuous)
+        return Button(action: handleSkipToReview) {
+            Text("先跳过，加入复习")
+                .font(SharedTypography.subheadline.weight(.semibold))
+                .foregroundStyle(SharedDesignTokens.inkSecondary)
+                .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.horizontal, SharedDesignTokens.Space.sm16)
+                .padding(.vertical, SharedDesignTokens.Space.xs8)
+                .frame(maxWidth: .infinity, minHeight: SharedDesignTokens.minimumTapTarget)
+                .contentShape(.rect)
+                .background { shape.fill(SharedDesignTokens.surfaceCard) }
+                .overlay { shape.strokeBorder(SharedDesignTokens.borderHairline, lineWidth: 1) }
         }
+        .buttonStyle(TactilePressButtonStyle())
     }
 
     private var verificationStatusBadge: some View {
-        let label = selectedOptionIndex == nil ? "答错不扣分" : (isVerificationPassed ? "验证通过" : "已核对解析")
-        let symbol = selectedOptionIndex == nil ? "questionmark.circle.fill" : (isVerificationPassed ? "checkmark.circle.fill" : "lightbulb.fill")
+        let label = selectedOptionIndex == nil ? "随时可跳过" : (isVerificationPassed ? "巩固通过" : "已记入复习")
+        let symbol = selectedOptionIndex == nil ? "sparkles" : (isVerificationPassed ? "checkmark.circle.fill" : "calendar.badge.plus")
         return SemanticStatusBadgeView(label: label, tone: verificationHeaderTone, systemImage: symbol)
     }
 
     private var verificationHeaderTone: SemanticStatusTone {
         selectedOptionIndex == nil ? .neutral : (isVerificationPassed ? .verified : .warning)
     }
+
     private var isVerificationPassed: Bool { selectedOptionIndex == remediationCase.verificationPrompt.correctIndex }
+
     private var completeButtonTitle: String {
-        selectedOptionIndex == nil ? "先完成第 ③ 步换题验证" : (isVerificationPassed ? "已完成补救，返回重做" : "加入复习计划并重做本题")
+        guard selectedOptionIndex != nil else { return "选出上方答案后继续" }
+        return itemIndex < totalItems ? "继续下一题" : "继续"
     }
+
     private var completeButtonSymbol: String {
-        selectedOptionIndex == nil ? "lock.fill" : (isVerificationPassed ? "checkmark.circle.fill" : "calendar.badge.plus")
+        guard selectedOptionIndex != nil else { return "hand.tap.fill" }
+        return isVerificationPassed ? "checkmark.circle.fill" : "arrow.right.circle.fill"
     }
+
     private var activeButtonFill: Color {
-        isVerificationPassed ? SharedDesignTokens.statusVerified : PathUnitVisualPalette.palette(for: remediationCase.pillar).face
+        isVerificationPassed ? SharedDesignTokens.statusVerified : SharedDesignTokens.statusWarning
     }
+
     private var activeButtonForeground: Color {
-        isVerificationPassed ? (colorScheme == .dark ? SharedDesignTokens.canvasPrimary : Color.white) : Color.white
+        colorScheme == .dark ? SharedDesignTokens.canvasPrimary : Color.white
     }
 
     private func optionLetter(for index: Int) -> String {
@@ -291,6 +371,7 @@ public struct MistakeRemediationSheetView: View {
     }
 
     private func selectVerificationOption(_ index: Int) {
+        guard selectedOptionIndex == nil else { return }
         withAnimation(SharedDesignTokens.snappySpring(reduceMotion: reduceMotion)) { selectedOptionIndex = index }
     }
 
@@ -299,7 +380,95 @@ public struct MistakeRemediationSheetView: View {
     private func handleCompleteRemediation() {
         guard let selectedOptionIndex else { return }
         let passed = selectedOptionIndex == remediationCase.verificationPrompt.correctIndex
-        dismiss()
+        if onSkip == nil { dismiss() }
         onComplete(passed)
+    }
+
+    private func handleSkipToReview() {
+        if let onSkip {
+            onSkip()
+        } else {
+            dismiss()
+            onComplete(false)
+        }
+    }
+}
+
+/// Deterministic builder creating distinct end-of-lesson "错题回炉" cases for missed quick-checks
+/// and missed challenges without duplicating prompts when both were missed in the same lesson.
+internal enum LessonMissedReviewBuilder: Sendable {
+    static func makeQuickCheckCase(
+        lesson: MicroLesson,
+        bundledFlashcards: [FlashcardItem]
+    ) -> MistakeRemediationCase {
+        let matched = bundledFlashcards.first { $0.pillar == lesson.pillar && $0.chapterCode == lesson.code }
+        let cardID = matched?.id ?? lesson.fsrsSeed.cardId
+        let qc = lesson.quickCheck
+        let verification = RemediationVerificationPrompt(
+            id: "retry-qc-\(lesson.id)",
+            prompt: qc.prompt,
+            options: qc.options,
+            correctIndex: qc.correctIndex,
+            explanation: qc.explanation
+        )
+        return MistakeRemediationCase(
+            id: "missed-qc-\(lesson.id)",
+            pillar: lesson.pillar,
+            chapterID: lesson.id,
+            chapterCode: lesson.code,
+            lessonTitle: lesson.title,
+            knowledgePointTitle: lesson.vaultCard.title,
+            errorReason: "刚才快速自测选偏了，我们再确认一遍核心直觉。",
+            engineeringImpact: lesson.conceptBlock.humanViewSummary,
+            coreTakeaway: lesson.vaultCard.oneLineMantra,
+            verificationPrompt: verification,
+            fsrsCardID: cardID,
+            vaultCardNumber: lesson.vaultCard.number
+        )
+    }
+
+    static func makeChallengeCase(
+        lesson: MicroLesson,
+        evaluation: AttemptEvaluationResult,
+        bundledFlashcards: [FlashcardItem],
+        avoidQuickCheckPrompt: Bool
+    ) -> MistakeRemediationCase {
+        let base = MistakeRemediationEngine.buildCase(
+            lesson: lesson, evaluation: evaluation, bundledFlashcards: bundledFlashcards
+        )
+        guard avoidQuickCheckPrompt, base.verificationPrompt.prompt == lesson.quickCheck.prompt else {
+            return base
+        }
+        let promptText = lesson.fsrsSeed.frontPrompt.isEmpty
+            ? "关于「\(lesson.vaultCard.title)」，下面哪项工程做法最稳妥？" : lesson.fsrsSeed.frontPrompt
+        let correctText = lesson.vaultCard.productionChecklist.first
+            ?? (lesson.fsrsSeed.backAnswer.isEmpty ? lesson.challenge.coaching.mantra : lesson.fsrsSeed.backAnswer)
+        let correctIDs = Set(lesson.challenge.correctItemIDs)
+        var distractors = lesson.challenge.items
+            .filter { !correctIDs.contains($0.id) }
+            .map { $0.label.trimmingCharacters(in: .whitespacesAndNewlines) }
+            .filter { !$0.isEmpty && $0 != correctText }
+        let fallbacks = [
+            "不做边界校验与状态隔离，完全寄希望于模型在多轮对话中自行纠错",
+            "只在系统提示词末尾补充口头提醒，省略程序级的结构校验与护栏"
+        ]
+        for fallback in fallbacks where distractors.count < 2 && fallback != correctText {
+            distractors.append(fallback)
+        }
+        let options = [distractors[0], correctText, distractors[1]]
+        let verification = RemediationVerificationPrompt(
+            id: "retry-ch-\(lesson.id)",
+            prompt: promptText,
+            options: options,
+            correctIndex: 1,
+            explanation: lesson.challenge.coaching.mantra
+        )
+        return MistakeRemediationCase(
+            id: base.id, pillar: base.pillar, chapterID: base.chapterID, chapterCode: base.chapterCode,
+            lessonTitle: base.lessonTitle, knowledgePointTitle: base.knowledgePointTitle,
+            errorReason: base.errorReason, engineeringImpact: base.engineeringImpact,
+            coreTakeaway: base.coreTakeaway, verificationPrompt: verification,
+            fsrsCardID: base.fsrsCardID, vaultCardNumber: base.vaultCardNumber
+        )
     }
 }

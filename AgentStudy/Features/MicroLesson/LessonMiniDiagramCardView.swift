@@ -28,6 +28,11 @@ public struct LessonMiniDiagramCardView: View {
             if let steps = authoredDiagramSteps {
                 cardHeader(title: "原理拆解 · 流程速览", symbolName: "point.3.connected.trianglepath.dotted")
                 diagramFlowSection(steps: steps)
+                if let pair = lesson.conceptBlock.comparisonPair {
+                    Divider().overlay(SharedDesignTokens.borderHairline)
+                    cardHeader(title: "工程对照 · 避坑指南", symbolName: "arrow.left.arrow.right.circle.fill")
+                    comparisonPairSection(pair: pair)
+                }
             } else if let pair = lesson.conceptBlock.comparisonPair {
                 cardHeader(title: "工程对照 · 避坑指南", symbolName: "arrow.left.arrow.right.circle.fill")
                 comparisonPairSection(pair: pair)

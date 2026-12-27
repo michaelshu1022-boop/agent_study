@@ -4,8 +4,9 @@ import AppIntents
 import SwiftUI
 import WidgetKit
 
-/// Pure SwiftUI Live Activity and iPhone 17 4-State Dynamic Island
-/// (`<= 160pt` Lock Screen / StandBy height cap, Always-On luminance-aware).
+/// Pure SwiftUI Live Activity and 4-State Dynamic Island featuring our velvety-matte
+/// Panda companion and glowing circular progress ring (`<= 160pt` Lock Screen height cap,
+/// Always-On luminance-aware, zero UIKit/Lottie).
 struct StudySessionLiveActivityWidget: Widget {
     var body: some WidgetConfiguration {
         ActivityConfiguration(for: StudySessionAttributes.self) { context in
@@ -13,34 +14,40 @@ struct StudySessionLiveActivityWidget: Widget {
         } dynamicIsland: { context in
             let palette = SharedDesignTokens.spacePalette(for: context.state.worldSpaceThemeID)
             let resumeURL = URL(string: "agentstudy://resume")
+            let pandaAsset = pandaAssetName(for: context.state)
 
             return DynamicIsland {
                 DynamicIslandExpandedRegion(.leading) {
-                    HStack(spacing: SharedDesignTokens.Space.xxs4) {
-                        Image(systemName: context.attributes.payload.pillar.symbolName)
-                            .foregroundStyle(palette.accent)
-                            .accessibilityHidden(true)
-                        Text(context.attributes.payload.chapterCode)
-                            .font(SharedTypography.protocolBadge)
-                            .foregroundStyle(Color.white)
-                            .lineLimit(1)
-                    }
+                    Image(pandaAsset)
+                        .resizable()
+                        .scaledToFit()
+                        .frame(width: 42, height: 42)
+                        .accessibilityHidden(true)
                 }
 
                 DynamicIslandExpandedRegion(.trailing) {
-                    StudyTimerLabelView(
-                        endDate: context.state.endDate,
-                        isPaused: context.state.isPaused,
+                    StudyProgressRingView(
+                        progress: context.state.progressFraction,
                         accent: palette.accent,
-                        pausedLabel: "暂停中"
+                        size: 38,
+                        lineWidth: 4
                     )
                 }
 
                 DynamicIslandExpandedRegion(.center) {
-                    Text(context.attributes.payload.conciseTitle)
-                        .font(SharedTypography.cardTitle)
-                        .foregroundStyle(Color.white)
-                        .lineLimit(1)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(context.attributes.payload.conciseTitle)
+                            .font(SharedTypography.cardTitle)
+                            .foregroundStyle(Color.white)
+                            .lineLimit(1)
+                        Text("第 \(context.state.currentStep)/\(context.state.totalSteps) 步")
+                            .font(SharedTypography.protocolBadge)
+                            .monospacedDigit()
+                            .contentTransition(.numericText())
+                            .foregroundStyle(palette.accent)
+                            .lineLimit(1)
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
                 }
 
                 DynamicIslandExpandedRegion(.bottom) {
@@ -50,23 +57,77 @@ struct StudySessionLiveActivityWidget: Widget {
                     )
                 }
             } compactLeading: {
-                Image(systemName: context.attributes.payload.pillar.symbolName)
-                    .foregroundStyle(palette.accent)
-                    .accessibilityLabel(context.attributes.payload.pillar.shortTitle)
+                Image(pandaAsset)
+                    .resizable()
+                    .scaledToFit()
+                    .frame(width: 24, height: 24)
+                    .accessibilityLabel("熊猫学习伴侣")
             } compactTrailing: {
-                Text("\(context.state.currentStep)/\(context.state.totalSteps)")
-                    .font(SharedTypography.protocolBadge)
-                    .monospacedDigit()
-                    .contentTransition(.numericText())
-                    .foregroundStyle(palette.accent)
+                HStack(spacing: 4) {
+                    Text("\(context.state.currentStep)/\(context.state.totalSteps)")
+                        .font(SharedTypography.protocolBadge)
+                        .monospacedDigit()
+                        .contentTransition(.numericText())
+                        .foregroundStyle(palette.accent)
+                    StudyProgressRingView(
+                        progress: context.state.progressFraction,
+                        accent: palette.accent,
+                        size: 16,
+                        lineWidth: 2.5
+                    )
+                }
             } minimal: {
-                Image(systemName: context.attributes.payload.pillar.symbolName)
-                    .foregroundStyle(palette.accent)
-                    .accessibilityLabel(context.attributes.payload.pillar.shortTitle)
+                ZStack {
+                    StudyProgressRingView(
+                        progress: context.state.progressFraction,
+                        accent: palette.accent,
+                        size: 24,
+                        lineWidth: 2
+                    )
+                    Image(pandaAsset)
+                        .resizable()
+                        .scaledToFit()
+                        .frame(width: 18, height: 18)
+                }
+                .accessibilityLabel("学习进度 第 \(context.state.currentStep)/\(context.state.totalSteps) 步")
             }
             .keylineTint(palette.accent)
             .widgetURL(resumeURL)
         }
+    }
+
+    private func pandaAssetName(for state: StudySessionProgressState) -> String {
+        if state.isPaused {
+            return PandaStreakMood.missed2Days.assetName
+        }
+        if state.progressFraction >= 0.75 {
+            return PandaStreakMood.weekBlaze.assetName
+        }
+        return PandaStreakMood.day1Spark.assetName
+    }
+}
+
+private struct StudyProgressRingView: View {
+    let progress: Double
+    let accent: Color
+    let size: CGFloat
+    let lineWidth: CGFloat
+
+    var body: some View {
+        let clamped = min(max(progress, 0.06), 1.0)
+        ZStack {
+            Circle()
+                .stroke(Color.white.opacity(0.18), lineWidth: lineWidth)
+            Circle()
+                .trim(from: 0, to: clamped)
+                .stroke(
+                    accent,
+                    style: StrokeStyle(lineWidth: lineWidth, lineCap: .round)
+                )
+                .rotationEffect(.degrees(-90))
+        }
+        .frame(width: size, height: size)
+        .accessibilityHidden(true)
     }
 }
 
@@ -80,35 +141,41 @@ private struct StudyIslandExpandedBottomView: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: SharedDesignTokens.Space.xs8) {
-            ProgressView(value: state.progressFraction)
-                .tint(accent)
+        HStack(spacing: SharedDesignTokens.Space.xs8) {
+            StudyTimerLabelView(
+                endDate: state.endDate,
+                isPaused: state.isPaused,
+                accent: accent,
+                pausedLabel: "已暂停"
+            )
 
-            HStack(spacing: SharedDesignTokens.Space.xs8) {
-                Text(state.statusCaption)
-                    .font(SharedTypography.footnote)
-                    .foregroundStyle(Color.white.opacity(0.84))
-                    .lineLimit(1)
+            Text("·")
+                .font(SharedTypography.footnote)
+                .foregroundStyle(Color.white.opacity(0.45))
 
-                Spacer(minLength: SharedDesignTokens.Space.xs8)
+            Text(state.statusCaption)
+                .font(SharedTypography.footnote)
+                .foregroundStyle(Color.white.opacity(0.84))
+                .lineLimit(1)
 
-                Button(intent: ToggleStudyPauseControlIntent()) {
-                    HStack(spacing: SharedDesignTokens.Space.xxs4) {
-                        Image(systemName: state.isPaused ? "play.fill" : "pause.fill")
-                            .font(SharedTypography.footnote)
-                            .accessibilityHidden(true)
-                        Text(state.isPaused ? "继续" : "暂停")
-                            .font(SharedTypography.protocolBadge)
-                    }
-                    .foregroundStyle(Color.white)
-                    .padding(.horizontal, SharedDesignTokens.Space.compact12)
-                    .padding(.vertical, 6)
-                    .background(Capsule().fill(accent.opacity(0.28)))
-                    .overlay(Capsule().strokeBorder(accent, lineWidth: 1))
+            Spacer(minLength: SharedDesignTokens.Space.xs8)
+
+            Button(intent: ToggleStudyPauseControlIntent()) {
+                HStack(spacing: SharedDesignTokens.Space.xxs4) {
+                    Image(systemName: state.isPaused ? "play.fill" : "pause.fill")
+                        .font(SharedTypography.footnote)
+                        .accessibilityHidden(true)
+                    Text(state.isPaused ? "继续" : "暂停")
+                        .font(SharedTypography.protocolBadge)
                 }
-                .buttonStyle(.plain)
-                .invalidatableContent()
+                .foregroundStyle(Color.white)
+                .padding(.horizontal, SharedDesignTokens.Space.compact12)
+                .padding(.vertical, 6)
+                .background(Capsule().fill(accent.opacity(0.28)))
+                .overlay(Capsule().strokeBorder(accent, lineWidth: 1))
             }
+            .buttonStyle(.plain)
+            .invalidatableContent()
         }
         .padding(.top, SharedDesignTokens.Space.xxs4)
     }
@@ -122,51 +189,65 @@ private struct StudySessionLockScreenCardView: View {
         self.context = context
     }
 
+    private var pandaAsset: String {
+        if context.state.isPaused {
+            return PandaStreakMood.missed2Days.assetName
+        }
+        if context.state.progressFraction >= 0.75 {
+            return PandaStreakMood.weekBlaze.assetName
+        }
+        return PandaStreakMood.day1Spark.assetName
+    }
+
     var body: some View {
         let palette = SharedDesignTokens.spacePalette(for: context.state.worldSpaceThemeID)
 
-        VStack(alignment: .leading, spacing: SharedDesignTokens.Space.xs8) {
-            HStack(spacing: SharedDesignTokens.Space.xs8) {
-                Image(systemName: context.attributes.payload.pillar.symbolName)
-                    .foregroundStyle(palette.accent)
-                    .accessibilityHidden(true)
+        HStack(spacing: SharedDesignTokens.Space.compact12) {
+            Image(pandaAsset)
+                .resizable()
+                .scaledToFit()
+                .frame(width: 48, height: 48)
+                .accessibilityHidden(true)
 
-                Text("\(context.attributes.payload.workflow.compactTag) · 第 \(context.attributes.payload.chapterCode) 课")
-                    .font(SharedTypography.protocolBadge)
+            VStack(alignment: .leading, spacing: SharedDesignTokens.Space.xs8) {
+                HStack(spacing: SharedDesignTokens.Space.xs8) {
+                    Text("\(context.attributes.payload.workflow.compactTag) · 第 \(context.attributes.payload.chapterCode) 课")
+                        .font(SharedTypography.protocolBadge)
+                        .foregroundStyle(SharedDesignTokens.inkSecondary)
+                        .lineLimit(1)
+
+                    Spacer(minLength: SharedDesignTokens.Space.xs8)
+
+                    StudyTimerLabelView(
+                        endDate: context.state.endDate,
+                        isPaused: context.state.isPaused,
+                        accent: SharedDesignTokens.inkPrimary,
+                        pausedLabel: "已暂停"
+                    )
+                }
+
+                Text(context.attributes.payload.conciseTitle)
+                    .font(SharedTypography.cardTitle)
                     .foregroundStyle(SharedDesignTokens.inkPrimary)
                     .lineLimit(1)
 
-                Spacer(minLength: SharedDesignTokens.Space.xs8)
+                ProgressView(value: context.state.progressFraction)
+                    .tint(palette.accent)
 
-                StudyTimerLabelView(
-                    endDate: context.state.endDate,
-                    isPaused: context.state.isPaused,
-                    accent: SharedDesignTokens.inkPrimary,
-                    pausedLabel: "已暂停"
-                )
-            }
+                HStack(spacing: SharedDesignTokens.Space.xs8) {
+                    Text(context.state.statusCaption)
+                        .font(SharedTypography.footnote)
+                        .foregroundStyle(SharedDesignTokens.inkSecondary)
+                        .lineLimit(1)
 
-            Text(context.attributes.payload.conciseTitle)
-                .font(SharedTypography.cardTitle)
-                .foregroundStyle(SharedDesignTokens.inkPrimary)
-                .lineLimit(1)
+                    Spacer(minLength: SharedDesignTokens.Space.xs8)
 
-            ProgressView(value: context.state.progressFraction)
-                .tint(palette.accent)
-
-            HStack(spacing: SharedDesignTokens.Space.xs8) {
-                Text(context.state.statusCaption)
-                    .font(SharedTypography.footnote)
-                    .foregroundStyle(SharedDesignTokens.inkSecondary)
-                    .lineLimit(1)
-
-                Spacer(minLength: SharedDesignTokens.Space.xs8)
-
-                Text("进度 \(context.state.currentStep)/\(context.state.totalSteps)")
-                    .font(SharedTypography.protocolBadge)
-                    .monospacedDigit()
-                    .contentTransition(.numericText())
-                    .foregroundStyle(SharedDesignTokens.inkPrimary)
+                    Text("第 \(context.state.currentStep)/\(context.state.totalSteps) 步")
+                        .font(SharedTypography.protocolBadge)
+                        .monospacedDigit()
+                        .contentTransition(.numericText())
+                        .foregroundStyle(palette.accent)
+                }
             }
         }
         .padding(SharedDesignTokens.Space.sm16)

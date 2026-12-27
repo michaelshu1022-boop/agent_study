@@ -1,9 +1,9 @@
 import SwiftUI
 
-/// Single-Focus 10-Mood Panda Streak Widget & Dynamic Island Studio (`小组件设置`).
+/// Single-Focus 10-Mood Panda Streak Widget & Dynamic Island Studio (`组件工坊`).
 /// 4-step hierarchy:
 /// 1. Compact 3-segment mode switcher (`小组件` / `灵动岛` / `悬浮窗`)
-/// 2. Live WYSIWYG preview stage (`StudioPreviewStageView` + 10-Mood Panda Strip + Lottie preview)
+/// 2. Live WYSIWYG preview stage (`StudioPreviewStageView`: full-bleed widget card + 10 circular velvety-matte Panda mood badges)
 /// 3. Focus picker (`连胜熊猫` / `继续学习` / `快速复习`) + 1 secondary `"高级设置"` sheet trigger
 /// 4. Sticky `.adaptiveBottomActionBar` with one Primary CTA (`"同步到小组件"`).
 public struct CustomizationStudioScreenView: View {
@@ -53,7 +53,7 @@ public struct CustomizationStudioScreenView: View {
             .scrollIndicators(.hidden)
             .adaptiveBottomActionBar { primarySyncActionBar }
         }
-        .navigationTitle("小组件设置")
+        .navigationTitle("组件工坊")
         .navigationBarTitleDisplayMode(.inline)
         .sensoryFeedback(.selection, trigger: store.selectionFeedbackTick)
         .sensoryFeedback(.success, trigger: store.syncFeedbackTick)

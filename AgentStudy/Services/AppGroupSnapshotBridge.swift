@@ -46,7 +46,7 @@ public actor AppGroupSnapshotBridge: WidgetSnapshotPublishing {
             streakDays: progress.streakDays,
             freezeShields: progress.freezeShields,
             completedChapters: progress.completedChapterIDs.count,
-            totalChapters: manifest?.totalChapters ?? 56,
+            totalChapters: manifest?.totalChapters ?? 64,
             dueReviewCount: dueReviewCount,
             activeFlashcardIndex: 0,
             isFlashcardFlipped: false,

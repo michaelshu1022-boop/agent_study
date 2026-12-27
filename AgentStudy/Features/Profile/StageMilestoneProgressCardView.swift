@@ -138,7 +138,7 @@ public struct StageMilestoneProgressCardView: View {
         let isSkipped = skippedPillars.contains(pillar) || (summary?.isSkipped ?? false)
         let examScore = unitExamScores[pillar]
         let done = summary?.completedLessons ?? 0
-        let total = max(1, summary?.totalLessons ?? 7)
+        let total = max(1, summary?.totalLessons ?? 8)
         let allChaptersDone = done >= total
         let unitAccent = PathUnitVisualPalette.palette(for: pillar).readableForeground(for: colorScheme)
         let subtitleText = unitSubtitle(done: done, total: total, isUnlocked: isUnlocked, isSkipped: isSkipped, examScore: examScore, allChaptersDone: allChaptersDone)

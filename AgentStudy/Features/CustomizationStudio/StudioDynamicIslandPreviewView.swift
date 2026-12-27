@@ -1,7 +1,8 @@
 import SwiftUI
 
-/// Live WYSIWYG preview of all four iPhone 17 Dynamic Island & Lock Screen Live Activity states
-/// (`Compact` / `Minimal` / `Expanded` / `Lock Screen <= 160pt`) with real-time workflow switching.
+/// Live WYSIWYG preview of all four Dynamic Island & Lock Screen Live Activity states
+/// (`Compact` / `Minimal` / `Expanded` / `Lock Screen <= 160pt`), featuring our velvety-matte
+/// Panda companion and glowing circular progress ring matching `StudySessionLiveActivityWidget`.
 public struct StudioDynamicIslandPreviewView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -29,16 +30,14 @@ public struct StudioDynamicIslandPreviewView: View {
         SharedDesignTokens.spacePalette(for: themeKey)
     }
 
-    private var islandContainerSurface: Color {
-        SharedDesignTokens.canvasPrimary
-    }
-
-    private var islandPrimaryInk: Color {
-        SharedDesignTokens.inkPrimary
-    }
-
-    private var islandSecondaryInk: Color {
-        SharedDesignTokens.inkSecondary
+    private var pandaAssetName: String {
+        if session.isPaused {
+            return PandaStreakMood.missed2Days.assetName
+        }
+        if session.progressFraction >= 0.75 {
+            return PandaStreakMood.weekBlaze.assetName
+        }
+        return PandaStreakMood.day1Spark.assetName
     }
 
     public var body: some View {
@@ -67,146 +66,151 @@ public struct StudioDynamicIslandPreviewView: View {
 
     private var compactIslandPill: some View {
         HStack(spacing: SharedDesignTokens.Space.md24) {
-            HStack(spacing: SharedDesignTokens.Space.xs8) {
-                Image(systemName: session.pillar.symbolName)
-                    .font(SharedTypography.footnote)
-                    .foregroundStyle(palette.accent)
-                    .accessibilityHidden(true)
-                Text(session.workflow.compactTag)
-                    .font(SharedTypography.protocolBadge)
-                    .foregroundStyle(islandPrimaryInk)
-            }
+            Image(pandaAssetName)
+                .resizable()
+                .scaledToFit()
+                .frame(width: 26, height: 26)
+                .accessibilityHidden(true)
 
-            HStack(spacing: SharedDesignTokens.Space.xs8) {
-                if showTimer {
-                    timerBadge(ink: islandPrimaryInk)
-                }
-                Text("\(session.currentStep)/\(session.totalSteps)")
-                    .font(SharedTypography.protocolBadge)
-                    .monospacedDigit()
-                    .foregroundStyle(palette.accent)
-            }
+            Text("第 \(session.currentStep)/\(session.totalSteps) 步")
+                .font(.system(size: 13, weight: .bold, design: .rounded))
+                .monospacedDigit()
+                .foregroundStyle(palette.accent)
+
+            progressRing(size: 24, lineWidth: 3)
         }
         .padding(.horizontal, SharedDesignTokens.Space.sm16)
-        .padding(.vertical, SharedDesignTokens.Space.compact12)
-        .background(Capsule().fill(islandContainerSurface))
-        .overlay(Capsule().strokeBorder(palette.accent.opacity(0.42), lineWidth: 1))
-        .environment(\.colorScheme, .dark)
+        .padding(.vertical, 8)
+        .background(Capsule().fill(Color.black))
+        .overlay(Capsule().strokeBorder(Color.white.opacity(0.14), lineWidth: 1))
+        .shadow(color: Color.black.opacity(0.24), radius: 10, y: 4)
         .accessibilityElement(children: .combine)
-        .accessibilityLabel("灵动岛紧凑态预览：\(session.workflow.compactTag)，第 \(session.currentStep) 步共 \(session.totalSteps) 步")
+        .accessibilityLabel("灵动岛紧凑态预览：第 \(session.currentStep) 步共 \(session.totalSteps) 步")
     }
 
     private var minimalIslandPill: some View {
         HStack(spacing: SharedDesignTokens.Space.sm16) {
             Capsule()
-                .fill(islandContainerSurface)
-                .frame(width: 96, height: 34)
+                .fill(Color.black)
+                .frame(width: 104, height: 34)
                 .overlay {
                     Text(session.workflow.compactTag)
                         .font(SharedTypography.protocolBadge)
-                        .foregroundStyle(islandSecondaryInk)
+                        .foregroundStyle(Color.white.opacity(0.75))
                 }
 
             ZStack {
                 Circle()
-                    .fill(islandContainerSurface)
-                    .frame(width: 36, height: 36)
-                Circle()
-                    .strokeBorder(palette.accent, lineWidth: 1.5)
-                    .frame(width: 36, height: 36)
-                Image(systemName: session.pillar.symbolName)
-                    .font(SharedTypography.footnote)
-                    .foregroundStyle(palette.accent)
+                    .fill(Color.black)
+                    .frame(width: 38, height: 38)
+                progressRing(size: 34, lineWidth: 2.5)
+                Image(pandaAssetName)
+                    .resizable()
+                    .scaledToFit()
+                    .frame(width: 24, height: 24)
             }
         }
-        .environment(\.colorScheme, .dark)
+        .shadow(color: Color.black.opacity(0.22), radius: 8, y: 3)
         .accessibilityElement(children: .combine)
         .accessibilityLabel("灵动岛极简态预览：\(session.pillar.shortTitle)")
     }
 
     private var expandedIslandCard: some View {
         VStack(alignment: .leading, spacing: SharedDesignTokens.Space.compact12) {
-            HStack(alignment: .center, spacing: SharedDesignTokens.Space.xs8) {
-                Image(systemName: session.pillar.symbolName)
-                    .font(SharedTypography.subheadline)
-                    .foregroundStyle(palette.accent)
+            HStack(alignment: .center, spacing: SharedDesignTokens.Space.compact12) {
+                Image(pandaAssetName)
+                    .resizable()
+                    .scaledToFit()
+                    .frame(width: 46, height: 46)
                     .accessibilityHidden(true)
-                Text("\(session.workflow.compactTag) · \(session.chapterCode)")
-                    .font(SharedTypography.protocolBadge)
-                    .foregroundStyle(islandSecondaryInk)
-                Spacer(minLength: SharedDesignTokens.Space.xs8)
-                if showTimer {
-                    timerBadge(ink: islandPrimaryInk)
+
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(session.conciseTitle)
+                        .font(SharedTypography.cardTitle)
+                        .foregroundStyle(Color.white)
+                        .lineLimit(1)
+                    Text("第 \(session.currentStep)/\(session.totalSteps) 步")
+                        .font(.system(size: 13.5, weight: .bold, design: .rounded))
+                        .monospacedDigit()
+                        .foregroundStyle(palette.accent)
                 }
+
+                Spacer(minLength: SharedDesignTokens.Space.xs8)
+
+                progressRing(size: 40, lineWidth: 4.5)
             }
 
-            Text(session.conciseTitle)
-                .font(SharedTypography.cardTitle)
-                .foregroundStyle(islandPrimaryInk)
-                .lineLimit(1)
-
-            ProgressView(value: session.progressFraction)
-                .tint(palette.accent)
-
-            HStack {
+            HStack(spacing: SharedDesignTokens.Space.xs8) {
+                if showTimer {
+                    timerBadge(ink: palette.accent)
+                    Text("·")
+                        .font(SharedTypography.footnote)
+                        .foregroundStyle(Color.white.opacity(0.4))
+                }
                 Text(session.statusCaption)
                     .font(SharedTypography.footnote)
-                    .foregroundStyle(islandSecondaryInk)
+                    .foregroundStyle(Color.white.opacity(0.82))
                     .lineLimit(1)
                 Spacer(minLength: SharedDesignTokens.Space.xs8)
-                Text("\(session.currentStep)/\(session.totalSteps)")
+                Text(session.workflow.compactTag)
                     .font(SharedTypography.protocolBadge)
-                    .monospacedDigit()
-                    .foregroundStyle(palette.accent)
+                    .foregroundStyle(Color.white.opacity(0.75))
+                    .padding(.horizontal, 8)
+                    .padding(.vertical, 3)
+                    .background(Capsule().fill(Color.white.opacity(0.14)))
             }
         }
         .padding(SharedDesignTokens.Space.sm16)
         .frame(maxWidth: 344, alignment: .leading)
         .background(
-            RoundedRectangle(cornerRadius: SharedDesignTokens.Radius.frame, style: .continuous)
-                .fill(islandContainerSurface)
+            RoundedRectangle(cornerRadius: 28, style: .continuous)
+                .fill(Color.black)
         )
         .overlay(
-            RoundedRectangle(cornerRadius: SharedDesignTokens.Radius.frame, style: .continuous)
-                .strokeBorder(palette.accent.opacity(0.45), lineWidth: 1)
+            RoundedRectangle(cornerRadius: 28, style: .continuous)
+                .strokeBorder(Color.white.opacity(0.14), lineWidth: 1)
         )
-        .environment(\.colorScheme, .dark)
+        .shadow(color: Color.black.opacity(0.28), radius: 14, y: 6)
     }
 
     private var lockScreenLiveActivityCard: some View {
-        VStack(alignment: .leading, spacing: SharedDesignTokens.Space.xs8) {
-            HStack(spacing: SharedDesignTokens.Space.xs8) {
-                Image(systemName: session.pillar.symbolName)
-                    .font(SharedTypography.subheadline)
-                    .foregroundStyle(palette.accent)
-                    .accessibilityHidden(true)
-                Text("\(session.workflow.compactTag) · 第 \(session.chapterCode) 课")
-                    .font(SharedTypography.protocolBadge)
-                    .foregroundStyle(SharedDesignTokens.inkSecondary)
-                Spacer(minLength: SharedDesignTokens.Space.xs8)
-                if showTimer {
-                    timerBadge(ink: SharedDesignTokens.inkPrimary, pausedInk: SharedDesignTokens.inkPrimary)
+        HStack(spacing: SharedDesignTokens.Space.compact12) {
+            Image(pandaAssetName)
+                .resizable()
+                .scaledToFit()
+                .frame(width: 48, height: 48)
+                .accessibilityHidden(true)
+
+            VStack(alignment: .leading, spacing: SharedDesignTokens.Space.xs8) {
+                HStack(spacing: SharedDesignTokens.Space.xs8) {
+                    Text("\(session.workflow.compactTag) · 第 \(session.chapterCode) 课")
+                        .font(SharedTypography.protocolBadge)
+                        .foregroundStyle(SharedDesignTokens.inkSecondary)
+                    Spacer(minLength: SharedDesignTokens.Space.xs8)
+                    if showTimer {
+                        timerBadge(ink: SharedDesignTokens.inkPrimary, pausedInk: SharedDesignTokens.inkPrimary)
+                    }
                 }
-            }
 
-            Text(session.conciseTitle)
-                .font(SharedTypography.cardTitle)
-                .foregroundStyle(SharedDesignTokens.inkPrimary)
-                .lineLimit(1)
-
-            ProgressView(value: session.progressFraction)
-                .tint(palette.accent)
-
-            HStack {
-                Text(session.statusCaption)
-                    .font(SharedTypography.footnote)
-                    .foregroundStyle(SharedDesignTokens.inkSecondary)
-                    .lineLimit(1)
-                Spacer(minLength: SharedDesignTokens.Space.xs8)
-                Text("\(session.currentStep)/\(session.totalSteps)")
-                    .font(SharedTypography.protocolBadge)
-                    .monospacedDigit()
+                Text(session.conciseTitle)
+                    .font(SharedTypography.cardTitle)
                     .foregroundStyle(SharedDesignTokens.inkPrimary)
+                    .lineLimit(1)
+
+                ProgressView(value: session.progressFraction)
+                    .tint(palette.accent)
+
+                HStack {
+                    Text(session.statusCaption)
+                        .font(SharedTypography.footnote)
+                        .foregroundStyle(SharedDesignTokens.inkSecondary)
+                        .lineLimit(1)
+                    Spacer(minLength: SharedDesignTokens.Space.xs8)
+                    Text("第 \(session.currentStep)/\(session.totalSteps) 步")
+                        .font(SharedTypography.protocolBadge)
+                        .monospacedDigit()
+                        .foregroundStyle(palette.accent)
+                }
             }
         }
         .padding(SharedDesignTokens.Space.sm16)
@@ -219,6 +223,23 @@ public struct StudioDynamicIslandPreviewView: View {
             RoundedRectangle(cornerRadius: SharedDesignTokens.Radius.card, style: .continuous)
                 .strokeBorder(SharedDesignTokens.borderHairline, lineWidth: 1)
         )
+    }
+
+    private func progressRing(size: CGFloat, lineWidth: CGFloat) -> some View {
+        let clamped = min(max(session.progressFraction, 0.08), 1.0)
+        return ZStack {
+            Circle()
+                .stroke(Color.white.opacity(0.18), lineWidth: lineWidth)
+            Circle()
+                .trim(from: 0, to: clamped)
+                .stroke(
+                    palette.accent,
+                    style: StrokeStyle(lineWidth: lineWidth, lineCap: .round)
+                )
+                .rotationEffect(.degrees(-90))
+        }
+        .frame(width: size, height: size)
+        .accessibilityHidden(true)
     }
 
     private var workflowSelectorStrip: some View {

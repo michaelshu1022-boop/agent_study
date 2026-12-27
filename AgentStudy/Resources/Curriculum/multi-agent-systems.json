@@ -19,21 +19,36 @@
       "hookBlock": {
         "kickerMono": "UNIT 06 · LESSON 6.1",
         "sfSymbol": "person.3.sequence.fill",
-        "headline": "并不是任务一复杂就要拉多智能体，先算清协调税再决定是否拆分",
-        "body": "每多增加一次 Agent 交接跳数，系统就要额外支付多跳 Token 开销、延迟叠加与信息折损，这就是协调税（Coordination Tax）。单循环配齐工具与校验门禁能稳妥解决的任务，拆成多智能体反而更慢、更贵、更易出错。"
+        "headline": "任务一复杂就拉多智能体？先算清协调税",
+        "body": "把原本一个 Agent 就能改完的功能硬拆给产品、开发、测试、复盘四个 Agent，结果账单翻了 4 倍、延迟翻了 3 倍，最后交付还漏了需求。多智能体绝不是默认起点，而是算赢“协调税”后的精密武器。"
       },
       "conceptBlock": {
-        "sectionTitle": "协调税模型与多智能体引入三条件",
-        "plainExplanation": "把紧耦合任务强行拆给多个 Agent 协同，往往会让总成本翻倍、墙钟延迟上升且准确率下滑，根源正是多智能体协调税（Coordination Tax = (hops - 1) × (交接摘要开销 + 契约对齐开销)）：每次交接都需要重新消耗上下文复述背景，并引入细节遗漏与口径偏差风险。选型顺序应严格自底向上：第一步，先评估单 Agent 的控制权光谱——需要人在屏幕前实时共编辑与行内确认用 Copilot（配合 AG-UI），边界清晰且带沙箱和自动化 CI 门禁的异步批量任务用 Autopilot，工具数不超过 15 个且角色单一的局部多步排查用单线程 Bounded Loop；第二步，只有明确命中以下“多智能体引入三条件（或门）”之一，协作收益才会高于协调税：① 上下文污染隔离（Context Pollution Isolation）：把阅读 40 份源码或抓长网页的高噪音探索交给只读子代理，仅向编码 Agent 回传 2KB 提纯蓝图；② 正交切片并行（Orthogonal Parallelism）：把写入路径完全无交集的独立模块并发推进以压缩交付周期；③ 独立对抗盲审（Independent Adversarial Audit）：由无作者历史包袱的 Reviewer 或安全审计 Agent 打破确认偏误（Confirmation Bias）。若三条均不满足，请坚持单 Agent 配好外层 Harness。",
+        "sectionTitle": "单 Agent 与多 Agent 的成本/复杂度边界",
+        "plainExplanation": "先用一个日常团队经历理解**协调税（Coordination Tax）**：一项本来 1 位工程师花半小时就能写完的小功能，如果硬拆给 5 个人接力，光是写交接文档、开会对齐背景、互相确认细节就会吃掉大半天，而且需求在“传话筒”里越传越走样。多智能体系统完全一样——每多交接一跳，就要重发一遍上下文多烧 Token、多等一轮模型响应，还会不可避免地丢失原始细节。\n\n因此生产架构必须坚持**自底向上选型**：只要单个任务的所需工具数 `<= 15`、职责内聚且上下文装得下，首选单 Agent 循环配齐确定性门禁——人在屏幕前实时共改选 **Copilot**，有隔离沙箱与自动化单测兜底的异步任务选 **Autopilot**，固定主干中的局部排查嵌一个有界循环，往往比拉起多 Agent 更快、更省钱也更准。\n\n那什么时候才真该上多智能体？行业工程实践总结出**三条硬准入条件**，至少命中一条才算跑得赢协调税：第一是**上下文污染隔离**（比如主流程需要从 40 份源码或上百页日志里提炼一条结论，必须交给用完即弃的只读子代理，防止海量原始文本把主对话撑爆、引发注意力衰减）。\n\n第二是**正交切片并行**（多个子模块读写路径完全零冲突，例如同时调研 4 家竞品或并行修改互不重叠的 3 个微服务，用并行换回成倍的墙钟时间）；第三是**独立盲审**（用不带写手思维定式的独立角色或异构模型审核高危代码与合规方案，打破自写自审的确认偏误）。三条都没命中时，克制不拆分就是最好的架构决策。",
         "humanViewLabel": "工程直觉视角",
-        "humanViewSummary": "单文件小修和紧耦合逻辑用单 Agent 配校验门禁最快最准；只有遇到“防探索噪音污染”“零冲突模块真并行”“需要独立盲审打破偏见”三类硬需求之一时，才升级多智能体。",
+        "humanViewSummary": "多智能体每多一跳都要交 Token、延迟和信息折损的“协调税”。工具少、逻辑紧耦合的活坚持用单循环加门禁；只有命中上下文污染隔离、正交并行提速或独立盲审三条之一，拆分多智能体才真正划算。",
         "modelViewLabel": "协议与运行时视图",
-        "modelViewMono": "{\n  \"coordination_tax_formula\": \"core_work_tokens + (agent_hops - 1) * (handoff_tax + contract_overhead)\",\n  \"single_file_5line_bugfix\": {\n    \"single_bounded_agent\": {\"hops\": 1, \"tokens\": 6400, \"coordination_tax\": 0},\n    \"over_split_5_agents\":  {\"hops\": 5, \"tokens\": 34800, \"coordination_tax\": 28400, \"info_loss\": \"high\"}\n  },\n  \"multi_agent_admission_or_gate\": [\n    \"context_pollution_isolation\",\n    \"orthogonal_parallelism\",\n    \"independent_adversarial_audit\"\n  ]\n}",
+        "modelViewMono": "{\n  \"tax\": \"(hops - 1) * (summary + contract)\",\n  \"small_6line_bugfix\": {\n    \"single_agent\": {\"hops\": 1, \"tok\": 6400},\n    \"over_split_5\": {\"hops\": 5, \"tok\": 34800}\n  },\n  \"admit_or_gate\": [\n    \"context_pollution_isolation\",\n    \"orthogonal_parallelism\",\n    \"independent_adversarial_audit\"\n  ]\n}",
         "keyPoints": [
-          "多智能体天然伴随协调税（多跳 Token 成本、延迟叠加与信息折损），紧耦合任务优先单 Agent 配 Harness",
-          "工具数 <= 15、角色单一时优先单循环（实时协同选 Copilot，有沙箱和 CI 门禁选 Autopilot）",
-          "仅当命中上下文污染隔离、正交切片并行或独立盲审三条准入条件之一时，拆分多智能体才有净收益"
-        ]
+          "理解协调税：每增加一次 Agent 间交接，都会带来重复上下文计费、额外推理延迟与“传话筒”信息折损",
+          "坚持自底向上选型：工具 `<= 15`、职责紧耦合的任务首选单循环（Copilot / Autopilot / 有界循环），不盲目堆角色",
+          "三大准入条件：大噪音调研做上下文隔离、读写零冲突做正交并行、高风险交付做独立盲审，命中才拆分",
+          "评估多 Agent 收益不能只看架构图多酷，必须拿端到端 `Pass^k` 通过率、总延迟与 `$/Solved Task` 和单 Agent 实测对比"
+        ],
+        "hookLine": "单循环加门禁能稳妥搞定的活，千万别拆成多智能体交协调税",
+        "paragraphs": [
+          "先用一个日常团队经历理解**协调税（Coordination Tax）**：一项本来 1 位工程师花半小时就能写完的小功能，如果硬拆给 5 个人接力，光是写交接文档、开会对齐背景、互相确认细节就会吃掉大半天，而且需求在“传话筒”里越传越走样。多智能体系统完全一样——每多交接一跳，就要重发一遍上下文多烧 Token、多等一轮模型响应，还会不可避免地丢失原始细节。",
+          "因此生产架构必须坚持**自底向上选型**：只要单个任务的所需工具数 `<= 15`、职责内聚且上下文装得下，首选单 Agent 循环配齐确定性门禁——人在屏幕前实时共改选 **Copilot**，有隔离沙箱与自动化单测兜底的异步任务选 **Autopilot**，固定主干中的局部排查嵌一个有界循环，往往比拉起多 Agent 更快、更省钱也更准。",
+          "那什么时候才真该上多智能体？行业工程实践总结出**三条硬准入条件**，至少命中一条才算跑得赢协调税：第一是**上下文污染隔离**（比如主流程需要从 40 份源码或上百页日志里提炼一条结论，必须交给用完即弃的只读子代理，防止海量原始文本把主对话撑爆、引发注意力衰减）。",
+          "第二是**正交切片并行**（多个子模块读写路径完全零冲突，例如同时调研 4 家竞品或并行修改互不重叠的 3 个微服务，用并行换回成倍的墙钟时间）；第三是**独立盲审**（用不带写手思维定式的独立角色或异构模型审核高危代码与合规方案，打破自写自审的确认偏误）。三条都没命中时，克制不拆分就是最好的架构决策。"
+        ],
+        "pandaTip": "上线前先拿单 Agent + 精简工具 + 确定性门禁跑出基线分；多智能体如果打不赢基线的性价比，果断回退。",
+        "comparisonPair": {
+          "badTitle": "常见踩坑：紧耦合任务硬拆多角色",
+          "badText": "把一个只涉及 3 个文件的常规修 Bug 任务拆成“架构师→编码→测试→润色”四联 Agent，每跳重传全量背景，费用翻 4 倍且中途丢失关键报错栈。",
+          "goodTitle": "生产做法：先守单循环，命中三条件才拆分",
+          "goodText": "常规修 Bug 用单循环配只读单测门禁一步到位；只有读 40 份大日志（隔离噪音）或并行改无冲突模块（正交加速）时，才按需派发子代理。"
+        }
       },
       "quickCheck": {
         "prompt": "修复单个后端文件中一处 6 行的空指针异常并补一条单元测试，为什么不建议拆分成“规划 Agent + 编码 Agent + 测试 Agent + 合并 Agent”四路协作？",
@@ -48,7 +63,7 @@
       "protocolDrawer": {
         "drawerTitle": "协议示例 · 单智能体优先与三条件升级判定逻辑",
         "protocolLabel": "Multi-Agent · Admission 3-Bar Gate",
-        "monoPayload": "def choose_agent_topology(task):\n    # Step 1: 能用确定性脚本或单循环解决就不拆多智能体\n    if task.is_deterministic_pipeline:\n        return \"Workflow (Chaining / Routing)\"\n    if task.tool_count <= 15 and not (\n        task.needs_context_isolation\n        or task.has_disjoint_parallel_slices\n        or task.requires_independent_audit\n    ):\n        return \"Copilot\" if task.human_co_editing else \"Single Bounded Loop\"\n\n    # Step 2: 命中至少一项准入条件后再按协作模式选拓扑\n    if task.cross_organization_blackbox:\n        return \"A2A v1.0 Peer Collaboration\"\n    return \"Orchestrator-Worker\" if task.structured_delivery else \"Guarded Swarm Handoff\"",
+        "monoPayload": "def choose_topology(task):\n    if task.is_deterministic:\n        return \"Workflow (Chaining/Routing)\"\n    needs_multi = (\n        task.needs_context_isolation\n        or task.has_disjoint_slices\n        or task.requires_blind_audit\n    )\n    if task.tool_count <= 15 and not needs_multi:\n        return \"Copilot\" if task.co_edit else \"Loop\"\n    if task.cross_org_blackbox:\n        return \"A2A v1.0 Peer\"\n    if task.structured:\n        return \"Orchestrator-Worker\"\n    return \"Guarded Swarm\"",
         "annotations": [
           {
             "marker": "01",
@@ -162,15 +177,16 @@
         }
       },
       "vaultCard": {
-        "number": 36,
+        "number": 41,
         "title": "单与多智能体选型边界",
-        "oneLineMantra": "单循环能稳妥搞定就绝不硬拆；只有命中上下文隔离、正交并行或独立盲审之一，多智能体才跑赢协调税。",
-        "plainSummary": "多智能体每增加一跳都会支付协调税（Token、延迟、信息折损）。工具 <= 15 且职责单一的任务优先使用 Copilot / Autopilot / 单 Bounded Loop；仅当需要隔离探索噪音、并发推进无冲突切片或打破确认偏误做独立盲审时再升级多智能体。",
-        "protocolTemplate": "AdmitMultiAgent = ContextIsolation || OrthogonalParallelism || IndependentAudit",
+        "oneLineMantra": "单循环配齐门禁能搞定就绝不硬拆；只有命中上下文隔离、正交并行或独立盲审之一，多智能体才跑赢协调税。",
+        "plainSummary": "【是什么】多智能体选型边界的核心是权衡“协调税（每次交接带来的重复上下文费用、延迟叠加与信息折损）”与拆分净收益。\n【实例】读 40 份大日志找根因适合派只读子代理隔离噪音；同时改 3 个读写零冲突模块适合正交并行；但改 1 个小接口拆 4 个角色只会变慢变贵。\n【高频翻车】为了架构好看把紧耦合任务硬拆成多角色流水线，未先跑单 Agent 基线对比，导致端到端通过率反跌、单任务成本飙升 3–5 倍。",
+        "protocolTemplate": "Check Single-Agent Baseline First:\n  if tools <= 15 & tightly_coupled -> Single\nSplit ONLY if >= 1 bar met:\n  [1] Context Isolation (noise offload)\n  [2] Disjoint Parallelism  [3] Blind Audit",
         "productionChecklist": [
-          "立项前先核算单 Agent 能否在 <= 15 工具内配合 CI 门禁闭环，杜绝“为了多智能体而拆分”",
-          "确需引入多智能体时，在架构文档中明确写出命中的是隔离、并行还是盲审条件",
-          "将重探索调研下沉给只读子代理，严格限制返回给主编码代理的摘要体积（如 <= 2KB）"
+          "立项先跑单 Agent + 最小工具集 + 确定性门禁基线，只有基线触及上下文或延迟瓶颈时才引入多智能体",
+          "严格核对三大准入条件（上下文污染隔离 / 读写零冲突并行 / 独立盲审），拒绝无收益的角色拆分",
+          "把每次交接压缩为结构化短摘要与产物路径，绝不原样转发几万字聊天记录放大协调税",
+          "用离线评测集对比单/多 Agent 的端到端通过率、P95 延迟与 $/Solved Task，以实测数据拍板"
         ],
         "tags": [
           "#多智能体",
@@ -193,8 +209,8 @@
       "codeExample": {
         "title": "协调税估算与多智能体三条件准入门禁",
         "language": "python",
-        "code": "def admit_multi_agent(task: dict) -> str:\n    hops = task[\"planned_agents\"]\n    tax = (hops - 1) * (task[\"handoff_kb\"] * 350)\n    needs_split = (\n        task[\"context_isolation\"]\n        or task[\"disjoint_parallel\"]\n        or task[\"independent_audit\"]\n    )\n    if task[\"tool_count\"] <= 15 and not needs_split:\n        return f\"SINGLE_BOUNDED_LOOP (saved_tax={tax} tok)\"\n    return f\"MULTI_AGENT_ADMITTED (est_tax={tax} tok)\"",
-        "simulatedOutput": "Case A (6行空指针修复, tools=4): SINGLE_BOUNDED_LOOP (saved_tax=2800 tok)\nCase B (读45份源码+3模块并行, handoff=2KB): MULTI_AGENT_ADMITTED (est_tax=1400 tok)",
+        "code": "def admit_multi_agent(task: dict) -> str:\n    hops = task[\"planned_agents\"]\n    tax = (hops - 1) * task[\"handoff_kb\"] * 350\n    needs_split = (\n        task[\"context_isolation\"]\n        or task[\"disjoint_parallel\"]\n        or task[\"independent_audit\"]\n    )\n    if task[\"tools\"] <= 15 and not needs_split:\n        return f\"SINGLE_LOOP (saved={tax})\"\n    return f\"MULTI_ADMIT (est_tax={tax})\"",
+        "simulatedOutput": "Case A (6行修复, tools=4): SINGLE_LOOP\n  -> 省下 2800 tok 协调税\nCase B (45份源码+3路并行): MULTI_ADMIT\n  -> 预计协调税 1400 tok",
         "outputLabel": "门禁结果"
       }
     },
@@ -212,20 +228,52 @@
       "hookBlock": {
         "kickerMono": "UNIT 06 · LESSON 6.2",
         "sfSymbol": "square.grid.3x1.below.line.grid.1x2",
-        "headline": "中控编排器一旦亲自打开 600 行源码修样式，整条研发流水线就开始失控",
-        "body": "在规模化代码改造与多阶段交付中，Orchestrator-Worker（中控调度-执行者）与 Subagents 是最稳健的拓扑。但前提是守住三条硬规则：中控禁写业务代码、波次交界设扇入屏障、子代理严格交付精炼产物。"
+        "headline": "中控编排器一亲自改 600 行源码，整条线就失控",
+        "body": "在大型代码库改造里，如果总控 Agent 既管拆任务又亲自读几千行源码改 CSS，它的上下文窗口很快就会被细节塞爆、忘记全局接口约定。让总控只管画蓝图、划地盘、设收口屏障，多 Worker 才能稳步推进。"
       },
       "conceptBlock": {
-        "sectionTitle": "Dispatch-Only 中控边界、Fan-Out/Fan-In 屏障与 Subagent 隔离",
-        "plainExplanation": "Orchestrator-Worker（又称 Supervisor 拓扑）由一个中央编排器统筹全局，并将隔离后的子任务派发给多个专职 Worker 或 Subagent。它之所以能扛住大规模代码库改造与多角色（调研 + 实现 + 审查 + 审计）流水线，靠的是四项刚性工程纪律：① 中控纯调度禁写边界（Dispatch-Only）：Orchestrator 只负责拆解正交里程碑、维护全局接口契约（如 PROJECT.md）、追踪状态与做最终裁决，严禁亲自读入大段业务源码或直接修业务代码——一旦编排器吞入大量源码和调试堆栈，其全局上下文会迅速过载成为整个系统的瓶颈；② 有界并行扇出与独占文件归属（Bounded Fan-Out & Disjoint Ownership）：派单前必须明确每个 Worker 的独占写入文件清单，并设置最大并发扇出上限，从源头避免两个 Worker 同时修改同一个文件导致覆盖冲突；③ 扇入同步屏障（Fan-In Barrier）：上一波次（例如 3 路只读 Explorer 调研）全部汇报完成并由 Orchestrator 消解分歧、冻结唯一接口契约后，才放行下一波次编码 Worker 开工，防止下游按互相矛盾的口径写代码；④ Subagent 上下文隔离与文件交付：Subagent 在独立窗口内消化 50k–100k Token 原始代码与日志，结束后把详细分析写入约定报告路径，只向编排器发简短协调消息与结论路径（文件传内容、消息传协调）。",
+        "sectionTitle": "Orchestrator-Worker 编排与 Subagents 上下文隔离",
+        "plainExplanation": "**Orchestrator-Worker（中控-执行器，也叫 Supervisor 模式）**是最像真实软件工程团队的多智能体结构：由 1 个 **Orchestrator（总控编排器）**充当技术负责人，负责拆解里程碑、定义公共接口契约和统筹验收；下面挂多个 **Subagents / Workers（子代理）**各自领任务干脏活累活，每个子代理都在自己独立的上下文窗口里运行，互不干扰。\n\n这套架构最容易踩的坑，是让总控“忍不住亲自动手”。一旦总控亲自吞进 600 行源码去修样式细节，它的上下文窗口立刻被噪音灌满，后面就会忘掉全局目标和接口约束。因此第一铁律叫 **Dispatch-Only（只调度不施工）**：总控只读精简摘要、只改计划与接口契约、只做分派与裁决，所有重度阅读、搜索和改代码一律下放给子代理。\n\n第二条铁律是**独占文件归属（Disjoint Ownership）**与扇出限流。并发派发多个编码 Worker 前，总控必须在任务单里白纸黑字划清每个人的写入边界——例如 Worker A 只能写 `auth/`、Worker B 只能写 `billing/`，两者写入路径**零交集**，并把同时活跃的 Worker 数量限制在安全上限内，从源头杜绝并发写覆盖和配额打穿。\n\n第三条铁律是波次之间的 **Fan-In（扇入汇聚屏障）**。如果 Wave 1 有 3 个调研子代理正在摸底现有接口，绝不能有一个刚回传就急着拉起 Wave 2 编码 Worker——必须等 Wave 1 全部收齐、总控核对完冲突并冻结唯一接口契约后，再放行下一波施工。每个子代理完工后把长报告落盘成文件，只向总控返回两三行结论和文件路径，让总控上下文始终清爽。",
         "humanViewLabel": "工程直觉视角",
-        "humanViewSummary": "总包工头只管画蓝图、划地盘、收验收报告，绝不亲自拧螺丝；地盘切干净再并行开工；上一波调研全收齐并冻结图纸后，下一波施工队才进场。",
+        "humanViewSummary": "像总包工头带专业班组一样管理 Orchestrator-Worker：总控坚持 Dispatch-Only 不沾业务源码细节；并行派单严格划清独占文件路径零重叠；波次之间靠 Fan-In 屏障收齐结果、冻结接口契约后再放行下一波。",
         "modelViewLabel": "协议与运行时视图",
-        "modelViewMono": "# Orchestrator-Worker 两波次流水线（含 Fan-In 契约冻结屏障）\nOrchestrator (Dispatch-Only: write PROJECT.md / plan only, NEVER edit app source)\n  |-- Wave 1 Fan-Out (Read-Only Subagents) --> [Explorer_A, Explorer_B, Explorer_C]\n  |<-- Fan-In Barrier: 收集 <=2KB 摘要，消解分歧，冻结唯一接口契约 PROJECT.md ---|\n  |-- Wave 2 Fan-Out (Disjoint File Ownership) --> [Worker_1(Models/), Worker_2(Views/), Worker_3(JSON/)]\n  |<-- Fan-In Barrier: 独立验证与集成验收 ------------------------------------|",
+        "modelViewMono": "# Orchestrator-Worker 两波次流水线\nOrchestrator (Dispatch-Only: 只写计划与契约)\n  |-- Wave 1 (只读子代理) --> [Exp_A, Exp_B]\n  |<-- Fan-In: 消解分歧，冻结唯一接口契约 ---|\n  |-- Wave 2 (独占路径)   --> [W_Models, W_UI]\n  |<-- Fan-In: 独立验证与集成验收 ----------|",
         "keyPoints": [
-          "Orchestrator 坚持 Dispatch-Only（纯调度不亲自写业务源码），避免全局规划上下文被实现细节撑爆",
-          "并行派单必须划清独占文件归属（Disjoint Ownership）并设扇出上限，杜绝多 Worker 同改一文件撞车",
-          "波次之间设立 Fan-In 汇聚屏障先冻结唯一契约再放行下游；Subagent 通过文件交付详细报告、消息仅做轻量协调"
+          "总控铁律 Dispatch-Only：只负责拆解计划、维护公共契约与验收裁决，绝不亲自吞入大段源码修细节",
+          "并行派单必划清独占文件归属（Disjoint Ownership），任意两个并发 Worker 的写入目录或文件严格零交集",
+          "波次推进必设 Fan-In 汇聚屏障：前一波调研全部完成并冻结接口契约后，才放行下游编码 Worker 施工",
+          "Subagent 用完即弃、结果落盘：把海量搜索和源码噪音留在子代理独立窗口，仅向总控返回短摘要与产物路径"
+        ],
+        "hookLine": "总控只派单不碰业务源码，并行地盘零重叠，波次交界必过扇入屏障",
+        "paragraphs": [
+          "**Orchestrator-Worker（中控-执行器，也叫 Supervisor 模式）**是最像真实软件工程团队的多智能体结构：由 1 个 **Orchestrator（总控编排器）**充当技术负责人，负责拆解里程碑、定义公共接口契约和统筹验收；下面挂多个 **Subagents / Workers（子代理）**各自领任务干脏活累活，每个子代理都在自己独立的上下文窗口里运行，互不干扰。",
+          "这套架构最容易踩的坑，是让总控“忍不住亲自动手”。一旦总控亲自吞进 600 行源码去修样式细节，它的上下文窗口立刻被噪音灌满，后面就会忘掉全局目标和接口约束。因此第一铁律叫 **Dispatch-Only（只调度不施工）**：总控只读精简摘要、只改计划与接口契约、只做分派与裁决，所有重度阅读、搜索和改代码一律下放给子代理。",
+          "第二条铁律是**独占文件归属（Disjoint Ownership）**与扇出限流。并发派发多个编码 Worker 前，总控必须在任务单里白纸黑字划清每个人的写入边界——例如 Worker A 只能写 `auth/`、Worker B 只能写 `billing/`，两者写入路径**零交集**，并把同时活跃的 Worker 数量限制在安全上限内，从源头杜绝并发写覆盖和配额打穿。",
+          "第三条铁律是波次之间的 **Fan-In（扇入汇聚屏障）**。如果 Wave 1 有 3 个调研子代理正在摸底现有接口，绝不能有一个刚回传就急着拉起 Wave 2 编码 Worker——必须等 Wave 1 全部收齐、总控核对完冲突并冻结唯一接口契约后，再放行下一波施工。每个子代理完工后把长报告落盘成文件，只向总控返回两三行结论和文件路径，让总控上下文始终清爽。"
+        ],
+        "pandaTip": "只要发现总控的上下文长度蹭蹭往上涨，九成是子代理把整段日志或源码直接塞回了回复——立刻改成“落盘文件 + 返回两行摘要”。",
+        "diagramSteps": [
+          {
+            "id": "s1",
+            "badge": "01",
+            "title": "总控拆波次划地盘",
+            "caption": "Orchestrator 按 Dispatch-Only 拆分里程碑并分配零冲突写入路径",
+            "sfSymbol": "rectangle.3.group.fill"
+          },
+          {
+            "id": "s2",
+            "badge": "02",
+            "title": "Subagents 隔离并发",
+            "caption": "各子代理在独立上下文消化大段代码与日志，产物落盘仅回短摘要",
+            "sfSymbol": "square.split.2x2.fill"
+          },
+          {
+            "id": "s3",
+            "badge": "03",
+            "title": "Fan-In 屏障冻结契约",
+            "caption": "收齐同波次全部结果并核验无冲突后，冻结接口契约再放行下波",
+            "sfSymbol": "arrow.triangle.merge"
+          }
         ]
       },
       "quickCheck": {
@@ -241,7 +289,7 @@
       "protocolDrawer": {
         "drawerTitle": "协议示例 · 正交文件归属表与轻量协调消息契约",
         "protocolLabel": "Orchestrator-Worker · Ownership & Messaging",
-        "monoPayload": "{\n  \"wave\": \"M2-Implementation\",\n  \"orchestrator_write_scope\": [\"PROJECT.md\", \"progress.md\"],\n  \"workers\": [\n    {\"id\": \"worker_models\", \"exclusive_paths\": [\"AgentStudy/Models/\"], \"contract_ref\": \"PROJECT.md#contracts\"},\n    {\"id\": \"worker_json\",   \"exclusive_paths\": [\"AgentStudy/Resources/Curriculum/\"], \"contract_ref\": \"PROJECT.md#contracts\"}\n  ],\n  \"coordination_message_format\": {\n    \"context\": \"Unit 04-06 JSON authoring\",\n    \"content\": \"21 lessons validated cleanly; details in handoff.md\",\n    \"artifact_path\": \".agents/teamwork/worker_json/handoff.md\"\n  }\n}",
+        "monoPayload": "{\n  \"wave\": \"M2-Implementation\",\n  \"orch_scope\": [\"PROJECT.md\", \"progress.md\"],\n  \"workers\": [\n    {\n      \"id\": \"worker_models\",\n      \"exclusive\": [\"AgentStudy/Models/\"]\n    },\n    {\n      \"id\": \"worker_json\",\n      \"exclusive\": [\"Resources/Curriculum/\"]\n    }\n  ],\n  \"msg\": {\n    \"summary\": \"Validated cleanly\",\n    \"report\": \"worker_json/handoff.md\"\n  }\n}",
         "annotations": [
           {
             "marker": "01",
@@ -304,22 +352,22 @@
                 "id": "step-1",
                 "stepLabel": "Step 1",
                 "actor": "Wave 1 Explorers (x3)",
-                "eventSummary": "3 路只读调研员完成扫描，各自落盘报告并回报结论路径",
-                "stateSnapshot": "{\"fan_in\": \"3/3\", \"contract\": \"PROJECT.md frozen\"}"
+                "eventSummary": "3 路只读调研员完成扫描，落盘报告并回报路径",
+                "stateSnapshot": "{\"fan_in\": \"3/3\", \"contract\": \"frozen\"}"
               },
               {
                 "id": "step-2",
                 "stepLabel": "Step 2",
                 "actor": "Wave 2 UI Worker",
-                "eventSummary": "在独占路径内完成 600 行视图改造并提交交接报告",
-                "stateSnapshot": "{\"owner\": \"ui_worker\", \"path\": \"Views/NodeCardView.swift\"}"
+                "eventSummary": "在独占路径内完成 600 行视图改造并交接",
+                "stateSnapshot": "{\"owner\": \"ui_w\", \"file\": \"NodeCard.swift\"}"
               },
               {
                 "id": "step-3",
                 "stepLabel": "Step 3",
                 "actor": "Independent Reviewer",
-                "eventSummary": "检出 NodeCardView.swift 第 240 行按钮间距偏移，报告路径已发给 Orchestrator",
-                "stateSnapshot": "{\"orchestrator_mode\": \"DISPATCH_ONLY\", \"defect\": \"NodeCardView.swift:240\"}"
+                "eventSummary": "检出 NodeCard.swift:240 间距偏移并上报路径",
+                "stateSnapshot": "{\"mode\": \"DISPATCH_ONLY\", \"line\": 240}"
               }
             ],
             "predictPrompt": "Orchestrator 收到审查员缺陷报告后，下一步最符合工程纪律的动作是什么？"
@@ -327,15 +375,16 @@
         }
       },
       "vaultCard": {
-        "number": 37,
+        "number": 42,
         "title": "中控编排与子代理隔离",
         "oneLineMantra": "中控坚持 Dispatch-Only 禁写业务源码，并行划清独占文件归属，波次交界靠 Fan-In 屏障冻结契约。",
-        "plainSummary": "Orchestrator-Worker 与 Subagents 适合大规模结构化交付：中央编排器专注全局计划与契约维护，重探索交给只读 Subagent 隔离消化并落盘报告，编码波次严格按独占文件路径并行扇出并在 Fan-In 屏障统一验收。",
-        "protocolTemplate": "Orchestrator(Dispatch-Only) -> FanOut(Disjoint Paths, Cap) -> Subagent(Report File + Short Msg) -> FanIn Barrier",
+        "plainSummary": "【是什么】Orchestrator-Worker 用 1 个总控编排器统筹计划与验收，把重度检索和编码下放给上下文相互隔离的 Subagents 并行完成。\n【实例】重构支付模块时，总控先派 2 个只读调研子代理摸底；等两者全部完成并在 Fan-In 屏障冻结接口后，再派 Worker A 独占 auth/、Worker B 独占 billing/ 并行开发。\n【高频翻车】总控亲自读 800 行代码改细节撑爆全局窗口，或未划清文件归属导致两个并发 Worker 互相覆盖改动。",
+        "protocolTemplate": "Orchestrator (Dispatch-Only, no code edit)\n  -> Wave 1: Read-Only Subagents -> [Fan-In]\n  -> Freeze Contract\n  -> Wave 2: WorkerA(auth/) || WorkerB(bill/)\n  -> [Fan-In + Verify]",
         "productionChecklist": [
-          "严格限制 Orchestrator 仅读写计划与契约文档，禁止直接编辑业务源码或吞入全量调试日志",
-          "同一并行波次内校验各 Worker 的写入路径交集为空，并设置最大并发扇出上限",
-          "贯彻“文件传内容、消息传协调”，在波次切换处设立 Fan-In 屏障先冻结唯一契约再放行下游"
+          "给 Orchestrator 剥离直接修改业务源码的工具权限，强制落实 Dispatch-Only，保持全局规划上下文清爽",
+          "每个并行 Worker 的任务单必须显式声明 allowed_write_paths（且彼此严格无交集）与最大并发扇出帽",
+          "波次切换必须配置 Fan-In 汇聚屏障：未收齐前置调研并冻结接口契约前，严禁提前派发下游施工",
+          "规范 Subagent 返回格式：长文本与分析证据落盘为结构化文件，仅向总控回传 3 行摘要与产物路径"
         ],
         "tags": [
           "#中控编排",
@@ -358,8 +407,8 @@
       "codeExample": {
         "title": "Orchestrator-Worker 独占派单与扇入契约",
         "language": "json",
-        "code": "{\n  \"wave\": \"M3-UI-Fix\",\n  \"orchestrator_policy\": \"DISPATCH_ONLY_NO_APP_SOURCE_EDIT\",\n  \"fan_in_barrier\": \"contract_frozen_v3\",\n  \"dispatch_ticket\": {\n    \"worker_id\": \"worker_ui_spacing\",\n    \"exclusive_paths\": [\"AgentStudy/Features/PathMap/NodeCardView.swift\"],\n    \"defect_report_path\": \".agents/teamwork/reviewer/handoff.md\",\n    \"acceptance_cmd\": \"python3 -B check_swift_sizes.py --strict-all\"\n  }\n}",
-        "simulatedOutput": "[Orchestrator] 保持 Dispatch-Only，未读入 600 行源码，上下文占用仅 18%\n[Dispatch] worker_ui_spacing 获得唯一写入权，路径冲突检查=0\n[Fan-In] 收到 handoff.md 验证全绿 -> 放行集成波次",
+        "code": "{\n  \"wave\": \"M3-UI-Fix\",\n  \"orchestrator_policy\": \"DISPATCH_ONLY\",\n  \"fan_in_barrier\": \"contract_frozen_v3\",\n  \"dispatch_ticket\": {\n    \"worker_id\": \"worker_ui_spacing\",\n    \"exclusive_paths\": [\n      \"PathMap/NodeCardView.swift\"\n    ],\n    \"defect_ref\": \"reviewer/handoff.md\",\n    \"verify\": \"check_swift_sizes.py\"\n  }\n}",
+        "simulatedOutput": "[Orch] 保持 Dispatch-Only，上下文仅占 18%\n[Dispatch] worker_ui 获独占权，路径冲突=0\n[Fan-In] handoff.md 验证全绿 -> 放行集成",
         "outputLabel": "调度输出"
       }
     },
@@ -377,21 +426,36 @@
       "hookBlock": {
         "kickerMono": "UNIT 06 · LESSON 6.3",
         "sfSymbol": "person.2.wave.2.fill",
-        "headline": "多专职客服秒级接力用 Swarm 很丝滑，但少了跳数上限和有向白名单就会原地互踢皮球",
-        "body": "去中心化 Swarm（蜂群）范式让当前活跃的专家 Agent 直接通过 Handoff 工具移交控制权，省去了每轮都要绕回中控的延迟；其生产继任者 OpenAI Agents SDK 更补齐了输入过滤、Guardrails 与内置追踪。"
+        "headline": "Swarm 接力响应极快，但少了白名单就会互踢皮球",
+        "body": "打客服电话时，如果每次转接都要先退回总机重新排队，用户早就挂了。Swarm 让当前专员直接把会话接力给下一位专家，延迟极低——可一旦允许两位专家互相回传，几秒钟就能陷入踢皮球死循环。"
       },
       "conceptBlock": {
-        "sectionTitle": "Swarm Peer Handoff 机制与 OpenAI Agents SDK 生产实践",
-        "plainExplanation": "与事事汇报中央编排器的 Orchestrator-Worker 不同，Swarm / Handoffs（蜂群去中心化接力）由当前活跃的专家 Agent 持有对话与执行控制权，当它识别到用户诉求进入另一专业域（如“总机接待 → 账单退款专家 → 合规风控复核”）时，直接调用一个显式移交工具（如 transfer_to_billing_agent），把控制权与过滤后的上下文移交给下一位专家。2024 年底开源的 OpenAI Swarm 仅是教学实验原型，到 2025–2026 年已全面演进为生产级 OpenAI Agents SDK（支持 Python / TypeScript），核心由五大原语构成：① Agent（封装专属 instructions、model 与最小工具集）；② Handoffs（把目标专家封装为受控移交工具，支持通过 input_filter 对传递的历史消息裁剪提纯，并可通过 on_handoff 回调记录交接摘要与校验权限）；③ Input / Output Guardrails（并行或前置运行轻量安全校验器，防止越权诱导或敏感信息泄漏）；④ Sessions（会话状态管理）；⑤ 内置 Tracing（开箱记录每一跳 Agent、工具与交接耗时）。生产落地的两条硬界限：第一，Swarm 极易出现乒乓退单（A→B→A）和交接丢约束，必须硬性配置 max_handoffs / max_turns 上限、单向有向图白名单（限制谁能转给谁）与结构化交接摘要 Schema；第二，OpenAI Agents SDK 轻量敏捷但缺少原生 Pregel 级细粒度节点 Time-Travel，若业务跨小时挂起审批或需要强状态回溯，应选 LangGraph v1.x 或在外层叠加 Temporal / Restate 持久化引擎。",
+        "sectionTitle": "Swarm 去中心化 Handoff 接力与 OpenAI Agents SDK",
+        "plainExplanation": "用客服热线秒懂 **Swarm（去中心化蜂群接力）**：在上一课的 Orchestrator 模式里，每次换角色都得先汇报给总控、再由总控派单，多出一整轮大模型调用延迟。而 Swarm 不设中央总控——当前接诊的“导诊专员”判断这是账单争议后，直接调用一个特殊工具 `transfer_to_billing()`，把对话控制权和精简背景**点对点移交（Handoff）**给账单专家，少绕一圈、响应极快。\n\n很多老教程还在提 2024 年的实验项目 `openai/swarm`，但它在 2025–2026 年已经正式退役，生产级继任者是 **OpenAI Agents SDK**。它把轻量接力范式补成了真正能上线的工程套件：核心包含 **`Handoffs`**（原生移交工具）、**`input_filter`**（交接时自动裁剪历史噪音，避免把无关寒暄和旧工具大日志带给下一位专家）、**`Guardrails`**（并行输入输出安检）以及开箱即用的 **`Tracing`** 链路追踪。\n\n去中心化接力最大的线上事故就是**“互踢皮球死循环”**：比如技术支持觉得是账单问题踢给财务，财务看了两眼觉得是技术 Bug 又踢回技术，短短十几秒连转 20 跳烧穿配额。上线必须焊死两条红线：第一，把允许交接的关系画成**单向有向无环图（DAG 白名单）**——例如只允许“总机 → 账单 / 技术 → 人工升级”，严禁下游专员再往总机或平级随意回踢；第二，运行时强制配置硬上限 **`max_turns`**（及最大移交次数 `max_hops`）。\n\n最后看清适用边界：Swarm / OpenAI Agents SDK 最擅长实时客服分流、多专职对话助手这类**低延迟、交互式单回合/短会话**场景；如果你的业务需要跨天暂停等主管审批、状态图精确分支或故障 Time-Travel 回溯，还是优先选 LangGraph Checkpointer 或外挂 Temporal 持久化引擎。",
         "humanViewLabel": "工程直觉视角",
-        "humanViewSummary": "Swarm 就像接力赛跑：当前拿棒的专职 Agent 直接把接力棒和提纯后的交接卡片递给下一位专家，反应极快；但赛道必须画成单向有向图并限死最大交接次数，防止两位专家把用户来回踢皮球。",
+        "humanViewSummary": "Swarm 省掉中央总控，让当前专家直接通过 Handoff 工具把接力棒递给下一位专家以换取极低延迟；生产落地使用 OpenAI Agents SDK，配齐单向 DAG 交接白名单、input_filter 减噪和 max_turns 上限防互踢皮球。",
         "modelViewLabel": "协议与运行时视图",
-        "modelViewMono": "from agents import Agent, handoff, Runner\nfrom agents.extensions import handoff_filters\n\nbilling_agent = Agent(\n    name=\"BillingSpecialist\",\n    instructions=\"专注处理退款与重复扣款核查，无法处理时升级人工，严禁回转总机。\",\n    tools=[query_invoice, draft_refund]\n)\ntriage_agent = Agent(\n    name=\"FrontDeskRouter\",\n    instructions=\"识别诉求并移交给对应专职 Agent。\",\n    handoffs=[handoff(billing_agent, input_filter=handoff_filters.remove_all_tools)]\n)\n# 必配 max_turns 硬上限，防止接力或工具循环失控\nresult = await Runner.run(triage_agent, user_input, max_turns=8)",
+        "modelViewMono": "from agents import Agent, handoff, Runner\nfrom agents.extensions import handoff_filters\n\nbilling = Agent(\n    name=\"BillingSpecialist\",\n    instructions=\"处理退款，无法解决则升级人工。\",\n    tools=[query_invoice, draft_refund],\n)\nflt = handoff_filters.remove_all_tools\ntriage = Agent(\n    name=\"FrontDesk\",\n    handoffs=[handoff(billing, input_filter=flt)],\n)\nres = await Runner.run(triage, msg, max_turns=8)",
         "keyPoints": [
-          "Swarm 范式由当前活跃专家通过 Handoff 工具直接移交控制权，适合多专职客服分流等秒级响应场景",
-          "OpenAI Agents SDK 是 Swarm 生产继任者，提供 Agent + Handoffs（含 input_filter）+ Guardrails + Sessions + 内置 Tracing",
-          "去中心化 Handoff 必配 max_handoffs/max_turns、单向有向白名单与结构化摘要；跨小时长程编排需结合 LangGraph 或 Temporal"
-        ]
+          "Swarm 用活跃专家直接调用 `transfer_to_*` Handoff 交接控制权，省去绕回中央调度器的额外延迟",
+          "OpenAI Agents SDK 是 Swarm 的生产继任者，补齐了 `Handoffs`、`input_filter` 裁剪、`Guardrails` 与 `Tracing`",
+          "上线必配两条防环底线：按单向 DAG 限制允许移交的白名单（禁下游回踢），并硬设 `max_turns` / `max_hops` 上限",
+          "分清选型边界：秒级对话分流选 OpenAI Agents SDK；跨天审批、复杂持久化与 Time-Travel 选 LangGraph / Temporal"
+        ],
+        "hookLine": "专家直传 Handoff 省掉中控跳数，但必须锁死单向拓扑白名单与 max_turns",
+        "paragraphs": [
+          "用客服热线秒懂 **Swarm（去中心化蜂群接力）**：在上一课的 Orchestrator 模式里，每次换角色都得先汇报给总控、再由总控派单，多出一整轮大模型调用延迟。而 Swarm 不设中央总控——当前接诊的“导诊专员”判断这是账单争议后，直接调用一个特殊工具 `transfer_to_billing()`，把对话控制权和精简背景**点对点移交（Handoff）**给账单专家，少绕一圈、响应极快。",
+          "很多老教程还在提 2024 年的实验项目 `openai/swarm`，但它在 2025–2026 年已经正式退役，生产级继任者是 **OpenAI Agents SDK**。它把轻量接力范式补成了真正能上线的工程套件：核心包含 **`Handoffs`**（原生移交工具）、**`input_filter`**（交接时自动裁剪历史噪音，避免把无关寒暄和旧工具大日志带给下一位专家）、**`Guardrails`**（并行输入输出安检）以及开箱即用的 **`Tracing`** 链路追踪。",
+          "去中心化接力最大的线上事故就是**“互踢皮球死循环”**：比如技术支持觉得是账单问题踢给财务，财务看了两眼觉得是技术 Bug 又踢回技术，短短十几秒连转 20 跳烧穿配额。上线必须焊死两条红线：第一，把允许交接的关系画成**单向有向无环图（DAG 白名单）**——例如只允许“总机 → 账单 / 技术 → 人工升级”，严禁下游专员再往总机或平级随意回踢；第二，运行时强制配置硬上限 **`max_turns`**（及最大移交次数 `max_hops`）。",
+          "最后看清适用边界：Swarm / OpenAI Agents SDK 最擅长实时客服分流、多专职对话助手这类**低延迟、交互式单回合/短会话**场景；如果你的业务需要跨天暂停等主管审批、状态图精确分支或故障 Time-Travel 回溯，还是优先选 LangGraph Checkpointer 或外挂 Temporal 持久化引擎。"
+        ],
+        "pandaTip": "配 Handoff 时一定要写 `input_filter`——只把提炼后的核心诉求与关键实体传给下一位专家，别把前 20 轮闲聊全拖过去。",
+        "comparisonPair": {
+          "badTitle": "常见踩坑：全连通双向互转无上限",
+          "badText": "给 5 位客服 Agent 互相配置双向 Handoff 且不设 max_turns，遇到跨界投诉时账单与技术互相踢皮球 15 轮，把整段冗长历史越滚越大直到超时。",
+          "goodTitle": "生产做法：DAG 白名单 + 减噪交接 + 硬跳数帽",
+          "goodText": "用 OpenAI Agents SDK 限定单向接力白名单（分诊 → 专员 → 人工升级），通过 input_filter 仅交接结构化摘要，并锁死 max_turns=6。"
+        }
       },
       "quickCheck": {
         "prompt": "在 OpenAI Agents SDK 中，为 handoff() 配置 input_filter（如裁剪冗余旧工具输出或只传提纯摘要）的核心工程价值是什么？",
@@ -406,7 +470,7 @@
       "protocolDrawer": {
         "drawerTitle": "协议示例 · Swarm 接力守卫与框架选型边界对照",
         "protocolLabel": "Swarm Handoff · Guarded Graph & SDK Comparison",
-        "monoPayload": "# 1. 有向交接白名单 + 跳数与防环校验\nALLOWED_HANDOFF_EDGES = {\n    \"FrontDeskRouter\": [\"BillingSpecialist\", \"TechSupportAgent\"],\n    \"BillingSpecialist\": [\"ComplianceEscalation\"],  # 禁止反向回转 FrontDeskRouter!\n    \"TechSupportAgent\": [\"ComplianceEscalation\"]\n}\n\n# 2. 多智能体编排框架边界速览 (2026)\n# OpenAI Agents SDK -> 轻量去中心化 Handoff + Guardrails + Tracing（秒级分流首选）\n# LangGraph v1.x    -> Pregel 持久状态图 + interrupt() + Time-Travel（复杂长程首选）\n# Google ADK        -> LlmAgent + 确定性工作流 + 原生一等 A2A/MCP（多语言企业首选）\n# Claude Agent SDK  -> 深度代码库与终端工程自主作业首选",
+        "monoPayload": "# 1. 单向有向交接白名单（严禁反向回踢总机）\nALLOWED_EDGES = {\n    \"FrontDesk\": [\"Billing\", \"TechSupport\"],\n    \"Billing\": [\"HumanEscalation\"],\n    \"TechSupport\": [\"HumanEscalation\"],\n}\n\n# 2. 2026 主流多智能体框架甜区速览\n# OpenAI SDK  -> 轻量 Handoff + Guardrails\n# LangGraph   -> 持久状态图 + Time-Travel\n# Google ADK  -> 确定性工作流 + 一等 A2A/MCP\n# Claude SDK  -> 深度代码库与终端工程作业",
         "annotations": [
           {
             "marker": "01",
@@ -469,14 +533,15 @@
             "headerTitle": "OpenAI Agents SDK · 受控 Handoff 填空",
             "codeLines": [
               "ALLOWED_EDGES = {",
-              "    \"FrontDeskRouter\": [\"BillingSpecialist\"],",
+              "    \"FrontDesk\": [\"BillingSpecialist\"],",
               "    \"BillingSpecialist\": [\"{{b1}}\"],",
               "}",
+              "flt = handoff_filters.remove_all_tools",
               "front_desk = Agent(",
-              "    name=\"FrontDeskRouter\",",
-              "    handoffs=[handoff(billing_agent, {{b2}}=handoff_filters.remove_all_tools)],",
+              "    name=\"FrontDesk\",",
+              "    handoffs=[handoff(billing, {{b2}}=flt)],",
               ")",
-              "result = await Runner.run(front_desk, user_input, {{b3}}=8)"
+              "res = await Runner.run(front_desk, msg, {{b3}}=8)"
             ],
             "blanks": [
               {
@@ -531,15 +596,16 @@
         }
       },
       "vaultCard": {
-        "number": 38,
+        "number": 43,
         "title": "Swarm 接力与 OpenAI Agents SDK",
-        "oneLineMantra": "Swarm 靠活跃专家直传 Handoff 降延迟，生产落地用 OpenAI Agents SDK 配有向白名单、input_filter 与 max_turns。",
-        "plainSummary": "Swarm 去中心化接力让专职 Agent 通过显式 Handoff 工具移交控制权，适合秒级多专职分流。OpenAI Agents SDK 作为其生产继任者，提供 Agent、Handoffs（含 input_filter）、Guardrails、Sessions 与 Tracing；生产必须配齐有向图防环与步数上限。",
-        "protocolTemplate": "AgentA --handoff(input_filter, on_handoff)--> AgentB [DAG Allowlist + max_turns + Guardrails + Tracing]",
+        "oneLineMantra": "Swarm 靠活跃专家直传 Handoff 压低延迟，生产用 OpenAI Agents SDK 配 DAG 白名单、input_filter 与 max_turns。",
+        "plainSummary": "【是什么】Swarm 是去中心化接力范式，当前活跃专家直接调用 Handoff 工具移交控制权；OpenAI Agents SDK 是其生产级继任者。\n【实例】客服分诊 Agent 识别出退款诉求后，经 handoff(billing_agent, input_filter=trim_noise) 直传账单专家，账单专家仅允许完结或升级人工，不可回踢分诊。\n【高频翻车】允许平级/下游双向互转且不设 max_turns，遇到边缘请求立刻触发死循环互踢皮球。",
+        "protocolTemplate": "TriageAgent --handoff(input_filter)-->\n  BillingAgent | TechAgent\n  --> HumanEscalation\nGuards: DAG whitelist + max_turns=6",
         "productionChecklist": [
-          "禁止全连通双向互转，将 Handoff 拓扑约束为单向有向图（DAG）并保留统一人工升级出口",
-          "交接时用 input_filter 过滤冗余工具载荷，并传递包含用户目标、已核实事实与约束的结构化摘要",
-          "在 Runner 强制设置 max_turns 与 Guardrails，涉及跨小时等待时外挂 Temporal/Restate 或改用 LangGraph"
+          "将所有 Handoff 拓扑收紧为单向 DAG 白名单，禁止下游专员把会话反向回踢给入口或互相循环移交",
+          "运行时强制配置 max_turns 与 max_hops 硬上限，触顶自动触发带上下文摘要的人工升级兜底",
+          "为每次 Handoff 编写 input_filter 裁剪冗余历史与大工具日志，只向下一位专家递交精炼上下文",
+          "高并发实时对话选 OpenAI Agents SDK；涉及跨小时审批与状态回溯的业务改用 LangGraph / Temporal"
         ],
         "tags": [
           "#Swarm范式",
@@ -568,8 +634,8 @@
       "codeExample": {
         "title": "OpenAI Agents SDK 受控 Handoff 与步数熔断",
         "language": "python",
-        "code": "from agents import Agent, handoff, Runner\nfrom agents.extensions import handoff_filters\n\nbilling_agent = Agent(\n    name=\"BillingSpecialist\",\n    instructions=\"处理重复扣款核查，无法解决时升级人工，禁止回转总机。\",\n    tools=[query_invoice, draft_refund],\n)\nfront_desk = Agent(\n    name=\"FrontDeskRouter\",\n    handoffs=[handoff(billing_agent, input_filter=handoff_filters.remove_all_tools)],\n)\nres = await Runner.run(front_desk, user_msg, max_turns=8)",
-        "simulatedOutput": "[Hop 1] FrontDeskRouter -> handoff(BillingSpecialist)\n[Filter] remove_all_tools 已裁剪上游 6 条冗余工具日志，仅保留结构化摘要\n[Hop 2] BillingSpecialist -> query_invoice(ORD-552) -> 输出退款草案 (turns=3/8)",
+        "code": "from agents import Agent, handoff, Runner\nfrom agents.extensions import handoff_filters\n\nbilling = Agent(\n    name=\"BillingSpecialist\",\n    instructions=\"处理重复扣款，禁回转总机。\",\n    tools=[query_invoice, draft_refund],\n)\nflt = handoff_filters.remove_all_tools\nho = handoff(billing, input_filter=flt)\ndesk = Agent(name=\"FrontDesk\", handoffs=[ho])\nres = await Runner.run(desk, msg, max_turns=8)",
+        "simulatedOutput": "[Hop 1] FrontDesk -> BillingSpecialist\n[Filter] 裁剪 6 条旧工具日志，仅留摘要\n[Hop 2] query_invoice(ORD-552) -> turns=3/8",
         "outputLabel": "轨迹输出"
       }
     },
@@ -587,20 +653,52 @@
       "hookBlock": {
         "kickerMono": "UNIT 06 · LESSON 6.4",
         "sfSymbol": "network",
-        "headline": "跨公司协作的智能体不会给你看源码和私有工具，A2A v1.0 用签名名片与有状态任务机建立信任",
-        "body": "当你的 Agent 需要委托合作航司、银行或外部部门的异构智能体办事时，双方互为黑盒。由 Linux Foundation AAIF 统一治理（并已合并 IBM ACP）的 A2A v1.0，定义了跨组织发现、验签与任务状态机的通用标准。"
+        "headline": "跨公司协作不亮源码，A2A 靠签名名片和工单互信",
+        "body": "当你自家的差旅 Agent 要去委托合作航司或银行的 Agent 改签机票时，对方绝不可能把自家数据库和提示词暴露给你。双方互为“黑盒”怎么安全协作？A2A v1.0 用带密码学签名的名片和标准工单状态机给出了统一答案。"
       },
       "conceptBlock": {
-        "sectionTitle": "A2A v1.0 能力发现、JWS 签名与不可变终态 Task 状态机",
-        "plainExplanation": "在开放协议分工中，MCP 纵向连接白盒确定性工具，而 A2A v1.0（Agent-to-Agent Protocol，现由 Linux Foundation AAIF 治理，原 IBM ACP 已于 2025 年 8 月正式并入 A2A） 负责横向连接跨团队、跨组织的黑盒对等智能体：对方不暴露内部 Prompt、记忆库与私有 MCP 工具，只通过标准接口接单交付。协作从能力发现开始：服务端在 https://<domain>/.well-known/agent-card.json 公布 Agent Card——A2A v1.0 用有序列表 supportedInterfaces（明确 url、protocolBinding 与 protocolVersion）取代了 v0.3 的顶层单 url，同时声明 capabilities（如 streaming、pushNotifications）、高层业务能力清单 skills（接收自然语言/文件/结构化 Part 由对方自主理解，不同于 MCP 的严格函数参数 Schema）与 securitySchemes；跨网调用方必须先校验 Agent Card 附带的 JWS 数字签名（signatures） 防中间人篡改端点，绝不盲信明文 JSON。任务执行围绕 A2A v1.0 Wire Enum Task 状态机 运转（全大写 TASK_STATE_* 对应 v0.3 的小写态）：新任务经 TASK_STATE_SUBMITTED 进入 TASK_STATE_WORKING；若需调用方补充材料或完成授权，转入非终态中断 TASK_STATE_INPUT_REQUIRED 或 TASK_STATE_AUTH_REQUIRED，待补齐后回到 TASK_STATE_WORKING；最终落入四个严格不可变终态之一：TASK_STATE_COMPLETED、TASK_STATE_FAILED、TASK_STATE_CANCELED 或 TASK_STATE_REJECTED。一旦进入终态禁止原地改写状态，后续追问必须关联同一 contextId 创建新 Task。",
+        "sectionTitle": "A2A v1.0 跨系统协议：Agent Card、JWS 验签与 Task 状态机",
+        "plainExplanation": "先搞清为什么有了 MCP 还需要 **A2A（Agent-to-Agent Protocol）**：**MCP** 是你家 Agent 纵向连接**自家白盒工具**（查自家数据库、读本地文件）的标准插头；而当企业 A 的采购 Agent 要去委托企业 B（比如供应商、航司、银行）的外部 Agent 办事时，两家公司互相看不到对方的提示词、记忆和内部工具——这就是**黑盒对等协作**。如今由 Linux Foundation AAIF 统一治理（已合并 IBM ACP）的 **A2A v1.0**，正是跨组织、跨框架智能体互联的通用外交协议。\n\n两个陌生 Agent 合作的第一步是“交换并验证名片”。对外提供服务的 Agent 会在固定路径 **`/.well-known/agent-card.json`** 托管一份 **Agent Card**，上面写着它支持的传输接口（`supportedInterfaces`，如 JSON-RPC / gRPC / HTTP+JSON）、擅长哪些技能（`skills`）以及认证方式。跨公网调用前有一条安全死线：**必须先校验名片上的 JWS（JSON Web Signature）数字签名**，就像验证营业执照防伪印章一样，防止中间人篡改端点把业务请求劫持到钓鱼服务器。\n\n确认身份后，所有业务协作都围绕一份有状态的 **Task（工单）**按规范的 **`TASK_STATE_*` 状态机**流转：下单后进入 `SUBMITTED → WORKING`；如果远端 Agent 办到一半发现缺证件号或需要用户二次授权，它不会硬猜也不会直接报错，而是把状态切为 **`INPUT_REQUIRED`** 或 **`AUTH_REQUIRED`** 挂起等待，补齐材料后平滑恢复执行。\n\n状态机有一条极其关键的审计铁律——**终态不可变（Terminal-is-Final）**：只要一个 Task 进入 `COMPLETED`、`FAILED`、`CANCELED` 或 `REJECTED` 这四个终态之一，它就被永久封存，任何人都不能把它重新拉回 `WORKING` 涂改历史。如果用户看完结果后想“顺便再改一下座位”，客户端必须**不传旧 `taskId`**，而是携带相同的 **`contextId`** 发起一张新 Task——既能延续会话上下文，又能保证每一笔跨组织交付的审计账本清晰不可篡改。",
         "humanViewLabel": "工程直觉视角",
-        "humanViewSummary": "先把远端 Agent 的数字签名名片（Agent Card）验明正身，再按严格工单状态机发单：处理中需要补料就暂停等你补齐，一旦结单（完成/失败/取消/拒绝）就永久封存，追问另开新单但挂同一 contextId。",
+        "humanViewSummary": "MCP 纵向连自家工具，A2A v1.0 横向连跨组织黑盒智能体：先拉取 /.well-known/agent-card.json 并强制校检 JWS 签名防伪造，再通过有状态 Task 状态机协作，严守“终态不可变、追问靠 contextId 开新单”的审计红线。",
         "modelViewLabel": "协议与运行时视图",
-        "modelViewMono": "{\n  \"name\": \"Billing Dispute Agent\",\n  \"version\": \"1.0.0\",\n  \"supportedInterfaces\": [\n    {\"url\": \"https://billing.example.com/a2a/v1\", \"protocolBinding\": \"JSONRPC\", \"protocolVersion\": \"1.0\"}\n  ],\n  \"capabilities\": {\"streaming\": true, \"pushNotifications\": true},\n  \"skills\": [{\"id\": \"refund-dispute-review\", \"name\": \"退款争议核查\"}],\n  \"signatures\": [{\"protected\": \"eyJhbGciOiJFUzI1NiIsImtpZCI6ImJpbGxpbmctMjAyNiJ9\", \"signature\": \"MEUCIQDf...\"}]\n}",
+        "modelViewMono": "{\n  \"name\": \"Billing Dispute Agent\",\n  \"version\": \"1.0.0\",\n  \"supportedInterfaces\": [{\n    \"url\": \"https://bill.example/a2a/v1\",\n    \"protocolBinding\": \"JSONRPC\",\n    \"protocolVersion\": \"1.0\"\n  }],\n  \"skills\": [{\"id\": \"refund-review\"}],\n  \"signatures\": [{\n    \"protected\": \"eyJhbGciOiJFUzI1NiJ9\",\n    \"signature\": \"MEUCIQDf...\"\n  }]\n}",
         "keyPoints": [
-          "AAIF 统一治理 A2A v1.0 并已合并 IBM ACP；A2A 用于跨组织黑盒智能体横向协作，与纵向白盒工具协议 MCP 正交互补",
-          "Agent Card 通过 /.well-known/agent-card.json 暴露 supportedInterfaces、skills 与 securitySchemes，跨网调用必须先校验 JWS signatures",
-          "A2A v1.0 Task 状态机使用 TASK_STATE_* 枚举，进入 COMPLETED/FAILED/CANCELED/REJECTED 终态后严格不可变，追问须带同 contextId 新建 Task"
+          "职责清晰边界：MCP 纵向连白盒工具与数据源，A2A v1.0（已合并 IBM ACP）横向委派跨组织黑盒智能体",
+          "能力发现走 `/.well-known/agent-card.json` 读取 `supportedInterfaces` 与 `skills`，跨网调用前必验 JWS 数字签名",
+          "协作围绕 `TASK_STATE_*` 状态机流转：缺信息或需授权切入 `INPUT_REQUIRED` / `AUTH_REQUIRED` 挂起等待补全",
+          "死守终态不可变原则：进入 `COMPLETED / FAILED / CANCELED / REJECTED` 立即封存，后续追问须带同 `contextId` 建新 Task"
+        ],
+        "hookLine": "先验签名名片确认身份，再按标准工单状态机协作，终态永久封存不篡改",
+        "paragraphs": [
+          "先搞清为什么有了 MCP 还需要 **A2A（Agent-to-Agent Protocol）**：**MCP** 是你家 Agent 纵向连接**自家白盒工具**（查自家数据库、读本地文件）的标准插头；而当企业 A 的采购 Agent 要去委托企业 B（比如供应商、航司、银行）的外部 Agent 办事时，两家公司互相看不到对方的提示词、记忆和内部工具——这就是**黑盒对等协作**。如今由 Linux Foundation AAIF 统一治理（已合并 IBM ACP）的 **A2A v1.0**，正是跨组织、跨框架智能体互联的通用外交协议。",
+          "两个陌生 Agent 合作的第一步是“交换并验证名片”。对外提供服务的 Agent 会在固定路径 **`/.well-known/agent-card.json`** 托管一份 **Agent Card**，上面写着它支持的传输接口（`supportedInterfaces`，如 JSON-RPC / gRPC / HTTP+JSON）、擅长哪些技能（`skills`）以及认证方式。跨公网调用前有一条安全死线：**必须先校验名片上的 JWS（JSON Web Signature）数字签名**，就像验证营业执照防伪印章一样，防止中间人篡改端点把业务请求劫持到钓鱼服务器。",
+          "确认身份后，所有业务协作都围绕一份有状态的 **Task（工单）**按规范的 **`TASK_STATE_*` 状态机**流转：下单后进入 `SUBMITTED → WORKING`；如果远端 Agent 办到一半发现缺证件号或需要用户二次授权，它不会硬猜也不会直接报错，而是把状态切为 **`INPUT_REQUIRED`** 或 **`AUTH_REQUIRED`** 挂起等待，补齐材料后平滑恢复执行。",
+          "状态机有一条极其关键的审计铁律——**终态不可变（Terminal-is-Final）**：只要一个 Task 进入 `COMPLETED`、`FAILED`、`CANCELED` 或 `REJECTED` 这四个终态之一，它就被永久封存，任何人都不能把它重新拉回 `WORKING` 涂改历史。如果用户看完结果后想“顺便再改一下座位”，客户端必须**不传旧 `taskId`**，而是携带相同的 **`contextId`** 发起一张新 Task——既能延续会话上下文，又能保证每一笔跨组织交付的审计账本清晰不可篡改。"
+        ],
+        "pandaTip": "碰到“想继续聊下去”的场景千万别复写旧 `taskId`——记住 `contextId` 串会话、`taskId` 锁单次不可变交付。",
+        "diagramSteps": [
+          {
+            "id": "s1",
+            "badge": "01",
+            "title": "拉取名片并验 JWS 签名",
+            "caption": "访问 /.well-known/agent-card.json，先验密码学签名再读接口与技能",
+            "sfSymbol": "person.text.rectangle.fill"
+          },
+          {
+            "id": "s2",
+            "badge": "02",
+            "title": "工单流转与按需挂起",
+            "caption": "Task 经 SUBMITTED→WORKING，缺料或需授权切 INPUT/AUTH_REQUIRED",
+            "sfSymbol": "arrow.triangle.2.circlepath.circle.fill"
+          },
+          {
+            "id": "s3",
+            "badge": "03",
+            "title": "终态封存与新单续聊",
+            "caption": "四大终态永久不可变，追加需求须携带同 contextId 创建新 Task",
+            "sfSymbol": "lock.doc.fill"
+          }
         ]
       },
       "quickCheck": {
@@ -616,7 +714,7 @@
       "protocolDrawer": {
         "drawerTitle": "协议示例 · A2A v1.0 Task 状态机流转与不可变终态规则",
         "protocolLabel": "A2A v1.0 · Task Lifecycle State Machine",
-        "monoPayload": "TASK_STATE_SUBMITTED\n   |\n   v\nTASK_STATE_WORKING  <---------------------------+\n   |          |                                 |\n   |          +--> TASK_STATE_INPUT_REQUIRED ---+ (客户端提交补充信息恢复)\n   |          +--> TASK_STATE_AUTH_REQUIRED  ---+ (客户端完成 OAuth 授权恢复)\n   |\n   +--> [不可变终态: TASK_STATE_COMPLETED | TASK_STATE_FAILED | TASK_STATE_CANCELED | TASK_STATE_REJECTED]\n\n# 终态后续追问规范：不得修改已封存 taskId，须携带同一 contextId 建新 Task\n{\"method\": \"SendMessage\", \"params\": {\"message\": {\"contextId\": \"ctx_992\", \"role\": \"user\", \"parts\": [{\"text\": \"补充查询税费明细\"}]}}}",
+        "monoPayload": "TASK_STATE_SUBMITTED\n   |\n   v\nTASK_STATE_WORKING  <-----------+\n   |    |                       |\n   |    +-> INPUT_REQUIRED -----+ (补齐材料)\n   |    +-> AUTH_REQUIRED  -----+ (补齐授权)\n   |\n   +-> [不可变终态]\n       COMPLETED | FAILED | CANCELED | REJECTED\n\n# 终态后追问：带同 contextId 建新 Task\n{\n  \"method\": \"SendMessage\",\n  \"params\": {\n    \"message\": {\n      \"contextId\": \"ctx_992\",\n      \"parts\": [{\"text\": \"补充查询税费明细\"}]\n    }\n  }\n}",
         "annotations": [
           {
             "marker": "01",
@@ -677,15 +775,16 @@
         "exercisePayload": {}
       },
       "vaultCard": {
-        "number": 39,
+        "number": 44,
         "title": "A2A v1.0 发现与 Task 状态机",
-        "oneLineMantra": "Agent Card 靠 supportedInterfaces 与 JWS 验签确立身份，Task 按 TASK_STATE_* 流转且终态不可变。",
-        "plainSummary": "A2A v1.0（AAIF 统一治理，已并入 IBM ACP）规范了跨组织黑盒智能体协作：经 /.well-known/agent-card.json 与 JWS 验签完成安全发现，通过有状态 Task 状态机处理运行与中断态，终态永久不可变，后续追问以同一 contextId 建新 Task。",
-        "protocolTemplate": "GET /.well-known/agent-card.json -> Verify JWS -> SUBMITTED -> WORKING <-> INPUT/AUTH_REQUIRED -> COMPLETED (immutable) -> New Task(same contextId)",
+        "oneLineMantra": "A2A v1.0 先验 Agent Card 的 JWS 签名确立互信，再按 TASK_STATE_* 状态机协作且严守终态不可变。",
+        "plainSummary": "【是什么】A2A v1.0（Linux Foundation AAIF，已合并 IBM ACP）是跨组织黑盒智能体协作标准：用 Agent Card 发现能力，用 Task 状态机管理异步交付。\n【实例】差旅 Agent 先验航司 agent-card.json 的 JWS 签名，发起改签 Task；改签完成进入 COMPLETED 终态后，若用户再选餐食，需带同 contextId 开新 Task。\n【高频翻车】跳过 JWS 验签被 DNS 劫持到伪造端点，或试图把已 COMPLETED 的旧 Task 改回 WORKING 导致审计账本损坏。",
+        "protocolTemplate": "GET /.well-known/agent-card.json\n  -> Verify JWS Signature\n  -> Task: SUBMITTED -> WORKING\n     -> [INPUT/AUTH_REQUIRED]\n     -> COMPLETED (Final; follow-up:\n        new taskId + same contextId)",
         "productionChecklist": [
-          "跨网发现远端 Agent Card 时强制校验 JWS signatures 与受信任公钥源，拒绝未验签端点",
-          "客户端完整实现 A2A v1.0 TASK_STATE_* 全大写枚举（含 INPUT_REQUIRED / AUTH_REQUIRED 恢复路径）",
-          "严禁修改已进入 COMPLETED/FAILED/CANCELED/REJECTED 终态的 Task，多轮延续一律同 contextId 建新 Task"
+          "跨组织调用远端 Agent 前必须校验 Agent Card 的 JWS 签名与受信任公钥来源，严禁盲信未签名名片",
+          "仅当对方为跨团队/跨组织黑盒智能体时选 A2A，自家内部白盒函数与只读数据源仍优先走 MCP",
+          "客户端完整处理 INPUT_REQUIRED 与 AUTH_REQUIRED 挂起态，引导用户补料或授权后再恢复工单",
+          "服务端与客户端严格执行终态不可变约束，终态后追加指令必须携带原 contextId 创建全新 Task"
         ],
         "tags": [
           "#A2A协议",
@@ -714,8 +813,8 @@
       "codeExample": {
         "title": "A2A v1.0 Agent Card 签名与 Task 状态流转",
         "language": "json",
-        "code": "{\n  \"name\": \"Billing Dispute Agent\",\n  \"supportedInterfaces\": [\n    {\"url\": \"https://billing.example.com/a2a/v1\", \"protocolBinding\": \"JSONRPC\", \"protocolVersion\": \"1.0\"}\n  ],\n  \"signatures\": [{\"protected\": \"eyJhbGciOiJFUzI1NiJ9\", \"signature\": \"MEUCIQDf...\"}],\n  \"taskLifecycle\": {\n    \"contextId\": \"ctx_992\",\n    \"states\": [\"TASK_STATE_SUBMITTED\", \"TASK_STATE_WORKING\", \"TASK_STATE_AUTH_REQUIRED\", \"TASK_STATE_COMPLETED\"],\n    \"terminalImmutable\": true\n  }\n}",
-        "simulatedOutput": "[Discovery] GET /.well-known/agent-card.json -> JWS ES256 验签通过\n[Task #1] SUBMITTED -> WORKING -> AUTH_REQUIRED -> 补齐 OAuth -> COMPLETED (封存不可变)\n[Follow-up] 携带同 contextId=ctx_992 新建 Task #2 查询税费明细",
+        "code": "{\n  \"name\": \"Billing Dispute Agent\",\n  \"supportedInterfaces\": [{\n    \"url\": \"https://bill.example/a2a/v1\",\n    \"protocolBinding\": \"JSONRPC\",\n    \"protocolVersion\": \"1.0\"\n  }],\n  \"signatures\": [{\"alg\": \"ES256\"}],\n  \"taskLifecycle\": {\n    \"contextId\": \"ctx_992\",\n    \"states\": [\n      \"TASK_STATE_SUBMITTED\",\n      \"TASK_STATE_WORKING\",\n      \"TASK_STATE_AUTH_REQUIRED\",\n      \"TASK_STATE_COMPLETED\"\n    ],\n    \"terminalImmutable\": true\n  }\n}",
+        "simulatedOutput": "[Discovery] agent-card.json -> JWS 验签通过\n[Task #1] SUBMITTED->WORKING->AUTH->COMPLETED\n[Follow-up] 同 contextId=ctx_992 建 Task #2",
         "outputLabel": "状态输出"
       }
     },
@@ -733,21 +832,36 @@
       "hookBlock": {
         "kickerMono": "UNIT 06 · LESSON 6.5",
         "sfSymbol": "lock.shield.fill",
-        "headline": "远端 Agent 回调一个内网 Webhook 地址，瞬间就能把你的云元数据密钥全部钓走",
-        "body": "长程跨组织 A2A 任务需要通过统一 Part、版本化 Artifact 与异步 Webhook 交付成果。如果服务端盲目请求客户端提交的 webhookUrl，或直接把内部管理员 Token 透传给外部智能体，整条安全防线会被瞬间击穿。"
+        "headline": "远端塞来一个内网 Webhook，云密钥瞬间就被钓走",
+        "body": "跨组织长任务通常靠 Webhook 异步回推结果。如果服务端不加检查就直接请求对方发来的回调地址，攻击者只要填一个云元数据内网 IP，就能借你家服务器的手把云账号临时密钥钓出去。"
       },
       "conceptBlock": {
-        "sectionTitle": "A2A v1.0 统一 Part / Artifact 模型与跨边界零信任防线",
-        "plainExplanation": "当跨组织 A2A 任务耗时数分钟到数小时时，数据交换与异步回调必须同时满足结构清晰与零信任安全（对齐 OWASP ASI07 不安全的智能体间通信）：① 统一 Part 与版本化 Artifact 数据模型：A2A v1.0 将 v0.3 分离的 TextPart / FilePart / DataPart 包装类型重构为单一统一 Part 模型，按字段直接承载文本、文件引用/字节或结构化 JSON 数据，使多模态 Message 解析更一致；任务最终产出的可交付物（如审计报告、对账单、代码补丁）封装为带版本号与 MIME 类型的 Artifact，支持增量流式追加与校验哈希；② 异步交付通道：支持 SSE 长连接订阅（适合秒到分钟级）或 Push Notification Webhook（适合跨小时异步回调）；③ Webhook SSRF 铁桶防护：服务端在向客户端注册的 webhookUrl 发起出站请求前，必须执行四重核验——强制 HTTPS、解析真实目标 IP 并拒绝全部内网/环回/链路本地及云元数据网段（127.0.0.0/8、10.0.0.0/8、172.16.0.0/12、192.168.0.0/16、169.254.169.254、::1、fc00::/7）、采用固定已验 IP 拨号防 DNS Rebinding（避免检查时解析公网 IP、发包时切回内网 IP）、并禁止自动跟随 30x 跳转，同时附带 HMAC/JWS 回调签名与时间戳防重放；④ 跨边界凭据隔离：严禁把己方内部服务 Token、数据库密钥或全量管理员凭证透传给外部黑盒 Agent！跨组织调用一律按最小 Scope 签发带受众绑定（Audience）的短时效 OAuth 2.1 Token（Client Credentials 或 OBO 委托），且将所有外部返回的 Message/Artifact 视为不可信输入重新校验。",
+        "sectionTitle": "A2A 异步交付、Webhook SSRF 防护与凭据隔离",
+        "plainExplanation": "先用白话拆解两个安全术语，零基础也能秒懂：**SSRF（服务端请求伪造）**是指攻击者给你的服务器递一个伪装成正常回调的网址——比如 `http://169.254.169.254/latest/meta-data/`（云厂商默认的内网元数据接口）或你公司内网数据库地址——诱骗你的服务器替他去访问自己本来碰不到的内网资源；而 **DNS Rebinding（DNS 重绑定）**更狡猾：攻击者域名第 1 次解析给你看合法公网 IP 骗过检查，1 秒后真正发请求时又把它改解析成内网 IP。\n\n在 **A2A v1.0** 里，规范将旧版零散的消息体统一成单一的 **`Part`** 模型，并将最终结构化交付物封装成带版本号和 MIME 类型的 **`Artifact`**（例如一份 PDF 合同或 JSON 报表）。对于跑几十分钟的跨组织异步任务，双方不等长连接，而是由调用方注册一个 **`Push Notification Webhook`**，等远端跑完把 Artifact 异步推送回来。\n\n只要你的服务端要向外部传入的 `webhookUrl` 发起回调，就必须焊死 **SSRF 四重防线**：第一，强制只允许 `https://` 且走标准端口；第二，解析域名并彻底封杀环回地址（`127.0.0.0/8`）、私有内网段（`10/8`、`172.16/12`、`192.168/16`）和云元数据地址（`169.254.169.254`）；第三，**直接固定连接刚才校验通过的那个公网 IP（Pinned IP Dial）**，彻底堵死 DNS Rebinding；第四，**关闭自动跟随 301/302 重定向**，防止对方用一次跳转把你拐进内网。\n\n另一条跨组织红线叫**零内部凭据透传（Credential Isolation）**。委托外部黑盒 Agent 办事时，绝不能图省事把自己公司的数据库密钥、管理员 API Key 或内部 JWT 直接塞进请求头传过去；只颁发绑定目标 **`audience`**、最小权限 Scope 且短时效（如 5–15 分钟）的 OAuth 委派票据。反过来，你的回调接收端每次收到推送，也必须先验 **HMAC / JWS 签名与时间戳**，拒绝重放攻击。",
         "humanViewLabel": "工程直觉视角",
-        "humanViewSummary": "交付物用统一 Part 和带版本的 Artifact 打包；别人留的 Webhook 回拨地址必须严防指向你家内网和云主机元数据接口；给外部 Agent 的通行证永远只能是短时效最小权限票据，绝不交出自家万能钥匙。",
+        "humanViewSummary": "A2A v1.0 用统一 Part 与版本 Artifact 交付跨组织成果，异步回调必过 SSRF 四重防线（HTTPS、拦内网/元数据、固定公网 IP 拨号防 DNS 重绑定、禁重定向），并严守零内部凭据透传与回调验签防重放。",
         "modelViewLabel": "协议与运行时视图",
-        "modelViewMono": "{\n  \"a2a_v1_artifact\": {\n    \"artifactId\": \"art_refund_audit_v2\",\n    \"name\": \"退款争议核查回执\",\n    \"parts\": [\n      {\"text\": \"核查结论：确认存在重复扣款，建议全额退回 128.00 USD\"},\n      {\"data\": {\"orderId\": \"ord_904\", \"approvedRefundUsd\": 128.0, \"mimeType\": \"application/json\"}}\n    ]\n  },\n  \"webhook_ssrf_guard\": {\n    \"require_https\": true,\n    \"block_cidrs\": [\"127.0.0.0/8\", \"10.0.0.0/8\", \"169.254.169.254/32\", \"fc00::/7\"],\n    \"pin_resolved_ip_against_dns_rebinding\": true,\n    \"follow_redirects\": false,\n    \"sign_header\": \"X-A2A-Signature-256 + Timestamp\"\n  }\n}",
+        "modelViewMono": "{\n  \"artifact\": {\n    \"id\": \"art_refund_audit_v2\",\n    \"parts\": [\n      {\"text\": \"确认重复扣款，退回 128 USD\"},\n      {\"data\": {\"orderId\": \"ord_904\"}}\n    ]\n  },\n  \"webhook_ssrf_guard\": {\n    \"https_only\": true,\n    \"block\": [\"10.0.0.0/8\", \"169.254.169.254\"],\n    \"pin_resolved_ip\": true,\n    \"follow_redirects\": false,\n    \"verify_header\": \"X-A2A-Signature-256\"\n  }\n}",
         "keyPoints": [
-          "A2A v1.0 采用单一统一 Part 模型替代 v0.3 的三种分离包装类型，最终交付物以带版本和 MIME 类型的 Artifact 封装",
-          "Webhook 推送必须防 SSRF：强制 HTTPS、拦截私网与 169.254.169.254 云元数据 IP、固定解析 IP 防 DNS Rebinding 并禁跟重定向",
-          "跨组织严格执行凭据隔离（零内部 Token 透传），仅发最小 Scope 短时效 OAuth 凭据，且回调必验签名防伪造与重放"
-        ]
+          "A2A v1.0 统一 `Part` 载荷并以带版本号、MIME 类型的 `Artifact` 交付成果，长任务走异步 Push Webhook 回推",
+          "发往外部 `webhookUrl` 前必过 SSRF 四重门禁：仅 HTTPS、封私网与 `169.254.169.254`、固定已验 IP 拨号、关闭重定向",
+          "跨组织零内部凭据透传：严禁外传内部数据库/管理员密钥，仅签发绑定 `audience`、最小 Scope 的短时效 OAuth 票据",
+          "Webhook 接收端必须校验请求体 HMAC / JWS 签名与时间戳窗口（如 ±5 分钟），阻断伪造回调与历史报文重放"
+        ],
+        "hookLine": "回调地址必过 SSRF 四重门禁，跨组织身份绝不透传自家内部高权密钥",
+        "paragraphs": [
+          "先用白话拆解两个安全术语，零基础也能秒懂：**SSRF（服务端请求伪造）**是指攻击者给你的服务器递一个伪装成正常回调的网址——比如 `http://169.254.169.254/latest/meta-data/`（云厂商默认的内网元数据接口）或你公司内网数据库地址——诱骗你的服务器替他去访问自己本来碰不到的内网资源；而 **DNS Rebinding（DNS 重绑定）**更狡猾：攻击者域名第 1 次解析给你看合法公网 IP 骗过检查，1 秒后真正发请求时又把它改解析成内网 IP。",
+          "在 **A2A v1.0** 里，规范将旧版零散的消息体统一成单一的 **`Part`** 模型，并将最终结构化交付物封装成带版本号和 MIME 类型的 **`Artifact`**（例如一份 PDF 合同或 JSON 报表）。对于跑几十分钟的跨组织异步任务，双方不等长连接，而是由调用方注册一个 **`Push Notification Webhook`**，等远端跑完把 Artifact 异步推送回来。",
+          "只要你的服务端要向外部传入的 `webhookUrl` 发起回调，就必须焊死 **SSRF 四重防线**：第一，强制只允许 `https://` 且走标准端口；第二，解析域名并彻底封杀环回地址（`127.0.0.0/8`）、私有内网段（`10/8`、`172.16/12`、`192.168/16`）和云元数据地址（`169.254.169.254`）；第三，**直接固定连接刚才校验通过的那个公网 IP（Pinned IP Dial）**，彻底堵死 DNS Rebinding；第四，**关闭自动跟随 301/302 重定向**，防止对方用一次跳转把你拐进内网。",
+          "另一条跨组织红线叫**零内部凭据透传（Credential Isolation）**。委托外部黑盒 Agent 办事时，绝不能图省事把自己公司的数据库密钥、管理员 API Key 或内部 JWT 直接塞进请求头传过去；只颁发绑定目标 **`audience`**、最小权限 Scope 且短时效（如 5–15 分钟）的 OAuth 委派票据。反过来，你的回调接收端每次收到推送，也必须先验 **HMAC / JWS 签名与时间戳**，拒绝重放攻击。"
+        ],
+        "pandaTip": "测 Webhook 防护别只测拦截 `127.0.0.1`——专门补一条测试：公网 URL 返回 `302 -> http://169.254.169.254/`，确认服务端会果断拒绝对方重定向。",
+        "comparisonPair": {
+          "badTitle": "常见踩坑：裸调外部 URL + 透传内部 Token",
+          "badText": "拿到客户端传来的 webhookUrl 直接 requests.post(url, allow_redirects=True)，还顺手把内部全权 Bearer Token 发给外部合作方 Agent。",
+          "goodTitle": "生产做法：四重 SSRF 拨号锁 + 最小委派票据",
+          "goodText": "校验 HTTPS 与公网 IP 后固定该 IP 拨号且禁重定向；对外只发 10 分钟有效的 audience 绑定最小 Scope 票据，接收回调强制验签验时间戳。"
+        }
       },
       "quickCheck": {
         "prompt": "为什么 A2A Webhook 防 SSRF 仅在校验 URL 时做一次域名黑名单检查还远远不够，还需要固定已校验 IP 拨号并禁止自动跟随 302 重定向？",
@@ -762,7 +876,7 @@
       "protocolDrawer": {
         "drawerTitle": "协议示例 · Webhook SSRF 校验器与凭据隔离清单",
         "protocolLabel": "A2A Security · SSRF Guard & Zero-Trust Auth",
-        "monoPayload": "def validate_and_dial_webhook(webhook_url: str, payload: bytes, secret: bytes):\n    parsed = urlparse(webhook_url)\n    assert parsed.scheme == \"https\", \"Webhook 必须强制 HTTPS\"\n    # 1. 解析并逐一校验所有 IP，拦断私网/环回/云元数据\n    ips = resolve_all_ips(parsed.hostname)\n    assert ips and all(ip.is_global and not ip.is_private and not ip.is_link_local for ip in ips)\n    # 2. 固定已验 IP 拨号（防 DNS Rebinding）+ 禁用重定向 + 签名防重放\n    ts = str(int(time.time()))\n    sig = hmac_sha256(secret, f\"{ts}.\".encode() + payload)\n    return http_post_pinned_ip(\n        ip=ips[0], host_header=parsed.hostname, path=parsed.path,\n        body=payload, headers={\"X-A2A-Timestamp\": ts, \"X-A2A-Signature\": sig},\n        allow_redirects=False, timeout=10.0\n    )",
+        "monoPayload": "def push_webhook(url: str, body: bytes, sec):\n    u = urlparse(url)\n    assert u.scheme == \"https\"\n    # 1. 逐一校验解析 IP，拦截私网与云元数据\n    ips = resolve_all_ips(u.hostname)\n    assert ips and all(ip.is_global for ip in ips)\n    # 2. 固定已验 IP 拨号 + 禁重定向 + 签名\n    ts = str(int(time.time()))\n    sig = hmac_sha256(sec, f\"{ts}.\".encode() + body)\n    hdrs = {\n        \"X-A2A-Timestamp\": ts,\n        \"X-A2A-Signature\": sig,\n    }\n    return post_pinned_ip(\n        ip=ips[0], host=u.hostname, path=u.path,\n        body=body, headers=hdrs,\n        allow_redirects=False, timeout=10.0,\n    )",
         "annotations": [
           {
             "marker": "01",
@@ -786,30 +900,45 @@
         "instruction": "审计下方跨组织 A2A 网关代码，点选全部 3 处存在 SSRF 穿透、内部高权令牌泄漏或未验签回调打款的高危代码行：",
         "items": [
           {
-            "id": "sec-1",
-            "label": "01: requests.post(client_webhook_url, json=artifact, allow_redirects=True)  # 未校验私网 IP 与跳转",
-            "detail": "直接请求外部提供的 webhookUrl 并允许 302 跳转，严重 SSRF 漏洞"
+            "id": "ln-1",
+            "label": "01 | def dispatch_a2a(webhook_url: str, art: dict):",
+            "detail": "定义跨组织 A2A 网关派发函数入口"
           },
           {
-            "id": "sec-2",
-            "label": "02: headers = {\"Authorization\": f\"Bearer {INTERNAL_DB_ADMIN_TOKEN}\"}  # 透传给外部 A2A 节点",
-            "detail": "将己方高权内部服务凭证直接转发给外部黑盒 Agent"
+            "id": "ln-2",
+            "label": "02 |     tok = oauth.issue(aud=\"a2a\", ttl=300)",
+            "detail": "签发 5 分钟短时效最小权限 OAuth 令牌"
           },
           {
-            "id": "sec-3",
-            "label": "03: token = oauth.issue_scoped_token(audience=\"billing-a2a\", scope=\"a2a:billing:invoke\", ttl=300)",
-            "detail": "按受众与最小权限签发 5 分钟短时效 OAuth 凭证"
+            "id": "ln-3",
+            "label": "03 |     hdr = {\"Auth\": f\"Bearer {DB_ADMIN_TOKEN}\"}",
+            "detail": "将内部数据库高权管理员令牌直接透传给外部黑盒 Agent"
           },
           {
-            "id": "sec-4",
-            "label": "04: @app.post(\"/a2a/webhook\") def on_cb(body): mark_refund_paid(body[\"taskId\"])  # 未验签名与时间戳",
-            "detail": "回调入口零签名校验直接触发资金打款状态变更"
+            "id": "ln-4",
+            "label": "04 |     requests.post(webhook_url, allow_redirects=True)",
+            "detail": "未校验私网 IP 且允许 302 跳转，存在严重 SSRF 漏洞"
+          },
+          {
+            "id": "ln-5",
+            "label": "05 | (空行分隔)",
+            "detail": "函数分隔空行"
+          },
+          {
+            "id": "ln-6",
+            "label": "06 | @app.post(\"/a2a/webhook\")",
+            "detail": "声明 A2A 异步结果回调路由"
+          },
+          {
+            "id": "ln-7",
+            "label": "07 | def on_cb(body): return mark_paid(body[\"id\"])",
+            "detail": "回调入口未校验签名与时间戳防重放即直接触发打款"
           }
         ],
         "correctItemIDs": [
-          "sec-1",
-          "sec-2",
-          "sec-4"
+          "ln-3",
+          "ln-4",
+          "ln-7"
         ],
         "requiresExactOrder": false,
         "successCelebration": "3 处 P0 安全漏洞全部命中！封死 Webhook SSRF、切断内部高权 Token 透传、回调强制验签防重放，边界固若金汤。",
@@ -827,25 +956,25 @@
               {
                 "id": "ln-1",
                 "lineNumber": 1,
-                "code": "def dispatch_a2a_task(remote_url: str, webhook_url: str, artifact: dict):",
+                "code": "def dispatch_a2a(webhook_url: str, art: dict):",
                 "faultCallout": null
               },
               {
                 "id": "ln-2",
                 "lineNumber": 2,
-                "code": "    scoped_tok = oauth.issue_scoped(aud=\"billing-a2a\", scope=\"a2a:invoke\", ttl=300)",
+                "code": "    tok = oauth.issue(aud=\"a2a\", ttl=300)",
                 "faultCallout": null
               },
               {
                 "id": "ln-3",
                 "lineNumber": 3,
-                "code": "    headers = {\"Authorization\": f\"Bearer {INTERNAL_DB_ADMIN_TOKEN}\"}",
-                "faultCallout": "凭据隔离击穿：严禁将内部高权管理员令牌透传给外部黑盒 Agent，必须使用上方 scoped_tok。"
+                "code": "    hdr = {\"Auth\": f\"Bearer {DB_ADMIN_TOKEN}\"}",
+                "faultCallout": "凭据隔离击穿：严禁将内部高权管理员令牌透传给外部黑盒 Agent，必须使用上方短时效 scoped tok。"
               },
               {
                 "id": "ln-4",
                 "lineNumber": 4,
-                "code": "    requests.post(webhook_url, json=artifact, allow_redirects=True)",
+                "code": "    requests.post(webhook_url, allow_redirects=True)",
                 "faultCallout": "严重 SSRF 漏洞：未拦截私网与 169.254.169.254，未固定解析 IP，且 allow_redirects=True 可被 302 跳进内网。"
               },
               {
@@ -863,7 +992,7 @@
               {
                 "id": "ln-7",
                 "lineNumber": 7,
-                "code": "def on_callback(body: dict): return mark_refund_paid(body[\"taskId\"])",
+                "code": "def on_cb(body): return mark_paid(body[\"id\"])",
                 "faultCallout": "伪造回调风险：未校验 X-A2A-Signature 签名与时间戳防重放，任意公网请求都可伪造打款完成。"
               }
             ],
@@ -877,15 +1006,16 @@
         }
       },
       "vaultCard": {
-        "number": 40,
+        "number": 45,
         "title": "A2A 异步交付与安全边界",
-        "oneLineMantra": "v1.0 用统一 Part 与版本 Artifact 交付，Webhook 死守防 SSRF/禁重定向/验签，跨组织绝不透传内部凭据。",
-        "plainSummary": "A2A v1.0 重构为单一统一 Part 模型与版本化 Artifact，支持 SSE 与 Webhook 异步交付。跨边界必须遵循 OWASP ASI07 防线：Webhook 强制 HTTPS、拦截私网与云元数据 IP、固定 IP 拨号防 DNS Rebinding、校验回调签名，且仅使用最小 Scope 短时效 OAuth 凭据。",
-        "protocolTemplate": "Artifact(Unified Parts) + Webhook(HTTPS + PublicIP Pin + NoRedirect + HMAC/JWS) + ScopedShortTTL_OAuth",
+        "oneLineMantra": "A2A 异步交付用版本化 Artifact；外呼 Webhook 死守 SSRF 四重防线与禁重定向，跨组织严禁透传内部高权凭据。",
+        "plainSummary": "【是什么】A2A v1.0 用统一 Part 和版本 Artifact 承载异步交付物，通过 Push Notification Webhook 回调通知结果，同时对出站回调与跨组织身份建立零信任安全边界。\n【实例】回调前先解析 DNS 拦截 10.0.0.0/8 与 169.254.169.254，再固定该公网 IP 建连且 follow_redirects=False；对外仅签发 10 分钟最小 Scope OAuth 票据。\n【高频翻车】放开 302 重定向被拐进云元数据接口泄密，或未验回调签名被伪造“任务成功”报文。",
+        "protocolTemplate": "Outbound Webhook Guard:\n  HTTPS only + Block Private/169.254.169.254\n  + Pinned IP Dial + follow_redirects=False\nAuth: Short-Lived Scoped OAuth(aud) + Sign",
         "productionChecklist": [
-          "Webhook 出站拨号前严格拦截 RFC1918/环回/169.254.169.254，固定已验 IP 防 DNS Rebinding 且关闭自动重定向",
-          "Webhook 接收端强制校验 HMAC/JWS 签名与时间戳窗口，所有跨 Agent 载荷按不可信输入重新鉴权",
-          "严禁跨组织透传内部管理员 Token 或数据库密钥，一律改用带 audience 绑定的最小 Scope 短时效 OAuth 凭据"
+          "所有发往外部 Webhook 的 HTTP 客户端强制禁重定向，并采用校验后固定公网 IP 拨号彻底防御 DNS Rebinding",
+          "出站 IP 过滤表必须覆盖 IPv4/IPv6 环回地址、全部 RFC1918 私网段、链路本地与 169.254.169.254 云元数据地址",
+          "跨组织调用严禁透传内部管理员 Token 或长期密钥，一律签发绑定 audience 与最小 Scope 的短时效票据",
+          "Webhook 接收接口强制验证 HMAC / JWS 签名与时间戳新鲜度，并结合 delivery_id 去重防重放"
         ],
         "tags": [
           "#A2A安全",
@@ -914,8 +1044,8 @@
       "codeExample": {
         "title": "A2A Webhook 防 SSRF 固定 IP 拨号与验签",
         "language": "python",
-        "code": "def push_a2a_webhook(url: str, body: bytes, secret: bytes):\n    parsed = urlparse(url)\n    assert parsed.scheme == \"https\"\n    ips = resolve_all_ips(parsed.hostname)\n    assert ips and all(ip.is_global and not ip.is_private and not ip.is_link_local for ip in ips)\n    ts = str(int(time.time()))\n    sig = hmac_sha256(secret, f\"{ts}.\".encode() + body)\n    return http_post_pinned_ip(\n        ip=ips[0], host=parsed.hostname, path=parsed.path,\n        body=body, headers={\"X-A2A-Timestamp\": ts, \"X-A2A-Signature\": sig},\n        allow_redirects=False, timeout=10.0,\n    )",
-        "simulatedOutput": "[Test 1] url=http://169.254.169.254/latest -> BLOCKED (non-https + link-local)\n[Test 2] url=https://partner.example/cb -> 公网 IP 固定拨号 + HMAC-SHA256 签名 -> 200 OK",
+        "code": "def push_webhook(url: str, body: bytes, sec):\n    u = urlparse(url)\n    assert u.scheme == \"https\"\n    ips = resolve_all_ips(u.hostname)\n    assert ips and all(i.is_global for i in ips)\n    ts = str(int(time.time()))\n    msg = f\"{ts}.\".encode() + body\n    sig = hmac_sha256(sec, msg)\n    hdrs = {\"X-A2A-Ts\": ts, \"X-A2A-Sig\": sig}\n    return post_pinned_ip(\n        ip=ips[0], host=u.hostname, path=u.path,\n        body=body, headers=hdrs,\n        allow_redirects=False, timeout=10.0,\n    )",
+        "simulatedOutput": "[Test 1] http://169.254.169.254 -> BLOCKED\n  (non-https + link-local metadata IP)\n[Test 2] https://partner.example/cb -> 200 OK\n  (公网 IP 固定拨号 + HMAC-SHA256 签名)",
         "outputLabel": "审计输出"
       }
     },
@@ -933,20 +1063,52 @@
       "hookBlock": {
         "kickerMono": "UNIT 06 · LESSON 6.6",
         "sfSymbol": "doc.on.doc.fill",
-        "headline": "两个编码 Agent 在同一个仓库目录里同时改代码、切分支，结果把彼此提交全覆盖没了",
-        "body": "多智能体并发研发翻车最常见的两个原因：一是口头式松散交接导致下一棒猜错前提，二是多个编码 Agent 共享同一份物理工作目录和 .git/index 索引文件，并发写入直接踩踏。"
+        "headline": "俩编码 Agent 挤在同一目录切分支，提交全覆盖了",
+        "body": "让两个编码 Agent 在同一个 Git 文件夹里同时改认证和计费模块，一分钟内就会撞出 .git/index.lock 崩溃，甚至把隔壁写了一半的代码一起 git add . 误提进自己的分支。并行研发必须软硬隔离一起上。"
       },
       "conceptBlock": {
-        "sectionTitle": "五段式自包含交接契约与 git worktree 物理隔离流水线",
-        "plainExplanation": "要让多个编码、测试与审计 Agent 像成熟工程团队一样高质量接力，需要在信息契约层和文件系统物理层同时做硬隔离。在信息契约层，淘汰“我改好了，你看看吧”这类零散对话，统一采用五段式自包含交接报告（handoff.md），保证接棒 Agent 不必反复追问即可独立续跑：① Observation（直接观察）：精确文件路径、行号、原始命令与原样输出；② Logic Chain（推理链）：从观察事实推导至决策的每一步依据；③ Caveats（边界与未查区）：明确写出假设、未覆盖区域与已知局限；④ Conclusion（结论与交付清单）：改动文件列表、变更目的与范围；⑤ Verification Method（可独立复现的验证方式）：具体构建/测试命令、预期输出与失效条件。在物理工作区层，当多个编码 Agent 并发修改同一代码库不同模块时，严禁让它们共用同一个 checkout 目录！标准工程解法是使用 git worktree：在独立分支与独立目录中为每个并行 Worker 挂载物理隔离的工作树（共享底层对象库 .git/objects，节省磁盘且秒级创建，但各自拥有独立工作区文件、独立 HEAD 与独立暂存区索引），每个 Worker 在专属目录内完成编码与独立测试后提交分支，最终由集成阶段按波次顺序 rebase/merge、执行全量回归验证，确认无误后再清理移除临时 worktree。",
+        "sectionTitle": "五段式交接契约与 git worktree 并行隔离",
+        "plainExplanation": "先看并发编码最常见的一个“物理撞车”现场：一个普通 Git 仓库目录里只有**一套工作区文件**和**一个暂存区（`.git/index`）**。如果 Worker A 和 Worker B 挤在同一个文件夹里并行开发，A 刚把分支切到 `feat/auth`、B 立马切去 `feat/bill`，不仅会瞬间报 `.git/index.lock` 锁冲突崩溃，A 顺手敲一句 `git add .` 还会把 B 改到一半的脏代码误打包提交，整个分支直接污染。\n\nGit 原生自带一把神兵利器叫 **`git worktree`**，你可以把它想象成“共用一间地下档案室（`.git/objects`），但给每位工程师在楼上各开一间独立办公室”。执行 `git worktree add ../wt-auth -b feat/auth main` 后，几乎不占额外仓库体积、秒级拉起一个完全独立的文件夹、独立分支和独立暂存区。每个并行编码 Agent 只在自己的 worktree 里改代码、跑单测，彼此物理隔离、零锁冲突。\n\n搞定了物理工位隔离，还要解决“信息交接失真”。当调研 Agent 或编码 Worker 完工时，只扔一句“改好了你看看”等于让下一棒盲猜前提。成熟工程团队统一要求交付一份**自包含的五段式 `handoff.md` 契约**，换一个全新空白上下文的 Agent 读完就能直接接手，无需翻查原始聊天记录。\n\n这五段缺一不可：**① Observation（观察证据）**列出读过的文件、日志与准确行号；**② Logic Chain（推理链）**说明为何选此方案及否决了什么；**③ Caveats（边界与未覆盖项）**坦白已知局限和没跑到的测试；**④ Conclusion（明确结论与改动清单）**给出受影响文件列表；**⑤ Verification Method（可独立复现的验证命令）**写清确切测试命令与退出码，拒绝口头保证。待各 worktree 单测全绿，主流程再按序合并、跑全量回归，并及时 `git worktree remove` 清理临时工位。",
         "humanViewLabel": "工程直觉视角",
-        "humanViewSummary": "交接一律交一份“证据—推理—局限—结论—验证命令”五段齐全的书面单据；并行写代码时用 git worktree 给每个 Agent 分一间独立工位，互不抢桌子、互不踩暂存区，干完按顺序合并验收。",
+        "humanViewSummary": "并行多智能体编码要软硬双隔离：物理上用 git worktree 为每位 Worker 分配独立目录、分支和暂存区防锁冲突与误提交；信息上统一交付包含观察证据、推理链、局限、结论和验证命令的五段式 handoff.md 无损接力。",
         "modelViewLabel": "协议与运行时视图",
-        "modelViewMono": "# 1. 为并行编码 Worker 创建物理隔离的 git worktree 与独立分支\ngit worktree add ../wt-worker-auth -b feat/worker-auth main\ngit worktree add ../wt-worker-billing -b feat/worker-billing main\n\n# 2. 各自在独立目录内编码、跑单测并写入五段式 handoff.md\n# (Observation / Logic Chain / Caveats / Conclusion / Verification Method)\n\n# 3. 集成波次：按序合并 -> 跑全量回归 -> 清理临时 worktree\ngit merge --no-ff feat/worker-auth && git merge --no-ff feat/worker-billing\npytest && git worktree remove ../wt-worker-auth && git worktree remove ../wt-worker-billing",
+        "modelViewMono": "# 1. 为并行编码 Worker 建物理隔离工作树\ngit worktree add ../wt-auth -b feat/auth main\ngit worktree add ../wt-bill -b feat/bill main\n\n# 2. 独立目录编码、单测并写五段 handoff.md\n# Observation / Logic / Caveats /\n# Conclusion / Verification Method\n\n# 3. 按序合并 -> 全量回归 -> 清理临时目录\ngit merge --no-ff feat/auth\ngit merge --no-ff feat/bill\npytest && git worktree remove ../wt-auth",
         "keyPoints": [
-          "五段式自包含交接契约（Observation / Logic Chain / Caveats / Conclusion / Verification Method）让接棒方零追问即可独立验真与续跑",
-          "git worktree 让多个并行编码 Agent 共享对象库却拥有完全独立的物理目录、分支与暂存区索引，杜绝 .git/index 竞态踩踏",
-          "每个 worktree 独立验证通过后，再在集成阶段按序合并、执行全量回归并及时清理临时工作树"
+          "严禁多个编码 Agent 共享同一 Git 工作目录或并发执行 `git add .`，否则立撞 `.git/index.lock` 并污染提交",
+          "使用 `git worktree add` 共享底层对象库并秒级隔离目录、分支与暂存区，合并且全量回归通过后立即清理",
+          "信息接力采用自包含五段式 `handoff.md`：观察证据、推理链、局限假设、明确结论与可复现验证命令",
+          "交接报告必须附带可独立执行的 `Verification Method`（精确命令与预期结果），拒绝“我测过没问题”类口头断言"
+        ],
+        "hookLine": "书面靠五段自包含 handoff.md 接力，物理靠 git worktree 一人一间独立工位",
+        "paragraphs": [
+          "先看并发编码最常见的一个“物理撞车”现场：一个普通 Git 仓库目录里只有**一套工作区文件**和**一个暂存区（`.git/index`）**。如果 Worker A 和 Worker B 挤在同一个文件夹里并行开发，A 刚把分支切到 `feat/auth`、B 立马切去 `feat/bill`，不仅会瞬间报 `.git/index.lock` 锁冲突崩溃，A 顺手敲一句 `git add .` 还会把 B 改到一半的脏代码误打包提交，整个分支直接污染。",
+          "Git 原生自带一把神兵利器叫 **`git worktree`**，你可以把它想象成“共用一间地下档案室（`.git/objects`），但给每位工程师在楼上各开一间独立办公室”。执行 `git worktree add ../wt-auth -b feat/auth main` 后，几乎不占额外仓库体积、秒级拉起一个完全独立的文件夹、独立分支和独立暂存区。每个并行编码 Agent 只在自己的 worktree 里改代码、跑单测，彼此物理隔离、零锁冲突。",
+          "搞定了物理工位隔离，还要解决“信息交接失真”。当调研 Agent 或编码 Worker 完工时，只扔一句“改好了你看看”等于让下一棒盲猜前提。成熟工程团队统一要求交付一份**自包含的五段式 `handoff.md` 契约**，换一个全新空白上下文的 Agent 读完就能直接接手，无需翻查原始聊天记录。",
+          "这五段缺一不可：**① Observation（观察证据）**列出读过的文件、日志与准确行号；**② Logic Chain（推理链）**说明为何选此方案及否决了什么；**③ Caveats（边界与未覆盖项）**坦白已知局限和没跑到的测试；**④ Conclusion（明确结论与改动清单）**给出受影响文件列表；**⑤ Verification Method（可独立复现的验证命令）**写清确切测试命令与退出码，拒绝口头保证。待各 worktree 单测全绿，主流程再按序合并、跑全量回归，并及时 `git worktree remove` 清理临时工位。"
+        ],
+        "pandaTip": "合并前习惯跑一眼 `git worktree list`，养成合并完立刻 `git worktree remove` 的习惯，防止服务器堆积几十个僵尸工作区。",
+        "diagramSteps": [
+          {
+            "id": "s1",
+            "badge": "01",
+            "title": "Worktree 独立开间",
+            "caption": "git worktree add 为每位并行 Worker 分配独立目录、分支与暂存区",
+            "sfSymbol": "folder.badge.gearshape"
+          },
+          {
+            "id": "s2",
+            "badge": "02",
+            "title": "隔离测试与五段交接",
+            "caption": "在各自目录跑单测并输出自包含五段式 handoff.md 契约报告",
+            "sfSymbol": "doc.text.magnifyingglass"
+          },
+          {
+            "id": "s3",
+            "badge": "03",
+            "title": "按序合并与回归清理",
+            "caption": "依次合并分支、跑全量回归验证通过后移除临时 worktree",
+            "sfSymbol": "checkmark.seal.fill"
+          }
         ]
       },
       "quickCheck": {
@@ -962,7 +1124,7 @@
       "protocolDrawer": {
         "drawerTitle": "协议示例 · 五段式 Handoff 契约模板与 Worktree 生命周期",
         "protocolLabel": "Handoff Contract & git worktree",
-        "monoPayload": "## 1. Observation\n- Exact paths/lines: `AuthService.swift:42-68`, command `pytest tests/auth` -> 18 passed.\n## 2. Logic Chain\n- Root cause traced from Observation #1 -> added audience claim check.\n## 3. Caveats\n- Did not test legacy v1 token fallback (deprecated).\n## 4. Conclusion\n- Modified `AuthService.swift` (+24/-6); ready for merge.\n## 5. Verification Method\n- Run `pytest tests/auth -v`; fails if `aud` mismatch returns 200.\n\n# Worktree 安全护栏\n1. 每个 worktree 绑定独立分支（Git 禁止两 worktree 同时检出同一分支）\n2. 严禁把协调元数据（handoff.md / progress.md）误提交进业务主分支\n3. 合并验证全绿后执行 `git worktree remove` + `git worktree prune`",
+        "monoPayload": "## 1. Observation\n- AuthService.swift:42-68; pytest -> 18 pass\n## 2. Logic Chain\n- From Obs #1 -> added aud claim check\n## 3. Caveats\n- Legacy v1 token fallback not tested\n## 4. Conclusion\n- AuthService.swift (+24/-6), ready to merge\n## 5. Verification Method\n- Run `pytest tests/auth -v`\n\n# Worktree 安全护栏\n1. 每棵 worktree 绑定唯一独立分支\n2. handoff.md 等元数据绝不提交进业务主干\n3. 合并全绿后执行 remove + prune 清场",
         "annotations": [
           {
             "marker": "01",
@@ -987,22 +1149,22 @@
         "items": [
           {
             "id": "wt-3",
-            "label": "git merge --no-ff feat/worker-auth && git merge --no-ff feat/worker-billing",
+            "label": "git merge --no-ff feat/auth feat/bill",
             "detail": "集成波次在主仓按序合入已完成验收的特性分支"
           },
           {
             "id": "wt-1",
-            "label": "git worktree add ../wt-auth -b feat/worker-auth main",
+            "label": "git worktree add ../wt-auth -b feat/auth",
             "detail": "创建物理隔离工作树与独占分支，消除 .git/index 竞态"
           },
           {
             "id": "wt-4",
-            "label": "pytest && git worktree remove ../wt-auth && git worktree prune",
+            "label": "pytest && git worktree remove ../wt-auth",
             "detail": "合入后执行全量回归校验，确认全绿再清理临时工作树"
           },
           {
             "id": "wt-2",
-            "label": "pytest tests/auth && write_five_part_handoff ../wt-auth/handoff.md",
+            "label": "pytest tests/auth && write_handoff.sh",
             "detail": "在独立 worktree 内完成单测并交付五段式自包含交接报告"
           }
         ],
@@ -1036,15 +1198,16 @@
         }
       },
       "vaultCard": {
-        "number": 41,
+        "number": 46,
         "title": "交接契约与 Worktree 并行隔离",
         "oneLineMantra": "信息靠五段式自包含 handoff.md 无损接力，代码靠 git worktree 为每位并行 Agent 物理隔离目录与暂存区。",
-        "plainSummary": "并行多智能体研发需要软硬双隔离：软契约采用含 Observation、Logic Chain、Caveats、Conclusion、Verification Method 的自包含交接报告；硬隔离通过 git worktree 分配独立分支与工作目录，合并回归通过后及时清理。",
-        "protocolTemplate": "git worktree add ../wt-<role> -b feat/<role> -> Self-Contained 5-Part Handoff -> Merge + Full Verify -> git worktree remove",
+        "plainSummary": "【是什么】并行多编码 Agent 的软硬双隔离方案：硬隔离用 git worktree 隔离目录、分支与暂存区；软契约用五段式 handoff.md 让空白上下文继任者无缝接手。\n【实例】同时改 auth 和 bill 时，分别 git worktree add ../wt-auth 与 ../wt-bill 独立开发并交付含 Verification Method 的交接单，合并后跑全量 pytest 再清理。\n【高频翻车】两个编码 Agent 在同一目录并发切分支与 git add .，导致 .git/index.lock 崩溃或把未完成改动误提交到错误分支。",
+        "protocolTemplate": "git worktree add ../wt-auth -b feat/auth\n  -> Edit + Test in isolated worktree\n  -> Write 5-Part handoff.md\n     (Obs/Logic/Caveats/Conclusion/Verify)\n  -> Merge + Full Test -> worktree remove",
         "productionChecklist": [
-          "多编码 Agent 并发修改同一仓库时，一律用 git worktree add 隔离目录与分支，严禁共享工作区",
-          "所有交接报告必须写明可独立执行的 Verification Method 与未覆盖 Caveats，拒绝口头断言",
-          "严禁并发场景下在共享目录使用 git add .；合并后全量回归通过即清理临时 worktree"
+          "只要存在 2 个及以上编码 Agent 并行改代码，强制使用 git worktree 分配独立目录、分支与暂存区",
+          "禁用无差别 git add .，要求按显式文件路径暂存提交，杜绝未追踪临时文件混入 PR",
+          "所有跨 Agent 交接统一执行五段式 handoff.md 模板，必须写明 Caveats 与可复现 Verification Method",
+          "建立合并后自动回收钩子：全量回归测试通过后立即执行 git worktree remove 防止磁盘与分支泄漏"
         ],
         "tags": [
           "#交接契约",
@@ -1067,8 +1230,8 @@
       "codeExample": {
         "title": "并行编码 git worktree 隔离与合并流水线",
         "language": "bash",
-        "code": "# 1. 为两名并行编码 Agent 分配独立工作目录与特性分支\ngit worktree add ../wt-auth -b feat/auth main\ngit worktree add ../wt-billing -b feat/billing main\n\n# 2. 各自在独立目录内单测并通过五段式 handoff.md 交付\n(cd ../wt-auth && pytest tests/auth) && (cd ../wt-billing && pytest tests/billing)\n\n# 3. 集成波次按序合并、全量回归并清理临时 worktree\ngit merge --no-ff feat/auth && git merge --no-ff feat/billing\npytest && git worktree remove ../wt-auth && git worktree remove ../wt-billing",
-        "simulatedOutput": "Preparing worktree (new branch 'feat/auth') -> ../wt-auth\nPreparing worktree (new branch 'feat/billing') -> ../wt-billing\ntests/auth: 18 passed | tests/billing: 22 passed | index.lock conflicts: 0\nMerged cleanly -> Full suite 146 passed -> Temporary worktrees removed",
+        "code": "# 1. 分配独立工作目录与特性分支\ngit worktree add ../wt-auth -b feat/auth main\ngit worktree add ../wt-bill -b feat/bill main\n\n# 2. 各自在隔离目录跑单测并写五段交接\n(cd ../wt-auth && pytest tests/auth)\n(cd ../wt-bill && pytest tests/bill)\n\n# 3. 按序合并、全量回归并清理工作树\ngit merge --no-ff feat/auth\ngit merge --no-ff feat/bill\npytest && git worktree remove ../wt-auth\ngit worktree remove ../wt-bill",
+        "simulatedOutput": "Preparing worktree 'feat/auth' -> ../wt-auth\nPreparing worktree 'feat/bill' -> ../wt-bill\nauth: 18 pass | bill: 22 pass | lock冲突: 0\nFull suite: 146 pass -> worktrees removed",
         "outputLabel": "终端输出"
       }
     },
@@ -1086,21 +1249,36 @@
       "hookBlock": {
         "kickerMono": "UNIT 06 · LESSON 6.7",
         "sfSymbol": "exclamationmark.shield.fill",
-        "headline": "编码 Agent 与审查 Agent 互相退单 18 轮，直到上下文塞满并把整夜预算烧光",
-        "body": "多智能体系统真正的生产考验不在一切顺利的时候，而在出现分歧、上下文逼近上限或陷入僵局的瞬间。必须预先装好防乒乓检测、软交接换棒与结构化人工升级三道终极保险。"
+        "headline": "编码和审查互相退单 18 轮，一夜预算全烧光",
+        "body": "多智能体演示时一帆风顺，真正到了线上半夜，编码 Agent 和审查 Agent 却可能因为一个理解分歧来回退单 18 轮、把上下文撑到 98% 后胡言乱语。防乒乓熔断、75% 软交接和结构化人工升级三道保险必须预装。"
       },
       "conceptBlock": {
-        "sectionTitle": "多智能体运行时三道终极保险：防环、平滑接力与人工升级",
-        "plainExplanation": "生产级多智能体运行时必须把“失败收敛”当作一等特性设计，核心由三道防线构成：① 乒乓退单与环路检测（Anti-Ping-Pong & Cycle Detection）：无论是 Swarm 同级接力还是 Coder ↔ Reviewer 评审返工，都必须维护 visited_trail、hop_count 与 (from_agent, to_agent, issue_signature) 签名历史；一旦满足 hop_count > max_hops（如 4 跳）、发现相同 (A→B→A) 环路或连续 2 轮针对同一缺陷签名返工无收敛，立刻硬熔断，绝不允许两方无休止互踢皮球；② 上下文逼近上限时的平滑软交接（Graceful Soft Handoff）：不要等到上下文占满 98%、模型开始胡言乱语才被动崩溃！当单个 Agent 上下文水位达到 70%–80% 时，主动触发软交接（Soft Handoff）——在标准五段式交接报告基础上额外写入 Remaining Work（明确下一步具体清单）、已验证事实、已修改文件路径与当前分支状态，落盘后体面退出，由全新空白上下文的继任 Agent 轻装接棒继续推进；③ 结构化人工升级包（Human Escalation Packet）：当防环熔断、预算阈值或连续失败被触发时，系统不能只抛出一句“任务失败”，而必须生成面向值班工程师的结构化升级包——包含当前已达成的安全进度、精确卡点与争议选项、失败尝试摘要、以及“是否已回滚/无脏数据残留”的安全状态确认，让人 30 秒内就能做出拍板决策并恢复流程。",
+        "sectionTitle": "防乒乓熔断、75% 软交接与结构化人工升级",
+        "plainExplanation": "先看清多智能体线上最烧钱的失控形态——**乒乓死循环（Ping-Pong Loop）**：比如编码 Agent 修了一个空指针，审查 Agent 嫌命名不够优雅打回去；编码改完命名又把原判断改丢了，审查再打回来……两方谁也没意识到自己在原地打转，一夜跑完 18 轮直接烧干月预算。防线非常简单粗暴：在编排状态里全程记录 **`visited_trail`**（走过的路径）与**缺陷签名**（例如 `(from, to, issue_signature)`），只要超过 `max_hops`、出现 `A→B→A` 环路，或者同一个缺陷连退 **2 次**，立刻触发**硬熔断**叫停。\n\n第二个隐形杀手是**上下文窗口逼近满载后的性能塌方**。在 Unit 04 我们学过注意力衰减——等上下文塞到 `95%–98%` 时，模型其实早就开始遗忘最初指令、胡乱改代码了。千万别等爆窗崩溃再抢救，而要在水位刚走到 **`70%–80%`**（黄金线约 `75%`）时，主动触发**平滑软交接（Soft Handoff）**。\n\n怎么做到“换人接棒还不丢进度”？旧 Agent 停下手里的活，输出一份极度精炼的接力包：写清已核实的事实、已经改动并通过测试的文件列表、以及最关键的 **`Remaining Work`（精确剩余清单）**；然后编排器直接拉起一个**全新空白上下文的继任 Agent**，只把这份接力包喂给它。清爽新人既零历史包袱、注意力满格，又能直接从断点接着干完剩下的活。\n\n最后，当系统真的因为乒乓僵局、预算触顶或高危分歧触发熔断时，千万别只在日志里抛一句冷冰冰的 `Task Failed`——那样值班工程师得翻半小时原始日志才知道卡在哪。标准做法是冻结安全分支并吐出一页**结构化人工升级包（Structured Escalation Packet）**：明确写出①当前已安全落盘的进度、②卡死的核心争议与 2–3 个可选拍板方案、③已失败的尝试摘要、④相关 Diff/日志路径，让值班工程师 30 秒看完就能拍板恢复。",
         "humanViewLabel": "工程直觉视角",
-        "humanViewSummary": "来回退单超过 2 轮立刻吹哨叫停；跑长任务快满 75% 内存时主动写好接力清单换清爽新人接棒；实在卡死时把争议选项和当前安全状态整理成一页简报升级给值班工程师拍板。",
+        "humanViewSummary": "给多智能体异常收敛装三道保险：用 visited_trail 与缺陷签名连退 2 次硬熔断防乒乓死循环；上下文水位到 70%–80% 时主动写 Remaining Work 软交接给空白新人；触顶僵局时保全现场并输出 30 秒可拍板的结构化人工升级包。",
         "modelViewLabel": "协议与运行时视图",
-        "modelViewMono": "{\n  \"runtime_circuit_breaker\": {\n    \"max_hops\": 4,\n    \"max_same_defect_bounces\": 2,\n    \"soft_handoff_context_ratio\": 0.75,\n    \"on_cycle_or_stall\": \"emit_structured_escalation_packet\"\n  },\n  \"escalation_packet\": {\n    \"reason\": \"PING_PONG_DETECTED (coder <-> reviewer on auth_schema x2)\",\n    \"completed_safe_state\": \"branch feat/auth clean, no prod writes\",\n    \"blocking_options\": [\"Option A: keep backward-compat field\", \"Option B: bump schema v3\"],\n    \"artifacts\": [\".agents/teamwork/coder_1/handoff.md\", \".agents/teamwork/reviewer_1/handoff.md\"]\n  }\n}",
+        "modelViewMono": "{\n  \"circuit_breaker\": {\n    \"max_hops\": 4,\n    \"same_defect_bounces\": 2,\n    \"soft_handoff_ratio\": 0.75\n  },\n  \"escalation_packet\": {\n    \"reason\": \"PING_PONG (auth_schema x2)\",\n    \"safe_state\": \"feat/auth clean\",\n    \"options\": [\n      \"A: keep compat field\",\n      \"B: bump schema v3\"\n    ],\n    \"artifacts\": [\"coder/handoff.md\"]\n  }\n}",
         "keyPoints": [
-          "记录 visited_trail 与缺陷签名历史，一旦触发 max_hops、A→B→A 成环或同缺陷连退 2 次立即熔断防乒乓",
-          "上下文达 70%–80% 水位时主动执行 Soft Handoff（附 Remaining Work 清单），换全新上下文继任者轻装续跑",
-          "触发人工升级时必须输出结构化升级包（卡点选项、失败摘要、产物路径与安全回滚态），让工程师快速拍板"
-        ]
+          "防乒乓硬熔断：编排层全程追踪 `visited_trail`、`hop_count` 与缺陷签名，成环或同缺陷连退 2 次立刻吹哨停机",
+          "75% 水位软交接（Soft Handoff）：不等 98% 爆窗塌方，水位达 `70%–80%` 即主动落盘 `Remaining Work` 换空白新人接棒",
+          "交接包必须显式区分“已验证完成项”和“精确剩余清单”，防止继任者重复返工或漏掉关键尾项",
+          "结构化人工升级包必含四要素：当前安全态、争议拍板选项、失败尝试摘要与产物路径，让工程师 30 秒内做决策"
+        ],
+        "hookLine": "同一缺陷连退两次立即吹哨，上下文到 75% 就换清爽新人接棒",
+        "paragraphs": [
+          "先看清多智能体线上最烧钱的失控形态——**乒乓死循环（Ping-Pong Loop）**：比如编码 Agent 修了一个空指针，审查 Agent 嫌命名不够优雅打回去；编码改完命名又把原判断改丢了，审查再打回来……两方谁也没意识到自己在原地打转，一夜跑完 18 轮直接烧干月预算。防线非常简单粗暴：在编排状态里全程记录 **`visited_trail`**（走过的路径）与**缺陷签名**（例如 `(from, to, issue_signature)`），只要超过 `max_hops`、出现 `A→B→A` 环路，或者同一个缺陷连退 **2 次**，立刻触发**硬熔断**叫停。",
+          "第二个隐形杀手是**上下文窗口逼近满载后的性能塌方**。在 Unit 04 我们学过注意力衰减——等上下文塞到 `95%–98%` 时，模型其实早就开始遗忘最初指令、胡乱改代码了。千万别等爆窗崩溃再抢救，而要在水位刚走到 **`70%–80%`**（黄金线约 `75%`）时，主动触发**平滑软交接（Soft Handoff）**。",
+          "怎么做到“换人接棒还不丢进度”？旧 Agent 停下手里的活，输出一份极度精炼的接力包：写清已核实的事实、已经改动并通过测试的文件列表、以及最关键的 **`Remaining Work`（精确剩余清单）**；然后编排器直接拉起一个**全新空白上下文的继任 Agent**，只把这份接力包喂给它。清爽新人既零历史包袱、注意力满格，又能直接从断点接着干完剩下的活。",
+          "最后，当系统真的因为乒乓僵局、预算触顶或高危分歧触发熔断时，千万别只在日志里抛一句冷冰冰的 `Task Failed`——那样值班工程师得翻半小时原始日志才知道卡在哪。标准做法是冻结安全分支并吐出一页**结构化人工升级包（Structured Escalation Packet）**：明确写出①当前已安全落盘的进度、②卡死的核心争议与 2–3 个可选拍板方案、③已失败的尝试摘要、④相关 Diff/日志路径，让值班工程师 30 秒看完就能拍板恢复。"
+        ],
+        "pandaTip": "把 `75%` 上下文水位设成自动换棒阈值——让清爽新人带着 `Remaining Work` 跑最后两公里，比旧窗口硬撑到 98% 靠谱十倍。",
+        "comparisonPair": {
+          "badTitle": "常见踩坑：硬撑爆窗 + 互踢 18 轮",
+          "badText": "上下文飙到 98% 仍让编码与审查反复互踢 18 轮，耗光预算后只输出一句“执行失败”，工程师翻两小时日志才搞清卡在哪个字段。",
+          "goodTitle": "生产做法：三道保险丝优雅收敛",
+          "goodText": "同缺陷连退 2 次立即硬熔断，上下文达 75% 自动写 Remaining Work 换新人接棒，僵局冻结安全分支并推送一页可拍板升级包。"
+        }
       },
       "quickCheck": {
         "prompt": "一个长程编码 Agent 在第 40 轮时上下文已占用 78%，任务还剩最后两个子模块未写完，最稳妥的工程处理方式是什么？",
@@ -1115,7 +1293,7 @@
       "protocolDrawer": {
         "drawerTitle": "协议示例 · 乒乓环路检测器与软交接/升级状态切换",
         "protocolLabel": "Multi-Agent Resilience · Anti-Loop & Escalation",
-        "monoPayload": "def guard_multi_agent_transition(state, next_agent, issue_sig):\n    # 1. 硬跳数与环路/同缺陷退单检测\n    if state.hop_count >= state.max_hops:\n        return escalate_to_human(state, reason=\"MAX_HOPS_EXCEEDED\")\n    edge_sig = (state.current_agent, next_agent, issue_sig)\n    if state.bounce_counts[edge_sig] >= 2 or is_ab_cycle(state.visited_trail, next_agent):\n        return escalate_to_human(state, reason=f\"PING_PONG_CYCLE:{edge_sig}\")\n\n    # 2. 上下文逼近上限时主动触发 Soft Handoff 换棒\n    if state.context_usage_ratio >= 0.75:\n        write_soft_handoff(state, include_remaining_work=True)\n        return spawn_fresh_successor(role=next_agent, handoff_path=state.handoff_path)\n\n    state.record_hop(next_agent, edge_sig)\n    return dispatch(next_agent)",
+        "monoPayload": "def guard_transition(state, nxt, issue_sig):\n    if state.hop_count >= state.max_hops:\n        return escalate(state, \"MAX_HOPS\")\n    edge = (state.cur, nxt, issue_sig)\n    if (\n        state.bounces[edge] >= 2\n        or is_cycle(state.trail, nxt)\n    ):\n        return escalate(state, f\"CYCLE:{edge}\")\n\n    # 75% 黄金水位主动 Soft Handoff 换棒\n    if state.ctx_ratio >= 0.75:\n        write_soft_handoff(\n            state, remaining_work=True\n        )\n        return spawn_fresh(nxt, state.handoff)\n    state.record_hop(nxt, edge)\n    return dispatch(nxt)",
         "annotations": [
           {
             "marker": "01",
@@ -1175,14 +1353,14 @@
             "language": "python",
             "headerTitle": "guard_transition.py · 防乒乓与软交接填空",
             "codeLines": [
-              "def guard_transition(state, next_agent: str, issue_sig: str):",
-              "    edge = (state.current_agent, next_agent, issue_sig)",
-              "    if state.bounce_counts[edge] >= {{b1}}:",
-              "        return {{b2}}(state, reason=\"PING_PONG_CYCLE\")",
-              "    if state.context_usage_ratio >= {{b3}}:",
-              "        write_soft_handoff(state, include_remaining_work=True)",
-              "        return spawn_fresh_successor(next_agent, state.handoff_path)",
-              "    return dispatch(next_agent)"
+              "def guard_transition(st, nxt: str, sig: str):",
+              "    edge = (st.current, nxt, sig)",
+              "    if st.bounce_counts[edge] >= {{b1}}:",
+              "        return {{b2}}(st, \"CYCLE\")",
+              "    if st.ctx_ratio >= {{b3}}:",
+              "        write_soft_handoff(st, remaining=True)",
+              "        return spawn_fresh(nxt, st.handoff)",
+              "    return dispatch(nxt)"
             ],
             "blanks": [
               {
@@ -1214,12 +1392,12 @@
               },
               {
                 "id": "tok-escalate-pkg",
-                "label": "escalate_structured_packet",
+                "label": "escalate_packet",
                 "detail": "保全现场并输出含选项与证据的升级包"
               },
               {
                 "id": "tok-force-merge",
-                "label": "force_merge_skip_review",
+                "label": "force_merge_main",
                 "detail": "跳过审查强合主分支，引入线上事故"
               },
               {
@@ -1237,15 +1415,16 @@
         }
       },
       "vaultCard": {
-        "number": 42,
+        "number": 47,
         "title": "防乒乓、软交接与人工升级",
-        "oneLineMantra": "visited_trail 与缺陷签名防乒乓熔断，75% 水位写 Remaining Work 软交接换棒，僵局输出结构化人工升级包。",
-        "plainSummary": "生产多智能体必须为异常收敛兜底：通过 max_hops、环路与同缺陷退单计数拦截乒乓死循环；在上下文达 70%–80% 时主动执行 Soft Handoff 换全新继任者；触发僵局时保全安全现场并输出含选项与证据路径的结构化人工升级包。",
-        "protocolTemplate": "if hop > max || same_bounce >= 2 -> Freeze + StructuredEscalation(options, artifacts)\nelif ctx_ratio >= 0.75 -> SoftHandoff(RemainingWork) -> FreshSuccessor",
+        "oneLineMantra": "缺陷签名连退 2 次硬熔断防乒乓，75% 水位写 Remaining Work 软交接换棒，僵局输出 30 秒可拍板人工升级包。",
+        "plainSummary": "【是什么】面向多智能体异常收敛的三重保障机制：防乒乓熔断、70%–80% 平滑软交接（Soft Handoff）与结构化人工升级包。\n【实例】审查与编码针对同一鉴权缺陷连退 2 次立即熔断；长任务上下文占用到 0.75 时落盘精确 Remaining Work 并启动空白上下文继任者。\n【高频翻车】放任上下文撑到 98% 产生严重幻觉，或熔断后只打一行 Error: failed 导致人工接管成本极高。",
+        "protocolTemplate": "if hop >= max_hops or same_bounce >= 2:\n  freeze_branch()\n  return EscalationPkg(safe, opts, files)\nelif ctx_ratio >= 0.75:\n  write_handoff(remaining_work=True)\n  return spawn_fresh_agent(handoff)",
         "productionChecklist": [
-          "所有多智能体路由与评审循环强制记录 visited_trail、hop_count 与缺陷签名，连退 2 次立即熔断",
-          "将 70%–80% 上下文水位设为自动 Soft Handoff 触发线，确保交接文档必含 Remaining Work 清单",
-          "人工升级通知必须附带：当前安全状态、阻塞争议选项、失败尝试摘要与产物文件路径"
+          "所有多 Agent 路由与评审循环强制记录 visited_trail、hop_count 与 (from, to, defect_sig) 退单计数，连退 2 次必熔断",
+          "将 70%–80% 上下文占用设为自动 Soft Handoff 触发线，生成含已验证进展与精确 Remaining Work 的交接包",
+          "触发熔断时严禁销毁中间健康产物，先冻结当前分支/快照再发起人工升级",
+          "人工升级通知必须结构化输出：当前安全进度、争议可选方案、已失败尝试摘要与关键 Diff/日志文件路径"
         ],
         "tags": [
           "#防环熔断",
@@ -1268,9 +1447,240 @@
       "codeExample": {
         "title": "防乒乓熔断 + 75% 水位软交接状态机",
         "language": "python",
-        "code": "def guard_transition(state, next_agent: str, issue_sig: str):\n    if state.hop_count >= state.max_hops:\n        return escalate_packet(state, reason=\"MAX_HOPS_EXCEEDED\")\n    edge = (state.current_agent, next_agent, issue_sig)\n    if state.bounce_counts[edge] >= 2:\n        return escalate_packet(state, reason=f\"PING_PONG:{edge}\")\n    if state.context_usage_ratio >= 0.75:\n        write_soft_handoff(state, include_remaining_work=True)\n        return spawn_fresh_successor(next_agent, state.handoff_path)\n    state.record_hop(next_agent, edge)\n    return dispatch(next_agent)",
-        "simulatedOutput": "[Check 1] edge=(coder, reviewer, auth_schema) bounce=2 -> 触发 PING_PONG 熔断\n[Escalate] 已保全 feat/auth 分支现场，生成含 2 个决策选项的结构化升级包\n[Check 2] 另一长任务 context_ratio=0.78 -> 写入 Remaining Work 并切换全新继任者",
+        "code": "def guard_transition(st, nxt: str, sig: str):\n    if st.hop_count >= st.max_hops:\n        return escalate_pkg(st, \"MAX_HOPS\")\n    edge = (st.current, nxt, sig)\n    if st.bounce_counts[edge] >= 2:\n        return escalate_pkg(st, \"PING_PONG\")\n    if st.ctx_ratio >= 0.75:\n        write_soft_handoff(st, remaining=True)\n        return spawn_fresh(nxt, st.handoff)\n    st.record_hop(nxt, edge)\n    return dispatch(nxt)",
+        "simulatedOutput": "[Check 1] (coder, rev, auth) bounce=2\n  -> 触发 PING_PONG 熔断，保全分支出升级包\n[Check 2] 长任务 ctx_ratio=0.78\n  -> 写 Remaining Work 切换全新继任者",
         "outputLabel": "熔断输出"
+      }
+    },
+    {
+      "id": "ch-06-08",
+      "pillar": "multi-agent-systems",
+      "code": "6.8",
+      "slug": "multi-agent-systems-6-8-shared-blackboard-arbitration-cross-model",
+      "title": "共享黑板、冲突仲裁与跨模型交叉审核",
+      "estimatedMinutes": 5,
+      "tags": [
+        "#共享黑板",
+        "#跨模型盲审"
+      ],
+      "hookBlock": {
+        "kickerMono": "UNIT 06 · LESSON 6.8",
+        "sfSymbol": "rectangle.on.rectangle.angled",
+        "headline": "同一模型自写自审常漏掉同类 Bug，传 5 万字聊天记录还会淹死队友",
+        "body": "多智能体协作到深水区，最常遇到三个坑：转发几万字聊天史淹死下游、俩 Agent 意见相左靠比嗓门争十轮、以及同一个模型家族自写自审漏掉同类隐蔽漏洞。共享黑板、证据仲裁和跨模型盲审专治这三病。"
+      },
+      "conceptBlock": {
+        "sectionTitle": "Artifact-First 黑板、证据权重仲裁与异构跨模型盲审",
+        "hookLine": "黑板只记产物指针，分歧按确定性证据裁决，高危交付换异构模型空白盲审",
+        "paragraphs": [
+          "先把 **Artifact-First 共享黑板（Shared Blackboard）**用办公室白板打个比方：如果团队里每做完一步，都把 5 万字完整聊天记录像击鼓传花一样原样抄送给下一个人，很快每个人桌子上都堆满废纸、根本找不到重点。共享黑板的做法是把每份正式产出（架构设计、代码 Diff、测试报告）写成带版本号的结构化文件落盘，公共黑板上**只登记“产物名、文件路径、校验哈希和两行摘要”**——谁需要看哪份文件就按指针精准读取，既省九成 Token 又绝不丢版本。",
+          "第二个高频难题是**冲突仲裁**：当 Agent A 说“接口改完了完全兼容”，Agent B 说“会破坏旧客户端”，千万别让两个模型开自由辩论赛吵上十轮——大模型辩论往往不是谁对听谁的，而是谁话术更流畅听谁的。生产仲裁器必须遵循硬性的**证据权重阶梯**：**确定性工具输出（单元测试、编译器、Schema 校验、线上日志）权重永远最高**；其次是带原文锚点的可核验文档引用；模型纯口头推断权重最低。只要单测没过，辩论写得再漂亮也是一票否决。",
+          "第三道防线专治**同源确认偏误（Same-Family Blind Spot）**：同一个模型家族（因为训练数据和偏好相似）既当写手又当评审时，写手容易漏掉的边界条件（例如并发竞态或鉴权绕过），同一个模型来审也大概率顺着原思路直接放行。对安全敏感或核心架构变更，生产团队会引入**异构跨模型盲审（Cross-Model Verification）**——例如模型家族 A 写代码，换模型家族 B 来做独立审查。",
+          "落地跨模型盲审还有一个极容易忽略的细节：**严禁把写手的自我辩解聊天史喂给评审模型**！只从共享黑板取出“原始需求、代码 Diff 与确定性测试日志”三份客观材料，放进异构模型的**全新空白上下文**里盲审。没有先入为主的辩护话术干扰，跨模型盲审对逻辑漏洞和安全隐患的拦截率会大幅跃升。"
+        ],
+        "plainExplanation": "先把 **Artifact-First 共享黑板（Shared Blackboard）**用办公室白板打个比方：如果团队里每做完一步，都把 5 万字完整聊天记录像击鼓传花一样原样抄送给下一个人，很快每个人桌子上都堆满废纸、根本找不到重点。共享黑板的做法是把每份正式产出（架构设计、代码 Diff、测试报告）写成带版本号的结构化文件落盘，公共黑板上**只登记“产物名、文件路径、校验哈希和两行摘要”**——谁需要看哪份文件就按指针精准读取，既省九成 Token 又绝不丢版本。\n\n第二个高频难题是**冲突仲裁**：当 Agent A 说“接口改完了完全兼容”，Agent B 说“会破坏旧客户端”，千万别让两个模型开自由辩论赛吵上十轮——大模型辩论往往不是谁对听谁的，而是谁话术更流畅听谁的。生产仲裁器必须遵循硬性的**证据权重阶梯**：**确定性工具输出（单元测试、编译器、Schema 校验、线上日志）权重永远最高**；其次是带原文锚点的可核验文档引用；模型纯口头推断权重最低。只要单测没过，辩论写得再漂亮也是一票否决。\n\n第三道防线专治**同源确认偏误（Same-Family Blind Spot）**：同一个模型家族（因为训练数据和偏好相似）既当写手又当评审时，写手容易漏掉的边界条件（例如并发竞态或鉴权绕过），同一个模型来审也大概率顺着原思路直接放行。对安全敏感或核心架构变更，生产团队会引入**异构跨模型盲审（Cross-Model Verification）**——例如模型家族 A 写代码，换模型家族 B 来做独立审查。\n\n落地跨模型盲审还有一个极容易忽略的细节：**严禁把写手的自我辩解聊天史喂给评审模型**！只从共享黑板取出“原始需求、代码 Diff 与确定性测试日志”三份客观材料，放进异构模型的**全新空白上下文**里盲审。没有先入为主的辩护话术干扰，跨模型盲审对逻辑漏洞和安全隐患的拦截率会大幅跃升。",
+        "pandaTip": "做跨模型盲审前检查一下输入拼接：把写手的思考过程和辩解话术全部剥离，评审瞬间犀利得多。",
+        "humanViewLabel": "工程直觉视角",
+        "humanViewSummary": "用 Artifact-First 共享黑板传递版本化产物路径替代几万字对话转发；Agent 间出现分歧时按“确定性测试 > 可核验引用 > 模型推断”的证据阶梯一锤定音；高危变更交由异构模型家族在空白上下文独立盲审，打破同源盲区。",
+        "modelViewLabel": "协议与运行时视图",
+        "modelViewMono": "{\n  \"blackboard_entry\": {\n    \"key\": \"auth_patch_v2\",\n    \"artifact_path\": \"artifacts/auth.diff\",\n    \"sha256\": \"9f2c...\",\n    \"summary\": \"Add aud check (+18/-4)\"\n  },\n  \"cross_model_review\": {\n    \"author_family\": \"model_family_A\",\n    \"reviewer_family\": \"model_family_B\",\n    \"blind_inputs\": [\"spec\", \"diff\", \"pytest\"],\n    \"evidence_rank\": [\"tests\", \"docs\", \"claim\"]\n  }\n}",
+        "keyPoints": [
+          "Artifact-First 共享黑板只存版本化产物路径、哈希与两行摘要，彻底告别 5 万字原始对话击鼓传花",
+          "冲突仲裁死守证据权重阶梯：确定性验证（单测/编译/Schema/日志）一票定音，高于引用，更高于模型口头推断",
+          "高危代码与安全策略启用异构跨模型盲审（如家族 A 写、家族 B 审），有效打破同源训练偏见与确认偏误",
+          "跨模型盲审必须空白上下文启动，仅喂入原始需求、Diff 与测试日志，严禁混入写手的自我辩解过程"
+        ],
+        "comparisonPair": {
+          "badTitle": "常见踩坑：传全量对话 + 同源辩论自审",
+          "badText": "把 5 万字聊天记录全量转给同一模型家族做代码审查，出现分歧后让两方自由辩论 8 轮比谁说服力强，结果同类并发漏洞双双漏检。",
+          "goodTitle": "生产做法：产物指针黑板 + 证据裁决 + 异构盲审",
+          "goodText": "共享黑板仅登记产物路径与摘要；测试日志不通过直接一票否决；核心变更取原始需求与 Diff 送入异构模型空白上下文独立盲审。"
+        }
+      },
+      "quickCheck": {
+        "prompt": "在多智能体代码审核中，为什么推荐用与写手不同的模型家族（Cross-Model Verification）且不附带写手的思考辩解记录来做盲审？",
+        "options": [
+          "不同模型家族的训练分布与系统性盲区不同，叠加空白上下文盲审能有效打破同源确认偏误，检出写手与同源模型共同漏掉的边界漏洞",
+          "因为模型 API 禁止同一个账号在 1 分钟内连续两次调用同一模型",
+          "为了把两套不同模型的原始聊天记录合并成一份 10 万 Token 的超大上下文"
+        ],
+        "correctIndex": 0,
+        "explanation": "同源模型在相同提示和代码模式上往往有高度相关的盲区；异构模型配合仅含需求、Diff 与确定性测试日志的盲审输入，能显著提高缺陷检出率。"
+      },
+      "protocolDrawer": {
+        "drawerTitle": "协议示例 · 黑板指针、证据加权仲裁与异构盲审",
+        "protocolLabel": "Blackboard · Arbitration & Cross-Model",
+        "monoPayload": "# 1. Artifact-First 共享黑板（仅存指针）\nboard.put(\n    key=\"auth_patch_v2\",\n    path=\"artifacts/auth.diff\",\n    summary=\"Add aud claim validation\",\n)\n\n# 2. 证据权重阶梯（高权重直接压倒低权重）\nWEIGHT = {\n    \"deterministic_test\": 100,\n    \"verified_log_or_doc\": 60,\n    \"model_opinion\": 20,\n}\n\n# 3. 异构跨模型盲审（严禁同家族 + 禁传辩解）\nassert reviewer.family != author.family\nverdict = reviewer.audit(\n    spec=board.get(\"spec\"),\n    diff=board.get(\"auth_patch_v2\"),\n    test_log=board.get(\"pytest_log\"),\n)",
+        "annotations": [
+          {
+            "marker": "01",
+            "label": "黑板只放结构化产物指针",
+            "detail": "各 Agent 通过 artifact_path 按需读取 Diff 或测试日志，彻底避免 50k Token 原始聊天史污染下游。"
+          },
+          {
+            "marker": "02",
+            "label": "确定性证据优先仲裁",
+            "detail": "当两位 Agent 意见相左时，先比拼单测结果与真实日志权重，杜绝无休止的纯语言辩论。"
+          },
+          {
+            "marker": "03",
+            "label": "异构模型 + 空白盲审",
+            "detail": "强制 reviewer.family != author.family 且屏蔽写手的冗长自辩过程，最大程度消除同源盲区。"
+          }
+        ]
+      },
+      "challenge": {
+        "archetype": "toxic_line_hunt",
+        "instruction": "审计下方多智能体评审与仲裁代码，点出全部 3 处导致上下文爆炸、同源盲审失效以及无证据瞎仲裁的高危代码行：",
+        "items": [
+          {
+            "id": "ln-1",
+            "label": "01 | def run_review(board, author):",
+            "detail": "定义多智能体评审与仲裁流程入口"
+          },
+          {
+            "id": "ln-2",
+            "label": "02 |     diff = board.read(\"auth_patch_v2\")",
+            "detail": "从共享黑板按路径读取待审补丁产物"
+          },
+          {
+            "id": "ln-3",
+            "label": "03 |     ctx = author.full_50k_raw_chat_history",
+            "detail": "把 5 万字原始对话塞进评审上下文，违背产物优先黑板原则"
+          },
+          {
+            "id": "ln-4",
+            "label": "04 |     rev = spawn(family=author.family)",
+            "detail": "使用与写手相同的模型家族自审，存在同源盲区"
+          },
+          {
+            "id": "ln-5",
+            "label": "05 |     verdict = rev.audit(diff, ctx)",
+            "detail": "执行评审并返回结构化裁决结果"
+          },
+          {
+            "id": "ln-6",
+            "label": "06 |     if verdict.conflicts:",
+            "detail": "检测评审意见是否存在分歧冲突"
+          },
+          {
+            "id": "ln-7",
+            "label": "07 |         return pick_longer_reply(verdict)",
+            "detail": "按发言字数多寡而非确定性测试证据裁决分歧"
+          }
+        ],
+        "correctItemIDs": [
+          "ln-3",
+          "ln-4",
+          "ln-7"
+        ],
+        "requiresExactOrder": false,
+        "successCelebration": "3 处协作隐患全部揪出！黑板产物指针、异构模型盲审与证据加权仲裁三管齐下，质量和成本双双拉满。",
+        "coaching": {
+          "whatHit": "漏点了转发 50k 原始对话、使用同家族模型自审或按发言长度仲裁的缺陷行。",
+          "prodBlast": "把 5 万字对话和自辩塞给同家族模型，不仅 Token 暴涨，还会放大确认偏误；按字数仲裁更会把单测挂掉的代码误判通过。",
+          "mantra": "黑板只传产物路径，高危变更换异构模型盲审，分歧仲裁永远让客观测试证据说了算。"
+        },
+        "template": "debug_line_hunt",
+        "exercisePayload": {
+          "debugHunt": {
+            "language": "python",
+            "headerTitle": "cross_model_arbiter.py · 排查 3 处评审隐患",
+            "lines": [
+              {
+                "id": "ln-1",
+                "lineNumber": 1,
+                "code": "def run_review(board, author):",
+                "faultCallout": null
+              },
+              {
+                "id": "ln-2",
+                "lineNumber": 2,
+                "code": "    diff = board.read(\"auth_patch_v2\")",
+                "faultCallout": null
+              },
+              {
+                "id": "ln-3",
+                "lineNumber": 3,
+                "code": "    ctx = author.full_50k_raw_chat_history",
+                "faultCallout": "违背 Artifact-First 黑板原则：转发 5 万字原始对话既烧 Token，又把写手偏见带进盲审。"
+              },
+              {
+                "id": "ln-4",
+                "lineNumber": 4,
+                "code": "    rev = spawn(family=author.family)",
+                "faultCallout": "同源盲区漏洞：评审与写手使用同一模型家族，极易共同漏掉同类边界缺陷，应换异构家族。"
+              },
+              {
+                "id": "ln-5",
+                "lineNumber": 5,
+                "code": "    verdict = rev.audit(diff, ctx)",
+                "faultCallout": null
+              },
+              {
+                "id": "ln-6",
+                "lineNumber": 6,
+                "code": "    if verdict.conflicts:",
+                "faultCallout": null
+              },
+              {
+                "id": "ln-7",
+                "lineNumber": 7,
+                "code": "        return pick_longer_reply(verdict)",
+                "faultCallout": "伪仲裁缺陷：未按确定性单测与日志权重裁决，反而谁话多听谁的，可能放行失败代码。"
+              }
+            ],
+            "bugLineIDs": [
+              "ln-3",
+              "ln-4",
+              "ln-7"
+            ],
+            "hintBadge": "找出 3 处评审隐患"
+          }
+        }
+      },
+      "vaultCard": {
+        "number": 48,
+        "title": "共享黑板、仲裁与跨模型盲审",
+        "oneLineMantra": "共享黑板只传版本化产物路径，分歧按确定性测试证据裁决，高危交付交异构模型空白盲审。",
+        "plainSummary": "【是什么】高可靠多智能体协作三件套：Artifact-First 黑板减少上下文膨胀，证据阶梯终结口水辩论，异构跨模型盲审消除同源确认偏误。\n【实例】核心鉴权补丁落盘为 auth_patch_v2 登记进黑板；若 pytest_passed=False 仲裁器直接否决，通过后再送给不同模型家族在空白上下文独立盲审。\n【高频翻车】转发 5 万字聊天史淹没上下文，或把写手辩解喂给同家族模型导致漏洞被顺手放行。",
+        "protocolTemplate": "Blackboard: {id, path, sha256, summary}\nArbitrate: Test/Schema > Citation > Claim\nBlindAudit(family_B != family_A,\n  inputs=[Spec, Diff, TestLog], no_chat)",
+        "productionChecklist": [
+          "多 Agent 协作统一采用 Artifact-First 共享黑板传递带版本号的产物路径与摘要，禁止转发完整聊天日志",
+          "在仲裁器中硬编码证据权重阶梯：确定性单测/编译/Schema 检查未通过时直接否决，不进入模型辩论",
+          "对鉴权、资金、数据库迁移等高危变更启用异构跨模型盲审（写手与评审分属不同模型家族）",
+          "盲审输入严格限定为原始需求、最终 Diff 与测试日志，屏蔽写手推理过程与自我辩解上下文"
+        ],
+        "tags": [
+          "#共享黑板",
+          "#跨模型盲审"
+        ]
+      },
+      "evolutionTip": {
+        "badgeMono": "协作演进 · 群聊式自由辩论 → 黑板产物共享 + 异构盲审仲裁",
+        "title": "为什么生产多智能体团队逐步放弃了“多角色群聊辩论”模式？",
+        "legacyBehavior": "早期框架流行让 4 个 Agent 在同一个群聊频道里来回发言辩论，结果上下文滚雪球膨胀到数万 Token，同源模型还容易互相迎合。",
+        "modernStandard": "2026 生产架构转向 Artifact-First 共享黑板 + 证据加权仲裁 + 异构跨模型独立盲审，大幅压低 Token 成本并显著提升真实缺陷检出率。",
+        "migrationAction": "把群聊消息转发改成共享黑板产物路径索引，为代码与安全门禁接入不同模型家族的独立盲审节点。"
+      },
+      "fsrsSeed": {
+        "cardId": "fsrs-06-08",
+        "frontPrompt": "为什么用同一个模型既当写手又当评审容易漏掉同类 Bug？共享黑板与异构跨模型盲审如何配合落地？",
+        "backAnswer": "同一模型家族共享相似训练分布与系统性盲区，带上写手辩解上下文还会放大确认偏误。配合方式：写手把 Diff 与测试日志写入 Artifact-First 共享黑板只留路径，仲裁按确定性测试>引用>推断定权，盲审派异构模型家族在空白上下文独立复核。",
+        "protocolHint": "Blackboard · Arbitration & Cross-Model",
+        "initialIntervalsDays": [
+          1,
+          3,
+          7,
+          21
+        ]
+      },
+      "codeExample": {
+        "title": "共享黑板指针 + 异构跨模型证据仲裁",
+        "language": "python",
+        "code": "def cross_verify(board, author_fam: str):\n    diff = board.read(\"auth_patch_v2\")\n    test_ok = board.read(\"pytest_passed\")\n    rev_fam = pick_other_family(author_fam)\n    # 异构家族空白盲审，不传写手聊天记录\n    audit = run_blind_audit(\n        family=rev_fam,\n        inputs={\"diff\": diff, \"ok\": test_ok},\n    )\n    if not test_ok:\n        return {\"pass\": False, \"by\": \"test\"}\n    return {\"pass\": audit.ok, \"by\": rev_fam}",
+        "simulatedOutput": "[Board] 读取 auth_patch_v2 (1.4KB, 非 50k 对话)\n[Audit] author=FamilyA -> blind=FamilyB\n[Arbiter] pytest=PASS, FamilyB 检出 1 处边界漏判\n[Result] pass=False, by=FamilyB (拦截成功)",
+        "outputLabel": "盲审输出"
       }
     }
   ]

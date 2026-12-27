@@ -301,7 +301,7 @@ extension AppStateStore {
         let existing = SharedWidgetSnapshotStore.load()
         return WidgetStudySnapshot(
             updatedAt: now, activePillar: activePillar, streakDays: streakDays, freezeShields: freezeShields,
-            completedChapters: completedChapterIDs.count, totalChapters: manifest?.totalChapters ?? 56,
+            completedChapters: completedChapterIDs.count, totalChapters: manifest?.totalChapters ?? 64,
             dueReviewCount: resolvedWidgetDueCount(now: now), activeFlashcardIndex: 0, isFlashcardFlipped: false,
             nextChapterCode: nextChapter.code, nextChapterTitle: nextChapter.title,
             totalFlashcards: max(0, flashcards.count), studioPreference: existing.studioPreference,

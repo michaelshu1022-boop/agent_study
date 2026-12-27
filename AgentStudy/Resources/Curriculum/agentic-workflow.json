@@ -19,21 +19,36 @@
       "hookBlock": {
         "kickerMono": "UNIT 05 · LESSON 5.1",
         "sfSymbol": "arrow.triangle.branch",
-        "headline": "把固定审批流程硬塞给完全自主 Agent，只会换来不可预测的延迟和翻倍账单",
-        "body": "生产系统最关键的架构决策不是“怎么让 Agent 更聪明”，而是分清哪些步骤该交给确定性代码路径（Workflow），哪些局部难题才值得放权给动态探索循环（Autonomous Agent）。"
+        "headline": "固定审批流硬塞给自主 Agent，只会又慢又贵",
+        "body": "同样是做合同审查，把步骤写死的代码流水线 1 秒就能跑完、几分钱搞定；交给自由发挥的自主 Agent 却可能乱跳步骤、多绕十轮。先分清 Workflow 与 Agent 的边界，系统才稳得住。"
       },
       "conceptBlock": {
-        "sectionTitle": "Anthropic Workflows vs Agents 与生产混合架构",
-        "plainExplanation": "Anthropic 在 Building Effective Agents 中划清了智能体系统最重要的架构边界：Workflows（工作流）由预先编排好的确定性代码路径驱动 LLM 与工具调用，路径可预测、成本与延迟有界；Autonomous Agents（自主智能体）由 LLM 在运行时动态决定调什么工具、何时停止以及如何改错，只适合步骤数无法预先写死的开放任务。2025–2026 年绝对主流是生产混合架构（Production Hybrid）：外层用确定性状态图/工作流锁死业务边界、鉴权、预算与验收门禁，仅在需要语义探索或代码修复的局部节点内嵌有界 Agent 循环。在 Workflow 层面，有五种经实战验证的经典编排模式：① Prompt Chaining（顺序链）：把大任务拆成多个小步骤并在步间插入确定性 Schema 校验 Gate；② Routing（意图路由）：先分类再分派至专属 Prompt/工具集或按复杂度分流小/大模型；③ Parallelization（并行化）：分为 Sectioning（任务分片并发降墙钟延迟）与 Voting（多视角独立投票提召回）；④ Orchestrator-Workers（动态编排-执行者）：子任务集合在运行前无法静态写死时，由中控动态拆解并汇聚校验；⑤ Evaluator-Optimizer（评估-优化闭环）：由生成端与独立评估端按客观 Rubric 迭代改进。选型铁律：能用确定性 Workflow 稳定解决的环节，就绝不轻易放权给无界自主循环。",
+        "sectionTitle": "Workflows 与自主 Agents 的生产混合边界",
+        "plainExplanation": "先用日常工程场景分清两个词：**Workflow（确定性工作流）**像工厂流水线或代码里的 `if/else` 流程图——第 1 步抽字段、第 2 步查规则、第 3 步出结论，每一步谁来干、走哪条线全由工程师写死，大模型只在某个工位里负责“读懂文字”。而 **Autonomous Agent（自主智能体）**更像派一位工程师去查陌生线上故障：具体要读哪几个文件、查哪条日志，事先根本写不死，只能把工具交给他，让他按每一步的反馈自己决定下一步。\n\nAnthropic 在《Building Effective Agents》里总结过一条非常实在的工程分界线：只要任务路径能预先画清，就优先用确定性 Workflow，因为延迟、成本和合规审计全在掌控里；只有遇到多源调研、代码排障这类“走一步看一步”的开放难题，才值得把控制权交给模型循环。如果把固定流程硬塞给挂着几十个工具的无界 Agent，模型既可能漏掉必检环节，又容易反复试错把账单翻倍。\n\n确定性工作流最常用的是**五大编排积木**：**Prompt Chaining（顺序链）**把长任务拆成多步并在步间加校验门禁；**Routing（路由）**先判断请求类型再分流到专职链路；**Parallelization（并行化）**同时跑多组独立检查再合并结果；**Orchestrator-Workers（动态编排）**把大任务拆给子执行器；**Evaluator-Optimizer（评估优化）**则让生成与校验迭代打磨质量。\n\n真实生产系统极少走极端二选一，主流标准是 **Production Hybrid（混合架构）**：外层用确定性状态图把身份鉴权、预算上限、合规审批和格式门禁焊死，绝不给模型绕过的机会；只在真正出现语义模糊（例如非标免责条款）或需要自主排查的局部节点里，才嵌入带 `max_steps` 与 `max_cost_usd` 上限的有界 Agent 循环。",
         "humanViewLabel": "工程直觉视角",
-        "humanViewSummary": "外层用确定性流水线把权限、成本和审批焊死，里面按需拼装顺序链、路由、并行分片、动态编排或评估优化五块积木，只在真正开放探索的节点里放进有界 Agent 循环。",
+        "humanViewSummary": "先把“固定流水线”和“开放探索”分开看：能画出确定流程图的步骤全交给外层确定性工作流，锁死权限、预算和审批门禁；只有遇到事先写不死的模糊条款或排障节点，才局部嵌入带步数和费用上限的有界 Agent 循环。",
         "modelViewLabel": "协议与运行时视图",
-        "modelViewMono": "{\n  \"architecture_decision_tree\": {\n    \"step_1_deterministic_path\": \"Workflow (Chaining | Routing | Parallelization | Orchestrator-Workers | Evaluator-Optimizer)\",\n    \"step_2_open_ended_subtask\": \"Bounded Autonomous Loop (max_steps + max_cost + doom_loop_breaker)\",\n    \"production_hybrid_2026\": {\n      \"outer_shell\": \"Deterministic StateGraph (auth, budget, HITL, SLA)\",\n      \"inner_nodes\": [\"Deterministic Gate\", \"Bounded Tool Loop (only where needed)\"]\n    }\n  }\n}",
+        "modelViewMono": "{\n  \"outer_shell\": \"Deterministic StateGraph\",\n  \"fixed_patterns\": [\n    \"Chaining\",\n    \"Routing\",\n    \"Parallelization\",\n    \"Orchestrator-Workers\",\n    \"Evaluator-Optimizer\"\n  ],\n  \"inner_node\": {\n    \"mode\": \"bounded_agent_loop\",\n    \"max_steps\": 4,\n    \"max_cost_usd\": 0.25\n  }\n}",
         "keyPoints": [
-          "Workflow 由确定性代码控路径、延迟与成本有界；Autonomous Agent 由模型动态决策，适合步骤不可预测的开放探索",
-          "Anthropic 五大经典编排模式：Prompt Chaining、Routing、Parallelization、Orchestrator-Workers、Evaluator-Optimizer",
-          "生产主流是 Hybrid 混合架构：确定性外层工作流锁边界与预算，局部节点按需嵌入有界 Agent 循环"
-        ]
+          "先问“步骤能否提前画成流程图”：能画清的用确定性 Workflow，写不死的开放探索才进有界 Agent",
+          "Anthropic 五大编排积木（顺序链、路由、并行、动态编排、评估优化）能覆盖八成以上企业业务",
+          "线上标配 Hybrid 架构：外层状态图锁死鉴权、预算与合规门禁，内层仅在局部难题启用有界循环",
+          "每种编排都要配防线：步间加 Schema Gate、路由加兜底分支、并行设扇出帽、反思锁死迭代上限"
+        ],
+        "hookLine": "能提前画出固定流程图的活，千万别让 Agent 自由发挥",
+        "paragraphs": [
+          "先用日常工程场景分清两个词：**Workflow（确定性工作流）**像工厂流水线或代码里的 `if/else` 流程图——第 1 步抽字段、第 2 步查规则、第 3 步出结论，每一步谁来干、走哪条线全由工程师写死，大模型只在某个工位里负责“读懂文字”。而 **Autonomous Agent（自主智能体）**更像派一位工程师去查陌生线上故障：具体要读哪几个文件、查哪条日志，事先根本写不死，只能把工具交给他，让他按每一步的反馈自己决定下一步。",
+          "Anthropic 在《Building Effective Agents》里总结过一条非常实在的工程分界线：只要任务路径能预先画清，就优先用确定性 Workflow，因为延迟、成本和合规审计全在掌控里；只有遇到多源调研、代码排障这类“走一步看一步”的开放难题，才值得把控制权交给模型循环。如果把固定流程硬塞给挂着几十个工具的无界 Agent，模型既可能漏掉必检环节，又容易反复试错把账单翻倍。",
+          "确定性工作流最常用的是**五大编排积木**：**Prompt Chaining（顺序链）**把长任务拆成多步并在步间加校验门禁；**Routing（路由）**先判断请求类型再分流到专职链路；**Parallelization（并行化）**同时跑多组独立检查再合并结果；**Orchestrator-Workers（动态编排）**把大任务拆给子执行器；**Evaluator-Optimizer（评估优化）**则让生成与校验迭代打磨质量。",
+          "真实生产系统极少走极端二选一，主流标准是 **Production Hybrid（混合架构）**：外层用确定性状态图把身份鉴权、预算上限、合规审批和格式门禁焊死，绝不给模型绕过的机会；只在真正出现语义模糊（例如非标免责条款）或需要自主排查的局部节点里，才嵌入带 `max_steps` 与 `max_cost_usd` 上限的有界 Agent 循环。"
+        ],
+        "pandaTip": "评审新需求先拿纸画流程图：90% 的分支都能画死时，先用 Workflow 上线，千万别一上来就叠全自主多 Agent。",
+        "comparisonPair": {
+          "badTitle": "常见踩坑：全盘放权给无界 Agent",
+          "badText": "把固定的合同合规审核整套扔给一个挂 40 个工具的无界 Agent，结果模型偶尔跳过隐私审查、反复重读全文，延迟飙到 15 秒且账单翻倍。",
+          "goodTitle": "生产做法：外层确定性 + 局部有界探索",
+          "goodText": "外层用顺序链与并行规则锁死 OCR、必填校验和标准审查，只有检出语义模糊条款时，才对该条款启动 max_steps=4、预算 $0.25 的有界循环。"
+        }
       },
       "quickCheck": {
         "prompt": "一个合同审查系统固定包含“OCR 提取条款 → 校验必填 JSON 字段 → 按风险等级并发查 3 组法务规则 → 输出审批单”四步，为什么首选 Workflow 而非完全自主 Agent？",
@@ -48,7 +63,7 @@
       "protocolDrawer": {
         "drawerTitle": "协议示例 · 五大编排模式适用边界与失效防线",
         "protocolLabel": "Anthropic · 5 Workflow Patterns",
-        "monoPayload": "1. Prompt Chaining:     Step1 -> [Schema Gate] -> Step2       # 防级联幻觉\n2. Routing:             Router -> (FAQ小模型 | 退款专链 | 人工兜底) # 配置信度阈值\n3. Parallelization:     Split -> [Branch A | B | C] -> Merge  # 配总Token上限与短路\n4. Orchestrator-Workers: Plan -> Dynamic Fan-Out -> Synthesize # 配最大扇出上限\n5. Evaluator-Optimizer: Generate <-> Deterministic/Blind Eval # 配 max_iterations\n\n# 生产混合架构原则\nRule: Deterministic Outer Workflow + Bounded Inner Agent Loop",
+        "monoPayload": "# Anthropic 五大编排模式与对应防线\n1. Chaining:  S1 -> [Schema Gate] -> S2\n2. Routing:   Router -> 专链 | 人工兜底\n3. Parallel:  Split -> [A|B|C] -> Merge\n4. Orch-Work: Plan -> 限流扇出 -> 汇总\n5. Eval-Opt:  Gen <-> 客观校验 (限轮次)\n\n# 2026 生产混合架构铁律\nOuter: Deterministic Graph (Auth/SLA)\nInner: Bounded Loop (仅局部开放节点)",
         "annotations": [
           {
             "marker": "01",
@@ -111,22 +126,22 @@
                 "id": "step-1",
                 "stepLabel": "Step 1",
                 "actor": "Deterministic OCR",
-                "eventSummary": "抽取合同文本为 14 条结构化条款并通过必填 Schema Gate",
-                "stateSnapshot": "{\"clauses\": 14, \"schema_valid\": true, \"cost_usd\": 0.002}"
+                "eventSummary": "抽取 14 条合同条款并通过必填 Schema 校验门禁",
+                "stateSnapshot": "{\"clauses\": 14, \"schema_ok\": true, \"usd\": 0.002}"
               },
               {
                 "id": "step-2",
                 "stepLabel": "Step 2",
                 "actor": "Parallel Sectioning",
-                "eventSummary": "并发执行价格、免责、隐私 3 组规则检查，汇总结果",
-                "stateSnapshot": "{\"pricing\": \"PASS\", \"liability\": \"AMBIGUOUS\", \"privacy\": \"PASS\"}"
+                "eventSummary": "并发跑价格、免责、隐私 3 组规则并汇总结果",
+                "stateSnapshot": "{\"price\": \"PASS\", \"liab\": \"AMBIG\", \"priv\": \"PASS\"}"
               },
               {
                 "id": "step-3",
                 "stepLabel": "Step 3",
                 "actor": "Outer Hybrid Router",
-                "eventSummary": "检测到 1 项语义模糊风险，读取路由策略准备派发下一节点",
-                "stateSnapshot": "{\"ambiguous_count\": 1, \"max_steps\": 4, \"max_cost_usd\": 0.25}"
+                "eventSummary": "检出 1 条语义模糊风险，准备派发下一节点",
+                "stateSnapshot": "{\"ambig\": 1, \"max_steps\": 4, \"budget\": 0.25}"
               }
             ],
             "predictPrompt": "基于当前状态快照，Outer Hybrid Router 下一步应该触发什么操作？"
@@ -134,15 +149,16 @@
         }
       },
       "vaultCard": {
-        "number": 29,
+        "number": 33,
         "title": "Workflows 与自主 Agents 选型",
-        "oneLineMantra": "能用确定性 Workflow 就别上无界 Agent；生产标配是“外层确定性状态图 + 局部有界循环”。",
-        "plainSummary": "Anthropic 五大编排模式（Prompt Chaining、Routing、Parallelization、Orchestrator-Workers、Evaluator-Optimizer）覆盖绝大多数可控业务路径。2026 生产主流为 Hybrid 架构：外层锁死预算、权限与门禁，局部探索节点嵌入有界 Agent。",
-        "protocolTemplate": "Outer Deterministic Graph (Auth + Budget + Gate) -> [Chaining | Routing | Parallel | Bounded Loop]",
+        "oneLineMantra": "能用确定性 Workflow 就绝不上无界 Agent；生产标配是“外层确定性状态图 + 局部有界循环”。",
+        "plainSummary": "【是什么】Workflow 由代码写死执行顺序，模型只在固定工位处理语义；Autonomous Agent 由模型根据工具反馈现场决定下一步。\n【实例】合同审查中，OCR、字段校验、标准规则检查走固定顺序链+并行分片（1 秒内、几分钱）；仅遇到模糊免责条款时，才进入 max_steps=4 的有界法务 Agent。\n【高频翻车】把固定审批流丢给挂 40 个工具的无界 Agent，极易跳步漏检、路径漂移且成本失控。",
+        "protocolTemplate": "Outer Deterministic Graph (Auth + Budget)\n  -> [Chaining | Routing | Parallel]\n  -> if ambiguous:\n       BoundedLoop(max_steps=4, max_usd=0.25)\n  -> Deterministic Gate -> Output",
         "productionChecklist": [
-          "需求评审先问“步骤是否可预先画出状态图”，能画出的优先采用确定性 Workflow",
-          "每类编排模式必须配套对应防线：步间 Schema Gate、路由置信度兜底、并行扇出上限与评估迭代上限",
-          "仅在代码定位、多源深度研究等开放子任务中内嵌带四重停机的有界自主循环"
+          "架构评审第一问：业务路径能否预先画成状态图？能画清的步骤一律写进确定性代码，不交给模型自由猜流程",
+          "外层工作流必须硬锁鉴权、预算天花板、人工审批节点与输出格式校验，模型无权跳过外层门禁",
+          "局部开放探索节点必须挂载四重停机（max_steps / max_cost_usd / 超时 / 重复调用熔断）与最小工具集",
+          "五大积木各配对应防线：Chaining 配步间 Gate、Routing 配低置信兜底、Parallel 配扇出上限、Eval-Opt 配最大轮次"
         ],
         "tags": [
           "#工作流编排",
@@ -169,10 +185,10 @@
         ]
       },
       "codeExample": {
-        "title": "Hybrid 混合编排：确定性外框 + 局部有界探索",
+        "title": "Hybrid 混合编排：确定性外框 + 局部探索",
         "language": "python",
-        "code": "def review_contract(doc_bytes: bytes) -> dict:\n    clauses = ocr_extract(doc_bytes)\n    if not validate_clause_schema(clauses):\n        return {\"status\": \"REJECTED\", \"reason\": \"schema_invalid\"}\n    checks = run_parallel([\n        lambda: check_pricing(clauses),\n        lambda: check_liability(clauses),\n        lambda: check_privacy(clauses),\n    ])\n    if any(c.ambiguous for c in checks):\n        return bounded_legal_agent(clauses, max_steps=4, max_cost_usd=0.25)\n    return build_approval_packet(checks)",
-        "simulatedOutput": "[Gate 1] OCR + Schema 校验通过 (14 条款, 180ms)\n[Parallel] pricing=PASS | liability=AMBIGUOUS | privacy=PASS (420ms)\n[Bounded Loop] 仅对 liability 条款启动有界 Agent (steps=2/4, cost=$0.04)\n[Output] status=READY_FOR_SIGN, total_latency=1.18s",
+        "code": "def review_contract(doc_bytes: bytes) -> dict:\n    clauses = ocr_extract(doc_bytes)\n    if not check_schema(clauses):\n        return {\"status\": \"REJECTED\"}\n    checks = run_parallel([\n        lambda: check_pricing(clauses),\n        lambda: check_liability(clauses),\n        lambda: check_privacy(clauses),\n    ])\n    if any(c.ambiguous for c in checks):\n        return legal_agent(\n            clauses, max_steps=4, max_usd=0.25\n        )\n    return build_approval_packet(checks)",
+        "simulatedOutput": "[Gate 1] OCR + Schema 通过 (14条, 180ms)\n[Parallel] 价格=PASS 免责=AMBIG 隐私=PASS\n[Agent] 仅审免责条款 (2/4步, $0.04)\n[Output] READY_FOR_SIGN, 耗时 1.18s",
         "outputLabel": "运行输出"
       }
     },
@@ -190,20 +206,52 @@
       "hookBlock": {
         "kickerMono": "UNIT 05 · LESSON 5.2",
         "sfSymbol": "arrow.triangle.swap",
-        "headline": "把 20 类业务规则全揉进同一个大 Prompt，既贵又慢还会彼此干扰",
-        "body": "Routing 与 Prompt Chaining 是工作流里性价比最高的两招：前者靠结构化分类器把请求精准分流到专属小模型或专职链路，后者靠步间确定性 Gate 把长任务拆细并在错误蔓延前及时拦截。"
+        "headline": "20 套规则揉进一个大 Prompt，又贵又爱串台",
+        "body": "把查 FAQ、退全款、查报错日志全塞进同一个超级客服 Prompt，不仅每次请求白烧几千 Token，还容易把普通咨询误判成直接退款。先路由分流、再拆步加门禁，才是最稳的性价比方案。"
       },
       "conceptBlock": {
-        "sectionTitle": "结构化意图路由、确定性 Gate 与条件边映射",
-        "plainExplanation": "在多业务、高并发 Agent 系统中，Routing 与 Chaining 往往联手承担 80% 的生产流量。在 Routing 阶段，入口路由器强制使用 JSON Schema（strict: true）输出结构化分流决策，至少包含 intent（限定枚举）、confidence（0.0–1.0 置信度）与 complexity_tier（简单/标准/复杂）：高置信简单咨询直接走廉价低延迟小模型 FAQ 链；专业退款、订单查询等分派给仅挂载 2–4 个专属工具的精简链（避免无关工具干扰选择）；一旦 confidence 低于阈值（如 < 0.75）或命中未覆盖长尾意图，条件边立刻切入 fallback_general 澄清节点或人工兜底队列，绝不硬猜执行写操作。在 Chaining 阶段，每一步只聚焦单一目标（如“抽取字段 → 规则校验 → 生成回复”），并在相邻两步之间插入纯代码确定性 Gate（JSON Schema 校验、金额范围检查、正则格式校验）：通过才放行下一步，失败则携带精确报错局部重试（受 max_retries 限制）或触发降级，彻底阻断上游幻觉向下游级联放大。在图编排实现（如 LangGraph add_conditional_edges）中，所有条件路由函数必须声明穷尽路由映射表并保留默认兜底分支，杜绝运行时出现未命中键异常。",
+        "sectionTitle": "结构化意图路由、条件边与步间 Gate",
+        "plainExplanation": "可以把 **Routing（意图路由）**想象成医院的导诊台：病人进门先花 10 秒分诊——感冒去全科、胸痛去急诊、拿报告去自助机，绝不会让一位全科医生随身背着全院手术器械接诊所有人。对应到 Agent 系统里，就是在入口放一个轻量分类器，先判断用户想干什么，再通过**条件边（Conditional Edge）**把请求送进最合适的那条专职流水线。\n\n为什么不能把所有规则和 30 个工具塞进一个大 Prompt？一来每次简单问答都要重复塞入海量规则，首字延迟高、账单暴涨；二来工具一多，模型极易“串台”调错写接口。生产级路由器不让模型自由发挥，而是强制用 `strict: true` 的 JSON Schema（第 1.5 课学过的受限解码）只输出限定枚举的 `intent` 和 `confidence` 置信度：简单 FAQ 交给便宜快模型，退款专线只挂 2–4 个必要工具。\n\n路由设计最容易漏掉的是**低置信度兜底**。用户一句话含糊其辞（例如“帮我处理一下昨天的单子”）时，绝不能硬猜去调退款或删单接口。工程上要设定明确阈值——例如 `confidence < 0.75` 或命中 `unknown` 时，条件边立刻切入“追问澄清”或“转人工客服”，把误操作风险拦在写接口门外。\n\n分流进入 **Chaining（顺序链）**后，原则是“每步只干一件事”，并在相邻两步之间放一道纯代码写的**确定性 Gate（安检门）**。例如第 1 步从对话里抽取订单号和退款金额，第 2 步调退款 API 之前，先由纯代码检查订单号是否符合正则、金额是否 `> 0` 且不超过实付金额；通不过就带着精确报错在上限内局部重抽，绝不把上游幻觉直接喂给下游。",
         "humanViewLabel": "工程直觉视角",
-        "humanViewSummary": "入口先用严格枚举分类器做分流，把握不够就走澄清或人工兜底；进入具体流水线后，每一步只做一件事，两步之间放一道纯代码安检门拦住上游胡说八道。",
+        "humanViewSummary": "像医院导诊台一样，先用严格 JSON Schema 路由器把流量按意图和置信度分流到轻量专职链路，把握低于阈值就追问澄清绝不硬猜；进入多步顺序链后，每步专注一件事，相邻两步间用纯代码 Gate 拦住脏字段。",
         "modelViewLabel": "协议与运行时视图",
-        "modelViewMono": "{\n  \"router_output_schema\": {\n    \"intent\": \"refund_dispute | tech_support | faq_simple | unknown\",\n    \"confidence\": 0.89,\n    \"complexity_tier\": \"standard\"\n  },\n  \"conditional_edge_policy\": {\n    \"if confidence < 0.75 or intent == 'unknown'\": \"route_clarify_or_human\",\n    \"elif intent == 'faq_simple'\": \"fast_small_model_chain\",\n    \"elif intent == 'refund_dispute'\": \"refund_chain_with_schema_gate\",\n    \"else\": \"tech_rag_chain\"\n  }\n}",
+        "modelViewMono": "{\n  \"router_output\": {\n    \"intent\": \"refund | tech | faq | unknown\",\n    \"confidence\": 0.89,\n    \"tier\": \"standard\"\n  },\n  \"edge_policy\": {\n    \"conf < 0.75\": \"clarify_fallback\",\n    \"faq\": \"fast_small_model\",\n    \"refund\": \"refund_chain_with_gate\"\n  }\n}",
         "keyPoints": [
-          "路由器必须输出受枚举约束的结构化决策（intent + confidence），低置信度一律走澄清或 fallback 分支",
-          "不同路由分支隔离各自的 Prompt 与最小工具集，并按复杂度匹配小模型/大模型以优化延迟和成本",
-          "Prompt Chaining 步间必须设置纯代码确定性 Gate，防止上游幻觉在多步链条中级联放大"
+          "入口路由器强制用 `strict: true` Schema 输出限定枚举 `intent` 与 `confidence`，拒绝自由文本解析",
+          "设置硬兜底阈值（如 `confidence < 0.75` 或未知意图），宁可多问一句澄清，绝不硬猜触发写操作",
+          "简单查询路由给低成本快模型，复杂业务专线只挂载 2–4 个最小工具集，同步降本并防工具串台",
+          "顺序链相邻步骤之间必须插纯代码确定性 Gate（查格式、范围与存在性），拦住上游幻觉向下游放大"
+        ],
+        "hookLine": "入口先分诊、把握不够就兜底，两步之间必放纯代码安检门",
+        "paragraphs": [
+          "可以把 **Routing（意图路由）**想象成医院的导诊台：病人进门先花 10 秒分诊——感冒去全科、胸痛去急诊、拿报告去自助机，绝不会让一位全科医生随身背着全院手术器械接诊所有人。对应到 Agent 系统里，就是在入口放一个轻量分类器，先判断用户想干什么，再通过**条件边（Conditional Edge）**把请求送进最合适的那条专职流水线。",
+          "为什么不能把所有规则和 30 个工具塞进一个大 Prompt？一来每次简单问答都要重复塞入海量规则，首字延迟高、账单暴涨；二来工具一多，模型极易“串台”调错写接口。生产级路由器不让模型自由发挥，而是强制用 `strict: true` 的 JSON Schema（第 1.5 课学过的受限解码）只输出限定枚举的 `intent` 和 `confidence` 置信度：简单 FAQ 交给便宜快模型，退款专线只挂 2–4 个必要工具。",
+          "路由设计最容易漏掉的是**低置信度兜底**。用户一句话含糊其辞（例如“帮我处理一下昨天的单子”）时，绝不能硬猜去调退款或删单接口。工程上要设定明确阈值——例如 `confidence < 0.75` 或命中 `unknown` 时，条件边立刻切入“追问澄清”或“转人工客服”，把误操作风险拦在写接口门外。",
+          "分流进入 **Chaining（顺序链）**后，原则是“每步只干一件事”，并在相邻两步之间放一道纯代码写的**确定性 Gate（安检门）**。例如第 1 步从对话里抽取订单号和退款金额，第 2 步调退款 API 之前，先由纯代码检查订单号是否符合正则、金额是否 `> 0` 且不超过实付金额；通不过就带着精确报错在上限内局部重抽，绝不把上游幻觉直接喂给下游。"
+        ],
+        "pandaTip": "写路由映射表时一定把 `unknown` 和默认 `fallback` 分支写进代码；线上最常炸的不是模型蠢，而是漏了默认分支。",
+        "diagramSteps": [
+          {
+            "id": "s1",
+            "badge": "01",
+            "title": "严格枚举分诊",
+            "caption": "轻量模型按 strict Schema 只吐限定 intent 与置信度",
+            "sfSymbol": "tag.fill"
+          },
+          {
+            "id": "s2",
+            "badge": "02",
+            "title": "条件边安全分流",
+            "caption": "置信度不足走追问澄清，达标则切入最小工具专职链",
+            "sfSymbol": "arrow.triangle.swap"
+          },
+          {
+            "id": "s3",
+            "badge": "03",
+            "title": "步间纯代码安检",
+            "caption": "在调用下游写接口前校验单号格式、金额上限与权限",
+            "sfSymbol": "checkmark.shield.fill"
+          }
         ]
       },
       "quickCheck": {
@@ -219,7 +267,7 @@
       "protocolDrawer": {
         "drawerTitle": "协议示例 · LangGraph 条件边穷尽映射与步间 Gate",
         "protocolLabel": "Routing & Chaining · Conditional Edge",
-        "monoPayload": "def route_by_intent(state: RouterState) -> str:\n    if state[\"confidence\"] < 0.75:\n        return \"clarify_fallback\"\n    return state[\"intent\"]  # 严格限定在枚举内\n\ngraph.add_conditional_edges(\n    \"intent_router\",\n    route_by_intent,\n    {\n        \"faq_simple\": \"faq_fast_node\",\n        \"refund_dispute\": \"refund_extract_node\",\n        \"tech_support\": \"rag_support_node\",\n        \"clarify_fallback\": \"clarify_or_human_node\",\n    }\n)\n\n# Chaining 步间确定性 Gate：抽取 -> 校验 -> 执行\ndef schema_gate(state):\n    if not is_valid_order_id(state[\"order_id\"]) or state[\"amount\"] <= 0:\n        return \"retry_extract\" if state[\"retries\"] < 2 else \"clarify_fallback\"\n    return \"execute_refund_draft\"",
+        "monoPayload": "def route_by_intent(state: dict) -> str:\n    if state[\"confidence\"] < 0.75:\n        return \"clarify_fallback\"\n    return state[\"intent\"]\n\ngraph.add_conditional_edges(\n    \"intent_router\",\n    route_by_intent,\n    {\n        \"faq_simple\": \"faq_fast_node\",\n        \"refund_dispute\": \"refund_node\",\n        \"tech_support\": \"rag_node\",\n        \"clarify_fallback\": \"clarify_node\",\n    },\n)\n\ndef schema_gate(state: dict) -> str:\n    bad_id = not is_order_id(state[\"order_id\"])\n    if bad_id or state[\"amount\"] <= 0:\n        if state[\"retries\"] < 2:\n            return \"retry_extract\"\n        return \"clarify_fallback\"\n    return \"execute_refund_draft\"",
         "annotations": [
           {
             "marker": "01",
@@ -282,14 +330,18 @@
             "language": "python",
             "headerTitle": "意图路由与步间 Gate · 行内填空",
             "codeLines": [
-              "def route_by_intent(state: RouterState) -> str:",
-              "    if state[\"confidence\"] < {{b1}} or state[\"intent\"] == \"unknown\":",
+              "def route_by_intent(state: dict) -> str:",
+              "    intent = state[\"intent\"]",
+              "    if state[\"conf\"] < {{b1}} or intent == \"?\":",
               "        return \"{{b2}}\"",
-              "    return state[\"intent\"]",
+              "    return intent",
               "",
-              "def schema_gate(state: RouterState) -> str:",
-              "    if not is_valid_order_id(state[\"order_id\"]) or state[\"amount\"] {{b3}}:",
-              "        return \"retry_extract\" if state[\"retries\"] < 2 else \"clarify_fallback\"",
+              "def schema_gate(state: dict) -> str:",
+              "    ok = is_order_id(state[\"order_id\"])",
+              "    if not ok or state[\"amount\"] {{b3}}:",
+              "        if state[\"retries\"] < 2:",
+              "            return \"retry_extract\"",
+              "        return \"clarify_fallback\"",
               "    return \"execute_refund_draft\""
             ],
             "blanks": [
@@ -345,15 +397,16 @@
         }
       },
       "vaultCard": {
-        "number": 30,
+        "number": 34,
         "title": "意图路由与带门禁顺序链",
-        "oneLineMantra": "路由用 strict 枚举加置信度兜底分流模型与工具，顺序链靠步间纯代码 Gate 截断误差级联。",
-        "plainSummary": "Routing 通过结构化分类器把请求按意图与复杂度分派到专属小/大模型与最小工具集，低置信请求转入澄清或人工队列；Prompt Chaining 将任务拆成单一目标步骤，并在步间嵌入确定性校验 Gate 与有界重试。",
-        "protocolTemplate": "Input -> StrictRouter(intent, confidence) -> ConditionalEdge(fallback if <0.75) -> Step1 -> [Code Gate] -> Step2",
+        "oneLineMantra": "入口路由靠严格枚举加低置信兜底，顺序链靠步间纯代码 Gate 拦住上游幻觉扩散。",
+        "plainSummary": "【是什么】Routing 像导诊台，先按意图与置信度把请求分给最匹配的专职链路；Chaining 把复杂任务拆成多步顺序执行，步间插纯代码校验门禁。\n【实例】客服入口若 confidence < 0.75 直接走澄清话术；退款链在第 1 步抽完参数后，先用代码校验单号正则和 0 < amount <= paid，通过才调退款 API。\n【高频翻车】路由漏配 fallback 分支，或跳过步间校验，导致模型编造的订单号直接打进支付网关。",
+        "protocolTemplate": "Input -> StrictRouter(intent, conf)\n  |-- conf < 0.75 -> Clarify / Human\n  |-- faq         -> FastModel\n  '-- refund      -> Extract -> [CodeGate]\n                     -> RefundAPI",
         "productionChecklist": [
-          "路由输出强制使用 strict JSON Schema 枚举，并配置置信度阈值与 fallback_general / 人工队列",
-          "每个路由分支只挂载本业务必需的最小工具子集，并按复杂度匹配对应档位模型",
-          "Prompt Chaining 相邻步骤之间插入纯代码字段/范围/正则 Gate，失败仅允许有界局部重试"
+          "路由器必须使用受限解码输出限定枚举 intent 与数值 confidence，代码路由表强制包含 fallback 默认分支",
+          "涉及写库、扣款、发消息的高风险分支设置更高置信门槛（如 >= 0.80），不达标先澄清不盲目执行",
+          "每条专职子链只挂载 2–4 个当前业务必需工具，与全量工具隔离以压低 Token 并提升选工具准确率",
+          "顺序链相邻两步间必设纯代码 Gate（正则、范围、业务状态校验），校验失败带精准错误重试且限制重试次数"
         ],
         "tags": [
           "#意图路由",
@@ -376,8 +429,8 @@
       "codeExample": {
         "title": "意图路由条件边与步间确定性 Gate",
         "language": "python",
-        "code": "def route_by_intent(state: dict) -> str:\n    if state[\"confidence\"] < 0.75:\n        return \"clarify_fallback\"\n    return state[\"intent\"]\n\ndef refund_schema_gate(state: dict) -> str:\n    valid_id = state[\"order_id\"].startswith(\"ORD-\")\n    if not valid_id or state[\"amount\"] <= 0:\n        if state[\"retries\"] < 2:\n            return \"retry_extract\"\n        return \"clarify_fallback\"\n    return \"execute_refund_draft\"",
-        "simulatedOutput": "Input #1: {intent: 'refund_dispute', confidence: 0.61} -> clarify_fallback\nInput #2: {intent: 'refund_dispute', confidence: 0.92, order_id: 'BAD', retries: 0} -> retry_extract\nInput #3: {intent: 'refund_dispute', confidence: 0.92, order_id: 'ORD-802', amount: 49.0} -> execute_refund_draft",
+        "code": "def route_intent(state: dict) -> str:\n    if state[\"conf\"] < 0.75:\n        return \"clarify_fallback\"\n    return state[\"intent\"]\n\ndef refund_gate(state: dict) -> str:\n    ok = state[\"order_id\"].startswith(\"ORD-\")\n    if not ok or state[\"amount\"] <= 0:\n        if state[\"retries\"] < 2:\n            return \"retry_extract\"\n        return \"clarify_fallback\"\n    return \"execute_refund_draft\"",
+        "simulatedOutput": "#1 conf=0.61 -> clarify_fallback\n#2 id='BAD', retries=0 -> retry_extract\n#3 id='ORD-802', amt=49 -> execute_refund_draft",
         "outputLabel": "路由输出"
       }
     },
@@ -395,21 +448,36 @@
       "hookBlock": {
         "kickerMono": "UNIT 05 · LESSON 5.3",
         "sfSymbol": "arrow.2.squarepath",
-        "headline": "让同一个模型一边写代码一边给自己打分，往往会陷入“客套互夸”的死循环",
-        "body": "Reflection 与 Evaluator-Optimizer 能显著拉高代码、SQL 和结构化文档的产出质量，但如果没有外部客观信号与硬停机条件，自我反思很容易演变成空烧 Token 的文字润色循环。"
+        "headline": "同一模型自写自评，很容易陷入客套互夸循环",
+        "body": "让大模型“自己检查一遍再改得更好”，常常只是换几个近义词白烧三轮 Token，真正致命的 SQL 语法错或逻辑漏洞照样放行。反思循环要真起效，必须靠客观报错与硬停机线。"
       },
       "conceptBlock": {
-        "sectionTitle": "Reflection、Reflexion 与生产级 Evaluator-Optimizer 防线",
-        "plainExplanation": "在工作流中通过迭代反馈提升质量有三个递进层次：① Reflection（单次自检修正）：模型产出初稿后进入检查节点，根据明确清单给出缺陷意见再修订；② Reflexion（带情景反思记忆的跨轮改错）：不仅在当前轮纠错，还把外部环境给出的真实失败信号（如单测报错、SQL 异常）提炼成简洁的语言反思记录写入短期情景记忆，指导后续尝试避开同类错误；③ Evaluator-Optimizer（独立评估-优化闭环）：将生成端（Generator）与评估端（Evaluator）解耦，每次生成后先过评估节点按结构化 Rubric 产出 pass/fail 与定位级修改建议，达标即放行，未达标且未超上限才回流优化。生产落地有三条生死防线：第一，外部确定性验证优先——能用编译器、单测、Linter、SQL EXPLAIN 或 JSON Schema 给出客观报错的，绝不交给纯 LLM 主观猜对错；第二，消除同源确认偏误——当确实需要语义评分（如合规文案或摘要忠实度）时，评估端应使用独立无创作历史包袱的盲审上下文（甚至跨模型家族）并配具体二元/分档 Rubric，避免同一模型自评自改陷入“礼貌死循环”；第三，双收敛停机条件——不仅锁死 max_iterations（通常 2–4 轮），还要检测连续两轮缺陷集合或评分是否停滞无改善，一旦停滞立即提前收敛或升级人工。",
+        "sectionTitle": "Reflection、Reflexion 与 Evaluator-Optimizer",
+        "plainExplanation": "先把三个容易混的词用大白话讲透：**Reflection（单轮自检）**像发邮件前自己默读一遍查错别字，不借助任何外部工具；**Reflexion（带环境反馈的反思）**像写完代码跑一次单测，把真实报错提炼成一句教训（比如“第 18 行漏了空值判断”）存进短期记忆，再带着教训重写；**Evaluator-Optimizer（评估-优化闭环）**则是把“写手”和“审稿人”彻底拆成两个独立角色，由审稿人按清单打回修改。\n\n为什么很多团队做了反思循环，效果却不升反降？最常见的坑叫**“礼貌死循环”**：同一个模型带着刚才的创作对话历史给自己打分，既受确认偏误影响看不出原思路盲区，又喜欢客套地吹毛求疵（把“很好”改成“极佳”），白白烧掉 5 轮费用却没修掉任何硬伤。\n\n让反思闭环真正产生净收益，第一铁律是**确定性校验器优先**：凡是能写代码检查的——编译器、类型检查、单元测试、JSON Schema 校验、数据库只读 `EXPLAIN`——一律先跑它们。这些工具零幻觉、零成本，给出的行号和错误栈比大模型空泛的“请更严谨”管用十倍。\n\n只有对风格、逻辑完整性、法务措辞这类没法写死断言的维度，才引入独立模型当 Evaluator。评审节点必须开**全新空白上下文**（不看写手的辩解过程），按结构化 **Rubric（评分清单）**逐条输出具体缺陷位置；外层同时锁死 `max_iterations`（通常 2–4 轮）和**重复错误签名熔断**——连续两轮报同一个错就立刻停手升级，绝不空转。",
         "humanViewLabel": "工程直觉视角",
-        "humanViewSummary": "写完让客观工具（编译器、单测、Schema）先批改；需要语义把关时换一个不带作者包袱的盲审评估器按明确清单打分；最多改 3 轮，发现越改越打转就果断停下交给人。",
+        "humanViewSummary": "区分单次自查、带真实报错的 Reflexion 和读写分离的 Evaluator-Optimizer；实战中先用单测/编译器等客观工具挑硬伤，再用空白上下文的 Rubric 评估器查语义，并硬锁最大轮次与同错熔断。",
         "modelViewLabel": "协议与运行时视图",
-        "modelViewMono": "{\n  \"evaluator_optimizer_config\": {\n    \"max_iterations\": 3,\n    \"verifier_priority\": [\n      \"1. deterministic_tools (compiler, pytest, sql_explain, json_schema)\",\n      \"2. blind_rubric_evaluator (fresh context, structured pass/fail + line defects)\"\n    ],\n    \"convergence_guard\": {\n      \"stop_if_pass\": true,\n      \"stop_if_same_error_signature_repeats\": 2,\n      \"on_budget_exhausted\": \"return_best_candidate_with_warnings\"\n    }\n  }\n}",
+        "modelViewMono": "{\n  \"max_iterations\": 3,\n  \"verifier_order\": [\n    \"1. deterministic (pytest/EXPLAIN)\",\n    \"2. blind_rubric_eval (fresh ctx)\"\n  ],\n  \"stop_guards\": {\n    \"stop_on_pass\": true,\n    \"same_error_repeat_limit\": 2,\n    \"on_exhausted\": \"return_best_with_warn\"\n  }\n}",
         "keyPoints": [
-          "Reflexion 的核心价值在于借助外部真实环境报错生成语言反思经验，而非凭空让模型自我表扬",
-          "Evaluator 端坚持“确定性工具校验优先，其次独立无包袱盲审 + 明确 Rubric”，破解同源确认偏误",
-          "迭代闭环必须同时配置 max_iterations 与错误签名重复检测，防止陷入无收益的文字润色死循环"
-        ]
+          "先跑确定性校验器（单测、编译、Schema、只读 EXPLAIN），用客观报错驱动 Reflexion，不靠模型空想自评",
+          "需要语义评审时启用 Evaluator-Optimizer：评估器必须独立空白上下文，杜绝写手“带着包袱自夸”",
+          "评审指令必须拆成逐条可定位的 Rubric 清单（给出缺了什么、在哪改），禁用“再优雅一点”类模糊反馈",
+          "外层双保险停机：硬锁 `max_iterations`（2–4 轮）+ 错误签名去重，同一报错重复出现立即熔断退出"
+        ],
+        "hookLine": "先让编译器和单测说真话，再用无包袱 Rubric 盲审，卡死就停手",
+        "paragraphs": [
+          "先把三个容易混的词用大白话讲透：**Reflection（单轮自检）**像发邮件前自己默读一遍查错别字，不借助任何外部工具；**Reflexion（带环境反馈的反思）**像写完代码跑一次单测，把真实报错提炼成一句教训（比如“第 18 行漏了空值判断”）存进短期记忆，再带着教训重写；**Evaluator-Optimizer（评估-优化闭环）**则是把“写手”和“审稿人”彻底拆成两个独立角色，由审稿人按清单打回修改。",
+          "为什么很多团队做了反思循环，效果却不升反降？最常见的坑叫**“礼貌死循环”**：同一个模型带着刚才的创作对话历史给自己打分，既受确认偏误影响看不出原思路盲区，又喜欢客套地吹毛求疵（把“很好”改成“极佳”），白白烧掉 5 轮费用却没修掉任何硬伤。",
+          "让反思闭环真正产生净收益，第一铁律是**确定性校验器优先**：凡是能写代码检查的——编译器、类型检查、单元测试、JSON Schema 校验、数据库只读 `EXPLAIN`——一律先跑它们。这些工具零幻觉、零成本，给出的行号和错误栈比大模型空泛的“请更严谨”管用十倍。",
+          "只有对风格、逻辑完整性、法务措辞这类没法写死断言的维度，才引入独立模型当 Evaluator。评审节点必须开**全新空白上下文**（不看写手的辩解过程），按结构化 **Rubric（评分清单）**逐条输出具体缺陷位置；外层同时锁死 `max_iterations`（通常 2–4 轮）和**重复错误签名熔断**——连续两轮报同一个错就立刻停手升级，绝不空转。"
+        ],
+        "pandaTip": "看到反思循环连续两轮吐出几乎一样的报错，立刻停手并保留最佳草稿，再多跑五轮也只会越改越乱。",
+        "comparisonPair": {
+          "badTitle": "常见踩坑：同上下文空泛互夸",
+          "badText": "在同一个对话里反复追问“请检查还有哪里不够好并优化”，不接单测、不设轮次上限，结果反复改措辞烧掉 6 轮费用，SQL 语法错却一字未动。",
+          "goodTitle": "生产做法：客观门禁 + 盲审 Rubric + 双停机",
+          "goodText": "先跑只读 EXPLAIN 与单测拦硬伤，再交给空白上下文评估器按 4 条 Rubric 挑漏项；最多迭代 3 轮，若相同错误签名连出 2 次立即熔断上报。"
+        }
       },
       "quickCheck": {
         "prompt": "为什么在代码生成或 SQL 生成场景中，接入编译器/单测/EXPLAIN 的 Reflexion 效果远好于纯让大模型自己“再检查一遍”？",
@@ -424,7 +492,7 @@
       "protocolDrawer": {
         "drawerTitle": "协议示例 · 两阶段评估器与停滞熔断闭环",
         "protocolLabel": "Evaluator-Optimizer · Grounded Loop",
-        "monoPayload": "def run_eval_optimize(task, max_iters=3):\n    seen_error_hashes = set()\n    feedback_history = []\n    for step in range(1, max_iters + 1):\n        draft = generator_llm(task, reflections=feedback_history)\n        # 1. 确定性工具先验（便宜、客观、零幻觉）\n        det_result = run_deterministic_checks(draft)\n        if not det_result.ok:\n            err_sig = hash_error(det_result.stderr)\n            if err_sig in seen_error_hashes:\n                return escalate(\"同一确定性报错重复出现，触发停滞熔断\", draft)\n            seen_error_hashes.add(err_sig)\n            feedback_history.append(f\"Iter {step} 工具报错: {det_result.stderr[:500]}\")\n            continue\n        # 2. 确定性通过后再用无历史包袱的盲审 Rubric 评估语义\n        rubric = blind_evaluator_llm(task=task, candidate=draft)\n        if rubric.passed:\n            return draft\n        feedback_history.append(f\"Iter {step} Rubric 缺陷: {rubric.actionable_fixes}\")\n    return return_best_with_warning(draft, feedback_history)",
+        "monoPayload": "def eval_optimize(task, max_iters=3):\n    seen_errs, notes = set(), []\n    for step in range(1, max_iters + 1):\n        draft = gen_llm(task, notes)\n        # 1. 确定性工具先验（便宜、客观）\n        det = run_det_checks(draft)\n        if not det.ok:\n            sig = hash_err(det.stderr)\n            if sig in seen_errs:\n                return escalate(\"stalled\", draft)\n            seen_errs.add(sig)\n            notes.append(det.stderr[:300])\n            continue\n        # 2. 空白上下文盲审 Rubric\n        if blind_eval(task, draft).passed:\n            return draft\n        notes.append(\"fix rubric defects\")\n    return best_with_warn(draft, notes)",
         "annotations": [
           {
             "marker": "01",
@@ -538,15 +606,16 @@
         }
       },
       "vaultCard": {
-        "number": 31,
+        "number": 35,
         "title": "反思与评估优化闭环",
-        "oneLineMantra": "先过确定性校验器、再走无包袱 Rubric 盲审，锁死 max_iterations 与错误停滞熔断。",
-        "plainSummary": "Reflection / Reflexion 与 Evaluator-Optimizer 通过迭代反馈显著提升复杂输出质量。生产落地必须用编译器/单测/EXPLAIN 等外部客观信号锚定反思，语义把关采用独立盲审上下文与明确 Rubric，并配步数与停滞双重停机护栏。",
-        "protocolTemplate": "Generate -> [Deterministic Check] -> [Blind Rubric Evaluator] -> (pass ? Emit : Retry if step < max && !stalled)",
+        "oneLineMantra": "先过确定性校验器，再走无包袱 Rubric 盲审，外层锁死 max_iterations 与同错熔断。",
+        "plainSummary": "【是什么】Reflection 是纯自检；Reflexion 把单测/编译器等真实报错提炼为教训带入下轮；Evaluator-Optimizer 将写手与独立评审拆分迭代。\n【实例】SQL 生成任务中，第 1 关先跑只读 EXPLAIN 抓语法与全表扫描，第 2 关由空白上下文评审按业务 Rubric 查口径遗漏，限 3 轮内收敛。\n【高频翻车】同一模型带原上下文自评陷入“礼貌死循环”，空耗 Token 却修不掉真实 Bug。",
+        "protocolTemplate": "Draft -> [Deterministic Verifier]\n  |-- fail -> Reflexion(err_sig) -> Retry\n  '-- pass -> [Fresh Rubric Evaluator]\n      |-- issues & iter<3 -> Refine\n      '-- ok / same_sig>=2 -> Stop",
         "productionChecklist": [
-          "优先把语法、Schema、单测与只读 EXPLAIN 放进评估第一关，避免纯 LLM 主观盲评",
-          "语义评估器使用独立空白上下文（不带生成端辩解过程），按明确结构化 Rubric 产出可执行修改点",
-          "强制设置 max_iterations (2–4) 与重复错误签名熔断，耗尽预算时返回最佳候选并标注告警"
+          "代码、SQL、结构化输出场景一律先接确定性校验器（单测/编译/EXPLAIN），禁止用模型打分替代客观校验",
+          "语义级 Evaluator 必须以独立空白上下文启动，仅输入需求、当前草稿与客观结果，屏蔽写手辩解历史",
+          "评审 Rubric 必须要求输出定位级修改意见（字段/行号/缺失项），避免泛泛而谈引发无效重写",
+          "强制锁死 max_iterations（建议 2–4 轮）并计算错误签名哈希，连续两轮相同报错立即熔断止损"
         ],
         "tags": [
           "#反思循环",
@@ -569,8 +638,8 @@
       "codeExample": {
         "title": "确定性优先 + 盲审 Rubric 反思闭环",
         "language": "python",
-        "code": "def eval_optimize_sql(task: str, max_iters: int = 3) -> str:\n    seen_errors, notes = set(), []\n    for step in range(1, max_iters + 1):\n        sql = generate_sql(task, reflections=notes)\n        err = db_readonly.explain_validate(sql)\n        if err:\n            sig = hash_error(err)\n            if sig in seen_errors: return escalate(\"stalled\", sql)\n            seen_errors.add(sig)\n            notes.append(f\"Iter {step}: {err[:300]}\")\n            continue\n        if blind_rubric_eval(task, sql).passed: return sql\n    return escalate(\"max_iters_reached\", sql)",
-        "simulatedOutput": "Iter 1: EXPLAIN 报错 -> column 'refund_amt' does not exist (已记录签名 a4f1)\nIter 2: EXPLAIN 通过 -> 盲审 Rubric 检出缺少时间索引过滤\nIter 3: EXPLAIN 通过 -> 盲审 Rubric PASS (cost=$0.018, converged)",
+        "code": "def optimize_sql(task: str, max_iters=3):\n    seen, notes = set(), []\n    for step in range(1, max_iters + 1):\n        sql = gen_sql(task, notes=notes)\n        err = db_ro.explain(sql)\n        if err:\n            sig = hash_err(err)\n            if sig in seen:\n                return escalate(\"stalled\", sql)\n            seen.add(sig)\n            notes.append(f\"#{step}:{err[:80]}\")\n            continue\n        if blind_rubric(task, sql).passed:\n            return sql\n    return escalate(\"max_iters\", sql)",
+        "simulatedOutput": "Iter 1: EXPLAIN 报错 col refund_amt 不存在\nIter 2: EXPLAIN 通过 -> 盲审缺时间索引过滤\nIter 3: EXPLAIN + 盲审 PASS ($0.018)",
         "outputLabel": "闭环输出"
       }
     },
@@ -588,20 +657,52 @@
       "hookBlock": {
         "kickerMono": "UNIT 05 · LESSON 5.4",
         "sfSymbol": "point.3.connected.trianglepath.dotted",
-        "headline": "并行扇出 5 个研究 Worker，为什么汇聚时框架直接抛 InvalidUpdateError？",
-        "body": "在有状态图编排里，多个并行分支同时向同一个普通状态字段写入结果会产生覆盖竞争。理解 LangGraph v1.x 的 Pregel 超步模型、字段级 Reducer 与 Send 动态扇出，是从玩具脚本走向工业级编排的分水岭。"
+        "headline": "并行扇出 5 个 Worker，一汇聚就抛覆盖冲突？",
+        "body": "在状态图里同时派 5 个搜索分支干活，结果每个分支都直接往同一个 results 字段赋值，汇总瞬间直接撞车报错。搞懂超步、Reducer 归约器和 Send 动态扇出，并行编排才稳。"
       },
       "conceptBlock": {
-        "sectionTitle": "LangGraph v1.x StateGraph、Reducer、Send 与 Functional API",
-        "plainExplanation": "LangGraph v1.x 的本质不是“Prompt 包装器”，而是基于 Pregel 超步（Super-step）模型的可持久化状态机运行时，核心机制包含四块：① StateGraph 与不可变局部更新：每个节点函数接收当前全局状态，绝不原地修改共享对象，而是仅返回本次变更的局部字典（Partial Update）；② 字段级 Reducer 归约机制：当多个并行节点在同一超步更新同一字段时，普通标量字段会触发 InvalidUpdateError 覆盖冲突；必须通过 Annotated[list[...], operator.add] 或消息专用 add_messages、自定义去重合并 Reducer，按确定性顺序把各分支增量安全归约写入下一超步；③ Send 动态并行扇出（Map-Reduce）：当运行前不知道要派发多少个并行 Worker（例如规划器动态拆出 N 个待审查文件或 K 个调研子主题）时，条件边返回 [Send('worker_node', {'item': x}) for x in items[:MAX_FANOUT]]，框架会按需并发拉起 N 个带私有局部输入的子分支，完成后再借 Reducer 自动汇聚到 Synthesizer 节点；同时必须在调用配置中显式传入 recursion_limit 防止图环路失控；④ Functional API（@entrypoint / @task）：如果团队更习惯写标准 Python if/for/try 控制流而不想手绘节点与边，但又需要 Checkpointer 持久化与断点续跑，可用 @entrypoint 标记主工作流、@task 标记每个调用模型或外部 I/O 的步骤——已完成的 @task 结果会在恢复重放时直接从 Checkpointer 缓存返回。",
+        "sectionTitle": "LangGraph StateGraph、Reducer 与 Send 动态扇出",
+        "plainExplanation": "没用过 LangGraph 也没关系，先把 **StateGraph（状态图）**想象成团队共用的一块**项目白板**：白板上按字段写着 `topic`、`docs`、`draft` 等当前进度；每个**节点（Node）**就是一位专职成员，按回合（底层叫 **Pregel 超步 Superstep**）上台看一眼白板、干完自己的活，然后只交一张“我要修改哪几个格子”的**局部增量字典（Partial Update）**，绝不直接把整块白板擦掉重写。\n\n问题出在并发场景：假如这一回合同时派了 3 位调研员查资料，三人都在同一超步结束时往白板的 `findings` 格子写结果。如果这个格子没有定义合并规则，系统根本不知道该留谁的、覆盖谁的，于是直接抛出 `InvalidUpdateError` 崩溃。解决撞车的机制就叫 **Reducer（归约器）**——在字段类型注解上声明合并规则，比如 `Annotated[list, operator.add]` 表示把各分支返回的列表按确定顺序拼接起来，消息历史则用专用的 `add_messages` 按 ID 合并。\n\n如果任务开始前你根本不知道要拆出几个子任务（比如规划器拆出 2 个还是 6 个子问题），写死静态边就行不通了。这时就要用条件边返回一组 **`Send(node_name, sub_state)`**，运行时动态把子任务扇出给多个 Worker 并行执行。但生产上**绝不能放任模型想拆几个就拆几个**——必须用切片硬截断最大扇出数（如 `subtasks[:5]`），并在调用时配好 `recursion_limit` 防图循环失控。\n\n并非所有团队都喜欢把简单逻辑画成显式节点和边。LangGraph v1.x 同时提供 **Functional API（`@entrypoint` + `@task`）**：你可以继续用原生 Python 的 `if / for` 写业务流，只要把耗时模型调用和外部 I/O 封装成 `@task`，照样自动享有检查点持久化与断点续跑能力。",
         "humanViewLabel": "工程直觉视角",
-        "humanViewSummary": "节点只交增量变更单，不直接改总账；并行分叉用 Send 按需派单，汇总字段挂上 Reducer 自动合并防撞车；不想画图就用 @entrypoint + @task 照样享受持久化。",
+        "humanViewSummary": "把 StateGraph 看成按回合推进的共享白板：并行节点在同一回合写同一字段必须挂 Reducer（如 operator.add）做无冲突合流；子任务数动态变化时用 Send 扇出并加数量帽，偏爱原生代码流则可用 Functional API。",
         "modelViewLabel": "协议与运行时视图",
-        "modelViewMono": "from typing import Annotated, TypedDict\nimport operator\nfrom langgraph.graph import StateGraph, START, END\nfrom langgraph.types import Send\n\nclass MapReduceState(TypedDict):\n    subtasks: list[str]\n    # 必配 Reducer：并行 Worker 的局部结果按确定性顺序归约合并\n    results: Annotated[list[dict], operator.add]\n    final_report: str\n\ndef fan_out_workers(state: MapReduceState):\n    return [Send(\"worker_node\", {\"subtask\": t}) for t in state[\"subtasks\"][:8]]",
+        "modelViewMono": "from typing import Annotated, TypedDict\nimport operator\nfrom langgraph.types import Send\n\nclass MapReduceState(TypedDict):\n    subtasks: list[str]\n    # 必配 Reducer：安全合并并行 Worker 结果\n    results: Annotated[list[dict], operator.add]\n    final_report: str\n\ndef fan_out(state: MapReduceState):\n    items = state[\"subtasks\"][:8]\n    return [Send(\"worker\", {\"t\": x}) for x in items]",
         "keyPoints": [
-          "LangGraph 基于 Pregel 超步模型运行，节点返回 Partial Update，并发汇聚字段必须声明 Reducer（如 add_messages / operator.add）",
-          "运行时数量不确定的并行任务用 Send(node_name, payload) 实现动态 Map-Reduce 扇出，并务必加最大扇出上限与 recursion_limit",
-          "偏好原生代码控制流的团队可使用 Functional API（@entrypoint + @task）以获得同等的 Checkpointer 持久化与任务缓存重放"
+          "StateGraph 按 Pregel 超步推进，每个节点只返回局部更新字典（Partial Update），不原地篡改共享状态",
+          "并行分支写入同一字段必须配置 Reducer（如 `operator.add` 或 `add_messages`），否则合流立刻抛 `InvalidUpdateError`",
+          "用 `Send` 实现运行时动态并行扇出时，必须硬截断最大分支数（如 `[:5]`）并配置 `recursion_limit` 防账单失控",
+          "简单线性流程不必硬拆几十个节点，可直接用 LangGraph Functional API（`@entrypoint` + `@task`）兼得原生控制流与持久化"
+        ],
+        "hookLine": "节点只交增量补丁，并发合流靠 Reducer，动态派单靠 Send 设并发帽",
+        "paragraphs": [
+          "没用过 LangGraph 也没关系，先把 **StateGraph（状态图）**想象成团队共用的一块**项目白板**：白板上按字段写着 `topic`、`docs`、`draft` 等当前进度；每个**节点（Node）**就是一位专职成员，按回合（底层叫 **Pregel 超步 Superstep**）上台看一眼白板、干完自己的活，然后只交一张“我要修改哪几个格子”的**局部增量字典（Partial Update）**，绝不直接把整块白板擦掉重写。",
+          "问题出在并发场景：假如这一回合同时派了 3 位调研员查资料，三人都在同一超步结束时往白板的 `findings` 格子写结果。如果这个格子没有定义合并规则，系统根本不知道该留谁的、覆盖谁的，于是直接抛出 `InvalidUpdateError` 崩溃。解决撞车的机制就叫 **Reducer（归约器）**——在字段类型注解上声明合并规则，比如 `Annotated[list, operator.add]` 表示把各分支返回的列表按确定顺序拼接起来，消息历史则用专用的 `add_messages` 按 ID 合并。",
+          "如果任务开始前你根本不知道要拆出几个子任务（比如规划器拆出 2 个还是 6 个子问题），写死静态边就行不通了。这时就要用条件边返回一组 **`Send(node_name, sub_state)`**，运行时动态把子任务扇出给多个 Worker 并行执行。但生产上**绝不能放任模型想拆几个就拆几个**——必须用切片硬截断最大扇出数（如 `subtasks[:5]`），并在调用时配好 `recursion_limit` 防图循环失控。",
+          "并非所有团队都喜欢把简单逻辑画成显式节点和边。LangGraph v1.x 同时提供 **Functional API（`@entrypoint` + `@task`）**：你可以继续用原生 Python 的 `if / for` 写业务流，只要把耗时模型调用和外部 I/O 封装成 `@task`，照样自动享有检查点持久化与断点续跑能力。"
+        ],
+        "pandaTip": "只要你的图里存在并行分支写同一个列表字段，第一时间检查字段注解有没有加 `Annotated[list, operator.add]`。",
+        "diagramSteps": [
+          {
+            "id": "s1",
+            "badge": "01",
+            "title": "规划拆解并限帽",
+            "caption": "规划节点输出子问题列表，代码层硬截断最大扇出数量",
+            "sfSymbol": "list.bullet.indent"
+          },
+          {
+            "id": "s2",
+            "badge": "02",
+            "title": "Send 动态并行派单",
+            "caption": "条件边返回多个 Send 对象，在同一超步并发拉起 Worker",
+            "sfSymbol": "arrow.triangle.branch"
+          },
+          {
+            "id": "s3",
+            "badge": "03",
+            "title": "Reducer 确定合流",
+            "caption": "各分支返回局部增量，由 operator.add 按确定顺序无冲突归并",
+            "sfSymbol": "arrow.triangle.merge"
+          }
         ]
       },
       "quickCheck": {
@@ -617,7 +718,7 @@
       "protocolDrawer": {
         "drawerTitle": "协议示例 · Send 动态扇出汇聚与 Functional API 对照",
         "protocolLabel": "LangGraph v1.x · Send & Functional API",
-        "monoPayload": "# A. StateGraph + Send 动态 Map-Reduce + recursion_limit\nbuilder = StateGraph(MapReduceState)\nbuilder.add_node(\"planner\", plan_subtasks)\nbuilder.add_node(\"worker_node\", run_single_worker)\nbuilder.add_node(\"synthesizer\", merge_findings)\nbuilder.add_edge(START, \"planner\")\nbuilder.add_conditional_edges(\"planner\", fan_out_workers, [\"worker_node\"])\nbuilder.add_edge(\"worker_node\", \"synthesizer\")\nbuilder.add_edge(\"synthesizer\", END)\napp = builder.compile(checkpointer=postgres_saver)\napp.invoke(init_state, config={\"configurable\": {\"thread_id\": \"t1\"}, \"recursion_limit\": 25})\n\n# B. Functional API（保留原生 Python 控制流 + 自动 Task 缓存重放）\n@task\ndef fetch_and_score(item: str) -> dict: ...\n@entrypoint(checkpointer=postgres_saver)\ndef pipeline(items: list[str]):\n    futures = [fetch_and_score(x) for x in items[:8]]\n    return [f.result() for f in futures]",
+        "monoPayload": "# A. StateGraph + Send + recursion_limit\ng = StateGraph(MapReduceState)\ng.add_node(\"planner\", plan_subtasks)\ng.add_node(\"worker\", run_worker)\ng.add_node(\"synth\", merge_findings)\ng.add_edge(START, \"planner\")\ng.add_conditional_edges(\n    \"planner\", fan_out, [\"worker\"]\n)\ng.add_edge(\"worker\", \"synth\")\napp = g.compile(checkpointer=pg_saver)\ncfg = {\n    \"configurable\": {\"thread_id\": \"t1\"},\n    \"recursion_limit\": 25,\n}\napp.invoke(init_state, config=cfg)\n\n# B. Functional API (原生 Python 控制流)\n@task\ndef score_item(x: str) -> dict: ...\n\n@entrypoint(checkpointer=pg_saver)\ndef pipeline(items: list[str]):\n    futs = [score_item(x) for x in items[:8]]\n    return [f.result() for f in futs]",
         "annotations": [
           {
             "marker": "01",
@@ -642,23 +743,23 @@
         "items": [
           {
             "id": "lg-3",
-            "label": "    return {\"findings\": [audit_single_file(state[\"path\"])]}",
+            "label": "    return {\"findings\": [audit(s[\"path\"])]}",
             "detail": "Worker 只返回局部增量字典，由超步 Reducer 自动合流"
           },
           {
             "id": "lg-1",
-            "label": "    findings: Annotated[list[dict], operator.add]",
+            "label": "    findings: Annotated[list, operator.add]",
             "detail": "为并发汇聚字段声明 Reducer，根除 InvalidUpdateError"
           },
           {
             "id": "lg-4",
-            "label": "app.invoke(init_state, config={\"configurable\": {\"thread_id\": \"pr-9\"}, \"recursion_limit\": 25})",
-            "detail": "绑定 thread_id 与 recursion_limit 运行编译后的持久化状态图"
+            "label": "app.invoke(init, config={\"recursion_limit\": 25})",
+            "detail": "绑定 recursion_limit 运行编译后的持久化状态图"
           },
           {
             "id": "lg-2",
-            "label": "    return [Send(\"worker\", {\"path\": f}) for f in state[\"files\"][:8]]",
-            "detail": "在条件边用 Send 列表按最大扇出帽 [:8] 动态派发并行分支"
+            "label": "    return [Send(\"w\", {\"p\": f}) for f in fs[:8]]",
+            "detail": "在条件边用 Send 列表按最大扇出帽 [:8] 动态派发分支"
           }
         ],
         "correctItemIDs": [
@@ -691,15 +792,16 @@
         }
       },
       "vaultCard": {
-        "number": 32,
+        "number": 36,
         "title": "LangGraph 状态图与并行扇出",
-        "oneLineMantra": "并发合流靠 Reducer，动态扇出靠 Send 加数量帽，代码流偏好选 Functional API（@entrypoint/@task）。",
-        "plainSummary": "LangGraph v1.x 基于 Pregel 超步模型：节点返回局部状态增量，字段级 Reducer 安全合并并行写入；Send 实现运行时动态 Map-Reduce 扇出；Functional API 支持以原生 Python 控制流获得 Checkpointer 持久化与任务缓存。",
-        "protocolTemplate": "State(Annotated[list, operator.add]) -> [Send('worker', s) for s in tasks[:CAP]] -> Synthesizer (recursion_limit=25)",
+        "oneLineMantra": "节点只返回局部增量，并发写同一字段必配 Reducer，Send 动态扇出必加数量帽与递归上限。",
+        "plainSummary": "【是什么】LangGraph StateGraph 是基于 Pregel 超步的可持久化状态机：Reducer 定义并发写入同一字段的合并规则，Send 支持运行时动态并行派单。\n【实例】规划器拆出多个调研子题后，用 [Send('worker', {'q': q}) for q in qs[:5]] 并发执行，所有结果通过 Annotated[list, operator.add] 自动汇入 findings。\n【高频翻车】并行分支写入普通 list 字段忘记挂 Reducer，一汇聚就报 InvalidUpdateError；或未截断 Send 数量导致模型一次扇出 30 路烧穿配额。",
+        "protocolTemplate": "class State(TypedDict):\n  findings: Annotated[list, operator.add]\n# Dynamic Fan-Out with Cap\nreturn [Send('worker', {'q': q})\n        for q in qs[:5]]",
         "productionChecklist": [
-          "所有会被并行分支共同更新的字段必须显式声明 Reducer，禁止原地 mutate 状态对象",
-          "Send 动态扇出前强制施加最大扇出上限（Fan-out Cap），并在 invoke 中传入 recursion_limit",
-          "若业务以常规条件循环为主且无需显式图拓扑，优先采用 Functional API（@entrypoint + @task）降低样板代码"
+          "所有节点函数严格返回局部变更字典，禁止原地修改传入的 state 对象",
+          "凡是被并行分支共同写入的字段，必须显式声明 Reducer（operator.add / add_messages / 自定义归约函数）",
+          "使用 Send 动态扇出时，必须在代码中硬性截断最大并发数（如 [:5]）并在运行时传入 recursion_limit",
+          "以常规 if/for 控制流为主的轻量工作流，优先评估 @entrypoint + @task 的 Functional API 以降低图编排复杂度"
         ],
         "tags": [
           "#LangGraph",
@@ -728,8 +830,8 @@
       "codeExample": {
         "title": "LangGraph v1.x Reducer + Send 有界扇出",
         "language": "python",
-        "code": "from typing import Annotated, TypedDict\nimport operator\nfrom langgraph.graph import StateGraph, START, END\nfrom langgraph.types import Send\n\nclass ReviewState(TypedDict):\n    files: list[str]\n    findings: Annotated[list[dict], operator.add]\n\ndef dispatch_workers(state: ReviewState):\n    return [Send(\"review_file\", {\"path\": f}) for f in state[\"files\"][:6]]",
-        "simulatedOutput": "[Superstep 1] planner -> 拆出 9 个待审文件，按扇出帽截断至前 6 个并发\n[Superstep 2] Send x6 -> 6 个 review_file 并行完成，Reducer 自动合流 11 条 findings\n[Superstep 3] synthesizer -> 生成汇总报告 (recursion_steps=3/25)",
+        "code": "from typing import Annotated, TypedDict\nimport operator\nfrom langgraph.types import Send\n\nclass ReviewState(TypedDict):\n    files: list[str]\n    findings: Annotated[list, operator.add]\n\ndef dispatch(state: ReviewState):\n    batch = state[\"files\"][:6]\n    return [\n        Send(\"review_file\", {\"path\": f})\n        for f in batch\n    ]",
+        "simulatedOutput": "[Step 1] 拆出 9 个文件，截断为 6 路并发\n[Step 2] Send x6 完成，Reducer 合流 11 条\n[Step 3] synthesizer 汇总完成 (steps=3/25)",
         "outputLabel": "超步输出"
       }
     },
@@ -747,21 +849,36 @@
       "hookBlock": {
         "kickerMono": "UNIT 05 · LESSON 5.5",
         "sfSymbol": "hand.raised.fill",
-        "headline": "人类刚点下“同意退款”，为什么用户银行卡却被连续扣了两次款？",
-        "body": "在 LangGraph 中恢复动态 interrupt() 时，运行时会从当前中断节点的开头重新执行一遍。如果你把发邮件、写库或扣款这类非幂等副作用写在了 interrupt() 之前，一次恢复重放就会直接制造双倍资损事故。"
+        "headline": "点了一次“同意退款”，银行卡却被连扣两次？",
+        "body": "等主管审批的退款流程暂停了 3 小时，一点“批准”却扣了两次款——根源在于恢复 interrupt() 时，LangGraph 会把当前节点从第一行重新执行一遍。副作用放错位置就是真实资损。"
       },
       "conceptBlock": {
-        "sectionTitle": "风险分级 HITL、interrupt() 重放铁律与 Time-Travel 调试",
-        "plainExplanation": "生产级 Agent 绝不能把所有高危动作放任自动执行，也不应让人类审批每一件鸡毛蒜皮的小事，因此必须先实施风险分级 HITL：L0 只读查询全自动放行；L1 可逆低风险写入执行后异步通知；L2 外部通信、数据库 Schema 变更或中等金额操作触发显式人工审批；L3 不可逆删库、权限提升或大额转账强制双人复核或代码层硬拒绝。在 LangGraph v1.x 中，动态审批通过节点内调用 decision = interrupt(payload) 实现：运行时会立刻挂起图执行并将快照落盘到 Checkpointer；数分钟甚至数天后，人类提交批准/驳回并传入 Command(resume=decision)，图引擎就会唤醒恢复。这里藏着全框架最容易踩的生产红线——节点重放铁律：恢复时 LangGraph 会从被中断节点的第一行重新执行，直到再次运行到 interrupt() 时才把 decision 返回！因此严禁把任何非幂等副作用（调支付接口、发邮件、写库、调外部写 API）放在 interrupt() 之前。正确做法有三选一：① 把所有副作用放在 interrupt() 返回批准之后；② 把前置写操作拆成独立的上游节点，利用 Checkpointer 超步边界天然隔断重放；③ 在 Functional API 中用 @task 包裹副作用，并始终为外部写接口附加业务幂等键（idempotency_key）。此外，依托每个超步不可变的 checkpoint_id，运维人员还可以执行 Time-Travel（时间旅行）：故障发生后拉取历史快照，用 update_state() 修正某一步的错误工具结果或注入新约束，从故障前一步直接分叉重跑（Fork），无需重走耗时数分钟的前序流程。",
+        "sectionTitle": "HITL 分级审批、interrupt() 重放铁律与 Time-Travel",
+        "plainExplanation": "什么是 **HITL（Human-in-the-Loop，人机协同审批）**？简单说，就是让 Agent 干到高风险动作前先“踩刹车”，把方案发给真人确认后再继续。但人工审批千万不能一刀切：如果查个天气都弹窗确认，审批人很快就会麻木连点“同意”（审批疲劳）。成熟系统按风险分级——只读查询自动放行、低危操作先执行后通知、中等退款或改表动态弹窗审批、不可逆大额转账强制双审或直接拒绝。\n\n在 LangGraph 里实现暂停等审批，靠的是 **Checkpointer（检查点存储器，就像游戏存档）**配合 **`interrupt(payload)`** 函数：代码跑到 `interrupt()` 时，引擎立刻把整个状态图快照存进 PostgreSQL，进程可以完全退出释放内存，哪怕主管两天后才点审批都没关系。等审批结果回来，前端调用 `Command(resume=decision)`，引擎读档唤醒流程。\n\n这里藏着线上最容易酿成双倍扣款的**重放铁律**：LangGraph 恢复执行时，**并不是从 `interrupt()` 的下一行接着跑，而是从当前节点函数的第一行重新执行一遍**，直到再次撞上 `interrupt()` 时把 `resume` 的值填进去。如果你把 `charge_card()` 或 `send_email()` 写在了 `interrupt()` 前面，审批前跑一次、点“批准”恢复时又跑一次，直接双倍扣款！\n\n防线非常明确：`interrupt()` 之前**只放纯只读准备逻辑**（拼审批单摘要），所有写库、发邮件、资金操作一律移到 `interrupt()` 之后（或拆成独立下游节点），并且调用外部 API 时必须带确定性 **`idempotency_key`**（如 `f\"refund:{thread_id}:{order_id}\"`）防网络重试重放。此外，一旦生产跑到第 6 步出错，还能利用 Checkpointer 的 **Time-Travel（时间旅行）**拉出第 4 步的健康快照，用 `update_state` 修正脏参数后直接分叉重跑，不必从头再烧一遍前置费用。",
         "humanViewLabel": "工程直觉视角",
-        "humanViewSummary": "高危动作按风险分级审批；记住 interrupt() 恢复时会把当前节点从头再跑一遍，所以绝不在它前面放发邮件、扣款等写操作；出了故障用 Time-Travel 回到上一个检查点修正状态分叉重跑。",
+        "humanViewSummary": "按风险分级引入 HITL 审批防麻木；用 Checkpointer 与 interrupt() 存档挂起时，牢记恢复会从当前节点第一行重跑，因此非幂等写操作必须后置并带幂等键，故障时可用 Time-Travel 从历史健康快照分叉复现。",
         "modelViewLabel": "协议与运行时视图",
-        "modelViewMono": "from langgraph.types import interrupt, Command\n\ndef refund_approval_node(state: RefundState):\n    # 只放纯只读计算/摘要组装在 interrupt() 之前！\n    proposal = {\"order_id\": state[\"order_id\"], \"amount\": state[\"amount\"], \"idem_key\": state[\"idem_key\"]}\n    decision = interrupt({\"action\": \"approve_refund\", \"proposal\": proposal})\n    # 副作用严格放在 interrupt() 之后，且携带业务幂等键\n    if decision.get(\"approved\"):\n        receipt = payment_api.refund(order_id=proposal[\"order_id\"], idempotency_key=proposal[\"idem_key\"])\n        return {\"status\": \"refunded\", \"receipt\": receipt}\n    return {\"status\": \"rejected\", \"reason\": decision.get(\"comment\")}",
+        "modelViewMono": "from langgraph.types import interrupt\n\ndef refund_node(state: dict):\n    # interrupt() 之前只做纯只读计算\n    proposal = {\n        \"order_id\": state[\"order_id\"],\n        \"amount\": state[\"amount\"],\n    }\n    dec = interrupt({\"proposal\": proposal})\n    if not dec.get(\"approved\"):\n        return {\"status\": \"rejected\"}\n    # 副作用后置，并携带业务幂等键\n    res = pay_api.refund(\n        order_id=state[\"order_id\"],\n        idem_key=state[\"idem_key\"],\n    )\n    return {\"status\": \"ok\", \"res\": res}",
         "keyPoints": [
-          "按风险分级实施 HITL（只读自动、低危通知、高危审批、极危硬拒/双审），避免审批疲劳",
-          "LangGraph 恢复 interrupt() 会从当前节点开头重放：严禁将非幂等副作用放在 interrupt() 之前，所有外部写必带 idempotency_key",
-          "基于不可变 checkpoint_id 的 Time-Travel 支持拉取历史状态、update_state 注入修正后从断点分叉重跑"
-        ]
+          "HITL 必须按风险分级（只读免审 / 低危异步通知 / 高危动态暂停 / 不可逆双审或拒止），严防审批疲劳",
+          "LangGraph `Command(resume=...)` 恢复时会从当前节点第一行重跑，严禁在 `interrupt()` 之前放任何非幂等写操作",
+          "高危外部写接口一律放在 `interrupt()` 之后或独立下游节点，并强制绑定业务级 `idempotency_key` 防重复执行",
+          "生产排障善用 Checkpointer 的 Time-Travel：拉取故障前的健康 `checkpoint_id`，`update_state` 修正后分叉重跑"
+        ],
+        "hookLine": "interrupt() 前只放纯只读逻辑，写库扣款一律后置并带幂等键",
+        "paragraphs": [
+          "什么是 **HITL（Human-in-the-Loop，人机协同审批）**？简单说，就是让 Agent 干到高风险动作前先“踩刹车”，把方案发给真人确认后再继续。但人工审批千万不能一刀切：如果查个天气都弹窗确认，审批人很快就会麻木连点“同意”（审批疲劳）。成熟系统按风险分级——只读查询自动放行、低危操作先执行后通知、中等退款或改表动态弹窗审批、不可逆大额转账强制双审或直接拒绝。",
+          "在 LangGraph 里实现暂停等审批，靠的是 **Checkpointer（检查点存储器，就像游戏存档）**配合 **`interrupt(payload)`** 函数：代码跑到 `interrupt()` 时，引擎立刻把整个状态图快照存进 PostgreSQL，进程可以完全退出释放内存，哪怕主管两天后才点审批都没关系。等审批结果回来，前端调用 `Command(resume=decision)`，引擎读档唤醒流程。",
+          "这里藏着线上最容易酿成双倍扣款的**重放铁律**：LangGraph 恢复执行时，**并不是从 `interrupt()` 的下一行接着跑，而是从当前节点函数的第一行重新执行一遍**，直到再次撞上 `interrupt()` 时把 `resume` 的值填进去。如果你把 `charge_card()` 或 `send_email()` 写在了 `interrupt()` 前面，审批前跑一次、点“批准”恢复时又跑一次，直接双倍扣款！",
+          "防线非常明确：`interrupt()` 之前**只放纯只读准备逻辑**（拼审批单摘要），所有写库、发邮件、资金操作一律移到 `interrupt()` 之后（或拆成独立下游节点），并且调用外部 API 时必须带确定性 **`idempotency_key`**（如 `f\"refund:{thread_id}:{order_id}\"`）防网络重试重放。此外，一旦生产跑到第 6 步出错，还能利用 Checkpointer 的 **Time-Travel（时间旅行）**拉出第 4 步的健康快照，用 `update_state` 修正脏参数后直接分叉重跑，不必从头再烧一遍前置费用。"
+        ],
+        "pandaTip": "把审批卡设计成只读前置 + `interrupt()` 暂停 + 审批后独立执行节点，代码天然不会踩重放双扣坑。",
+        "comparisonPair": {
+          "badTitle": "常见踩坑：副作用写在 interrupt() 前",
+          "badText": "在同一个节点里先调 create_refund_order() 写库，再调 interrupt() 等主管确认；主管点批准后节点从头重跑，直接生成两笔重复退款单。",
+          "goodTitle": "生产做法：前置纯只读 + 后置幂等写",
+          "goodText": "interrupt() 前只组装金额与原始凭证摘要；审批通过后才执行带 idempotency_key 的退款调用，异常时用 Time-Travel 从健康快照分叉修复。"
+        }
       },
       "quickCheck": {
         "prompt": "在同一个 LangGraph 节点中，如果先调用 send_email() 给客户发确认函，再在下一行调用 interrupt() 等待财务审批，审批通过恢复执行后会发生什么？",
@@ -776,7 +893,7 @@
       "protocolDrawer": {
         "drawerTitle": "协议示例 · Command(resume) 恢复与 Time-Travel 分叉调试",
         "protocolLabel": "LangGraph HITL · Resume & Time-Travel",
-        "monoPayload": "# 1. 人工审批恢复执行（传入同一 thread_id）\ncfg = {\"configurable\": {\"thread_id\": \"refund_771\"}}\napp.invoke(Command(resume={\"approved\": True, \"reviewer\": \"ops_lin\"}), config=cfg)\n\n# 2. Time-Travel：定位故障前一个健康检查点 -> 注入修正 -> 分叉重跑\nhistory = list(app.get_state_history(cfg))\nhealthy_cp = history[2]  # 故障发生前的 checkpoint_id\nfork_cfg = app.update_state(\n    healthy_cp.config,\n    values={\"tax_rate\": 0.08, \"note\": \"修正错误的税率工具返回值\"}\n)\n# 从分叉出的新 checkpoint_id 继续执行，跳过前序昂贵步骤\napp.invoke(None, config=fork_cfg)",
+        "monoPayload": "# 1. 人工审批恢复执行（传入同一 thread_id）\ncfg = {\"configurable\": {\"thread_id\": \"rf_771\"}}\ncmd = Command(resume={\"approved\": True})\napp.invoke(cmd, config=cfg)\n\n# 2. Time-Travel：拉历史快照 -> 修正 -> 分叉\nhist = list(app.get_state_history(cfg))\nhealthy_cp = hist[2]\nfork_cfg = app.update_state(\n    healthy_cp.config,\n    values={\"tax_rate\": 0.08},\n)\n# 从新 checkpoint_id 继续跑，跳过前序步骤\napp.invoke(None, config=fork_cfg)",
         "annotations": [
           {
             "marker": "01",
@@ -800,30 +917,45 @@
         "instruction": "点击下方代码编辑器中的 3 处故障行：找出导致恢复重放双倍扣款、重试不幂等以及绕过大额人工审批的缺陷代码：",
         "items": [
           {
-            "id": "hitl-1",
-            "label": "01: db.insert_audit_and_debit_wallet(state[\"user_id\"], state[\"amount\"])  # 写在 interrupt() 之前",
-            "detail": "将非幂等扣款写库放在动态 interrupt() 之前"
+            "id": "ln-1",
+            "label": "01 | def refund_approval_node(state: dict):",
+            "detail": "定义退款人工审批节点函数入口"
           },
           {
-            "id": "hitl-2",
-            "label": "02: decision = interrupt({\"order_id\": state[\"order_id\"], \"amount\": state[\"amount\"]})",
+            "id": "ln-2",
+            "label": "02 |     req = {\"id\": state[\"oid\"], \"amt\": state[\"amt\"]}",
+            "detail": "构造纯数据审批请求摘要对象"
+          },
+          {
+            "id": "ln-3",
+            "label": "03 |     db.debit_wallet(state[\"uid\"], state[\"amt\"])",
+            "detail": "在 interrupt() 之前执行非幂等扣款写库，恢复重放会双倍扣款"
+          },
+          {
+            "id": "ln-4",
+            "label": "04 |     if state[\"amt\"] > 50000: return auto_ok(state)",
+            "detail": "超大额不可逆资金操作绕过人工审批直接放行"
+          },
+          {
+            "id": "ln-5",
+            "label": "05 |     dec = interrupt({\"action\": \"refund\", \"r\": req})",
             "detail": "挂起图执行并持久化等待人类审批决策"
           },
           {
-            "id": "hitl-3",
-            "label": "03: if decision[\"approved\"]: bank_api.transfer(amount=state[\"amount\"])  # 无 idempotency_key",
-            "detail": "高危资金转账缺少业务幂等键防护网络重试"
+            "id": "ln-6",
+            "label": "06 |     if dec.get(\"approved\"):",
+            "detail": "检查审批结果是否通过"
           },
           {
-            "id": "hitl-4",
-            "label": "04: if state[\"amount\"] > 50000: auto_approve_without_human(state)",
-            "detail": "超大额不可逆资金操作绕过人工审批直接放行"
+            "id": "ln-7",
+            "label": "07 |         return bank_api.transfer(amt=state[\"amt\"])",
+            "detail": "高危资金转账缺少业务幂等键 idempotency_key"
           }
         ],
         "correctItemIDs": [
-          "hitl-1",
-          "hitl-3",
-          "hitl-4"
+          "ln-3",
+          "ln-4",
+          "ln-7"
         ],
         "requiresExactOrder": false,
         "successCelebration": "3 处资金风险全部清除！副作用后置、业务幂等键与大额强审批三道防线守住了生产底线。",
@@ -841,43 +973,43 @@
               {
                 "id": "ln-1",
                 "lineNumber": 1,
-                "code": "def refund_approval_node(state: RefundState):",
+                "code": "def refund_approval_node(state: dict):",
                 "faultCallout": null
               },
               {
                 "id": "ln-2",
                 "lineNumber": 2,
-                "code": "    proposal = {\"order_id\": state[\"order_id\"], \"amount\": state[\"amount\"]}",
+                "code": "    req = {\"id\": state[\"oid\"], \"amt\": state[\"amt\"]}",
                 "faultCallout": null
               },
               {
                 "id": "ln-3",
                 "lineNumber": 3,
-                "code": "    db.debit_wallet(state[\"user_id\"], state[\"amount\"])",
+                "code": "    db.debit_wallet(state[\"uid\"], state[\"amt\"])",
                 "faultCallout": "致命重放漏洞：恢复 interrupt() 会从节点第 1 行重跑，前置扣款会被连续执行两次！"
               },
               {
                 "id": "ln-4",
                 "lineNumber": 4,
-                "code": "    if state[\"amount\"] > 50000: return auto_approve_without_human(state)",
+                "code": "    if state[\"amt\"] > 50000: return auto_ok(state)",
                 "faultCallout": "风险分级失守：超大额不可逆资金操作绕过人工审批直接放行，违反 L3 复核红线。"
               },
               {
                 "id": "ln-5",
                 "lineNumber": 5,
-                "code": "    decision = interrupt({\"action\": \"approve_refund\", \"proposal\": proposal})",
+                "code": "    dec = interrupt({\"action\": \"refund\", \"r\": req})",
                 "faultCallout": null
               },
               {
                 "id": "ln-6",
                 "lineNumber": 6,
-                "code": "    if decision.get(\"approved\"):",
+                "code": "    if dec.get(\"approved\"):",
                 "faultCallout": null
               },
               {
                 "id": "ln-7",
                 "lineNumber": 7,
-                "code": "        return bank_api.transfer(amount=state[\"amount\"])",
+                "code": "        return bank_api.transfer(amt=state[\"amt\"])",
                 "faultCallout": "缺少业务幂等键 idempotency_key：若网络超时触发重试，下游银行接口会重复打款。"
               }
             ],
@@ -891,15 +1023,16 @@
         }
       },
       "vaultCard": {
-        "number": 33,
+        "number": 37,
         "title": "HITL 审批、幂等与时间旅行",
-        "oneLineMantra": "interrupt() 恢复会重跑当前节点：副作用严禁前置、外部写必带幂等键，故障靠 Time-Travel 分叉复现。",
-        "plainSummary": "LangGraph 动态 interrupt() 通过 Checkpointer 实现跨小时/跨天人工审批挂起与 Command(resume) 恢复。因恢复时从当前节点开头重放，非幂等副作用必须后置、拆分独立节点或封装 @task 并携带 idempotency_key；故障排障可直接基于历史 checkpoint_id 做 Time-Travel 分叉。",
-        "protocolTemplate": "PureRead -> decision = interrupt(payload) -> if approved: side_effect(idempotency_key=k)\nDebug: get_state_history -> update_state(healthy_cp, fix) -> invoke(None, fork_cfg)",
+        "oneLineMantra": "interrupt() 恢复会从当前节点第一行重跑：副作用严禁前置、外部写必带幂等键，排障靠 Time-Travel 分叉。",
+        "plainSummary": "【是什么】HITL 借助 Checkpointer（状态存档）与 interrupt() 让工作流暂停数小时等待人工拍板，不占常驻内存；Time-Travel 支持回退到任意历史快照分叉重跑。\n【实例】退款节点在 interrupt() 前仅读取订单明细供审核，收到 Command(resume={'approved': True}) 后，才携带 idem_key=f'rf:{thread_id}' 调支付网关。\n【高频翻车】在 interrupt() 前提前写库或发通知，恢复重放时触发二次扣款或重复发信。",
+        "protocolTemplate": "def approve_node(state):\n  summary = build_readonly_view(state)\n  ok = interrupt(summary)  # pause & save\n  if ok:\n    refund(state.id, idem_key=state.tid)",
         "productionChecklist": [
-          "审查所有含 interrupt() 的节点，确保 interrupt() 之前零发信、零扣款、零非幂等写库",
-          "所有外部写 API 强制透传业务级 idempotency_key，配合风险分级策略锁死高危人工审批",
-          "生产故障优先使用 get_state_history + update_state 做 Time-Travel 分叉重跑，保留原事故轨迹供审计"
+          "按动作可逆性与金额建立四级 HITL 策略，审批弹窗必须展示原始参数/Diff 而非仅展示模型摘要",
+          "审计所有包含 interrupt() 的节点，确保 interrupt() 之前零写库、零发信、零非幂等外部调用",
+          "审批通过后的全部外部写操作强制携带确定性业务幂等键（基于 thread_id + 业务单号），防网络重试双执行",
+          "生产 Checkpointer 使用持久化数据库（如 PostgresSaver）并保留历史快照，支持故障时 Time-Travel 定位与分叉重跑"
         ],
         "tags": [
           "#人工审批",
@@ -926,10 +1059,10 @@
         ]
       },
       "codeExample": {
-        "title": "幂等 interrupt() 审批与 Time-Travel 分叉",
+        "title": "幂等 interrupt() 审批与安全后置扣款",
         "language": "python",
-        "code": "from langgraph.types import interrupt, Command\n\ndef refund_node(state: RefundState):\n    # 仅保留纯只读摘要组装在 interrupt() 之前\n    proposal = {\"order\": state[\"order_id\"], \"amt\": state[\"amount\"]}\n    decision = interrupt({\"action\": \"approve_refund\", \"proposal\": proposal})\n    if not decision.get(\"approved\"):\n        return {\"status\": \"rejected\"}\n    receipt = pay_api.refund(\n        order_id=state[\"order_id\"],\n        idempotency_key=state[\"idem_key\"],\n    )\n    return {\"status\": \"refunded\", \"receipt\": receipt}",
-        "simulatedOutput": "[Run 1] interrupt() 触发 -> 快照落盘 checkpoint_id=cp_041 (等待财务审批)\n[Resume] Command(resume={'approved': True}) -> 节点重放纯读区 -> 调用 refund(idem_key=rf_771)\n[Result] status=refunded, duplicate_charge=0",
+        "code": "from langgraph.types import interrupt\n\ndef refund_node(state: dict) -> dict:\n    # interrupt() 之前仅保留纯只读组装\n    proposal = {\n        \"order\": state[\"order_id\"],\n        \"amt\": state[\"amount\"],\n    }\n    dec = interrupt({\"proposal\": proposal})\n    if not dec.get(\"approved\"):\n        return {\"status\": \"rejected\"}\n    rcpt = pay_api.refund(\n        order_id=state[\"order_id\"],\n        idempotency_key=state[\"idem_key\"],\n    )\n    return {\"status\": \"ok\", \"rcpt\": rcpt}",
+        "simulatedOutput": "[Run 1] interrupt() 挂起 -> cp_041 待审批\n[Resume] 重放纯读区 -> 调 refund(rf_771)\n[Result] status=ok, duplicate_charge=0",
         "outputLabel": "审批输出"
       }
     },
@@ -947,20 +1080,52 @@
       "hookBlock": {
         "kickerMono": "UNIT 05 · LESSON 5.6",
         "sfSymbol": "rectangle.connected.to.line.below",
-        "headline": "每换一个后端 Agent 框架就要重写一套前端流式解析器和审批弹窗？AG-UI 终结了这场内耗",
-        "body": "在 Copilot 人机协同产品里，用户需要实时看到计划进展、文档增量草稿与行内确认卡片。AG-UI 用标准 SSE 事件流和 RFC 6902 JSON Patch 把 Agent 后端与前端 UI 彻底解耦。"
+        "headline": "换个后端框架就重写前端流式解析？AG-UI 来收场",
+        "body": "做一个像 IDE 或文档助手那样的 Copilot 界面，页面既要逐字流式输出，又要同步更新进度树、代码草稿和审批弹窗。如果前后端靠私有格式硬耦合，换个后端框架前端就得重写——AG-UI 正是为了统一这层协议。"
       },
       "conceptBlock": {
-        "sectionTitle": "Copilot 协同范式与 AG-UI 标准事件流契约",
-        "plainExplanation": "在交互协议版图中，MCP 负责纵轴连工具，A2A 负责横轴连外部智能体，而 AG-UI（Agent-User Interaction Protocol，由 CopilotKit 发起） 填补了 Agent 后端 ↔ 用户前端（Web / iOS / Desktop） 的标准化空白，现已获 LangGraph、CrewAI、Google ADK、PydanticAI、Mastra 与 Microsoft Agent Framework 支持。AG-UI 专为低延迟 Copilot 人机共驾设计：人类始终保留界面控制权与确认权，前端在发起一次 Run 时将 threadId、runId、messages、当前共享 state、前端可调用工具列表（Frontend Tools）与 context 传给后端；后端则通过 SSE（或 WebSocket/二进制流）持续推送 5 大类 17 种核心标准事件：① Lifecycle（5 种）：RUN_STARTED、RUN_FINISHED、RUN_ERROR、STEP_STARTED、STEP_FINISHED；② Text Message（3 种）：TEXT_MESSAGE_START、TEXT_MESSAGE_CONTENT、TEXT_MESSAGE_END；③ Tool Call（4 种）：TOOL_CALL_START、TOOL_CALL_ARGS、TOOL_CALL_END、TOOL_CALL_RESULT；④ State Management（3 种）：STATE_SNAPSHOT（全量基线快照）、STATE_DELTA（基于 RFC 6902 JSON Patch 的最小增量变更数组，如 replace / add / remove，大幅节省带宽并避免整页 UI 闪烁重绘）、MESSAGES_SNAPSHOT；⑤ Special / Custom（2 种）：RAW、CUSTOM（v1.0 还进一步扩展了 *_CHUNK、REASONING_*、ACTIVITY_* 与 SUBAGENT 事件族）。尤其精妙的是前端 HITL 闭环：后端通过标准 TOOL_CALL_* 事件调用前端暴露的审批工具（如 request_schema_approval），前端立即渲染原生确认卡片，用户点击“批准/修改”后作为工具结果带入下一次 Run，做到零状态撕裂的人机共驾。",
+        "sectionTitle": "Copilot 人机共驾与 AG-UI 事件流（SSE + RFC 6902）",
+        "plainExplanation": "先补齐两个前端通信基础概念：**SSE（Server-Sent Events）**是服务器向浏览器单向持续推送消息的 HTTP 长连接，你平时看到大模型一个个字往外蹦，底层大多就是 SSE；**RFC 6902 JSON Patch** 则是给 JSON 打“最小补丁”的国际标准——比如页面上有个 500 行的表格状态，只改了第 3 行状态字段，用 JSON Patch 只传一行 `{\"op\":\"replace\",\"path\":\"/rows/2/st\",\"value\":\"done\"}`，不用每秒把整份大 JSON 重新发一遍。\n\n为什么 2026 年的 Agent 协议栈要凑齐“三件套”？你可以这样秒记：**MCP** 纵向连接模型与自家工具数据源，**A2A** 横向连接跨团队/跨公司的黑盒 Agent，而 **AG-UI（Agent-User Interaction Protocol，由 CopilotKit 发起）**专门负责打通**后端 Agent 与前端用户界面**。LangGraph、Google ADK、PydanticAI、CrewAI 等主流后端都已接入 AG-UI，前端写一套渲染器就能自由切换后端引擎。\n\nAG-UI 把复杂的 Copilot 交互收敛成一套清晰的 SSE 标准事件流：任务开始发 `RUN_STARTED`，先下发一次全量 **`STATE_SNAPSHOT`** 让前后端状态对齐；随后每一步计划变更、思考过程（`REASONING_*`）或字段刷新，只推轻量的 **`STATE_DELTA`（RFC 6902 增量补丁）**，大幅节省带宽且避免前端画面整体闪烁重绘。\n\n遇到需要人介入的高危操作（比如确认执行一条删表 SQL 或修改草稿），AG-UI 用 **Frontend Tools（前端工具）**打通闭环：后端像调用普通工具一样下发 `TOOL_CALL_*` 事件，前端接住后弹出原生确认卡片；用户可以直接在卡片里改完 SQL 再点批准，前端把最终确认结果连同最新 `stateVersion` 送入下一轮 Run。如果用户在流式输出中途主动改了编辑区，客户端必须立刻取消旧流，防止旧建议覆盖用户刚敲下的新内容。",
         "humanViewLabel": "工程直觉视角",
-        "humanViewSummary": "后端先推一份全量初始状态（STATE_SNAPSHOT），随后只发小巧的 JSON Patch 补丁（STATE_DELTA）实时刷新前端进度条与草稿，遇到需拍板的动作发一个前端工具调用弹出原生确认卡。",
+        "humanViewSummary": "AG-UI 补齐了 Agent 后端到前端 UI 的开放协议：通过 SSE 下发标准事件，用 STATE_SNAPSHOT 建基线、RFC 6902 STATE_DELTA 做轻量局部更新，并借 Frontend Tools 渲染原生审批交互，让人类编辑与 AI 生成零撕裂。",
         "modelViewLabel": "协议与运行时视图",
-        "modelViewMono": "data: {\"type\":\"RUN_STARTED\",\"threadId\":\"th_8821\",\"runId\":\"run_01\"}\n\ndata: {\"type\":\"STATE_SNAPSHOT\",\"snapshot\":{\"plan\":[{\"id\":\"s1\",\"title\":\"生成迁移SQL\",\"status\":\"running\"}],\"approved\":false}}\n\ndata: {\"type\":\"STATE_DELTA\",\"delta\":[{\"op\":\"replace\",\"path\":\"/plan/0/status\",\"value\":\"done\"},{\"op\":\"add\",\"path\":\"/sqlPreview\",\"value\":\"ALTER TABLE orders ADD COLUMN refund_reason TEXT;\"}]}\n\ndata: {\"type\":\"TOOL_CALL_START\",\"toolCallId\":\"tc_hitl_1\",\"toolCallName\":\"request_schema_approval\"}\ndata: {\"type\":\"TOOL_CALL_ARGS\",\"toolCallId\":\"tc_hitl_1\",\"delta\":\"{\\\"risk\\\":\\\"medium\\\"}\"}\ndata: {\"type\":\"TOOL_CALL_END\",\"toolCallId\":\"tc_hitl_1\"}\n\ndata: {\"type\":\"RUN_FINISHED\",\"threadId\":\"th_8821\",\"runId\":\"run_01\"}",
+        "modelViewMono": "data: {\"type\":\"RUN_STARTED\",\"runId\":\"r1\"}\n\ndata: {\"type\":\"STATE_SNAPSHOT\",\"snapshot\":{\n  \"step\":\"sql\",\"status\":\"running\"\n}}\n\ndata: {\"type\":\"STATE_DELTA\",\"delta\":[{\n  \"op\":\"replace\",\n  \"path\":\"/status\",\"value\":\"done\"\n}]}\n\ndata: {\"type\":\"TOOL_CALL_START\",\n  \"toolCallName\":\"confirm_sql\"}\ndata: {\"type\":\"RUN_FINISHED\",\"runId\":\"r1\"}",
         "keyPoints": [
-          "AG-UI 标准化了 Agent 后端与前端 UI 之间的通信，与 MCP（工具）和 A2A（对等智能体）构成互补协议栈",
-          "5 大类 17 种核心事件覆盖生命周期、文本流、工具调用与双向共享状态，STATE_DELTA 采用 RFC 6902 JSON Patch 实现最小增量同步",
-          "后端调用 Frontend Tools 即可触发前端原生 HITL 审批卡片，用户确认结果回传下一次 Run，实现无撕裂 Copilot 体验"
+          "三协议清晰分工：MCP 纵向连工具、A2A 横向连跨系统 Agent、AG-UI 专攻后端 Agent 到前端 UI 的实时同步",
+          "复杂状态先推一次 `STATE_SNAPSHOT` 建基线，高频变化改推 RFC 6902 `STATE_DELTA` 局部补丁，省流量且防画面抖动",
+          "高危确认封装为 Frontend Tool：后端发 `TOOL_CALL_*`，前端弹原生交互卡并把用户改好的终稿回传下一轮 Run",
+          "人机共驾以共享状态为准：用户在生成中途手动编辑时，必须立即中断旧 SSE 流并基于新 `stateVersion` 重新计算"
+        ],
+        "hookLine": "MCP 连工具、A2A 连队友，AG-UI 靠标准事件流与增量补丁同步人机界面",
+        "paragraphs": [
+          "先补齐两个前端通信基础概念：**SSE（Server-Sent Events）**是服务器向浏览器单向持续推送消息的 HTTP 长连接，你平时看到大模型一个个字往外蹦，底层大多就是 SSE；**RFC 6902 JSON Patch** 则是给 JSON 打“最小补丁”的国际标准——比如页面上有个 500 行的表格状态，只改了第 3 行状态字段，用 JSON Patch 只传一行 `{\"op\":\"replace\",\"path\":\"/rows/2/st\",\"value\":\"done\"}`，不用每秒把整份大 JSON 重新发一遍。",
+          "为什么 2026 年的 Agent 协议栈要凑齐“三件套”？你可以这样秒记：**MCP** 纵向连接模型与自家工具数据源，**A2A** 横向连接跨团队/跨公司的黑盒 Agent，而 **AG-UI（Agent-User Interaction Protocol，由 CopilotKit 发起）**专门负责打通**后端 Agent 与前端用户界面**。LangGraph、Google ADK、PydanticAI、CrewAI 等主流后端都已接入 AG-UI，前端写一套渲染器就能自由切换后端引擎。",
+          "AG-UI 把复杂的 Copilot 交互收敛成一套清晰的 SSE 标准事件流：任务开始发 `RUN_STARTED`，先下发一次全量 **`STATE_SNAPSHOT`** 让前后端状态对齐；随后每一步计划变更、思考过程（`REASONING_*`）或字段刷新，只推轻量的 **`STATE_DELTA`（RFC 6902 增量补丁）**，大幅节省带宽且避免前端画面整体闪烁重绘。",
+          "遇到需要人介入的高危操作（比如确认执行一条删表 SQL 或修改草稿），AG-UI 用 **Frontend Tools（前端工具）**打通闭环：后端像调用普通工具一样下发 `TOOL_CALL_*` 事件，前端接住后弹出原生确认卡片；用户可以直接在卡片里改完 SQL 再点批准，前端把最终确认结果连同最新 `stateVersion` 送入下一轮 Run。如果用户在流式输出中途主动改了编辑区，客户端必须立刻取消旧流，防止旧建议覆盖用户刚敲下的新内容。"
+        ],
+        "pandaTip": "别把审批按钮写成让用户回复“确认”两个字——用 Frontend Tool 渲染原生卡片，既防误触又能让用户直接改参数。",
+        "diagramSteps": [
+          {
+            "id": "s1",
+            "badge": "01",
+            "title": "SSE 建链与快照对齐",
+            "caption": "下发 RUN_STARTED 与 STATE_SNAPSHOT，建立前后端共享基线",
+            "sfSymbol": "bolt.horizontal.circle.fill"
+          },
+          {
+            "id": "s2",
+            "badge": "02",
+            "title": "RFC 6902 增量刷屏",
+            "caption": "通过 STATE_DELTA 仅推送变更路径，低带宽实时更新进度与草稿",
+            "sfSymbol": "doc.badge.gearshape.fill"
+          },
+          {
+            "id": "s3",
+            "badge": "03",
+            "title": "Frontend Tool 原生审批",
+            "caption": "高危动作触发前端确认卡片，用户修改批准后带结果续跑下轮",
+            "sfSymbol": "hand.raised.circle.fill"
+          }
         ]
       },
       "quickCheck": {
@@ -976,7 +1141,7 @@
       "protocolDrawer": {
         "drawerTitle": "协议示例 · AG-UI 17 核心事件分类与前端 HITL 闭环",
         "protocolLabel": "AG-UI v1.0 · Event Taxonomy & HITL",
-        "monoPayload": "# AG-UI 5 大类 17 种核心标准事件\nLifecycle (5):   RUN_STARTED | RUN_FINISHED | RUN_ERROR | STEP_STARTED | STEP_FINISHED\nText (3):        TEXT_MESSAGE_START | TEXT_MESSAGE_CONTENT | TEXT_MESSAGE_END\nTool Call (4):   TOOL_CALL_START | TOOL_CALL_ARGS | TOOL_CALL_END | TOOL_CALL_RESULT\nState (3):       STATE_SNAPSHOT | STATE_DELTA (RFC 6902) | MESSAGES_SNAPSHOT\nSpecial (2):     RAW | CUSTOM\n\n# Frontend HITL 零撕裂协同闭环\nRun #1: Backend emits TOOL_CALL(name=\"request_schema_approval\") -> RUN_FINISHED\nUI:     Renders native confirm sheet -> User edits SQL & taps [批准]\nRun #2: Frontend sends TOOL_CALL_RESULT(approved=true, finalSql=...) + latest state",
+        "monoPayload": "# AG-UI 5 大类 17 种核心标准事件\nLifecycle(5): RUN_STARTED/FINISHED/ERROR\n              STEP_STARTED/FINISHED\nText(3):      TEXT_MESSAGE_START/CONTENT/END\nTool(4):      TOOL_CALL_START/ARGS/END/RESULT\nState(3):     STATE_SNAPSHOT | STATE_DELTA\n              MESSAGES_SNAPSHOT\nSpecial(2):   RAW | CUSTOM\n\n# Frontend HITL 零撕裂协同闭环\nRun #1 -> TOOL_CALL(confirm_sql) -> FINISHED\nUI     -> 原生弹窗 -> 用户审核点[批准]\nRun #2 -> 回传 TOOL_CALL_RESULT + 最新 state",
         "annotations": [
           {
             "marker": "01",
@@ -1037,15 +1202,16 @@
         "exercisePayload": {}
       },
       "vaultCard": {
-        "number": 34,
+        "number": 38,
         "title": "AG-UI 与 Copilot 人机共驾",
-        "oneLineMantra": "MCP 连工具、A2A 连对端 Agent、AG-UI 靠 SSE 17 核心事件与 RFC 6902 STATE_DELTA 打通前后端共享状态。",
-        "plainSummary": "AG-UI（CopilotKit 发起）标准化了 Agent 后端与用户前端 UI 的交互：通过 5 大类 17 种标准事件、STATE_SNAPSHOT + RFC 6902 STATE_DELTA 最小增量同步以及 Frontend Tools 原生审批闭环，让不同后端框架无缝驱动丝滑 Copilot 体验。",
-        "protocolTemplate": "RUN_STARTED -> STATE_SNAPSHOT -> STATE_DELTA(RFC 6902) -> TOOL_CALL(frontend_hitl) -> RUN_FINISHED -> NextRun(tool_result)",
+        "oneLineMantra": "MCP 连工具、A2A 连对端 Agent，AG-UI 靠 SSE 标准事件、RFC 6902 STATE_DELTA 与 Frontend Tools 打通人机共驾。",
+        "plainSummary": "【是什么】AG-UI 是 Agent 后端与前端界面间的开放事件协议：基于 SSE 推送生命周期与状态事件，用 RFC 6902 JSON Patch 做增量同步，用 Frontend Tools 承接原生审批。\n【实例】SQL 助手后端发 STATE_SNAPSHOT 展示草稿，执行中推 STATE_DELTA 更新状态，高危语句发 TOOL_CALL_START(confirm_sql) 由前端弹原生确认框。\n【高频翻车】每 50ms 全量重推巨型状态 JSON 拖垮前端，或在用户手动编辑代码后不取消旧流导致内容被覆盖。",
+        "protocolTemplate": "RUN_STARTED -> STATE_SNAPSHOT\n  -> STATE_DELTA(RFC 6902 patch)\n  -> TOOL_CALL_START(confirm_sql)\n  -> RUN_FINISHED -> NextRun(decision)",
         "productionChecklist": [
-          "前后端交互采用 AG-UI 标准事件流，避免为每个后端框架手写私有 SSE 胶水解析器",
-          "复杂界面状态先发 STATE_SNAPSHOT 基线，后续高频变化统一走 RFC 6902 STATE_DELTA 局部更新",
-          "把高危操作确认封装为 Frontend Tool，让前端渲染原生确认交互并将用户编辑后的终稿安全回传"
+          "前后端解耦优先采用 AG-UI 标准 SSE 事件流，避免为每个后端框架手写一套私有流式解析胶水",
+          "复杂工作区状态采用 STATE_SNAPSHOT + RFC 6902 STATE_DELTA 增量更新，严禁高频推送全量状态大包",
+          "将审批确认、表单补全封装为 Frontend Tools，在前端呈现原生可读界面并将用户最终编辑稿回传后端",
+          "共享编辑区维护单调递增 stateVersion，用户主动编辑时立即 Abort 旧流，杜绝过期建议覆盖用户新改动"
         ],
         "tags": [
           "#AG-UI协议",
@@ -1074,8 +1240,8 @@
       "codeExample": {
         "title": "AG-UI SSE 事件流与 RFC 6902 增量补丁",
         "language": "http",
-        "code": "HTTP/1.1 200 OK\nContent-Type: text/event-stream\n\ndata: {\"type\":\"RUN_STARTED\",\"threadId\":\"th_88\",\"runId\":\"run_1\"}\ndata: {\"type\":\"STATE_SNAPSHOT\",\"snapshot\":{\"step\":\"sql\",\"status\":\"running\"}}\ndata: {\"type\":\"STATE_DELTA\",\"delta\":[{\"op\":\"replace\",\"path\":\"/status\",\"value\":\"ready\"}]}\ndata: {\"type\":\"TOOL_CALL_START\",\"toolCallId\":\"tc_1\",\"toolCallName\":\"confirm_sql\"}\ndata: {\"type\":\"TOOL_CALL_ARGS\",\"toolCallId\":\"tc_1\",\"delta\":\"{\\\"risk\\\":\\\"medium\\\"}\"}\ndata: {\"type\":\"TOOL_CALL_END\",\"toolCallId\":\"tc_1\"}\ndata: {\"type\":\"RUN_FINISHED\",\"threadId\":\"th_88\",\"runId\":\"run_1\"}",
-        "simulatedOutput": "[UI] 收到 STATE_SNAPSHOT -> 初始化草稿面板\n[UI] 应用 RFC 6902 Patch (/status -> ready)，仅重绘 1 个徽章，节省 92% 载荷\n[UI] 弹出原生 confirm_sql 确认卡片 -> 等待用户点击[批准]触发 run_2",
+        "code": "HTTP/1.1 200 OK\nContent-Type: text/event-stream\n\ndata: {\"type\":\"RUN_STARTED\",\"runId\":\"r1\"}\ndata: {\"type\":\"STATE_SNAPSHOT\",\n  \"snapshot\":{\"step\":\"sql\",\"st\":\"run\"}}\ndata: {\"type\":\"STATE_DELTA\",\"delta\":[{\n  \"op\":\"replace\",\"path\":\"/st\",\n  \"value\":\"ready\"}]}\ndata: {\"type\":\"TOOL_CALL_START\",\n  \"toolCallName\":\"confirm_sql\"}\ndata: {\"type\":\"RUN_FINISHED\",\"runId\":\"r1\"}",
+        "simulatedOutput": "[UI] STATE_SNAPSHOT -> 初始化草稿面板\n[UI] STATE_DELTA (/st->ready) 仅重绘 1 处\n[UI] 弹出 confirm_sql 卡片 -> 等用户批准",
         "outputLabel": "前端事件流"
       }
     },
@@ -1093,21 +1259,36 @@
       "hookBlock": {
         "kickerMono": "UNIT 05 · LESSON 5.7",
         "sfSymbol": "clock.arrow.circlepath",
-        "headline": "跨天等待审批或远端任务的 Agent，如果只靠内存协程硬撑，一次发版重启就全军覆没",
-        "body": "长程 Agent 任务动辄持续数十分钟甚至数周。Durable Execution（持久化执行引擎）把每一步模型调用、工具执行与等待信号都记入不可变事件日志，进程随时崩溃迁移也能从精确断点无损复活。"
+        "headline": "跨天等审批的 Agent，发个版重启就全丢了",
+        "body": "普通异步代码把变量全放在内存里：一个跑了 40 分钟、还在等财务总监明天审批的采购 Agent，只要半夜容器 OOM 或滚动发版重启，所有进度瞬间清零。持久化执行引擎就是为此而生的。"
       },
       "conceptBlock": {
-        "sectionTitle": "事件溯源与四大持久化执行引擎选型及确定性铁律",
-        "plainExplanation": "当 Agent 需要等待跨天人工审批、远端 A2A 异步回调或长时间批处理时，传统内存异步队列极易因容器 OOM、滚动发布或网络抖动丢掉上下文并留下半成品脏状态。Durable Execution（持久化执行）通过事件溯源（Event Sourcing）与确定性重放（Deterministic Replay）彻底解决这一难题：引擎将每一次外部调用（LLM 推理、API 请求、定时器、人工信号）的结果持久化写入只追加日志；一旦 Worker 进程重启或漂移到另一台机器，引擎从头快速重放编排代码，但凡日志中已有结果的步骤直接瞬时返回历史快照，绝不重新烧钱调用上游 LLM 或重复发单。2026 年生产选型主要有四大方案：① Temporal：事件历史 + Worker 确定性重放，用 Activity 严格隔离一切外部 I/O，最适合企业级跨天/跨月复杂长程 Agent 与金融供应链编排；铁律是 Workflow 代码本身必须 100% 确定性（严禁在 Workflow 中直接调 datetime.now()、随机数或直接发 HTTP，必须封装进 Activity 或使用引擎提供的确定性时钟）；② Restate：轻量级 Rust 单二进制日志/状态机引擎，提供 Virtual Objects 与 Durable Promises，外部调用通过 ctx.run() 持久化记录结果并在重放时直接返回日志快照，适合追求低运维门槛、高吞吐 Serverless / TypeScript / Python 团队；③ LangGraph Checkpointer（PostgresSaver/Redis）：图级超步快照落盘，原生耦合 LLM 消息、interrupt() 与 Time-Travel，适合已深度采用 LangGraph 编排的团队；④ Vercel Workflow（'use workflow' / 'use step'）：无服务器 TypeScript 持久化步骤原语，每个 Step 自动持久化结果与指数重试，契合 Next.js / Vercel 生态后台 Agent。",
+        "sectionTitle": "事件溯源与四大持久化执行引擎",
+        "plainExplanation": "先用生活里的画面理解 **Durable Execution（持久化执行）**和**事件溯源（Event Sourcing）**：普通程序像在脑子里心算一道长应用题，中途被打断就得重头算；持久化执行引擎像给程序配了一台**黑匣子录像机**——每当程序调完一次大模型、查完一次外部 API 或收到一条审批信号，引擎就把返回值按顺序记进只追加的事件日志里。哪怕服务器半夜重启，新容器启动后对着日志“快进重放”：已存档的步骤直接读结果跳过，绝不重烧 LLM Token，精准停在断掉的那一行继续跑。\n\n企业级长周期任务（跨天、跨周甚至跨月）的标杆是 **Temporal**。它通过重放事件历史恢复内存状态，但对开发者有一条**绝不能碰的确定性红线**：Workflow 主函数必须像数学函数一样“同样输入永远走同样分支”。如果你在 Workflow 里直接写 `datetime.now()`、生成随机数，或者裸调 `requests.post()`，重启重放时拿到新时间就会走偏分支直接报错，甚至重复发邮件！正确做法是时钟改用 `workflow.now()`，一切大模型调用和外部 I/O 全放进 **`Activity`**，由引擎把结果存档。\n\n怎么给不同规模的团队选引擎？超复杂跨天业务与企业合规审计选 **Temporal**；想要轻量、单二进制部署且支持多语言，选 Rust 编写的 **Restate**（用 `ctx.run()` 就能把单步 I/O 持久化）；已经深度用 LangGraph 编排状态图的，先用好内置 **Postgres Checkpointer** 就能覆盖大多数长任务；TypeScript / Next.js 全栈团队则可直接用 **Vercel Workflow**。\n\n记住最后一道保险：无论选 Temporal、Restate 还是 Checkpointer，持久化引擎保证的是“至少执行一次（At-Least-Once）”。如果某个 Activity 刚把外部付款请求发出去、还没来得及把成功结果写回日志就断网崩溃，引擎重试时就会再发一次。因此**所有写操作 Activity 必须绑定业务幂等键**，等待人工审批时改用引擎原生的 `Signal / wait_condition`，零内存挂起、零轮询浪费。",
         "humanViewLabel": "工程直觉视角",
-        "humanViewSummary": "把工作流想象成带存档点的录影带回放：所有跟外部世界打交道（调大模型、发请求、取时间）的操作都打包成带存档的 Step/Activity，机器重启后秒速快进跳过已完成存档，直接从断点继续干活。",
+        "humanViewSummary": "持久化执行像给长任务装上黑匣子事件日志：进程崩了也能快进跳过已完成的 LLM 与 I/O 步骤精准续跑；用 Temporal 时主流程必须严守确定性、I/O 全进带幂等键的 Activity，跨天等待用信号零内存挂起。",
         "modelViewLabel": "协议与运行时视图",
-        "modelViewMono": "# Temporal 确定性 Workflow + Activity 隔离外部 I/O\n@workflow.defn\nclass ComplianceAgentWorkflow:\n    @workflow.run\n    async def run(self, ticket_id: str) -> str:\n        # 所有非确定性操作（LLM 调用、HTTP、DB）必须封装在 Activity 内\n        plan = await workflow.execute_activity(\n            llm_plan_activity, ticket_id, start_to_close_timeout=timedelta(seconds=60)\n        )\n        # 挂起等待跨天人工信号（零占内存，重启无损恢复）\n        await workflow.wait_condition(lambda: self.approved is not None)\n        if not self.approved:\n            return \"rejected\"\n        return await workflow.execute_activity(\n            apply_change_activity, plan, start_to_close_timeout=timedelta(seconds=30)\n        )",
+        "modelViewMono": "@workflow.defn\nclass ComplianceWorkflow:\n    @workflow.run\n    async def run(self, tid: str) -> str:\n        # 外部 I/O 必须封装进 Activity\n        plan = await workflow.execute_activity(\n            llm_plan, tid,\n            start_to_close_timeout=td(60),\n        )\n        # 零内存挂起等待跨天人工信号\n        await workflow.wait_condition(\n            lambda: self.approved is not None\n        )\n        if not self.approved:\n            return \"rejected\"\n        return await workflow.execute_activity(\n            apply_change, plan,\n            start_to_close_timeout=td(30),\n        )",
         "keyPoints": [
-          "Durable Execution 通过事件日志记录每个外部步骤结果，故障重放时直接返回历史快照，既不重烧 LLM Token 也不重复扣款",
-          "Temporal 要求 Workflow 代码严格确定性（禁止直接调系统时间、随机数与裸网络请求），所有外部 I/O 封装进 Activity",
-          "选型对照：超长企业级选 Temporal，轻量高吞吐单二进制选 Restate，LangGraph 体系选 Checkpointer，TS 无服务器选 Vercel Workflow"
-        ]
+          "事件溯源把每次 LLM 调用和工具结果存入只追加日志，容器发版或崩溃重启后直接快进跳过，零重复烧钱",
+          "Temporal 确定性铁律：Workflow 主体严禁裸调系统时间、随机数和网络请求，I/O 必须封装进 `Activity`",
+          "引擎默认保证“至少执行一次”，所有涉及写库、扣款、发信的 Activity 必须携带确定性业务幂等键",
+          "按团队栈选型：企业跨月任务选 Temporal、轻量单二进制选 Restate、状态图选 Checkpointer、Next.js 选 Vercel Workflow"
+        ],
+        "hookLine": "把每步外部结果写进“黑匣子日志”，进程随时重启也能快进无损续跑",
+        "paragraphs": [
+          "先用生活里的画面理解 **Durable Execution（持久化执行）**和**事件溯源（Event Sourcing）**：普通程序像在脑子里心算一道长应用题，中途被打断就得重头算；持久化执行引擎像给程序配了一台**黑匣子录像机**——每当程序调完一次大模型、查完一次外部 API 或收到一条审批信号，引擎就把返回值按顺序记进只追加的事件日志里。哪怕服务器半夜重启，新容器启动后对着日志“快进重放”：已存档的步骤直接读结果跳过，绝不重烧 LLM Token，精准停在断掉的那一行继续跑。",
+          "企业级长周期任务（跨天、跨周甚至跨月）的标杆是 **Temporal**。它通过重放事件历史恢复内存状态，但对开发者有一条**绝不能碰的确定性红线**：Workflow 主函数必须像数学函数一样“同样输入永远走同样分支”。如果你在 Workflow 里直接写 `datetime.now()`、生成随机数，或者裸调 `requests.post()`，重启重放时拿到新时间就会走偏分支直接报错，甚至重复发邮件！正确做法是时钟改用 `workflow.now()`，一切大模型调用和外部 I/O 全放进 **`Activity`**，由引擎把结果存档。",
+          "怎么给不同规模的团队选引擎？超复杂跨天业务与企业合规审计选 **Temporal**；想要轻量、单二进制部署且支持多语言，选 Rust 编写的 **Restate**（用 `ctx.run()` 就能把单步 I/O 持久化）；已经深度用 LangGraph 编排状态图的，先用好内置 **Postgres Checkpointer** 就能覆盖大多数长任务；TypeScript / Next.js 全栈团队则可直接用 **Vercel Workflow**。",
+          "记住最后一道保险：无论选 Temporal、Restate 还是 Checkpointer，持久化引擎保证的是“至少执行一次（At-Least-Once）”。如果某个 Activity 刚把外部付款请求发出去、还没来得及把成功结果写回日志就断网崩溃，引擎重试时就会再发一次。因此**所有写操作 Activity 必须绑定业务幂等键**，等待人工审批时改用引擎原生的 `Signal / wait_condition`，零内存挂起、零轮询浪费。"
+        ],
+        "pandaTip": "在 Temporal 里只要看到 Workflow 主函数里出现了 `time.time()`、`uuid4()` 或 `httpx.post()`，立刻拦下来——重启重放必翻车。",
+        "comparisonPair": {
+          "badTitle": "常见踩坑：Workflow 里裸调时间与 HTTP",
+          "badText": "在 Temporal Workflow 主函数里直接调 datetime.now() 判断超时并裸调邮件 API，滚动发版重放时触发非确定性异常，还给客户连发 3 封催办邮件。",
+          "goodTitle": "生产做法：确定性编排 + 幂等 Activity",
+          "goodText": "主流程仅用 workflow.now() 与 wait_condition() 零内存等审批，把 LLM 起草和下单写库全包进带 req_id 幂等键的 Activity。"
+        }
       },
       "quickCheck": {
         "prompt": "在 Temporal Workflow 函数内部，为什么严禁直接调用原生 datetime.now()、random.random() 或裸 requests.post()，而必须使用引擎确定性 API 或封装进 Activity？",
@@ -1122,7 +1303,7 @@
       "protocolDrawer": {
         "drawerTitle": "协议示例 · Restate ctx.run() 日志记忆化与四引擎对比",
         "protocolLabel": "Durable Execution · Restate & Selection",
-        "monoPayload": "// Restate (TypeScript) 持久化执行：ctx.run() 自动记入日志，重放直接读快照\nconst draft = await ctx.run(\"call-llm-draft\", () => callLLM(prompt));\n// Durable Promise：跨天等待外部 Webhook 或人工点击批准，期间零常驻计算消耗\nconst decision = await ctx.promise<Approval>(\"human-approval\");\nif (decision.approved) {\n  await ctx.run(\"apply-mutation\", () => executeIdempotentWrite(draft, idemKey));\n}\n\n// 四大持久化执行方案速选\n// Temporal              -> 企业跨天/跨月强可靠（Event History + Activity）\n// Restate               -> Rust 单二进制低运维（Virtual Objects + ctx.run）\n// LangGraph Checkpointer-> 图超步快照 + 原生 interrupt() & Time-Travel\n// Vercel Workflow       -> Serverless TS 原语 ('use workflow' / 'use step')",
+        "monoPayload": "// Restate (TS): ctx.run() 自动记入日志快照\nconst draft = await ctx.run(\n  \"llm-draft\", () => callLLM(prompt)\n);\n// Durable Promise 零内存等跨天审批\nconst dec = await ctx.promise(\"approval\");\nif (dec.approved) {\n  await ctx.run(\n    \"write\", () => applyWrite(draft, key)\n  );\n}\n\n// 四大持久化方案速选\n// Temporal:  企业跨天/跨月 + Activity 隔离\n// Restate:   Rust 单二进制 + ctx.run()\n// LangGraph: 超步快照 + interrupt/TimeTravel\n// Vercel WF: Serverless TS ('use step')",
         "annotations": [
           {
             "marker": "01",
@@ -1146,30 +1327,44 @@
         "instruction": "下方 Temporal 持久化工作流在容器重启重放时触发了 Non-Determinism Error 并重复发出了催办邮件。请点出全部 2 处违规代码行：",
         "items": [
           {
-            "id": "de-1",
-            "label": "将每次 LLM 推理、外部 API 查询与写入封装进独立 Activity 或 ctx.run()，使结果持久化可重放",
-            "detail": "重启恢复时直接复用历史日志快照，不重烧上游 Token"
+            "id": "ln-1",
+            "label": "01 | @workflow.defn",
+            "detail": "声明持久化工作流类装饰器"
           },
           {
-            "id": "de-2",
-            "label": "等待跨天人工审批或远端 A2A 回调时，使用引擎原生的 Signal / Durable Promise 零内存挂起",
-            "detail": "不占用常驻线程，跨容器部署升级照常恢复"
+            "id": "ln-2",
+            "label": "02 | class ProcurementWorkflow:",
+            "detail": "定义采购审批持久化工作流类"
           },
           {
-            "id": "de-3",
-            "label": "在 Workflow 主函数里直接调用裸 datetime.now() 和 requests.post() 判断今天要不要发催办邮件",
-            "detail": "在确定性重放区引入非确定性时钟与裸外部副作用"
+            "id": "ln-3",
+            "label": "03 |     async def run(self, order_id: str):",
+            "detail": "定义确定性工作流主入口方法"
           },
           {
-            "id": "de-4",
-            "label": "为每个外部写入 Activity 附加业务级 idempotency_key，防范“写入已落库但回包超时重试”的极端场景",
-            "detail": "构建端到端至少一次到精确一次的幂等防线"
+            "id": "ln-4",
+            "label": "04 |         plan = await exec_act(llm_plan, order_id)",
+            "detail": "将 LLM 规划调用封装进 Activity 持久化结果"
+          },
+          {
+            "id": "ln-5",
+            "label": "05 |         if datetime.now().hour >= 18:",
+            "detail": "在确定性重放区直接读取系统墙钟 datetime.now()，重放触发非确定性错误"
+          },
+          {
+            "id": "ln-6",
+            "label": "06 |             requests.post(MAIL_URL, json=plan)",
+            "detail": "直接发起裸外部 HTTP 请求且无幂等键，重启重放重复发送邮件"
+          },
+          {
+            "id": "ln-7",
+            "label": "07 |         await wait_cond(lambda: self.ok != None)",
+            "detail": "使用原生确定性条件挂起等待跨天人工审批信号"
           }
         ],
         "correctItemIDs": [
-          "de-1",
-          "de-2",
-          "de-4"
+          "ln-5",
+          "ln-6"
         ],
         "requiresExactOrder": false,
         "successCelebration": "排查精准！Workflow 重放区绝不能直接读系统时钟或发起裸 HTTP 请求，全部非确定性操作必须使用引擎时钟或封装进 Activity。",
@@ -1205,7 +1400,7 @@
               {
                 "id": "ln-4",
                 "lineNumber": 4,
-                "code": "        plan = await workflow.execute_activity(llm_plan, order_id)",
+                "code": "        plan = await exec_act(llm_plan, order_id)",
                 "faultCallout": null
               },
               {
@@ -1217,13 +1412,13 @@
               {
                 "id": "ln-6",
                 "lineNumber": 6,
-                "code": "            requests.post(\"https://mail.internal/remind\", json=plan)",
+                "code": "            requests.post(MAIL_URL, json=plan)",
                 "faultCallout": "裸外部 I/O 违规：未封装进 Activity 且无幂等键，Worker 每次重放都会重复发送催办邮件！"
               },
               {
                 "id": "ln-7",
                 "lineNumber": 7,
-                "code": "        await workflow.wait_condition(lambda: self.approved is not None)",
+                "code": "        await wait_cond(lambda: self.ok != None)",
                 "faultCallout": null
               }
             ],
@@ -1236,15 +1431,16 @@
         }
       },
       "vaultCard": {
-        "number": 35,
+        "number": 39,
         "title": "持久化执行与确定性重放",
-        "oneLineMantra": "编排代码守确定性、所有 LLM 与外部 I/O 进 Activity/ctx.run() 存日志、长等待用信号零内存挂起。",
-        "plainSummary": "Durable Execution（Temporal、Restate、LangGraph Checkpointer、Vercel Workflow）以事件溯源与日志快照保护跨小时/跨天 Agent 任务：进程重启自动快进跳过已完成昂贵步骤，从精确断点无损续跑。",
-        "protocolTemplate": "Workflow(deterministic) -> Activity/ctx.run(LLM/HTTP + idempotency_key) -> DurableSignal(wait days) -> Resume",
+        "oneLineMantra": "编排主流程严守确定性，所有 LLM 与外部 I/O 进带幂等键的 Activity/ctx.run()，跨天等待用信号零内存挂起。",
+        "plainSummary": "【是什么】Durable Execution（Temporal / Restate / Checkpointer / Vercel Workflow）通过事件日志存档每步外部结果，让跑几小时甚至跨天的 Agent 在容器重启后从精确断点复活。\n【实例】采购审批流用 execute_activity(llm_draft) 存好草稿，再 wait_condition() 零内存挂起等 2 天；发版重启后直接读日志跳过草稿步。\n【高频翻车】在 Workflow 主函数里直接调系统时钟或裸发 HTTP，重放时触发 Non-Determinism Error 或重复写库。",
+        "protocolTemplate": "Workflow(deterministic, workflow.now())\n  -> Activity(llm_draft, timeout=45s)\n  -> wait_condition(signal, 0 RAM)\n  -> Activity(commit_po, idem_key=req_id)",
         "productionChecklist": [
-          "严禁在 Temporal Workflow 主体中直接调用系统时钟、随机数或裸网络请求，全部改用引擎 API 或 Activity",
-          "把所有 LLM 推理与外部工具写入封装为可记录结果的持久化步骤，防止重启后重复烧 Token",
-          "对每个可能重试的写操作 Activity 强制绑定业务幂等键，并在跨天等待期间使用 Signal / Durable Promise"
+          "严禁在 Temporal Workflow 主体调用 datetime.now()、随机数或裸 HTTP，全部替换为引擎确定性 API 或 Activity",
+          "把每次 LLM 推理与外部 API 调用封装成可存档步骤（Activity / ctx.run() / @task），避免重启重烧 Token",
+          "所有带外部副作用的 Activity 强制传业务幂等键并设合理超时与重试策略，防网络半失败重复提交",
+          "跨小时/跨天等待审批一律使用 Signal 或 Durable Promise 挂起，严禁在容器内存里 sleep 或空轮询"
         ],
         "tags": [
           "#持久化执行",
@@ -1273,9 +1469,207 @@
       "codeExample": {
         "title": "Temporal 确定性工作流与 Activity 隔离",
         "language": "python",
-        "code": "@workflow.defn\nclass PurchaseApprovalWorkflow:\n    @workflow.run\n    async def run(self, req_id: str) -> str:\n        draft = await workflow.execute_activity(\n            llm_draft_activity, req_id, start_to_close_timeout=timedelta(seconds=45)\n        )\n        await workflow.wait_condition(lambda: self.decision is not None)\n        if not self.decision.approved: return \"rejected\"\n        return await workflow.execute_activity(\n            commit_po_activity, args=[draft, req_id], start_to_close_timeout=timedelta(seconds=30)\n        )",
-        "simulatedOutput": "[Day 1 10:02] Activity llm_draft_activity 完成并记入 Event History\n[Day 1 10:03] Worker 容器发版重启 -> Workflow 休眠零内存占用\n[Day 3 09:15] 收到人工 Signal(approved=True) -> 重放跳过 LLM 缓存 -> 执行 commit_po",
+        "code": "@workflow.defn\nclass PurchaseWorkflow:\n    @workflow.run\n    async def run(self, req_id: str) -> str:\n        draft = await workflow.execute_activity(\n            llm_draft, req_id,\n            start_to_close_timeout=td(45),\n        )\n        await workflow.wait_condition(\n            lambda: self.decision is not None\n        )\n        if not self.decision.approved:\n            return \"rejected\"\n        return await workflow.execute_activity(\n            commit_po, [draft, req_id],\n            start_to_close_timeout=td(30),\n        )",
+        "simulatedOutput": "[Day 1 10:02] llm_draft 写入 Event History\n[Day 1 10:03] 容器发版重启 -> 零内存休眠\n[Day 3 09:15] 收到 Signal -> 跳过 LLM 执行 PO",
         "outputLabel": "重放轨迹"
+      }
+    },
+    {
+      "id": "ch-05-08",
+      "pillar": "agentic-workflow",
+      "code": "5.8",
+      "slug": "agentic-workflow-5-8-async-deep-research-resumable-stream",
+      "title": "异步后台与深度研究工作流：事件触发与可恢复进度流",
+      "estimatedMinutes": 5,
+      "tags": [
+        "#深度研究",
+        "#异步进度流"
+      ],
+      "hookBlock": {
+        "kickerMono": "UNIT 05 · LESSON 5.8",
+        "sfSymbol": "waveform.path.ecg.rectangle",
+        "headline": "跑了 15 分钟的深度研究，用户切个后台断网就得重头烧钱？",
+        "body": "Deep Research 这类后台研究 Agent 动辄跑十几分钟、调几十次检索。手机锁屏、浏览器刷新、Webhook 重推每天都在发生——必须把后台执行与前端推送彻底拆开，做到防重、有存档、断线能无缝续传。"
+      },
+      "conceptBlock": {
+        "sectionTitle": "事件触发去重、引用台账与可恢复 SSE 进度流",
+        "hookLine": "后台干活与前台播报彻底解耦：入口防重、每轮存档、预算封顶、断线按 ID 续传",
+        "paragraphs": [
+          "普通问答 3 秒就能返回，一个 HTTP 请求等完就行；但 **Deep Research（深度研究）**或夜间代码审计这类异步后台任务往往要跑 15–30 分钟。如果你把任务直接绑在用户的网页连接上，用户一锁屏或切个地铁信号，连接断掉要么任务跟着夭折、要么后台跑完了前端却再也收不到结果。核心架构原则就一句：**把“后台执行引擎”和“前端进度推送”彻底解耦**。",
+          "第一关是**入口幂等去重**。异步任务常由外部 Webhook（例如 GitHub PR 事件）或 Cron 定时触发，而上游 Webhook 超时重推是家常便饭。服务端收到触发后，先按业务唯一 **`trigger_key`**（如 `pr:repo#128:sha9f2`）查去重表：如果任务已在跑或已完成，直接返回同一个 `job_id` 和 HTTP `202 Accepted`，绝不启动第二个重复任务双倍烧钱。",
+          "第二关是**带检查点与引用台账的有界研究循环**。深度研究不是漫无边际地狂搜，而是按轮次推进“拆分子问题 → 并发检索 → 交叉核验 → 写入**引用台账（Citation Ledger）**”。每跑完一轮就把已核实结论和来源 URL 落盘检查点，同时在循环开头检查 `max_rounds`、`max_wall_sec`（最长耗时）和 `max_cost_usd`（预算帽）——触顶就优雅收口、基于已有台账生成带来源引用的报告，绝不拖死或超支。",
+          "第三关是**可恢复的进度流（Resumable SSE）**。后台每推进一小步，就给事件编一个单调递增的整数 **`id`** 写入有序事件日志（如 Redis Stream 或数据库表），再通过 SSE 推给前端。浏览器或 App 断网重连时，SSE 规范会自动在请求头带上 **`Last-Event-ID`**（上次收到的最后一条序号），后端只需从日志里把 `id > Last-Event-ID` 的漏发事件补推一遍，页面进度条就能丝滑续上。"
+        ],
+        "plainExplanation": "普通问答 3 秒就能返回，一个 HTTP 请求等完就行；但 **Deep Research（深度研究）**或夜间代码审计这类异步后台任务往往要跑 15–30 分钟。如果你把任务直接绑在用户的网页连接上，用户一锁屏或切个地铁信号，连接断掉要么任务跟着夭折、要么后台跑完了前端却再也收不到结果。核心架构原则就一句：**把“后台执行引擎”和“前端进度推送”彻底解耦**。\n\n第一关是**入口幂等去重**。异步任务常由外部 Webhook（例如 GitHub PR 事件）或 Cron 定时触发，而上游 Webhook 超时重推是家常便饭。服务端收到触发后，先按业务唯一 **`trigger_key`**（如 `pr:repo#128:sha9f2`）查去重表：如果任务已在跑或已完成，直接返回同一个 `job_id` 和 HTTP `202 Accepted`，绝不启动第二个重复任务双倍烧钱。\n\n第二关是**带检查点与引用台账的有界研究循环**。深度研究不是漫无边际地狂搜，而是按轮次推进“拆分子问题 → 并发检索 → 交叉核验 → 写入**引用台账（Citation Ledger）**”。每跑完一轮就把已核实结论和来源 URL 落盘检查点，同时在循环开头检查 `max_rounds`、`max_wall_sec`（最长耗时）和 `max_cost_usd`（预算帽）——触顶就优雅收口、基于已有台账生成带来源引用的报告，绝不拖死或超支。\n\n第三关是**可恢复的进度流（Resumable SSE）**。后台每推进一小步，就给事件编一个单调递增的整数 **`id`** 写入有序事件日志（如 Redis Stream 或数据库表），再通过 SSE 推给前端。浏览器或 App 断网重连时，SSE 规范会自动在请求头带上 **`Last-Event-ID`**（上次收到的最后一条序号），后端只需从日志里把 `id > Last-Event-ID` 的漏发事件补推一遍，页面进度条就能丝滑续上。",
+        "pandaTip": "做长任务前先验证一个场景：跑到一半强行关掉浏览器再重新打开，进度条和最终报告必须都能无缝接上。",
+        "humanViewLabel": "工程直觉视角",
+        "humanViewSummary": "长耗时后台研究要把执行和前端连接彻底解耦：入口按 trigger_key 去重并立刻返回 202 + job_id；循环里每轮落盘引用台账检查点并设硬时间/费用帽；进度流带递增事件 ID，前端断线凭 Last-Event-ID 无缝补发。",
+        "modelViewLabel": "协议与运行时视图",
+        "modelViewMono": "{\n  \"job_id\": \"dr_2026_091\",\n  \"trigger_idem_key\": \"cron:weekly:2026W52\",\n  \"budget_ceiling\": {\n    \"max_rounds\": 4,\n    \"max_wall_sec\": 900,\n    \"max_cost_usd\": 1.50\n  },\n  \"checkpoint\": {\n    \"round\": 2,\n    \"citations_verified\": 14,\n    \"last_event_id\": \"evt_0042\"\n  }\n}",
+        "keyPoints": [
+          "Webhook / Cron 触发入口必须按业务 `trigger_key` 幂等去重并立刻返回 `202 + job_id`，拦截重推双倍计费",
+          "深度研究按“拆题 → 检索 → 交叉核验 → 引用台账”分轮推进，每轮落盘检查点，重启可从上一轮续跑",
+          "循环内硬锁 `max_rounds`、`max_wall_sec` 与 `max_cost_usd` 三道天花板，触顶优雅收口输出已核实报告",
+          "进度事件持久化并分配单调递增 `id`，前端断线重连携带 `Last-Event-ID` 补发缺失事件，页面关闭任务照常完成"
+        ],
+        "diagramSteps": [
+          {
+            "id": "s1",
+            "badge": "01",
+            "title": "入口幂等接单",
+            "caption": "按 trigger_key 去重防重跑，立即返回 202 与唯一 job_id",
+            "sfSymbol": "key.fill"
+          },
+          {
+            "id": "s2",
+            "badge": "02",
+            "title": "分轮检索与引用台账",
+            "caption": "拆分子问题并发核验，每轮把已证实来源写入引用台账",
+            "sfSymbol": "magnifyingglass.circle.fill"
+          },
+          {
+            "id": "s3",
+            "badge": "03",
+            "title": "检查点与预算封顶",
+            "caption": "每轮落盘检查点，死守时间与美元预算上限，触顶优雅收口",
+            "sfSymbol": "gauge.with.needle.fill"
+          },
+          {
+            "id": "s4",
+            "badge": "04",
+            "title": "Last-Event-ID 断线续传",
+            "caption": "进度写入有序事件日志，重连凭 Last-Event-ID 补发漏掉片段",
+            "sfSymbol": "arrow.triangle.2.circlepath"
+          }
+        ]
+      },
+      "quickCheck": {
+        "prompt": "用户在手机上发起一个 15 分钟的深度研究任务，第 6 分钟进电梯断网，2 分钟后重新打开页面。最稳妥的恢复方案是什么？",
+        "options": [
+          "前端自动重新提交 POST 请求，从第 1 轮重新执行整个研究任务",
+          "后台任务独立运行并持续写事件日志与检查点，前端重连 SSE 时携带 Last-Event-ID 补发第 6–8 分钟漏掉的进度事件",
+          "把 15 分钟内所有网页原文都缓存进浏览器 Cookie 里防止丢失"
+        ],
+        "correctIndex": 1,
+        "explanation": "后台执行必须与前端连接生命周期解耦；事件日志配合 Last-Event-ID 让重连只补发增量进度，既不中断后台推理也不重复烧钱。"
+      },
+      "protocolDrawer": {
+        "drawerTitle": "协议示例 · 幂等入队与 SSE Last-Event-ID 续传",
+        "protocolLabel": "Deep Research · Idempotent SSE Resume",
+        "monoPayload": "# 1. Webhook/Cron 触发幂等入队\nPOST /v1/research/jobs\nIdempotency-Key: cron:mkt-brief:2026-12-27\n-> 202 Accepted {\"job_id\": \"dr_091\"}\n\n# 2. 前端断线后携带 Last-Event-ID 重连\nGET /v1/research/jobs/dr_091/events\nAccept: text/event-stream\nLast-Event-ID: 42\n\n# 3. 服务端按序号补发 43..N 并接入实时流\nid: 43\nevent: checkpoint\ndata: {\"round\":2,\"verified_sources\":14}\n\nid: 44\nevent: budget_guard\ndata: {\"cost_usd\":0.62,\"wall_sec\":380}",
+        "annotations": [
+          {
+            "marker": "01",
+            "label": "202 异步受理 + 幂等键",
+            "detail": "触发请求先落库去重再立刻返回 202 与 job_id，即便上游 Webhook 重试三次也只跑一次后台任务。"
+          },
+          {
+            "marker": "02",
+            "label": "Last-Event-ID 游标补发",
+            "detail": "浏览器 EventSource 与原生客户端重连时都会自动带上 Last-Event-ID，服务端按序重放缺失事件。"
+          },
+          {
+            "marker": "03",
+            "label": "引用台账与预算遥测",
+            "detail": "每个阶段检查点都记录核验通过的来源数量与已耗费用，逼近预算上限时优雅收敛出报告。"
+          }
+        ]
+      },
+      "challenge": {
+        "archetype": "packet_assembly",
+        "instruction": "按异步深度研究后台工作流的正确执行顺序，点选 4 行核心代码拼入下方代码槽（确保防重、可控预算与可恢复续传）：",
+        "items": [
+          {
+            "id": "dr-3",
+            "label": "save_checkpoint(job_id, ledger, evt_id)",
+            "detail": "每轮核验完立刻把引用台账与事件游标落盘检查点"
+          },
+          {
+            "id": "dr-1",
+            "label": "job = enqueue_once(idem_key=trigger_key)",
+            "detail": "入口用 trigger_key 幂等入队，拦住重复 Webhook/Cron 触发"
+          },
+          {
+            "id": "dr-4",
+            "label": "yield from replay_sse(job_id, last_id)",
+            "detail": "前端断线重连时按 Last-Event-ID 补发进度并衔接实时流"
+          },
+          {
+            "id": "dr-2",
+            "label": "if spent > max_usd or elapsed > max_sec: break",
+            "detail": "每轮迭代前检查预算与耗时天花板，超限立刻收敛出报告"
+          }
+        ],
+        "correctItemIDs": [
+          "dr-1",
+          "dr-2",
+          "dr-3",
+          "dr-4"
+        ],
+        "requiresExactOrder": true,
+        "successCelebration": "拼装到位！入口幂等防重 → 预算时间封顶 → 检查点落盘 → Last-Event-ID 断线续传，后台长任务稳如磐石。",
+        "coaching": {
+          "whatHit": "顺序有误：应先入口幂等入队，再在迭代中校验预算与时间天花板，每轮落盘引用检查点，最后支持按 Last-Event-ID 补发进度流。",
+          "prodBlast": "缺少入口去重会让重试 Webhook 双倍扣费；不写检查点与事件游标，容器重启或手机断网就会丢失十几分钟研究进度。",
+          "mantra": "入口按 key 去重，迭代卡预算上限，每轮存引用台账，断线凭 Last-Event-ID 续传。"
+        },
+        "template": "parsons_code_builder",
+        "exercisePayload": {
+          "parsons": {
+            "language": "python",
+            "headerTitle": "deep_research_job.py · 后台流水线拼装",
+            "prefixLines": [
+              "def run_deep_research(trigger_key, last_id):"
+            ],
+            "suffixLines": [
+              "    return finalize_report(job_id)"
+            ],
+            "slotCount": 4
+          }
+        }
+      },
+      "vaultCard": {
+        "number": 40,
+        "title": "异步深度研究与可恢复进度流",
+        "oneLineMantra": "后台执行与前端连接彻底解耦：入口幂等去重、每轮存引用台账检查点、预算封顶，断线靠 Last-Event-ID 续传。",
+        "plainSummary": "【是什么】面向 15–30 分钟 Deep Research 等长耗时任务的异步架构：后台持久化推进，前端通过可回放 SSE 订阅进度。\n【实例】收到 PR Webhook 后按 trigger_key 去重返回 202；后台每轮检索后将证据落盘引用台账并写事件 id=42；手机断网重连带 Last-Event-ID: 42 即可无缝补发后续进度。\n【高频翻车】把研究循环挂在同步 HTTP 请求里，用户一锁屏任务即中断；或没做 Webhook 去重导致上游重试烧掉双份费用。",
+        "protocolTemplate": "Trigger(trigger_key) -> 202(job_id)\nWorker: Loop(Plan->Search->Ledger)\n  + Checkpoint + Cap(rounds/sec/usd)\n  -> EventLog(id++) -> SSE(Last-Event-ID)",
+        "productionChecklist": [
+          "Webhook 与 Cron 入口必须按业务 trigger_key 做幂等去重，接单后异步入队并立刻返回 202 + job_id",
+          "研究循环强制维护结构化引用台账（结论 + 来源 URL），每轮结束落盘检查点，支持进程重启续跑",
+          "每轮开始前校验 max_rounds、max_wall_sec 与 max_cost_usd 三重硬上限，触顶基于已证实台账收口出稿",
+          "进度事件持久化至有序日志并附带单调递增 id，SSE 服务端解析 Last-Event-ID 实现断线零丢失续传"
+        ],
+        "tags": [
+          "#深度研究",
+          "#异步进度流"
+        ]
+      },
+      "evolutionTip": {
+        "badgeMono": "架构演进 · 同步长连接死等 → 异步解耦作业 + 可恢复事件流",
+        "title": "为什么深度研究类 Agent 不能再用普通 60 秒同步接口硬扛？",
+        "legacyBehavior": "早期把多轮搜索和总结全塞进单条 HTTP 请求里，网关 60 秒超时或手机锁屏断网就直接中断，前面烧掉的几十万 Token 全打水漂。",
+        "modernStandard": "生产级 Deep Research 将“持久化后台执行”与“SSE 观测通道”彻底拆分：后台按轮次存检查点与引用台账，客户端随时凭 Last-Event-ID 无损续接。",
+        "migrationAction": "把耗时超 30 秒的研究或批处理任务改成 202 异步入队 + 事件序号日志，并在前端接入 Last-Event-ID 重连。"
+      },
+      "fsrsSeed": {
+        "cardId": "fsrs-05-08",
+        "frontPrompt": "跑 20 分钟的 Deep Research 后台任务中途断网或容器重启，怎么保证不重复扣费且前端重连后无缝续传进度？",
+        "backAnswer": "四招配合：① 入口用 Webhook/Cron trigger_key 幂等去重；② 每轮子问题检索核验后将引用台账写入检查点，重启直接续跑；③ 设置时间与费用上限防失控；④ 进度事件写有序日志并带递增 id，前端重连传 Last-Event-ID 补发漏掉的进度。",
+        "protocolHint": "Deep Research · Checkpoints & Last-Event-ID",
+        "initialIntervalsDays": [
+          1,
+          3,
+          7,
+          21
+        ]
+      },
+      "codeExample": {
+        "title": "深度研究检查点循环与 Last-Event-ID 续传",
+        "language": "python",
+        "code": "def research_loop(job_id: str, cap_usd=1.5):\n    cp = load_checkpoint(job_id)\n    for rd in range(cp.round + 1, 5):\n        if cp.cost >= cap_usd:\n            emit(job_id, \"cap_stop\", cp.cost)\n            break\n        qs = plan_subquestions(cp.ledger)\n        hits = search_and_verify(qs)\n        cp.ledger.add_verified(hits)\n        cp.round = rd\n        save_checkpoint(job_id, cp)\n        emit(job_id, \"round_ok\", {\"r\": rd})\n    return render_cited_report(cp.ledger)",
+        "simulatedOutput": "[Trigger] idem_key 去重通过 -> job=dr_091\n[Round 2] 核验 14 条引用 -> checkpoint 已落盘\n[SSE Resume] Last-Event-ID=42 -> 补发 43..45\n[Done] 报告完成, 耗时 6m12s, cost=$0.68",
+        "outputLabel": "研究进度流"
       }
     }
   ]

@@ -91,7 +91,7 @@ public struct UnitExamOutcome: Hashable, Sendable {
 
 /// Pure, deterministic builder and evaluator for unit skip-placement and unit mastery exams.
 public enum UnitMasteryExamEngine: Sendable {
-    private static let maxChapterQuestions = 7
+    private static let maxChapterQuestions = 8
     private static let maxSynthesisQuestions = 3
 
     public static func buildExam(

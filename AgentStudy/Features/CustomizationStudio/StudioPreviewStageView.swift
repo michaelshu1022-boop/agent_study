@@ -1,9 +1,8 @@
 import SwiftUI
 
 /// Centered WYSIWYG live preview stage inside the 10-Mood Panda Streak Studio.
-/// Shows contextual size/state pills strictly for the active top-level mode, a scrollable
-/// 10-Mood Panda Selector Strip + auto-follow toggle in Widget mode, and a compact
-/// `LottieMotionView` preview strip without cluttering the stage.
+/// Showcases the full-bleed widget stage at top + crisp 10 circular velvety-matte
+/// Panda mood selector badges (`5 × 2` grid) below with spring & breathing motion.
 public struct StudioPreviewStageView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Namespace private var pillNamespace
@@ -11,11 +10,10 @@ public struct StudioPreviewStageView: View {
     private let store: CustomizationStudioStore
     private let onOpenCapsuleDestination: @MainActor () -> Void
 
-    private struct MoodCategoryGroup: Identifiable {
-        let id: String
-        let title: String
-        let moods: [PandaStreakMood]
-    }
+    private static let moodGridColumns: [GridItem] = Array(
+        repeating: GridItem(.flexible(), spacing: 8),
+        count: 5
+    )
 
     public init(
         store: CustomizationStudioStore,
@@ -33,42 +31,18 @@ public struct StudioPreviewStageView: View {
         PandaStreakVisualPalette.theme(for: store.activePreviewMood)
     }
 
-    private var moodGroups: [MoodCategoryGroup] {
-        let all = PandaStreakMood.allCases
-        return [
-            MoodCategoryGroup(
-                id: "active-milestone",
-                title: "连胜里程碑",
-                moods: all.filter { $0.category == .activeMilestone }
-            ),
-            MoodCategoryGroup(
-                id: "urgency-shield",
-                title: "提醒与护盾",
-                moods: all.filter { $0.category == .urgencyAndShield }
-            ),
-            MoodCategoryGroup(
-                id: "broken",
-                title: "中断重燃",
-                moods: all.filter { $0.category == .broken }
-            ),
-            MoodCategoryGroup(
-                id: "inactive",
-                title: "失联表情",
-                moods: all.filter { $0.category == .inactive }
-            )
-        ]
-    }
-
     public var body: some View {
-        CraftSurfaceCardView {
-            VStack(alignment: .leading, spacing: SharedDesignTokens.Space.sm16) {
-                stageTopHeader
-                stageSubModePills
-                liveStageCanvas
-                if store.topLevelMode == .widget {
-                    pandaMoodControlPanel
+        VStack(alignment: .leading, spacing: SharedDesignTokens.Space.sm16) {
+            CraftSurfaceCardView {
+                VStack(alignment: .leading, spacing: SharedDesignTokens.Space.compact12) {
+                    stageTopHeader
+                    stageSubModePills
+                    liveStageCanvas
                 }
-                motionPreviewStrip
+            }
+
+            if store.topLevelMode == .widget {
+                pandaCircularMoodGridCard
             }
         }
         .animation(SharedDesignTokens.standardSpring(reduceMotion: reduceMotion), value: store.selectedStageMode)
@@ -78,7 +52,7 @@ public struct StudioPreviewStageView: View {
 
     private var stageTopHeader: some View {
         HStack(spacing: SharedDesignTokens.Space.xs8) {
-            Text(store.selectedStageMode.displayTitle)
+            Text(store.topLevelMode == .widget ? "桌面小组件" : store.selectedStageMode.displayTitle)
                 .font(SharedTypography.cardTitle)
                 .foregroundStyle(SharedDesignTokens.inkPrimary)
             Spacer(minLength: SharedDesignTokens.Space.xs8)
@@ -200,41 +174,49 @@ public struct StudioPreviewStageView: View {
                 )
             }
         }
-        .padding(SharedDesignTokens.Space.sm16)
-        .frame(maxWidth: .infinity, minHeight: 212)
+        .padding(.vertical, SharedDesignTokens.Space.sm16)
+        .padding(.horizontal, SharedDesignTokens.Space.xs8)
+        .frame(maxWidth: .infinity, minHeight: 204)
         .background {
             let shape = RoundedRectangle(cornerRadius: SharedDesignTokens.Radius.card, style: .continuous)
             ZStack {
                 shape.fill(SharedDesignTokens.surfaceInset)
                 if store.topLevelMode == .widget {
-                    shape.fill(activeMoodTheme.glowColor.opacity(0.14))
+                    shape.fill(activeMoodTheme.glowColor.opacity(0.11))
                 } else {
-                    shape.fill(palette.bezelGradient.opacity(0.14))
+                    shape.fill(palette.bezelGradient.opacity(0.12))
                 }
             }
         }
     }
 
-    private var pandaMoodControlPanel: some View {
-        VStack(alignment: .leading, spacing: SharedDesignTokens.Space.compact12) {
-            HStack(spacing: SharedDesignTokens.Space.xs8) {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("10 种连胜熊猫表情")
-                        .font(SharedTypography.subheadline.weight(.semibold))
-                        .foregroundStyle(SharedDesignTokens.inkPrimary)
-                    Text(store.isAutoFollowMood ? "当前按你的真实学习状态自动切换" : "已固定试看表情，同步后将展示在桌面")
-                        .font(SharedTypography.footnote)
-                        .foregroundStyle(SharedDesignTokens.inkSecondary)
-                        .lineLimit(2)
-                        .minimumScaleFactor(0.85)
+    private var pandaCircularMoodGridCard: some View {
+        CraftSurfaceCardView {
+            VStack(alignment: .leading, spacing: SharedDesignTokens.Space.compact12) {
+                HStack(alignment: .center, spacing: SharedDesignTokens.Space.xs8) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("今日心情状态")
+                            .font(SharedTypography.cardTitle)
+                            .foregroundStyle(SharedDesignTokens.inkPrimary)
+                        Text(store.isAutoFollowMood ? "自动跟随你的真实学习连胜" : "已固定试看，轻点底部同步到桌面")
+                            .font(SharedTypography.footnote)
+                            .foregroundStyle(SharedDesignTokens.inkSecondary)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.85)
+                    }
+
+                    Spacer(minLength: SharedDesignTokens.Space.xs8)
+
+                    autoFollowTogglePill
                 }
 
-                Spacer(minLength: SharedDesignTokens.Space.xs8)
-
-                autoFollowTogglePill
+                LazyVGrid(columns: Self.moodGridColumns, spacing: SharedDesignTokens.Space.compact12) {
+                    ForEach(PandaStreakMood.allCases) { mood in
+                        circularMoodBadgeButton(for: mood)
+                    }
+                }
+                .padding(.top, 2)
             }
-
-            moodSelectorStrip
         }
     }
 
@@ -245,12 +227,12 @@ public struct StudioPreviewStageView: View {
                 store.toggleAutoFollowMood(!isAuto)
             }
         } label: {
-            HStack(spacing: 6) {
+            HStack(spacing: 5) {
                 Image(systemName: isAuto ? "checkmark.circle.fill" : "circle")
                     .font(SharedTypography.footnote.weight(.bold))
                     .foregroundStyle(isAuto ? SharedDesignTokens.statusVerified : SharedDesignTokens.inkSecondary)
                     .accessibilityHidden(true)
-                Text("自动跟随真实状态")
+                Text("自动跟随")
                     .font(SharedTypography.footnote.weight(.semibold))
                     .foregroundStyle(isAuto ? SharedDesignTokens.inkPrimary : SharedDesignTokens.inkSecondary)
                     .lineLimit(1)
@@ -274,38 +256,7 @@ public struct StudioPreviewStageView: View {
         .accessibilityHint("开启后桌面小组件将按每日学习与连胜状态自动演化")
     }
 
-    private var moodSelectorStrip: some View {
-        ScrollViewReader { proxy in
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack(alignment: .top, spacing: SharedDesignTokens.Space.compact12) {
-                    ForEach(moodGroups) { group in
-                        VStack(alignment: .leading, spacing: 6) {
-                            Text(group.title)
-                                .font(.caption2.weight(.semibold))
-                                .foregroundStyle(SharedDesignTokens.inkSecondary)
-                                .padding(.horizontal, 8)
-                                .padding(.vertical, 3)
-                                .background(Capsule().fill(SharedDesignTokens.surfaceInset))
-
-                            HStack(spacing: SharedDesignTokens.Space.xs8) {
-                                ForEach(group.moods) { mood in
-                                    moodChipButton(for: mood)
-                                }
-                            }
-                        }
-                    }
-                }
-                .padding(.vertical, 2)
-            }
-            .onChange(of: store.activePreviewMood) { _, newMood in
-                withAnimation(SharedDesignTokens.standardSpring(reduceMotion: reduceMotion)) {
-                    proxy.scrollTo(newMood, anchor: .center)
-                }
-            }
-        }
-    }
-
-    private func moodChipButton(for mood: PandaStreakMood) -> some View {
+    private func circularMoodBadgeButton(for mood: PandaStreakMood) -> some View {
         let isSelected = store.activePreviewMood == mood
         let chipTheme = PandaStreakVisualPalette.theme(for: mood)
 
@@ -314,114 +265,52 @@ public struct StudioPreviewStageView: View {
                 store.selectPreviewMood(mood)
             }
         } label: {
-            VStack(spacing: 6) {
+            VStack(spacing: 5) {
                 ZStack {
-                    RoundedRectangle(cornerRadius: 14, style: .continuous)
+                    Circle()
                         .fill(
                             LinearGradient(
-                                colors: chipTheme.gradientColors,
+                                colors: isSelected
+                                    ? [chipTheme.topColor.opacity(0.28), chipTheme.glowColor.opacity(0.22)]
+                                    : [chipTheme.glowColor.opacity(0.16), chipTheme.topColor.opacity(0.08)],
                                 startPoint: .topLeading,
                                 endPoint: .bottomTrailing
                             )
                         )
-                        .frame(width: 54, height: 54)
+                        .frame(width: 52, height: 52)
 
                     Image(mood.assetName)
                         .resizable()
                         .scaledToFit()
-                        .frame(width: 46, height: 46)
+                        .frame(width: 44, height: 44)
                         .accessibilityHidden(true)
                 }
                 .overlay(
-                    RoundedRectangle(cornerRadius: 14, style: .continuous)
+                    Circle()
                         .strokeBorder(
-                            isSelected ? chipTheme.badgeTint : Color.clear,
-                            lineWidth: isSelected ? 2.5 : 0
+                            isSelected ? chipTheme.topColor : SharedDesignTokens.borderHairline.opacity(0.65),
+                            lineWidth: isSelected ? 2.5 : 1
                         )
                 )
-                .scaleEffect(isSelected ? 1.04 : 1.0)
+                .shadow(
+                    color: isSelected ? chipTheme.topColor.opacity(0.28) : .clear,
+                    radius: 6,
+                    y: 2
+                )
+                .scaleEffect(isSelected ? 1.07 : 1.0)
 
                 Text(mood.shortBadgeLabel)
-                    .font(.caption2.weight(isSelected ? .bold : .medium))
+                    .font(.system(size: 11, weight: isSelected ? .bold : .medium, design: .rounded))
                     .foregroundStyle(isSelected ? SharedDesignTokens.inkPrimary : SharedDesignTokens.inkSecondary)
                     .lineLimit(1)
+                    .minimumScaleFactor(0.72)
             }
-            .frame(minWidth: 66, minHeight: 82)
-            .padding(.horizontal, 4)
-            .padding(.vertical, 4)
-            .background(
-                RoundedRectangle(cornerRadius: SharedDesignTokens.Radius.inset, style: .continuous)
-                    .fill(isSelected ? SharedDesignTokens.surfaceCard : SharedDesignTokens.surfaceInset.opacity(0.65))
-            )
-            .overlay(
-                RoundedRectangle(cornerRadius: SharedDesignTokens.Radius.inset, style: .continuous)
-                    .strokeBorder(
-                        isSelected ? chipTheme.topColor.opacity(0.65) : SharedDesignTokens.borderHairline,
-                        lineWidth: isSelected ? 1.5 : 1
-                    )
-            )
+            .frame(maxWidth: .infinity, minHeight: 74)
+            .contentShape(Rectangle())
         }
         .buttonStyle(TactilePressButtonStyle())
-        .id(mood)
         .accessibilityLabel("预览熊猫表情：\(mood.displayName)")
         .accessibilityAddTraits(isSelected ? .isSelected : [])
-    }
-
-    private var motionPreviewStrip: some View {
-        HStack(spacing: SharedDesignTokens.Space.compact12) {
-            LottieMotionView(
-                asset: store.selectedMotionAsset,
-                themeKey: store.effectiveThemeKey,
-                playbackTrigger: store.motionReplayTick,
-                size: 44,
-                accessibilityLabel: "动效预览：\(store.selectedMotionAsset.displayTitle)"
-            )
-
-            VStack(alignment: .leading, spacing: 2) {
-                Text("配套氛围动效")
-                    .font(SharedTypography.footnote)
-                    .foregroundStyle(SharedDesignTokens.inkSecondary)
-                Text(store.selectedMotionAsset.displayTitle)
-                    .font(SharedTypography.subheadline.weight(.semibold))
-                    .foregroundStyle(SharedDesignTokens.inkPrimary)
-            }
-
-            Spacer(minLength: SharedDesignTokens.Space.xs8)
-
-            Button {
-                cycleMotionAsset()
-            } label: {
-                Label("切换", systemImage: "arrow.triangle.2.circlepath")
-                    .font(SharedTypography.protocolBadge)
-                    .foregroundStyle(SharedDesignTokens.inkPrimary)
-                    .padding(.horizontal, SharedDesignTokens.Space.compact12)
-                    .frame(minHeight: SharedDesignTokens.minimumTapTarget)
-                    .background(
-                        RoundedRectangle(cornerRadius: SharedDesignTokens.Radius.inset, style: .continuous)
-                            .fill(SharedDesignTokens.surfaceInset)
-                    )
-            }
-            .buttonStyle(TactilePressButtonStyle())
-            .accessibilityLabel("切换下一个动效")
-
-            Button {
-                store.triggerMotionPreview()
-            } label: {
-                Image(systemName: "play.fill")
-                    .font(SharedTypography.subheadline)
-                    .foregroundStyle(palette.accent)
-                    .frame(
-                        minWidth: SharedDesignTokens.minimumTapTarget,
-                        minHeight: SharedDesignTokens.minimumTapTarget
-                    )
-                    .background(
-                        RoundedRectangle(cornerRadius: SharedDesignTokens.Radius.inset, style: .continuous)
-                            .fill(SharedDesignTokens.surfaceInset)
-                    )
-            }
-            .buttonStyle(TactilePressButtonStyle())
-            .accessibilityLabel("重播当前动效")
-        }
     }
 
     private func stagePillButton(
@@ -468,15 +357,5 @@ public struct StudioPreviewStageView: View {
         case .dynamicIsland: "灵动岛"
         case .padFloatingCapsule: "悬浮窗"
         }
-    }
-
-    private func cycleMotionAsset() {
-        let all = LottieMotionAsset.allCases
-        guard let currentIndex = all.firstIndex(of: store.selectedMotionAsset) else {
-            store.triggerMotionPreview()
-            return
-        }
-        let nextIndex = (currentIndex + 1) % all.count
-        store.selectMotionAsset(all[nextIndex])
     }
 }

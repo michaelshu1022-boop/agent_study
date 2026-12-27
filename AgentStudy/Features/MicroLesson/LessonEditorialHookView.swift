@@ -1,10 +1,9 @@
 import SwiftUI
 
-/// Duolingo × Craft editorial opening block pairing our velvety-matte Panda mascot
-/// with a warm speech-bubble hook and human opening context for Step 1 of a micro-lesson.
+/// Full-width editorial opening card framing the lesson's beginner intuition and
+/// prerequisite context at the top of Step 1 without outer margin clutter.
 public struct LessonEditorialHookView: View {
     @Environment(\.colorScheme) private var colorScheme
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.accessibilityDifferentiateWithoutColor) private var differentiateWithoutColor
 
     private let lesson: MicroLesson
@@ -16,54 +15,42 @@ public struct LessonEditorialHookView: View {
     }
 
     public var body: some View {
-        Group {
-            if dynamicTypeSize.isAccessibilitySize {
-                VStack(alignment: .leading, spacing: SharedDesignTokens.Space.xs8) {
-                    pandaAvatar
-                    speechBubbleCard
-                }
-            } else {
-                HStack(alignment: .top, spacing: SharedDesignTokens.Space.compact12) {
-                    pandaAvatar
-                        .padding(.top, SharedDesignTokens.Space.xxs4)
-                    speechBubbleCard
-                }
-            }
-        }
-        .accessibilityElement(children: .combine)
-        .accessibilityLabel(accessibilitySummary)
+        editorialHookCard
+            .accessibilityElement(children: .combine)
+            .accessibilityLabel(accessibilitySummary)
     }
 
-    private var pandaAvatar: some View {
-        PandaMascotView(pose: .encouraging, size: 54)
-            .accessibilityHidden(true)
-    }
-
-    private var speechBubbleCard: some View {
+    private var editorialHookCard: some View {
         let shape = RoundedRectangle(cornerRadius: SharedDesignTokens.Radius.card, style: .continuous)
         let washOpacity = colorScheme == .dark ? 0.14 : 0.07
         let borderOpacity = differentiateWithoutColor ? 0.55 : (colorScheme == .dark ? 0.34 : 0.24)
 
-        return VStack(alignment: .leading, spacing: SharedDesignTokens.Space.xs8) {
-            bubbleEyebrowRow
+        return VStack(alignment: .leading, spacing: SharedDesignTokens.Space.compact12) {
+            cardEyebrowRow
 
             Text(leadHookText)
                 .font(SharedTypography.cardTitle)
                 .foregroundStyle(SharedDesignTokens.inkPrimary)
-                .lineSpacing(4)
+                .lineSpacing(4.5)
                 .multilineTextAlignment(.leading)
                 .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity, alignment: .leading)
 
-            if let openingBodyText {
-                Text(openingBodyText)
-                    .font(SharedTypography.subheadline)
-                    .foregroundStyle(SharedDesignTokens.inkSecondary)
-                    .lineSpacing(5)
-                    .multilineTextAlignment(.leading)
-                    .fixedSize(horizontal: false, vertical: true)
+            if !openingBodyParagraphs.isEmpty {
+                VStack(alignment: .leading, spacing: SharedDesignTokens.Space.xs8) {
+                    ForEach(Array(openingBodyParagraphs.enumerated()), id: \.offset) { _, paragraph in
+                        Text(FocusedConceptCardView.parseEditorialInlineSpans(paragraph))
+                            .font(SharedTypography.subheadline)
+                            .foregroundStyle(SharedDesignTokens.inkSecondary)
+                            .lineSpacing(5.5)
+                            .multilineTextAlignment(.leading)
+                            .fixedSize(horizontal: false, vertical: true)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                    }
+                }
             }
         }
-        .padding(SharedDesignTokens.Space.sm16)
+        .padding(20)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background {
             ZStack {
@@ -77,7 +64,7 @@ public struct LessonEditorialHookView: View {
         }
     }
 
-    private var bubbleEyebrowRow: some View {
+    private var cardEyebrowRow: some View {
         HStack(spacing: SharedDesignTokens.Space.xs8) {
             HStack(spacing: SharedDesignTokens.Space.xxs4) {
                 Image(systemName: "quote.bubble.fill")
@@ -113,23 +100,33 @@ public struct LessonEditorialHookView: View {
     }
 
     private var leadHookText: String {
+        let headline = lesson.hookBlock.headline.trimmingCharacters(in: .whitespacesAndNewlines)
+        if !headline.isEmpty {
+            return headline
+        }
         if let authoredHook = lesson.conceptBlock.hookLine?.trimmingCharacters(in: .whitespacesAndNewlines),
            !authoredHook.isEmpty {
             return authoredHook
         }
-        return lesson.hookBlock.headline.trimmingCharacters(in: .whitespacesAndNewlines)
+        return lesson.title
     }
 
-    private var openingBodyText: String? {
+    private var openingBodyParagraphs: [String] {
         let trimmed = lesson.hookBlock.body.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !trimmed.isEmpty, trimmed != leadHookText else { return nil }
+        guard !trimmed.isEmpty, trimmed != leadHookText else { return [] }
         return trimmed
+            .components(separatedBy: "\n\n")
+            .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
+            .filter { !$0.isEmpty }
     }
 
     private var accessibilitySummary: String {
-        if let openingBodyText {
-            return "学习引子：\(leadHookText)。\(openingBodyText)"
+        if !openingBodyParagraphs.isEmpty {
+            let joined = openingBodyParagraphs
+                .map { String(FocusedConceptCardView.parseEditorialInlineSpans($0).characters) }
+                .joined(separator: " ")
+            return "本课重点：\(leadHookText)。\(joined)"
         }
-        return "学习引子：\(leadHookText)"
+        return "本课重点：\(leadHookText)"
     }
 }

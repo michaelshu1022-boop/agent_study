@@ -1,11 +1,11 @@
 import SwiftUI
 
 /// Live animated WYSIWYG previews for the 10-Mood Panda Streak Home Screen widgets
-/// (`Small` / `Medium`) and `QuickFocusLockScreenWidget` (`Lock Screen`), sharing
-/// `PandaStreakVisualPalette` gradients, spring-animated Panda busts, and subtle Lottie aura accents.
+/// (`Small` / `Medium`) and `QuickFocusLockScreenWidget` (`Lock Screen`), matching
+/// `PandaStreakWidgetViews` pixel-for-pixel with smooth spring & breathing Panda motion.
 public struct StudioWidgetPreviewCards: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var isFloating: Bool = false
+    @State private var isBreathing: Bool = false
 
     private let stageMode: StudioPreviewStageMode
     private let snapshot: WidgetStudySnapshot
@@ -53,24 +53,16 @@ public struct StudioWidgetPreviewCards: View {
         SharedDesignTokens.spacePalette(for: snapshot.effectiveThemeKey)
     }
 
-    private var counterText: String {
-        mood.formattedCounterText(
-            streakDays: streakDays,
-            missedDays: missedDays,
-            previousStreak: previousStreak
-        )
+    private var smallCounter: String {
+        mood.smallCounterText(streakDays: streakDays, missedDays: missedDays)
     }
 
-    private var headlineText: String {
-        mood.resolvedHeadline(
-            streakDays: streakDays,
-            missedDays: missedDays,
-            previousStreak: previousStreak
-        )
+    private var mediumHeadline: String {
+        mood.mediumHeroHeadline(streakDays: streakDays, missedDays: missedDays)
     }
 
-    private var subtitleText: String? {
-        mood.resolvedSubtitle(
+    private var mediumSubtitle: String {
+        mood.mediumWarmSubtitle(
             streakDays: streakDays,
             missedDays: missedDays,
             previousStreak: previousStreak
@@ -97,159 +89,148 @@ public struct StudioWidgetPreviewCards: View {
         .animation(SharedDesignTokens.standardSpring(reduceMotion: reduceMotion), value: stageMode)
         .animation(SharedDesignTokens.standardSpring(reduceMotion: reduceMotion), value: mood)
         .onAppear {
-            startAmbientFloatIfAllowed()
+            startBreathingIfAllowed()
         }
         .onChange(of: reduceMotion) { _, reduced in
             if reduced {
-                isFloating = false
+                isBreathing = false
             } else {
-                startAmbientFloatIfAllowed()
+                startBreathingIfAllowed()
             }
         }
     }
 
     private var smallWidgetCard: some View {
         Button(action: onCycleMood) {
-            ZStack(alignment: .bottom) {
-                moodBackdrop(cornerRadius: 24)
+            ZStack {
+                moodBackdrop(cornerRadius: 26, isMedium: false)
 
-                VStack(alignment: .leading, spacing: 4) {
-                    HStack(alignment: .center, spacing: 6) {
-                        moodBadgeIcon(size: .headline)
-                        Text(counterText)
-                            .font(.system(.title, design: .rounded, weight: .black))
+                animatedPandaHero(maxWidth: 146, maxHeight: 132)
+                    .offset(x: 4, y: 6)
+
+                VStack(alignment: .leading, spacing: 0) {
+                    HStack(alignment: .center, spacing: 5) {
+                        moodBadgeIcon(size: 20)
+                        Text(smallCounter)
+                            .font(.system(size: 26, weight: .black, design: .rounded))
                             .monospacedDigit()
                             .contentTransition(.numericText())
-                            .foregroundStyle(theme.primaryTextColor)
+                            .foregroundStyle(Color.white)
                             .lineLimit(1)
                             .minimumScaleFactor(0.65)
+                            .shadow(color: Color.black.opacity(0.22), radius: 2, y: 1)
                         Spacer(minLength: 4)
-                        studioLottieAura(size: 22)
                     }
-
-                    if mood == .eveningHurry {
-                        let now = Date.now
-                        HStack(spacing: 4) {
-                            Text("今晚冲刺")
-                                .font(.caption2.weight(.bold))
-                            Text(timerInterval: now...max(now, midnightDeadline), countsDown: true)
-                                .font(.caption2.monospacedDigit().weight(.bold))
-                        }
-                        .foregroundStyle(theme.secondaryTextColor)
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.75)
-                    } else {
-                        Text(headlineText)
-                            .font(.caption.weight(.bold))
-                            .foregroundStyle(theme.secondaryTextColor)
-                            .lineLimit(1)
-                            .minimumScaleFactor(0.75)
-                    }
+                    .padding(.top, 12)
+                    .padding(.horizontal, 13)
 
                     Spacer(minLength: 0)
-                }
-                .padding(.top, 14)
-                .padding(.horizontal, 14)
 
-                animatedPandaBust(maxHeight: 102)
+                    smallBottomCaptionView
+                        .padding(.horizontal, 12)
+                        .padding(.bottom, 11)
+                }
             }
-            .frame(width: 176, height: 176)
-            .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
+            .frame(width: 174, height: 174)
+            .clipShape(RoundedRectangle(cornerRadius: 26, style: .continuous))
             .shadow(color: theme.bottomColor.opacity(0.28), radius: 14, y: 8)
             .dynamicTypeSize(...DynamicTypeSize.large)
         }
         .buttonStyle(TactilePressButtonStyle())
-        .accessibilityLabel("小号连胜熊猫组件预览：\(mood.displayName)，\(headlineText)。轻点切换下一个表情")
+        .accessibilityLabel("小号连胜熊猫组件预览：\(mood.displayName)，\(smallCounter)，\(mood.smallBottomCaption)。轻点切换下一个表情")
+    }
+
+    @ViewBuilder
+    private var smallBottomCaptionView: some View {
+        if mood == .eveningHurry {
+            let now = Date.now
+            HStack(spacing: 4) {
+                Text("今晚冲刺")
+                Text(timerInterval: now...max(now, midnightDeadline), countsDown: true)
+                    .monospacedDigit()
+            }
+            .font(.system(size: 12.5, weight: .heavy, design: .rounded))
+            .foregroundStyle(Color.white)
+            .lineLimit(1)
+            .minimumScaleFactor(0.75)
+            .shadow(color: Color.black.opacity(0.32), radius: 3, y: 1)
+        } else {
+            Text(mood.smallBottomCaption)
+                .font(.system(size: 13, weight: .heavy, design: .rounded))
+                .foregroundStyle(Color.white)
+                .lineLimit(1)
+                .minimumScaleFactor(0.76)
+                .shadow(color: Color.black.opacity(0.32), radius: 3, y: 1)
+        }
     }
 
     private var mediumWidgetCard: some View {
-        ZStack {
-            moodBackdrop(cornerRadius: 24)
+        Button(action: onCycleMood) {
+            ZStack {
+                moodBackdrop(cornerRadius: 26, isMedium: true)
 
-            HStack(alignment: .bottom, spacing: 0) {
-                VStack(alignment: .leading, spacing: 4) {
-                    HStack(alignment: .center, spacing: 6) {
-                        moodBadgeIcon(size: .title3)
-                        Text(counterText)
-                            .font(.system(size: 32, weight: .black, design: .rounded))
-                            .monospacedDigit()
-                            .contentTransition(.numericText())
-                            .foregroundStyle(theme.primaryTextColor)
-                            .lineLimit(1)
-                            .minimumScaleFactor(0.62)
-                    }
-
-                    Text(headlineText)
-                        .font(.system(size: 13.5, weight: .bold, design: .rounded))
-                        .foregroundStyle(theme.primaryTextColor)
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.75)
-
-                    if mood == .eveningHurry {
-                        let now = Date.now
-                        HStack(spacing: 4) {
-                            Text("距离断连还剩")
-                                .font(.system(size: 11.5, weight: .semibold, design: .rounded))
-                            Text(timerInterval: now...max(now, midnightDeadline), countsDown: true)
-                                .font(.system(size: 11.5, weight: .bold, design: .rounded))
+                HStack(spacing: 0) {
+                    VStack(alignment: .leading, spacing: 6) {
+                        HStack(alignment: .center, spacing: 7) {
+                            Text(mediumHeadline)
+                                .font(.system(size: 38, weight: .black, design: .rounded))
                                 .monospacedDigit()
+                                .contentTransition(.numericText())
+                                .foregroundStyle(Color.white)
+                                .lineLimit(1)
+                                .minimumScaleFactor(0.62)
+                                .shadow(color: Color.black.opacity(0.20), radius: 3, y: 1)
+
+                            if mood.showsMediumHeroBadge {
+                                moodBadgeIcon(size: 28)
+                            }
                         }
-                        .foregroundStyle(theme.secondaryTextColor)
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.75)
-                    } else if let subtitleText {
-                        Text(subtitleText)
-                            .font(.system(size: 11.5, weight: .medium, design: .rounded))
-                            .foregroundStyle(theme.secondaryTextColor)
-                            .lineLimit(2)
-                            .minimumScaleFactor(0.8)
+
+                        mediumSubtitleView
                     }
+                    .padding(.leading, 18)
+                    .padding(.trailing, 4)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
 
-                    Spacer(minLength: 4)
-
-                    HStack(spacing: 6) {
-                        Text(mood.ctaTitle)
-                            .font(.system(size: 12, weight: .bold, design: .rounded))
-                            .foregroundStyle(theme.ctaForegroundColor)
-                            .lineLimit(1)
-                            .minimumScaleFactor(0.75)
-                            .padding(.horizontal, 11)
-                            .padding(.vertical, 6)
-                            .background(Capsule().fill(theme.ctaBackgroundColor))
-
-                        Button(action: onCycleMood) {
-                            Image(systemName: "arrow.triangle.2.circlepath")
-                                .font(.system(size: 12, weight: .bold))
-                                .foregroundStyle(theme.primaryTextColor)
-                                .frame(width: 30, height: 30)
-                                .background(Circle().fill(Color.white.opacity(0.18)))
-                                .frame(width: 34, height: 34)
-                                .contentShape(Rectangle())
-                        }
-                        .buttonStyle(TactilePressButtonStyle())
-                        .accessibilityLabel("切换下一个熊猫连胜表情")
+                    ZStack(alignment: .bottom) {
+                        animatedPandaHero(maxWidth: 150, maxHeight: 158)
+                            .padding(.trailing, 6)
+                            .padding(.bottom, mood == .missed7PlusGhost ? 4 : 0)
                     }
+                    .frame(width: 152, height: 170, alignment: .bottom)
                 }
-                .padding(.vertical, 13)
-                .padding(.leading, 16)
-                .padding(.trailing, 4)
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
-
-                ZStack(alignment: .topTrailing) {
-                    animatedPandaBust(maxHeight: 146)
-                        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
-                    studioLottieAura(size: 28)
-                        .padding(.top, 12)
-                        .padding(.trailing, 12)
-                }
-                .frame(width: 148, height: 174)
             }
+            .frame(maxWidth: 356)
+            .frame(height: 170)
+            .clipShape(RoundedRectangle(cornerRadius: 26, style: .continuous))
+            .shadow(color: theme.bottomColor.opacity(0.28), radius: 14, y: 8)
+            .dynamicTypeSize(...DynamicTypeSize.large)
         }
-        .frame(maxWidth: 356)
-        .frame(height: 174)
-        .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
-        .shadow(color: theme.bottomColor.opacity(0.28), radius: 14, y: 8)
-        .dynamicTypeSize(...DynamicTypeSize.large)
+        .buttonStyle(TactilePressButtonStyle())
+        .accessibilityLabel("中号连胜熊猫组件预览：\(mediumHeadline)，\(mediumSubtitle)。轻点切换下一个表情")
+    }
+
+    @ViewBuilder
+    private var mediumSubtitleView: some View {
+        if mood == .eveningHurry {
+            let now = Date.now
+            HStack(spacing: 4) {
+                Text("距断签还剩")
+                Text(timerInterval: now...max(now, midnightDeadline), countsDown: true)
+                    .monospacedDigit()
+            }
+            .font(.system(size: 13.5, weight: .semibold, design: .rounded))
+            .foregroundStyle(Color.white.opacity(0.92))
+            .lineLimit(1)
+            .minimumScaleFactor(0.78)
+        } else {
+            Text(mediumSubtitle)
+                .font(.system(size: 13.5, weight: .semibold, design: .rounded))
+                .foregroundStyle(Color.white.opacity(0.92))
+                .lineLimit(2)
+                .minimumScaleFactor(0.82)
+                .multilineTextAlignment(.leading)
+        }
     }
 
     private var lockScreenAccessoryPreview: some View {
@@ -274,7 +255,7 @@ public struct StudioWidgetPreviewCards: View {
                         .font(SharedTypography.cardTitle)
                         .foregroundStyle(palette.accent)
                         .accessibilityHidden(true)
-                    Text(counterText)
+                    Text(smallCounter)
                         .font(.system(.footnote, design: .rounded, weight: .black))
                         .monospacedDigit()
                         .contentTransition(.numericText())
@@ -287,7 +268,7 @@ public struct StudioWidgetPreviewCards: View {
                 .overlay(Circle().strokeBorder(palette.accent.opacity(0.55), lineWidth: 2))
 
                 VStack(alignment: .leading, spacing: 4) {
-                    Text(headlineText)
+                    Text(mediumSubtitle)
                         .font(SharedTypography.subheadline.weight(.semibold))
                         .foregroundStyle(SharedDesignTokens.inkPrimary)
                         .lineLimit(1)
@@ -312,61 +293,124 @@ public struct StudioWidgetPreviewCards: View {
         )
     }
 
-    private func moodBackdrop(cornerRadius: CGFloat) -> some View {
+    private func moodBackdrop(cornerRadius: CGFloat, isMedium: Bool) -> some View {
         let shape = RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
-        return ZStack {
-            shape.fill(
-                LinearGradient(
-                    colors: theme.gradientColors,
-                    startPoint: .topLeading,
-                    endPoint: .bottomTrailing
+        return GeometryReader { proxy in
+            let w = proxy.size.width
+            let h = proxy.size.height
+            ZStack {
+                shape.fill(
+                    LinearGradient(
+                        colors: theme.gradientColors,
+                        startPoint: .topLeading,
+                        endPoint: .bottomTrailing
+                    )
                 )
-            )
-            RadialGradient(
-                colors: [theme.glowColor.opacity(0.45), Color.clear],
-                center: .bottomTrailing,
-                startRadius: 8,
-                endRadius: 150
-            )
-            sparkOverlay
+                RadialGradient(
+                    colors: [
+                        theme.glowColor.opacity(mood.isInactive ? 0.32 : 0.50),
+                        theme.glowColor.opacity(0.10),
+                        Color.clear
+                    ],
+                    center: UnitPoint(x: isMedium ? 0.78 : 0.52, y: isMedium ? 0.54 : 0.60),
+                    startRadius: 6,
+                    endRadius: max(w, h) * 0.66
+                )
+                ambientParticles(w: w, h: h, isMedium: isMedium)
+            }
+        }
+        .allowsHitTesting(false)
+    }
+
+    @ViewBuilder
+    private func ambientParticles(w: CGFloat, h: CGFloat, isMedium: Bool) -> some View {
+        let dy: CGFloat = reduceMotion ? 0 : (isBreathing ? -2.5 : 2.5)
+        switch mood {
+        case .freezeShielded:
+            ZStack {
+                Image(systemName: "snowflake")
+                    .font(.system(size: 13, weight: .semibold))
+                    .foregroundStyle(Color.white.opacity(0.42))
+                    .position(x: w * (isMedium ? 0.64 : 0.84), y: h * 0.20 + dy)
+                Image(systemName: "snowflake")
+                    .font(.system(size: 10, weight: .semibold))
+                    .foregroundStyle(Color.white.opacity(0.32))
+                    .position(x: w * (isMedium ? 0.92 : 0.18), y: h * 0.54 - dy)
+                Circle()
+                    .fill(Color.white.opacity(0.45))
+                    .frame(width: 4.5, height: 4.5)
+                    .position(x: w * (isMedium ? 0.78 : 0.72), y: h * 0.14 - dy)
+            }
+        case .streakBroken, .missed5Days:
+            let drops: [(CGFloat, CGFloat, CGFloat)] = isMedium
+                ? [(0.62, 0.22, 18), (0.76, 0.16, 22), (0.90, 0.24, 16), (0.68, 0.56, 15), (0.93, 0.60, 18)]
+                : [(0.22, 0.34, 18), (0.48, 0.16, 16), (0.82, 0.22, 22), (0.88, 0.58, 16)]
+            ZStack {
+                ForEach(Array(drops.enumerated()), id: \.offset) { _, drop in
+                    Capsule()
+                        .fill(Color.white.opacity(0.18))
+                        .frame(width: 1.5, height: drop.2)
+                        .rotationEffect(.degrees(18))
+                        .position(x: w * drop.0, y: h * drop.1 + dy)
+                }
+            }
+        case .missed7PlusGhost:
+            ZStack {
+                Circle()
+                    .fill(theme.sparkColor.opacity(0.22))
+                    .frame(width: 12, height: 12)
+                    .blur(radius: 2)
+                    .position(x: w * (isMedium ? 0.64 : 0.84), y: h * 0.24 + dy)
+                Circle()
+                    .fill(theme.sparkColor.opacity(0.18))
+                    .frame(width: 9, height: 9)
+                    .blur(radius: 1.5)
+                    .position(x: w * (isMedium ? 0.93 : 0.18), y: h * 0.64 - dy)
+            }
+        default:
+            ZStack {
+                Image(systemName: "sparkle")
+                    .font(.system(size: 10, weight: .bold))
+                    .foregroundStyle(theme.sparkColor.opacity(mood.isInactive ? 0.42 : 0.72))
+                    .position(x: w * (isMedium ? 0.62 : 0.86), y: h * 0.20 + dy)
+                Image(systemName: "sparkle")
+                    .font(.system(size: 8, weight: .bold))
+                    .foregroundStyle(theme.sparkColor.opacity(mood.isInactive ? 0.32 : 0.56))
+                    .position(x: w * (isMedium ? 0.93 : 0.16), y: h * (isMedium ? 0.24 : 0.68) - dy)
+                Circle()
+                    .fill(theme.sparkColor.opacity(0.45))
+                    .frame(width: 4, height: 4)
+                    .position(x: w * (isMedium ? 0.90 : 0.88), y: h * 0.64 + dy)
+            }
         }
     }
 
-    private var sparkOverlay: some View {
-        ZStack {
-            Image(systemName: "sparkle")
-                .font(.caption2.weight(.bold))
-                .foregroundStyle(theme.sparkColor.opacity(0.75))
-                .offset(x: -54, y: isFloating ? -18 : -12)
-            Image(systemName: "star.fill")
-                .font(.caption2)
-                .foregroundStyle(theme.sparkColor.opacity(0.55))
-                .offset(x: 62, y: isFloating ? -36 : -28)
-            Circle()
-                .fill(theme.sparkColor.opacity(0.42))
-                .frame(width: 6, height: 6)
-                .offset(x: 34, y: isFloating ? 16 : 22)
-        }
-        .accessibilityHidden(true)
-    }
+    private func animatedPandaHero(maxWidth: CGFloat, maxHeight: CGFloat) -> some View {
+        let floatOffset: CGFloat = reduceMotion ? 0 : (
+            mood == .missed7PlusGhost
+                ? (isBreathing ? -5.5 : 2.5)
+                : (isBreathing ? -3.0 : 1.5)
+        )
+        let breatheScale: CGFloat = reduceMotion ? 1.0 : (isBreathing ? 1.022 : 0.992)
 
-    private func animatedPandaBust(maxHeight: CGFloat) -> some View {
-        Image(mood.assetName)
+        return Image(mood.assetName)
             .resizable()
             .scaledToFit()
-            .frame(maxHeight: maxHeight)
-            .offset(y: reduceMotion ? 2 : (isFloating ? -3 : 3))
-            .rotationEffect(.degrees(reduceMotion ? 0 : (isFloating ? 1.2 : -1.2)))
+            .frame(maxWidth: maxWidth, maxHeight: maxHeight, alignment: .bottom)
+            .scaleEffect(breatheScale, anchor: .bottom)
+            .offset(y: floatOffset)
+            .rotationEffect(.degrees(reduceMotion ? 0 : (isBreathing ? 1.0 : -1.0)), anchor: .bottom)
             .id(mood)
-            .transition(reduceMotion ? .opacity : .scale(scale: 0.90).combined(with: .opacity))
+            .transition(reduceMotion ? .opacity : .scale(scale: 0.88).combined(with: .opacity))
             .accessibilityHidden(true)
     }
 
     @ViewBuilder
-    private func moodBadgeIcon(size: Font.TextStyle) -> some View {
+    private func moodBadgeIcon(size: CGFloat) -> some View {
         let baseIcon = Image(systemName: mood.symbolName)
-            .font(.system(size, design: .rounded, weight: .bold))
+            .font(.system(size: size, weight: .bold, design: .rounded))
             .foregroundStyle(theme.badgeTint)
+            .shadow(color: theme.badgeTint.opacity(0.45), radius: 4, y: 1)
             .accessibilityHidden(true)
 
         if reduceMotion {
@@ -382,26 +426,13 @@ public struct StudioWidgetPreviewCards: View {
         }
     }
 
-    private func studioLottieAura(size: CGFloat) -> some View {
-        LottieMotionView(
-            asset: motionAsset,
-            themeKey: snapshot.effectiveThemeKey,
-            playbackTrigger: motionReplayTick,
-            size: size,
-            accessibilityLabel: "连胜氛围动效"
-        )
-        .opacity(0.92)
-        .allowsHitTesting(false)
-        .accessibilityHidden(true)
-    }
-
-    private func startAmbientFloatIfAllowed() {
+    private func startBreathingIfAllowed() {
         guard !reduceMotion else {
-            isFloating = false
+            isBreathing = false
             return
         }
-        withAnimation(.easeInOut(duration: 2.1).repeatForever(autoreverses: true)) {
-            isFloating = true
+        withAnimation(.easeInOut(duration: 2.2).repeatForever(autoreverses: true)) {
+            isBreathing = true
         }
     }
 }

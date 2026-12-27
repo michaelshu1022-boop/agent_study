@@ -1,7 +1,7 @@
 import SwiftUI
 
-/// Collapsible lab switcher sheet preserving Single Visual Focus on `PracticeArenaHostView`
-/// by grouping the 6 interactive labs into two scannable categories.
+/// Collapsible visual lab switcher sheet grouping the 6 interactive labs into two scannable
+/// categories with per-lab themed squircle emblems and recommended-for-unit badges.
 public struct PracticeLabPickerSheetView: View {
     private let selectedLab: PracticeLabKind
     private let recommendedLab: PracticeLabKind
@@ -11,7 +11,6 @@ public struct PracticeLabPickerSheetView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.accessibilityDifferentiateWithoutColor) private var differentiateWithoutColor
-    @ScaledMetric(relativeTo: .headline) private var rowSymbolWidth: CGFloat = 24
 
     private static let coreProtocolLabs: [PracticeLabKind] = [
         .toxicSchemaAuditor,
@@ -41,7 +40,7 @@ public struct PracticeLabPickerSheetView: View {
         let palette = SharedDesignTokens.spacePalette(for: activePillar.rawValue)
 
         ScrollView {
-            VStack(alignment: .leading, spacing: SharedDesignTokens.Space.sm16) {
+            VStack(alignment: .leading, spacing: SharedDesignTokens.Space.md24) {
                 sheetHeader
                 labGroupSection(
                     title: "核心协议与运行控制 (4)",
@@ -100,7 +99,7 @@ public struct PracticeLabPickerSheetView: View {
                 .font(SharedTypography.footnote.weight(.semibold))
                 .foregroundStyle(SharedDesignTokens.inkSecondary)
 
-            VStack(spacing: SharedDesignTokens.Space.xs8) {
+            VStack(spacing: SharedDesignTokens.Space.compact12) {
                 ForEach(labs) { lab in
                     labOptionRow(lab: lab, accent: accent)
                 }
@@ -111,15 +110,12 @@ public struct PracticeLabPickerSheetView: View {
     private func labOptionRow(lab: PracticeLabKind, accent: Color) -> some View {
         let isSelected = lab == selectedLab
         let isRecommended = lab == recommendedLab
-        let shape = RoundedRectangle(cornerRadius: SharedDesignTokens.Radius.inset, style: .continuous)
+        let labPalette = palette(for: lab)
+        let shape = RoundedRectangle(cornerRadius: SharedDesignTokens.Radius.card, style: .continuous)
 
         return Button { chooseLab(lab) } label: {
             HStack(alignment: .top, spacing: SharedDesignTokens.Space.compact12) {
-                Image(systemName: lab.symbolName)
-                    .font(SharedTypography.cardTitle)
-                    .foregroundStyle(isSelected ? accent : SharedDesignTokens.inkSecondary)
-                    .frame(minWidth: rowSymbolWidth)
-                    .accessibilityHidden(true)
+                RaycastSquircleIconView(symbolName: lab.symbolName, palette: labPalette, size: 42)
 
                 VStack(alignment: .leading, spacing: SharedDesignTokens.Space.xxs4) {
                     ViewThatFits(in: .horizontal) {
@@ -156,7 +152,7 @@ public struct PracticeLabPickerSheetView: View {
                         .accessibilityHidden(true)
                 }
             }
-            .padding(SharedDesignTokens.Space.compact12)
+            .padding(SharedDesignTokens.Space.sm16)
             .frame(maxWidth: .infinity, minHeight: SharedDesignTokens.minimumTapTarget, alignment: .leading)
             .background {
                 ZStack {
@@ -175,6 +171,23 @@ public struct PracticeLabPickerSheetView: View {
         .buttonStyle(TactilePressButtonStyle())
         .accessibilityLabel("\(lab.fullTitle)，\(lab.subtitle)\(isRecommended ? "，本单元推荐" : "")")
         .accessibilityAddTraits(isSelected ? .isSelected : [])
+    }
+
+    private func palette(for lab: PracticeLabKind) -> SharedDesignTokens.WorldSpacePalette {
+        switch lab {
+        case .toxicSchemaAuditor:
+            return SharedDesignTokens.spacePalette(for: PillarID.toolsEnvironment.rawValue)
+        case .packetCapsuleAssembler:
+            return SharedDesignTokens.spacePalette(for: PillarID.llmFoundations.rawValue)
+        case .a2aTaskLifecycle:
+            return SharedDesignTokens.spacePalette(for: PillarID.multiAgentSystems.rawValue)
+        case .harnessTraceScrubber:
+            return SharedDesignTokens.spacePalette(for: PillarID.evalReliability.rawValue)
+        case .agentParadigmLab:
+            return SharedDesignTokens.spacePalette(for: PillarID.agenticWorkflow.rawValue)
+        case .incidentReplayDesk:
+            return SharedDesignTokens.spacePalette(for: PillarID.productionEngineering.rawValue)
+        }
     }
 
     private func recommendedBadge(accent: Color) -> some View {

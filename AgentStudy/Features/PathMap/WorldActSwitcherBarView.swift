@@ -108,7 +108,7 @@ internal struct WorldActSwitcherBarView: View {
             partial + (completedCountByPillar[pillar] ?? 0)
         }
         let totalInStage = stage.pillars.reduce(0) { partial, pillar in
-            partial + (totalCountByPillar[pillar] ?? 7)
+            partial + (totalCountByPillar[pillar] ?? 8)
         }
 
         return VStack(alignment: .leading, spacing: SharedDesignTokens.Space.compact12) {
@@ -141,7 +141,7 @@ internal struct WorldActSwitcherBarView: View {
         let isSkipped = skippedPillars.contains(pillar)
         let examScore = unitExamScores[pillar]
         let done = completedCountByPillar[pillar] ?? 0
-        let total = max(1, totalCountByPillar[pillar] ?? 7)
+        let total = max(1, totalCountByPillar[pillar] ?? 8)
         let isCompleted = done >= total
         let ratio = min(1, CGFloat(done) / CGFloat(total))
         let summary = worldSummary(for: pillar)

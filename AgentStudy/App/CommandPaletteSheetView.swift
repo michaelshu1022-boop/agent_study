@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// Global `⌘K` search sheet querying the off-main-thread `CurriculumRepository`
-/// across all 8 units, 56 lessons, 56 knowledge cards, and bundled review flashcards.
+/// across all 8 units, 64 lessons, 64 knowledge cards, and bundled review flashcards.
 public struct CommandPaletteSheetView: View {
     private static let quickQueries = ["MCP", "A2A", "LangGraph", "DeepSeek", "Swarm", "Copilot", "#01", "CaMeL", "面试", "小组件"]
     private static let careerArenaTriggerTerms = ["面试", "求职", "评估", "雷达", "Swarm", "Copilot"]
@@ -245,7 +245,7 @@ public struct CommandPaletteSheetView: View {
             CraftSurfaceCardView(isInset: true) {
                 HStack(spacing: SharedDesignTokens.Space.compact12) {
                     ProgressView()
-                    Text("正在检索全部 8 个单元、56 节课程与复习闪卡…")
+                    Text("正在检索全部 8 个单元、64 节课程与复习闪卡…")
                         .font(SharedTypography.subheadline)
                         .foregroundStyle(SharedDesignTokens.inkSecondary)
                 }

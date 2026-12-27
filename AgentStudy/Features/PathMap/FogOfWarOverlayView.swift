@@ -136,7 +136,7 @@ internal struct FogOfWarOverlayView: View {
                     .contentShape(.rect)
             }
             .buttonStyle(TactilePressButtonStyle())
-            .accessibilityHint("轻点查看本单元的 7 节课程目录")
+            .accessibilityHint("轻点查看本单元的 8 节课程目录")
         }
         .padding(SharedDesignTokens.Space.md24)
         .frame(maxWidth: 360)

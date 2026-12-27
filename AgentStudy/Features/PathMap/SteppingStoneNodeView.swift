@@ -77,7 +77,7 @@ internal struct SteppingStoneNodeView: View {
             .accessibilityAddTraits(isSelected ? .isSelected : [])
         }
         .opacity(state == .locked ? 0.72 : 1.0)
-        .frame(width: 96, height: 92)
+        .frame(width: 96, height: 96)
     }
 
     private func activeSegmentedRing(accent: Color) -> some View {
@@ -280,7 +280,7 @@ internal struct LessonNodePopoverCardView: View {
             PopoverCaretTriangle()
                 .fill(unitPalette.face)
                 .frame(width: 20, height: 10)
-                .offset(x: clampedCaret)
+                .offset(x: clampedCaret, y: 1)
                 .accessibilityHidden(true)
 
             VStack(alignment: .leading, spacing: SharedDesignTokens.Space.compact12) {

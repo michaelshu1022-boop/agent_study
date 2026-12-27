@@ -53,8 +53,14 @@ public struct MicroLessonRunnerView: View {
     private func remediationSheet(remediationCase: MistakeRemediationCase) -> some View {
         MistakeRemediationSheetView(
             remediationCase: remediationCase,
+            itemIndex: store.currentMissedReviewNumber,
+            totalItems: max(1, store.totalMissedReviewCount),
+            sourceLabel: store.activeMissedReviewItem?.source.displayLabel,
             onComplete: { passedVerification in
                 store.completeRemediationLoop(passedVerification: passedVerification)
+            },
+            onSkip: {
+                store.skipActiveMissedReview()
             }
         )
     }
@@ -73,11 +79,16 @@ public struct MicroLessonRunnerView: View {
         CoachingFeedbackSheetView(
             result: result, pillar: chapter.pillar,
             protocolReferenceTitle: store.currentLesson?.protocolDrawer.protocolLabel,
-            primaryActionTitle: "保存知识卡 \(store.currentFormattedCardNumber)",
+            primaryActionTitle: store.coachingPrimaryActionTitle,
+            missContinueTitle: "继续",
+            missFooterNote: "没关系，已悄悄记入本课末尾的「错题回炉」，点「继续」即可往前走。",
+            showsRetryOnMiss: false,
             onRetry: { store.retryChallengeFromCoaching() },
             onPrimaryAction: {
-                store.prepareTakeawayFromCoaching()
-                Task { await store.persistLessonCompletionIfNeeded() }
+                store.continueAfterCoaching()
+                if result.isPassed && !store.hasPendingMissedReview {
+                    Task { await store.persistLessonCompletionIfNeeded() }
+                }
             },
             onInspectProtocol: {
                 withAnimation(SharedDesignTokens.standardSpring(reduceMotion: reduceMotion)) { store.openProtocolDrawerFromCoaching() }
@@ -410,12 +421,13 @@ public struct MicroLessonRunnerView: View {
     }
 
     private var challengeStepCTA: some View {
-        let isPassed = store.hasPassedChallenge
-        let isEnabled = (isPassed || store.canSubmitChallenge) && !store.isCompletingLesson
-        return primaryActionButton(title: store.challengeSubmitButtonTitle, isEnabled: isEnabled, useVerifiedFill: isPassed) {
-            if isPassed {
-                Task { await store.completeLessonAndPresentTakeaway() }
-            } else if store.submitChallengeAttempt(bundledFlashcards: appState.flashcards)?.isPassed == true {
+        let canAdvance = store.canAdvanceFromChallenge
+        let isEnabled = (canAdvance || store.canSubmitChallenge) && !store.isCompletingLesson
+        return primaryActionButton(title: store.challengeSubmitButtonTitle, isEnabled: isEnabled, useVerifiedFill: canAdvance) {
+            if canAdvance {
+                Task { await store.advanceFromChallengeStep() }
+            } else if store.submitChallengeAttempt(bundledFlashcards: appState.flashcards)?.isPassed == true,
+                      !store.hasPendingMissedReview {
                 Task { await store.persistLessonCompletionIfNeeded() }
             }
         }

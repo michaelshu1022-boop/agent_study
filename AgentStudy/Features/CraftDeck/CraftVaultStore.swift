@@ -1,117 +1,139 @@
 import Foundation
 import Observation
 
-/// Main-actor observable state and lazily indexed bilingual search engine for Knowledge Notes (`#01`–`#56`).
-/// Builds and caches per-card search haystacks on demand when a search query is active so SwiftUI views
-/// read `filteredCards` and `metrics` directly at 120Hz with zero `.filter` work inside `var body`.
+/// Main-actor observable state, real mastery aggregator, and lazily indexed bilingual search engine
+/// for Knowledge Mastery Notes (`#01`–`#64`). Precomputes mastery stages, unit groups, and search
+/// results off-render so SwiftUI views read `groupedFilteredCards` and `metrics` at 120Hz.
 @MainActor
 @Observable
 public final class CraftVaultStore {
-    /// Canonical semantic tags spanning all 8 curriculum unit JSONs.
     public static let canonicalTags: [String] = [
-        "#协议规范", "#安全防护", "#状态机", "#架构选型",
-        "#循环控制", "#状态图", "#轻量内核", "#缓存优化", "#求职面试"
+        "#Token计费", "#上下文工程", "#ReAct循环", "#MCP协议",
+        "#工作流编排", "#多智能体", "#可观测性", "#执行沙盒", "#架构选型"
     ]
 
-    public enum StatusFilter: String, CaseIterable, Hashable, Identifiable, Sendable {
-        case all, unlocked, favorited, mastered, withEvolutionTip
-
+    public enum KnowledgeMasteryStage: String, CaseIterable, Hashable, Identifiable, Sendable {
+        case mastered, consolidating, learning, notStarted
         public var id: String { rawValue }
+        public var isLearned: Bool { self != .notStarted }
 
-        public var title: String {
+        public var displayTitle: String {
             switch self {
-            case .all: "全部"
-            case .unlocked: "已解锁"
-            case .favorited: "收藏"
             case .mastered: "已掌握"
-            case .withEvolutionTip: "版本更新"
+            case .consolidating: "巩固中"
+            case .learning: "学习中"
+            case .notStarted: "未学习"
             }
         }
 
         public var symbolName: String {
             switch self {
-            case .all: "square.grid.2x2.fill"
-            case .unlocked: "lock.open.fill"
-            case .favorited: "bookmark.fill"
             case .mastered: "checkmark.seal.fill"
-            case .withEvolutionTip: "arrow.triangle.2.circlepath"
+            case .consolidating: "arrow.triangle.2.circlepath"
+            case .learning: "book.pages.fill"
+            case .notStarted: "circle.dashed"
             }
         }
     }
 
+    public enum StatusFilter: String, CaseIterable, Hashable, Identifiable, Sendable {
+        case allLearned, mastered, needsReview, all, unlocked, favorited, withEvolutionTip
+        public var id: String { rawValue }
+
+        public var title: String {
+            switch self {
+            case .allLearned: "全部已学"
+            case .mastered: "已掌握"
+            case .needsReview: "待巩固"
+            case .all: "全部知识点"
+            case .unlocked: "已解锁"
+            case .favorited: "已收藏"
+            case .withEvolutionTip: "版本变更"
+            }
+        }
+
+        public var symbolName: String {
+            switch self {
+            case .allLearned: "books.vertical.fill"
+            case .mastered: "checkmark.seal.fill"
+            case .needsReview: "arrow.triangle.2.circlepath"
+            case .all: "square.grid.2x2.fill"
+            case .unlocked: "lock.open.fill"
+            case .favorited: "bookmark.fill"
+            case .withEvolutionTip: "clock.arrow.2.circlepath"
+            }
+        }
+    }
+
+    public struct UnitCardGroup: Equatable, Identifiable, Sendable {
+        public let pillar: PillarID
+        public let entries: [VaultCardCatalogEntry]
+        public let masteredInUnit: Int
+        public let totalInUnit: Int
+        public var id: PillarID { pillar }
+    }
+
     public struct ProgressMetrics: Equatable, Sendable {
-        public let totalCount: Int
-        public let unlockedCount: Int
-        public let favoriteCount: Int
-        public let masteredCount: Int
-        public let evolutionCount: Int
+        public let totalCount, learnedCount, unlockedCount, favoriteCount: Int
+        public let masteredCount, consolidatingCount, learningCount, evolutionCount: Int
 
         public static let empty = ProgressMetrics(
-            totalCount: 0, unlockedCount: 0, favoriteCount: 0, masteredCount: 0, evolutionCount: 0
+            totalCount: 0, learnedCount: 0, unlockedCount: 0, favoriteCount: 0,
+            masteredCount: 0, consolidatingCount: 0, learningCount: 0, evolutionCount: 0
         )
 
         public init(
-            totalCount: Int, unlockedCount: Int, favoriteCount: Int, masteredCount: Int, evolutionCount: Int
+            totalCount: Int, learnedCount: Int, unlockedCount: Int, favoriteCount: Int,
+            masteredCount: Int, consolidatingCount: Int, learningCount: Int, evolutionCount: Int
         ) {
-            self.totalCount = totalCount
-            self.unlockedCount = unlockedCount
-            self.favoriteCount = favoriteCount
-            self.masteredCount = masteredCount
-            self.evolutionCount = evolutionCount
+            self.totalCount = totalCount; self.learnedCount = learnedCount
+            self.unlockedCount = unlockedCount; self.favoriteCount = favoriteCount
+            self.masteredCount = masteredCount; self.consolidatingCount = consolidatingCount
+            self.learningCount = learningCount; self.evolutionCount = evolutionCount
         }
 
-        public var unlockedFraction: Double {
-            totalCount > 0 ? Double(unlockedCount) / Double(totalCount) : 0
-        }
-
-        public var masteredFraction: Double {
-            totalCount > 0 ? Double(masteredCount) / Double(totalCount) : 0
-        }
+        public var needsReviewCount: Int { consolidatingCount + learningCount }
+        public var unlockedFraction: Double { totalCount > 0 ? Double(unlockedCount) / Double(totalCount) : 0 }
+        public var learnedFraction: Double { totalCount > 0 ? Double(learnedCount) / Double(totalCount) : 0 }
+        public var masteredFraction: Double { totalCount > 0 ? Double(masteredCount) / Double(totalCount) : 0 }
     }
 
     public var selectedPillar: PillarID? = nil {
-        didSet {
-            guard !isBatchUpdating, selectedPillar != oldValue else { return }
-            recomputeFilteredCards()
-        }
+        didSet { if !isBatchUpdating && selectedPillar != oldValue { recomputeFilteredCards() } }
     }
-
-    public var selectedStatus: StatusFilter = .all {
-        didSet {
-            guard !isBatchUpdating, selectedStatus != oldValue else { return }
-            recomputeFilteredCards()
-        }
+    public var selectedStatus: StatusFilter = .allLearned {
+        didSet { if !isBatchUpdating && selectedStatus != oldValue { recomputeFilteredCards() } }
     }
-
     public var selectedTag: String? = nil {
-        didSet {
-            guard !isBatchUpdating, selectedTag != oldValue else { return }
-            recomputeFilteredCards()
-        }
+        didSet { if !isBatchUpdating && selectedTag != oldValue { recomputeFilteredCards() } }
     }
-
     public var searchQuery: String = "" {
-        didSet {
-            guard !isBatchUpdating, searchQuery != oldValue else { return }
-            recomputeFilteredCards()
-        }
+        didSet { if !isBatchUpdating && searchQuery != oldValue { recomputeFilteredCards() } }
     }
 
     public private(set) var filteredCards: [VaultCardCatalogEntry] = []
+    public private(set) var groupedFilteredCards: [UnitCardGroup] = []
+    public private(set) var foundationPreviewCards: [VaultCardCatalogEntry] = []
+    public private(set) var availableTags: [String] = CraftVaultStore.canonicalTags
     public private(set) var metrics: ProgressMetrics = .empty
 
     @ObservationIgnored private var allCards: [VaultCardCatalogEntry] = []
     @ObservationIgnored private var cardsByNumber: [Int: VaultCardCatalogEntry] = [:]
     @ObservationIgnored private var haystacksByNumber: [Int: String] = [:]
     @ObservationIgnored private var cachedCatalogSignature: [Int] = []
+    @ObservationIgnored private var completedChapters: Set<String> = []
     @ObservationIgnored private var unlockedNumbers: Set<Int> = []
     @ObservationIgnored private var favoriteNumbers: Set<Int> = []
     @ObservationIgnored private var masteredNumbers: Set<Int> = []
+    @ObservationIgnored private var masteryStates: [String: SkillMasteryState] = [:]
+    @ObservationIgnored private var stageByCardNumber: [Int: KnowledgeMasteryStage] = [:]
+    @ObservationIgnored private var scoreByCardNumber: [Int: Int] = [:]
+    @ObservationIgnored private var remediationCardNumbers: Set<Int> = []
     @ObservationIgnored private var isBatchUpdating = false
 
     public init(
         selectedPillar: PillarID? = nil,
-        selectedStatus: StatusFilter = .all,
+        selectedStatus: StatusFilter = .allLearned,
         selectedTag: String? = nil,
         searchQuery: String = ""
     ) {
@@ -123,214 +145,253 @@ public final class CraftVaultStore {
         isBatchUpdating = false
     }
 
-    public var trimmedSearchQuery: String {
-        searchQuery.trimmingCharacters(in: .whitespacesAndNewlines)
-    }
+    public var trimmedSearchQuery: String { searchQuery.trimmingCharacters(in: .whitespacesAndNewlines) }
 
     public var hasActiveFilters: Bool {
-        selectedPillar != nil || selectedStatus != .all || selectedTag != nil || !trimmedSearchQuery.isEmpty
+        selectedPillar != nil || selectedTag != nil || !trimmedSearchQuery.isEmpty
+            || (selectedStatus != .allLearned && selectedStatus != .mastered && selectedStatus != .needsReview)
     }
 
-    public var activeFilterCount: Int {
-        var count = 0
-        if selectedPillar != nil { count += 1 }
-        if selectedStatus != .all { count += 1 }
-        if selectedTag != nil { count += 1 }
-        if !trimmedSearchQuery.isEmpty { count += 1 }
+    public var secondaryFilterCount: Int {
+        var count = (selectedPillar != nil ? 1 : 0) + (selectedTag != nil ? 1 : 0)
+        if selectedStatus == .all || selectedStatus == .favorited || selectedStatus == .withEvolutionTip || selectedStatus == .unlocked {
+            count += 1
+        }
         return count
     }
 
     public func sync(with appState: AppStateStore) {
         sync(
             cards: appState.vaultCards,
+            completedChapterIDs: appState.completedChapterIDs,
             unlockedCardNumbers: appState.unlockedCardNumbers,
             favoriteCardNumbers: appState.favoriteCardNumbers,
-            masteredCardNumbers: appState.masteredCardNumbers
+            masteredCardNumbers: appState.masteredCardNumbers,
+            skillMasteryStates: appState.skillMasteryStates
         )
     }
 
     public func sync(
         cards: [VaultCardCatalogEntry],
+        completedChapterIDs: Set<String> = [],
         unlockedCardNumbers: Set<Int> = [],
         favoriteCardNumbers: Set<Int> = [],
-        masteredCardNumbers: Set<Int> = []
+        masteredCardNumbers: Set<Int> = [],
+        skillMasteryStates: [String: SkillMasteryState] = [:]
     ) {
         let signature = cards.map(\.cardNumber)
         if signature != cachedCatalogSignature {
             allCards = cards
             cachedCatalogSignature = signature
-            var lookup: [Int: VaultCardCatalogEntry] = [:]
-            lookup.reserveCapacity(cards.count)
-            for entry in cards {
-                lookup[entry.cardNumber] = entry
-            }
-            cardsByNumber = lookup
+            cardsByNumber = Dictionary(uniqueKeysWithValues: cards.map { ($0.cardNumber, $0) })
             haystacksByNumber.removeAll(keepingCapacity: true)
+            foundationPreviewCards = Array(cards.filter { $0.pillar == .llmFoundations }.prefix(4))
+            availableTags = Self.extractTopTags(from: cards)
         }
-
+        completedChapters = completedChapterIDs
         unlockedNumbers = unlockedCardNumbers
         favoriteNumbers = favoriteCardNumbers
         masteredNumbers = masteredCardNumbers
+        masteryStates = skillMasteryStates
 
-        let updatedMetrics = Self.computeMetrics(
-            for: allCards,
-            unlockedCardNumbers: unlockedCardNumbers,
-            favoriteCardNumbers: favoriteCardNumbers,
-            masteredCardNumbers: masteredCardNumbers
-        )
-        if metrics != updatedMetrics { metrics = updatedMetrics }
+        rebuildMasteryCaches()
         recomputeFilteredCards()
     }
 
-    public func selectPillar(_ pillar: PillarID?) {
-        guard selectedPillar != pillar else { return }
-        selectedPillar = pillar
-    }
+    public func selectPillar(_ pillar: PillarID?) { if selectedPillar != pillar { selectedPillar = pillar } }
+    public func selectStatus(_ status: StatusFilter) { if selectedStatus != status { selectedStatus = status } }
+    public func toggleTag(_ tag: String) { selectedTag = (selectedTag == tag) ? nil : tag }
+    public func clearSearchQuery() { if !searchQuery.isEmpty { searchQuery = "" } }
 
-    public func selectStatus(_ status: StatusFilter) {
-        guard selectedStatus != status else { return }
-        selectedStatus = status
-    }
-
-    public func toggleTag(_ tag: String) {
-        selectedTag = (selectedTag == tag) ? nil : tag
-    }
-
-    public func clearSearchQuery() {
-        guard !searchQuery.isEmpty else { return }
-        searchQuery = ""
-    }
-
-    public func resetFilters() {
-        guard selectedPillar != nil || selectedStatus != .all || selectedTag != nil || !searchQuery.isEmpty else {
-            return
-        }
+    public func resetFilters(keepPrimaryStatus: Bool = false) {
         isBatchUpdating = true
         selectedPillar = nil
-        selectedStatus = .all
+        if !keepPrimaryStatus { selectedStatus = .allLearned }
         selectedTag = nil
         searchQuery = ""
         isBatchUpdating = false
         recomputeFilteredCards()
     }
 
-    public func card(numbered number: Int) -> VaultCardCatalogEntry? {
-        cardsByNumber[number]
-    }
+    public func card(numbered number: Int) -> VaultCardCatalogEntry? { cardsByNumber[number] }
+    public func masteryStage(for cardNumber: Int) -> KnowledgeMasteryStage { stageByCardNumber[cardNumber] ?? .notStarted }
+    public func masteryScorePercent(for cardNumber: Int) -> Int? { scoreByCardNumber[cardNumber] }
+    public func needsRemediation(for cardNumber: Int) -> Bool { remediationCardNumbers.contains(cardNumber) }
 
     public func count(for status: StatusFilter) -> Int {
         switch status {
+        case .allLearned: metrics.learnedCount
+        case .mastered: metrics.masteredCount
+        case .needsReview: metrics.needsReviewCount
         case .all: metrics.totalCount
         case .unlocked: metrics.unlockedCount
         case .favorited: metrics.favoriteCount
-        case .mastered: metrics.masteredCount
         case .withEvolutionTip: metrics.evolutionCount
         }
     }
 
-    public func count(for pillar: PillarID) -> Int {
-        var total = 0
-        for entry in allCards where entry.pillar == pillar { total += 1 }
-        return total
+    public static func masteryStage(
+        for entry: VaultCardCatalogEntry,
+        completedChapterIDs: Set<String>,
+        unlockedCardNumbers: Set<Int>,
+        masteredCardNumbers: Set<Int>,
+        skillMasteryStates: [String: SkillMasteryState]
+    ) -> KnowledgeMasteryStage {
+        let objID = LearningObjectiveCatalogBuilder.objectiveID(forChapterID: entry.chapterID)
+        let skill = skillMasteryStates[objID]
+        if masteredCardNumbers.contains(entry.cardNumber) || skill?.band == .mastered { return .mastered }
+        let isStudied = completedChapterIDs.contains(entry.chapterID)
+            || unlockedCardNumbers.contains(entry.cardNumber)
+            || (skill?.attemptCount ?? 0) > 0
+        guard isStudied else { return .notStarted }
+        if let skill, (skill.needsRemediation || skill.consecutiveMisses > 0 || skill.band == .proficient || skill.attemptCount >= 2) {
+            return .consolidating
+        }
+        return .learning
     }
 
-    public static func resolveChapterEntry(
-        for entry: VaultCardCatalogEntry,
-        in manifest: CurriculumManifest?
-    ) -> ChapterIndexEntry {
+    public static func topicSymbol(for entry: VaultCardCatalogEntry) -> String {
+        let text = ([entry.card.title, entry.chapterTitle] + entry.card.tags).joined(separator: " ").lowercased()
+        let rules: [([String], String)] = [
+            (["token", "成本", "计费"], "chart.bar.doc.horizontal.fill"),
+            (["上下文", "窗口", "压缩"], "rectangle.compress.vertical"),
+            (["prompt", "提示词", "角色"], "text.bubble.fill"),
+            (["结构化", "json", "schema"], "curlybraces"),
+            (["安全", "注入", "owasp", "沙盒", "camel", "密钥"], "lock.shield.fill"),
+            (["mcp", "协议", "握手"], "cable.connector"),
+            (["skill", "技能"], "sparkles.rectangle.stack.fill"),
+            (["kv", "缓存", "记忆"], "memorychip.fill"),
+            (["react", "循环", "熔断"], "arrow.triangle.2.circlepath"),
+            (["tool", "api", "幂等", "函数"], "wrench.and.screwdriver.fill"),
+            (["工作流", "路由", "langgraph", "状态图"], "point.3.connected.trianglepath.dotted"),
+            (["多智能体", "swarm", "a2a", "协同"], "person.3.sequence.fill"),
+            (["otel", "可观测", "trace", "轨迹"], "waveform.path.ecg"),
+            (["评测", "评估", "门禁", "基准"], "checkmark.shield.fill")
+        ]
+        for (keywords, symbol) in rules where keywords.contains(where: { text.contains($0) }) { return symbol }
+        return entry.pillar.symbolName
+    }
+
+    public static func inferCodeLanguage(for template: String) -> (id: String, badge: String) {
+        let trimmed = template.trimmingCharacters(in: .whitespacesAndNewlines)
+        if trimmed.hasPrefix("POST ") || trimmed.hasPrefix("GET ") || trimmed.hasPrefix("HTTP/") { return ("http", "HTTP") }
+        if trimmed.hasPrefix("{") || (trimmed.hasPrefix("[") && trimmed.contains("\":")) { return ("json", "JSON") }
+        if trimmed.hasPrefix("---") || (trimmed.contains(":\n") && !trimmed.contains("def ")) { return ("yaml", "YAML") }
+        if trimmed.hasPrefix("$ ") || trimmed.hasPrefix("curl ") || trimmed.hasPrefix("pytest ") { return ("bash", "BASH") }
+        if trimmed.contains("def ") || trimmed.contains("while ") || trimmed.contains("for ")
+            || trimmed.contains("if ") || trimmed.contains("import ") || trimmed.contains(" = ") { return ("python", "PYTHON") }
+        return ("yaml", "模板")
+    }
+
+    public static func codePreviewSnippet(for template: String, maxLines: Int = 2) -> String {
+        let lines = template.components(separatedBy: .newlines)
+            .map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }
+        guard !lines.isEmpty else { return "" }
+        let joined = Array(lines.prefix(maxLines)).joined(separator: "\n")
+        return lines.count > maxLines ? joined + " …" : joined
+    }
+
+    public static func resolveChapterEntry(for entry: VaultCardCatalogEntry, in manifest: CurriculumManifest?) -> ChapterIndexEntry {
         if let world = manifest?.worlds.first(where: { $0.id == entry.pillar }),
            let chapter = world.chapters.first(where: { $0.id == entry.chapterID }) {
             return chapter
         }
         return ChapterIndexEntry(
-            id: entry.chapterID,
-            pillar: entry.pillar,
-            code: entry.chapterCode,
-            title: entry.chapterTitle,
-            estimatedMinutes: entry.estimatedMinutes,
-            vaultCardNumber: entry.cardNumber,
-            vaultCardTitle: entry.card.title,
-            keywords: entry.card.tags
+            id: entry.chapterID, pillar: entry.pillar, code: entry.chapterCode,
+            title: entry.chapterTitle, estimatedMinutes: entry.estimatedMinutes,
+            vaultCardNumber: entry.cardNumber, vaultCardTitle: entry.card.title, keywords: entry.card.tags
         )
     }
 
+    public static func markdownExport(for entry: VaultCardCatalogEntry, masteryLevel: CardMasteryLevel, isFavorited: Bool) -> String {
+        let mapped: KnowledgeMasteryStage = masteryLevel == .mastered ? .mastered : (masteryLevel == .learning ? .learning : .notStarted)
+        return markdownExport(for: entry, masteryStage: mapped, scorePercent: nil, isFavorited: isFavorited)
+    }
+
     public static func markdownExport(
-        for entry: VaultCardCatalogEntry,
-        masteryLevel: CardMasteryLevel,
-        isFavorited: Bool
+        for entry: VaultCardCatalogEntry, masteryStage: KnowledgeMasteryStage, scorePercent: Int?, isFavorited: Bool
     ) -> String {
+        let scoreSuffix = scorePercent.map { "（\($0)%）" } ?? ""
         var lines: [String] = [
             "# \(entry.card.formattedNumber) \(entry.card.title)", "",
             "- **所属单元**：\(entry.pillar.learningUnitLabel) · \(entry.pillar.shortTitle)",
             "- **来源课程**：第 \(entry.chapterCode) 课 \(entry.chapterTitle)（约 \(entry.estimatedMinutes) 分钟）",
-            "- **掌握状态**：\(masteryLevel.displayTitle)\(isFavorited ? " · 已收藏" : "")"
+            "- **掌握状态**：\(masteryStage.displayTitle)\(scoreSuffix)\(isFavorited ? " · 已收藏" : "")"
         ]
-        if !entry.card.tags.isEmpty {
-            lines.append("- **知识标签**：\(entry.card.tags.joined(separator: " "))")
-        }
+        if !entry.card.tags.isEmpty { lines.append("- **知识标签**：\(entry.card.tags.joined(separator: " "))") }
         lines.append(contentsOf: [
-            "", "> **核心要点**：\(entry.card.oneLineMantra)", "",
+            "", "> **核心洞察**：\(entry.card.oneLineMantra)", "",
             "## 通俗理解", "", entry.card.plainSummary, "",
-            "## 协议模板", "", "```", entry.card.protocolTemplate, "```", "",
-            "## 上线核对清单", ""
+            "## 代码与协议模板", "", "```", entry.card.protocolTemplate, "```", "", "## 上线核对清单", ""
         ])
-        for (index, item) in entry.card.productionChecklist.enumerated() {
-            lines.append("\(index + 1). [ ] \(item)")
-        }
+        for (idx, item) in entry.card.productionChecklist.enumerated() { lines.append("\(idx + 1). [ ] \(item)") }
         if let tip = entry.evolutionTip {
             lines.append(contentsOf: [
-                "", "## 版本变更说明（\(tip.badgeMono)）", "",
-                "### \(tip.title)",
-                "- **旧版方式**：\(tip.legacyBehavior)",
-                "- **当前标准**：\(tip.modernStandard)",
-                "- **迁移建议**：\(tip.migrationAction)"
+                "", "## 版本变更说明（\(tip.badgeMono)）", "", "### \(tip.title)",
+                "- **旧版方式**：\(tip.legacyBehavior)", "- **当前标准**：\(tip.modernStandard)", "- **迁移建议**：\(tip.migrationAction)"
             ])
         }
-        lines.append(contentsOf: ["", "---", "*导出自 AgentStudy 知识笔记*"])
+        lines.append(contentsOf: ["", "---", "*导出自 AgentStudy 知识点笔记*"])
         return lines.joined(separator: "\n")
-    }
-
-    public static func computeMetrics(
-        for entries: [VaultCardCatalogEntry],
-        unlockedCardNumbers: Set<Int>,
-        favoriteCardNumbers: Set<Int>,
-        masteredCardNumbers: Set<Int>
-    ) -> ProgressMetrics {
-        var unlockedCount = 0, favoriteCount = 0, masteredCount = 0, evolutionCount = 0
-        for entry in entries {
-            let number = entry.cardNumber
-            if unlockedCardNumbers.contains(number) { unlockedCount += 1 }
-            if favoriteCardNumbers.contains(number) { favoriteCount += 1 }
-            if masteredCardNumbers.contains(number) { masteredCount += 1 }
-            if entry.hasEvolutionTip { evolutionCount += 1 }
-        }
-        return ProgressMetrics(
-            totalCount: entries.count,
-            unlockedCount: unlockedCount,
-            favoriteCount: favoriteCount,
-            masteredCount: masteredCount,
-            evolutionCount: evolutionCount
-        )
     }
 
     public static func searchTokens(for query: String) -> [String] {
         let trimmed = query.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !trimmed.isEmpty else { return [] }
-        return trimmed.split(whereSeparator: \.isWhitespace).map(String.init)
+        return trimmed.isEmpty ? [] : trimmed.split(whereSeparator: \.isWhitespace).map(String.init)
     }
 
     public static func buildSearchHaystack(for entry: VaultCardCatalogEntry) -> String {
-        var parts: [String] = [
+        var parts = [
             entry.card.formattedNumber, entry.chapterCode, entry.chapterTitle,
             entry.pillar.learningUnitLabel, entry.pillar.worldCode, entry.pillar.shortTitle, entry.pillar.rawValue,
             entry.card.title, entry.card.oneLineMantra, entry.card.plainSummary, entry.card.protocolTemplate
-        ]
-        parts.append(contentsOf: entry.card.productionChecklist)
-        parts.append(contentsOf: entry.card.tags)
+        ] + entry.card.productionChecklist + entry.card.tags
         if let tip = entry.evolutionTip {
             parts.append(contentsOf: [tip.badgeMono, tip.title, tip.legacyBehavior, tip.modernStandard, tip.migrationAction])
         }
         return parts.joined(separator: " ")
+    }
+
+    private func rebuildMasteryCaches() {
+        var stages: [Int: KnowledgeMasteryStage] = [:]
+        var scores: [Int: Int] = [:]
+        var remediation: Set<Int> = []
+        var mCount = 0, cCount = 0, lCount = 0, uCount = 0, fCount = 0, eCount = 0
+
+        for entry in allCards {
+            let num = entry.cardNumber
+            let objID = LearningObjectiveCatalogBuilder.objectiveID(forChapterID: entry.chapterID)
+            let skill = masteryStates[objID]
+            let stage = Self.masteryStage(
+                for: entry, completedChapterIDs: completedChapters,
+                unlockedCardNumbers: unlockedNumbers, masteredCardNumbers: masteredNumbers,
+                skillMasteryStates: masteryStates
+            )
+            stages[num] = stage
+            if let skill, skill.attemptCount > 0 {
+                scores[num] = Int((skill.masteryScore * 100).rounded())
+                if skill.needsRemediation { remediation.insert(num) }
+            } else if stage == .mastered {
+                scores[num] = 100
+            }
+            switch stage {
+            case .mastered: mCount += 1
+            case .consolidating: cCount += 1
+            case .learning: lCount += 1
+            case .notStarted: break
+            }
+            if unlockedNumbers.contains(num) || completedChapters.contains(entry.chapterID) { uCount += 1 }
+            if favoriteNumbers.contains(num) { fCount += 1 }
+            if entry.hasEvolutionTip { eCount += 1 }
+        }
+
+        stageByCardNumber = stages; scoreByCardNumber = scores; remediationCardNumbers = remediation
+        let updated = ProgressMetrics(
+            totalCount: allCards.count, learnedCount: mCount + cCount + lCount,
+            unlockedCount: uCount, favoriteCount: fCount,
+            masteredCount: mCount, consolidatingCount: cCount, learningCount: lCount, evolutionCount: eCount
+        )
+        if metrics != updated { metrics = updated }
     }
 
     private func recomputeFilteredCards() {
@@ -349,25 +410,66 @@ public final class CraftVaultStore {
             result.append(entry)
         }
 
+        if selectedStatus == .needsReview {
+            result.sort { lhs, rhs in
+                let lRank = remediationCardNumbers.contains(lhs.cardNumber) ? 0 : (stageByCardNumber[lhs.cardNumber] == .consolidating ? 1 : 2)
+                let rRank = remediationCardNumbers.contains(rhs.cardNumber) ? 0 : (stageByCardNumber[rhs.cardNumber] == .consolidating ? 1 : 2)
+                return lRank != rRank ? lRank < rRank : lhs.cardNumber < rhs.cardNumber
+            }
+        }
+
         if filteredCards != result { filteredCards = result }
+        let groups = buildUnitGroups(from: result)
+        if groupedFilteredCards != groups { groupedFilteredCards = groups }
+    }
+
+    private func buildUnitGroups(from entries: [VaultCardCatalogEntry]) -> [UnitCardGroup] {
+        var byPillar: [PillarID: [VaultCardCatalogEntry]] = [:]
+        for entry in entries { byPillar[entry.pillar, default: []].append(entry) }
+
+        var totalByPillar: [PillarID: Int] = [:], masteredByPillar: [PillarID: Int] = [:]
+        for entry in allCards {
+            totalByPillar[entry.pillar, default: 0] += 1
+            if stageByCardNumber[entry.cardNumber] == .mastered { masteredByPillar[entry.pillar, default: 0] += 1 }
+        }
+        return PillarID.learningOrder.compactMap { pillar in
+            guard let items = byPillar[pillar], !items.isEmpty else { return nil }
+            return UnitCardGroup(
+                pillar: pillar, entries: items,
+                masteredInUnit: masteredByPillar[pillar] ?? 0, totalInUnit: totalByPillar[pillar] ?? items.count
+            )
+        }
     }
 
     private func cachedHaystack(for entry: VaultCardCatalogEntry) -> String {
-        if let existing = haystacksByNumber[entry.cardNumber] {
-            return existing
-        }
+        if let existing = haystacksByNumber[entry.cardNumber] { return existing }
         let built = Self.buildSearchHaystack(for: entry)
         haystacksByNumber[entry.cardNumber] = built
         return built
     }
 
     private func matchesStatus(_ entry: VaultCardCatalogEntry) -> Bool {
+        let stage = stageByCardNumber[entry.cardNumber] ?? .notStarted
         switch selectedStatus {
-        case .all: true
-        case .unlocked: unlockedNumbers.contains(entry.cardNumber)
-        case .favorited: favoriteNumbers.contains(entry.cardNumber)
-        case .mastered: masteredNumbers.contains(entry.cardNumber)
-        case .withEvolutionTip: entry.hasEvolutionTip
+        case .allLearned: return stage.isLearned
+        case .mastered: return stage == .mastered
+        case .needsReview: return stage == .consolidating || stage == .learning
+        case .all: return true
+        case .unlocked: return unlockedNumbers.contains(entry.cardNumber) || completedChapters.contains(entry.chapterID)
+        case .favorited: return favoriteNumbers.contains(entry.cardNumber)
+        case .withEvolutionTip: return entry.hasEvolutionTip
         }
+    }
+
+    private static func extractTopTags(from cards: [VaultCardCatalogEntry]) -> [String] {
+        var counts: [String: Int] = [:], order: [String] = []
+        for entry in cards {
+            for tag in entry.card.tags {
+                if counts[tag] == nil { order.append(tag) }
+                counts[tag, default: 0] += 1
+            }
+        }
+        let top = Array(order.sorted { (counts[$0] ?? 0) != (counts[$1] ?? 0) ? (counts[$0] ?? 0) > (counts[$1] ?? 0) : $0 < $1 }.prefix(12))
+        return top.isEmpty ? canonicalTags : top
     }
 }

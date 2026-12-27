@@ -136,7 +136,7 @@ public struct LearningRecommendationEngine: Sendable {
         let worldsByPillar = Dictionary(uniqueKeysWithValues: (input.manifest?.worlds ?? []).map { ($0.id, $0) })
         return PillarID.learningOrder.map { pillar in
             let chapters = worldsByPillar[pillar]?.chapters ?? []
-            let totalLessons = chapters.isEmpty ? 7 : chapters.count
+            let totalLessons = chapters.isEmpty ? 8 : chapters.count
             let completedCount = chapters.filter { input.completedChapterIDs.contains($0.id) }.count
             let isSkipped = input.skippedUnitPillars.contains(pillar)
             let examScore = input.unitExamScores[pillar] ?? 0
