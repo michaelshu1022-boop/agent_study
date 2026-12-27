@@ -178,6 +178,8 @@
 		BDD5EEB687D678E73BF3282E /* PipelineOrderingView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 97BEDA3EEA6656A174578A48 /* PipelineOrderingView.swift */; };
 		B2C3D4E5F60718293A4B5C6D /* PandaStreakMoodModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D4E5F60718293A4B5C /* PandaStreakMoodModels.swift */; };
 		E5F60718293A4B5C6D7E8F90 /* PandaStreakVisualPalette.swift in Sources */ = {isa = PBXBuildFile; fileRef = D4E5F60718293A4B5C6D7E8F /* PandaStreakVisualPalette.swift */; };
+		9B02E2D3C4F5A6B708192A3B /* LessonEditorialHookView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9B01E2D3C4F5A6B708192A3B /* LessonEditorialHookView.swift */; };
+		9B04E2D3C4F5A6B708192A3B /* LessonMiniDiagramCardView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9B03E2D3C4F5A6B708192A3B /* LessonMiniDiagramCardView.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -368,6 +370,8 @@
 		D4E5F60718293A4B5C6D7E8F /* PandaStreakVisualPalette.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PandaStreakVisualPalette.swift; sourceTree = "<group>"; };
 		0718293A4B5C6D7E8F90A1B2 /* PandaStreakWidget.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PandaStreakWidget.swift; sourceTree = "<group>"; };
 		293A4B5C6D7E8F90A1B2C3D4 /* PandaStreakWidgetViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PandaStreakWidgetViews.swift; sourceTree = "<group>"; };
+		9B01E2D3C4F5A6B708192A3B /* LessonEditorialHookView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LessonEditorialHookView.swift; sourceTree = "<group>"; };
+		9B03E2D3C4F5A6B708192A3B /* LessonMiniDiagramCardView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LessonMiniDiagramCardView.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -681,6 +685,8 @@
 				F672707FFE44B0374FAA52A3 /* TraceStepPredictView.swift */,
 				527E75F73D47BF0E08A572AC /* ParamGuardSimulatorView.swift */,
 				97BEDA3EEA6656A174578A48 /* PipelineOrderingView.swift */,
+				9B01E2D3C4F5A6B708192A3B /* LessonEditorialHookView.swift */,
+				9B03E2D3C4F5A6B708192A3B /* LessonMiniDiagramCardView.swift */,
 			);
 			path = MicroLesson;
 			sourceTree = "<group>";
@@ -1012,6 +1018,8 @@
 				BDD5EEB687D678E73BF3282E /* PipelineOrderingView.swift in Sources */,
 				B2C3D4E5F60718293A4B5C6D /* PandaStreakMoodModels.swift in Sources */,
 				E5F60718293A4B5C6D7E8F90 /* PandaStreakVisualPalette.swift in Sources */,
+				9B02E2D3C4F5A6B708192A3B /* LessonEditorialHookView.swift in Sources */,
+				9B04E2D3C4F5A6B708192A3B /* LessonMiniDiagramCardView.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

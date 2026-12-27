@@ -164,6 +164,7 @@ internal struct WorldHeaderBannerCardView: View {
                     HStack(spacing: SharedDesignTokens.Space.xs8) {
                         statusBadgePill(tierBadge)
                         eyebrowText(englishEyebrow)
+                            .fixedSize(horizontal: true, vertical: false)
                         if let statusBadgeText { statusBadgePill(statusBadgeText) }
                     }
                     VStack(alignment: .leading, spacing: 4) {
@@ -172,6 +173,7 @@ internal struct WorldHeaderBannerCardView: View {
                             if let statusBadgeText { statusBadgePill(statusBadgeText) }
                         }
                         eyebrowText(englishEyebrow)
+                            .fixedSize(horizontal: false, vertical: true)
                     }
                 }
             }
@@ -196,17 +198,17 @@ internal struct WorldHeaderBannerCardView: View {
             .font(.system(.footnote, design: .rounded).weight(.semibold))
             .foregroundStyle(Color.white.opacity(0.92))
             .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 1)
-            .fixedSize(horizontal: false, vertical: true)
     }
 
     private func statusBadgePill(_ text: String) -> some View {
         Text(text)
             .font(.system(.caption2, design: .rounded).weight(.bold))
             .foregroundStyle(Color.white)
+            .lineLimit(1)
             .padding(.horizontal, 7)
             .padding(.vertical, 2)
             .background { Capsule().fill(Color.black.opacity(0.22)) }
-            .lineLimit(1)
+            .fixedSize(horizontal: true, vertical: false)
     }
 
     private func switcherAccessibilityLabel(headline: String, englishEyebrow: String, tierBadge: String) -> String {

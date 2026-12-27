@@ -209,16 +209,15 @@ internal struct WorldActSwitcherBarView: View {
         isSkipped: Bool
     ) -> some View {
         let iconShape = RoundedRectangle(cornerRadius: 11, style: .continuous)
-        let badges = HStack(spacing: SharedDesignTokens.Space.xxs4) {
-            tierBadgePill(pillar.tierBadgeTitle, accent: adaptiveAccent, isUnlocked: isUnlocked)
-            statusBadge(
-                isSelected: isSelected,
-                isCompleted: isCompleted,
-                isUnlocked: isUnlocked,
-                isSkipped: isSkipped,
-                unitPalette: unitPalette
-            )
-        }
+        let tierPill = tierBadgePill(pillar.tierBadgeTitle, accent: adaptiveAccent, isUnlocked: isUnlocked)
+        let badge = statusBadge(
+            isSelected: isSelected,
+            isCompleted: isCompleted,
+            isUnlocked: isUnlocked,
+            isSkipped: isSkipped,
+            unitPalette: unitPalette
+        )
+        .layoutPriority(1)
 
         return HStack(spacing: SharedDesignTokens.Space.compact12) {
             ZStack {
@@ -235,26 +234,41 @@ internal struct WorldActSwitcherBarView: View {
             .padding(.bottom, 2)
             .accessibilityHidden(true)
 
-            VStack(alignment: .leading, spacing: 3) {
-                Text(pillar.englishSubtitle)
-                    .font(.system(.caption, design: .rounded).weight(.bold))
-                    .foregroundStyle(isUnlocked ? adaptiveAccent : SharedDesignTokens.inkSecondary)
-                    .fixedSize(horizontal: false, vertical: true)
+            VStack(alignment: .leading, spacing: 4) {
+                ViewThatFits(in: .horizontal) {
+                    HStack(alignment: .center, spacing: SharedDesignTokens.Space.xs8) {
+                        eyebrowSubtitleText(pillar.englishSubtitle, accent: adaptiveAccent, isUnlocked: isUnlocked)
+                        tierPill
+                    }
+                    VStack(alignment: .leading, spacing: 3) {
+                        eyebrowSubtitleText(pillar.englishSubtitle, accent: adaptiveAccent, isUnlocked: isUnlocked)
+                        tierPill
+                    }
+                }
 
                 ViewThatFits(in: .horizontal) {
                     HStack(alignment: .center, spacing: SharedDesignTokens.Space.xs8) {
                         unitTitleText(unitTitle)
                         Spacer(minLength: SharedDesignTokens.Space.xxs4)
-                        badges
+                        badge
                     }
                     VStack(alignment: .leading, spacing: SharedDesignTokens.Space.xxs4) {
                         unitTitleText(unitTitle)
-                        badges
+                        badge
                     }
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         }
+    }
+
+    private func eyebrowSubtitleText(_ subtitle: String, accent: Color, isUnlocked: Bool) -> some View {
+        Text(subtitle)
+            .font(.system(.caption, design: .rounded).weight(.bold))
+            .foregroundStyle(isUnlocked ? accent : SharedDesignTokens.inkSecondary)
+            .lineLimit(1)
+            .minimumScaleFactor(0.88)
+            .fixedSize(horizontal: false, vertical: true)
     }
 
     private func unitTitleText(_ title: String) -> some View {
@@ -269,6 +283,7 @@ internal struct WorldActSwitcherBarView: View {
         Text(label)
             .font(.system(.caption2, design: .rounded).weight(.bold))
             .foregroundStyle(isUnlocked ? accent : SharedDesignTokens.inkSecondary)
+            .lineLimit(1)
             .padding(.horizontal, 7)
             .padding(.vertical, 3)
             .background {
@@ -278,7 +293,8 @@ internal struct WorldActSwitcherBarView: View {
                         : SharedDesignTokens.surfaceInset
                 )
             }
-            .lineLimit(1)
+            .fixedSize(horizontal: true, vertical: false)
+            .layoutPriority(1)
     }
 
     @ViewBuilder
@@ -290,33 +306,60 @@ internal struct WorldActSwitcherBarView: View {
         unitPalette: PathUnitVisualPalette
     ) -> some View {
         if isCompleted {
-            Label("已完成", systemImage: "checkmark.circle.fill")
-                .font(.system(.caption, design: .rounded).weight(.bold))
-                .foregroundStyle(PathUnitVisualPalette.completedGoldInk)
-                .padding(.horizontal, 8)
-                .padding(.vertical, 4)
-                .background { Capsule().fill(PathUnitVisualPalette.completedGoldFace) }
+            HStack(spacing: 4) {
+                Image(systemName: "checkmark.circle.fill")
+                    .font(.system(.caption2, design: .rounded).weight(.bold))
+                    .accessibilityHidden(true)
+                Text("已完成")
+                    .font(.system(.caption, design: .rounded).weight(.bold))
+            }
+            .foregroundStyle(PathUnitVisualPalette.completedGoldInk)
+            .lineLimit(1)
+            .padding(.horizontal, 8)
+            .padding(.vertical, 4)
+            .background { Capsule().fill(PathUnitVisualPalette.completedGoldFace) }
+            .fixedSize(horizontal: true, vertical: false)
+            .layoutPriority(1)
         } else if isSkipped {
-            Label("已跳级", systemImage: "bolt.shield.fill")
-                .font(.system(.caption, design: .rounded).weight(.bold))
-                .foregroundStyle(SharedDesignTokens.statusVerified)
-                .padding(.horizontal, 8)
-                .padding(.vertical, 4)
-                .background { Capsule().fill(SharedDesignTokens.statusVerified.opacity(0.08)) }
+            HStack(spacing: 4) {
+                Image(systemName: "bolt.shield.fill")
+                    .font(.system(.caption2, design: .rounded).weight(.bold))
+                    .accessibilityHidden(true)
+                Text("已跳级")
+                    .font(.system(.caption, design: .rounded).weight(.bold))
+            }
+            .foregroundStyle(SharedDesignTokens.statusVerified)
+            .lineLimit(1)
+            .padding(.horizontal, 8)
+            .padding(.vertical, 4)
+            .background { Capsule().fill(SharedDesignTokens.statusVerified.opacity(0.08)) }
+            .fixedSize(horizontal: true, vertical: false)
+            .layoutPriority(1)
         } else if isSelected {
             Text("进行中")
                 .font(.system(.caption, design: .rounded).weight(.bold))
                 .foregroundStyle(Color.white)
+                .lineLimit(1)
                 .padding(.horizontal, 8)
                 .padding(.vertical, 4)
                 .background { Capsule().fill(unitPalette.face) }
+                .fixedSize(horizontal: true, vertical: false)
+                .layoutPriority(1)
         } else if !isUnlocked {
-            Label("待解锁", systemImage: "lock.fill")
-                .font(.system(.caption, design: .rounded).weight(.semibold))
-                .foregroundStyle(SharedDesignTokens.inkSecondary)
-                .padding(.horizontal, 8)
-                .padding(.vertical, 4)
-                .background { Capsule().fill(SharedDesignTokens.surfaceInset) }
+            HStack(spacing: 4) {
+                Image(systemName: "lock.fill")
+                    .font(.system(.caption2, design: .rounded).weight(.semibold))
+                    .accessibilityHidden(true)
+                Text("待解锁")
+                    .font(.system(.caption, design: .rounded).weight(.semibold))
+            }
+            .foregroundStyle(SharedDesignTokens.inkSecondary)
+            .lineLimit(1)
+            .padding(.horizontal, 8)
+            .padding(.vertical, 4)
+            .background { Capsule().fill(SharedDesignTokens.surfaceInset) }
+            .fixedSize(horizontal: true, vertical: false)
+            .layoutPriority(1)
         } else {
             Image(systemName: "chevron.right")
                 .font(SharedTypography.footnote.weight(.semibold))

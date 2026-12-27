@@ -10,5 +10,6 @@ public enum SharedTypography: Sendable {
     public static let subheadline = Font.system(.subheadline, design: .default)
     public static let footnote = Font.system(.footnote, design: .default)
     public static let protocolCode = Font.system(.callout, design: .monospaced)
+    public static let codeBlock = Font.system(.footnote, design: .monospaced)
     public static let protocolBadge = Font.system(.footnote, design: .monospaced).weight(.semibold)
 }

@@ -1,10 +1,11 @@
 import SwiftUI
 
-/// Single-surface Duolingo-clarity concept card that replaces multi-tab concept chrome
-/// and cleanly separates plain-language explanation from dedicated interactive code blocks.
+/// Full-width Duolingo × Craft editorial concept card displaying breathing Markdown
+/// paragraphs, scannable numbered key points, and a warm companion engineering tip.
 public struct FocusedConceptCardView: View {
+    @Environment(\.colorScheme) private var colorScheme
     @Environment(\.accessibilityDifferentiateWithoutColor) private var differentiateWithoutColor
-    @ScaledMetric(relativeTo: .title3) private var iconTileSize: CGFloat = 44
+    @ScaledMetric(relativeTo: .footnote) private var badgeTileSize: CGFloat = 30
 
     private let lesson: MicroLesson
     private let accentColor: Color
@@ -15,110 +16,76 @@ public struct FocusedConceptCardView: View {
     }
 
     public var body: some View {
-        VStack(alignment: .leading, spacing: SharedDesignTokens.Space.compact12) {
-            headerMetaRow
-
-            Text(lesson.hookBlock.headline)
-                .font(SharedTypography.sectionTitle)
-                .foregroundStyle(SharedDesignTokens.inkPrimary)
-                .lineSpacing(4)
-                .fixedSize(horizontal: false, vertical: true)
-
-            conceptSurfaceCard
-        }
-    }
-
-    private var headerMetaRow: some View {
-        ViewThatFits(in: .horizontal) {
-            HStack(spacing: SharedDesignTokens.Space.xs8) {
-                conceptPillBadge
-                durationLabel
-                Spacer(minLength: 0)
-            }
-            VStack(alignment: .leading, spacing: SharedDesignTokens.Space.xxs4) {
-                conceptPillBadge
-                durationLabel
-            }
-        }
-    }
-
-    private var conceptPillBadge: some View {
-        SemanticStatusBadgeView(
-            label: "核心概念",
-            tone: .accent(accentColor),
-            systemImage: "sparkles"
-        )
-    }
-
-    private var durationLabel: some View {
-        HStack(spacing: SharedDesignTokens.Space.xxs4) {
-            Image(systemName: "clock")
-                .font(SharedTypography.footnote)
-                .foregroundStyle(SharedDesignTokens.inkSecondary)
-                .accessibilityHidden(true)
-            Text("\(lesson.code) · 约 \(lesson.estimatedMinutes) 分钟")
-                .font(SharedTypography.footnote.weight(.medium))
-                .foregroundStyle(SharedDesignTokens.inkSecondary)
-        }
-    }
-
-    private var conceptSurfaceCard: some View {
         let shape = RoundedRectangle(cornerRadius: SharedDesignTokens.Radius.card, style: .continuous)
         let strokeWidth: CGFloat = differentiateWithoutColor ? 1.5 : 1
 
-        return VStack(alignment: .leading, spacing: SharedDesignTokens.Space.sm16) {
-            explanationHeaderRow
+        VStack(alignment: .leading, spacing: SharedDesignTokens.Space.sm16) {
+            cardHeaderRow
 
-            if !takeawayBullets.isEmpty {
+            editorialParagraphsStack
+
+            if !resolvedKeyPoints.isEmpty {
                 Divider()
                     .overlay(SharedDesignTokens.borderHairline)
 
-                VStack(alignment: .leading, spacing: SharedDesignTokens.Space.xs8) {
-                    ForEach(Array(takeawayBullets.enumerated()), id: \.offset) { _, point in
-                        takeawayRow(text: point)
-                    }
-                }
+                keyPointsSection
+            }
+
+            if let tipText = resolvedTipText {
+                companionTipFooter(text: tipText)
             }
         }
-        .padding(SharedDesignTokens.Space.sm16)
+        .padding(20)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background {
             shape
                 .fill(SharedDesignTokens.surfaceCard)
-                .shadow(color: Color.black.opacity(0.05), radius: 10, x: 0, y: 4)
+                .shadow(color: Color.black.opacity(colorScheme == .dark ? 0.18 : 0.05), radius: 10, x: 0, y: 4)
         }
         .overlay {
             shape.strokeBorder(SharedDesignTokens.borderHairline, lineWidth: strokeWidth)
         }
     }
 
-    private var explanationHeaderRow: some View {
-        HStack(alignment: .top, spacing: SharedDesignTokens.Space.compact12) {
-            Text(lesson.conceptBlock.plainExplanation)
-                .font(SharedTypography.body)
-                .foregroundStyle(SharedDesignTokens.inkPrimary)
-                .lineSpacing(6)
-                .multilineTextAlignment(.leading)
-                .fixedSize(horizontal: false, vertical: true)
-
-            Spacer(minLength: SharedDesignTokens.Space.xxs4)
-
-            symbolIconTile
+    private var cardHeaderRow: some View {
+        ViewThatFits(in: .horizontal) {
+            HStack(alignment: .center, spacing: SharedDesignTokens.Space.xs8) {
+                headerTitleGroup
+                Spacer(minLength: SharedDesignTokens.Space.xs8)
+                durationBadge
+            }
+            VStack(alignment: .leading, spacing: SharedDesignTokens.Space.xs8) {
+                headerTitleGroup
+                durationBadge
+            }
         }
     }
 
-    private var symbolIconTile: some View {
-        let tileShape = RoundedRectangle(cornerRadius: SharedDesignTokens.Radius.inset, style: .continuous)
+    private var headerTitleGroup: some View {
+        HStack(alignment: .center, spacing: SharedDesignTokens.Space.xs8) {
+            tinySymbolBadge
+
+            Text(resolvedSectionTitle)
+                .font(SharedTypography.cardTitle)
+                .foregroundStyle(SharedDesignTokens.inkPrimary)
+                .lineSpacing(3)
+                .multilineTextAlignment(.leading)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+    }
+
+    private var tinySymbolBadge: some View {
+        let tileShape = RoundedRectangle(cornerRadius: SharedDesignTokens.Radius.pill, style: .continuous)
         let symbolName = lesson.hookBlock.sfSymbol.isEmpty ? "cpu" : lesson.hookBlock.sfSymbol
 
         return Image(systemName: symbolName)
-            .font(SharedTypography.cardTitle.weight(.semibold))
+            .font(SharedTypography.footnote.weight(.semibold))
             .foregroundStyle(accentColor)
-            .frame(width: iconTileSize, height: iconTileSize)
+            .frame(width: badgeTileSize, height: badgeTileSize)
             .background {
                 ZStack {
                     tileShape.fill(SharedDesignTokens.surfaceInset)
-                    tileShape.fill(accentColor.opacity(0.12))
+                    tileShape.fill(accentColor.opacity(colorScheme == .dark ? 0.18 : 0.12))
                 }
             }
             .overlay {
@@ -127,40 +94,213 @@ public struct FocusedConceptCardView: View {
             .accessibilityHidden(true)
     }
 
-    private func takeawayRow(text: String) -> some View {
-        HStack(alignment: .firstTextBaseline, spacing: SharedDesignTokens.Space.xs8) {
-            Image(systemName: "checkmark.circle.fill")
-                .font(SharedTypography.footnote.weight(.semibold))
-                .foregroundStyle(accentColor)
-                .accessibilityHidden(true)
-
-            Text(text)
-                .font(SharedTypography.subheadline)
+    private var durationBadge: some View {
+        let pillShape = RoundedRectangle(cornerRadius: SharedDesignTokens.Radius.pill, style: .continuous)
+        return HStack(spacing: SharedDesignTokens.Space.xxs4) {
+            Image(systemName: "clock")
+                .font(SharedTypography.footnote)
                 .foregroundStyle(SharedDesignTokens.inkSecondary)
-                .lineSpacing(4)
-                .multilineTextAlignment(.leading)
-                .fixedSize(horizontal: false, vertical: true)
+                .accessibilityHidden(true)
+            Text("约 \(lesson.estimatedMinutes) 分钟")
+                .font(SharedTypography.footnote.weight(.medium))
+                .foregroundStyle(SharedDesignTokens.inkSecondary)
+        }
+        .lineLimit(1)
+        .fixedSize(horizontal: true, vertical: false)
+        .padding(.horizontal, SharedDesignTokens.Space.xs8)
+        .padding(.vertical, SharedDesignTokens.Space.xxs4)
+        .background { pillShape.fill(SharedDesignTokens.surfaceInset) }
+    }
+
+    private var editorialParagraphsStack: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            ForEach(Array(lesson.conceptBlock.editorialParagraphs.enumerated()), id: \.offset) { _, paragraph in
+                editorialMarkdownText(paragraph)
+                    .font(SharedTypography.body)
+                    .foregroundStyle(SharedDesignTokens.inkPrimary)
+                    .lineSpacing(6.5)
+                    .multilineTextAlignment(.leading)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
         }
     }
 
-    private var takeawayBullets: [String] {
-        var result: [String] = []
-        let checklistItems = lesson.vaultCard.productionChecklist
-            .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
-            .filter { !$0.isEmpty }
-        for item in checklistItems.prefix(2) {
-            if !result.contains(item) {
-                result.append(item)
+    private var keyPointsSection: some View {
+        VStack(alignment: .leading, spacing: SharedDesignTokens.Space.compact12) {
+            HStack(spacing: SharedDesignTokens.Space.xxs4) {
+                Image(systemName: "list.bullet.rectangle.portrait.fill")
+                    .font(SharedTypography.footnote.weight(.semibold))
+                    .foregroundStyle(accentColor)
+                    .accessibilityHidden(true)
+                Text("核心要点")
+                    .font(SharedTypography.footnote.weight(.semibold))
+                    .foregroundStyle(SharedDesignTokens.inkSecondary)
+            }
+
+            VStack(alignment: .leading, spacing: SharedDesignTokens.Space.compact12) {
+                ForEach(Array(resolvedKeyPoints.enumerated()), id: \.offset) { index, point in
+                    keyPointRow(number: index + 1, text: point)
+                }
             }
         }
-        let summary = lesson.conceptBlock.humanViewSummary
-            .trimmingCharacters(in: .whitespacesAndNewlines)
-        if !summary.isEmpty,
-           summary != lesson.conceptBlock.plainExplanation.trimmingCharacters(in: .whitespacesAndNewlines),
-           !result.contains(summary),
-           result.count < 3 {
-            result.append(summary)
+    }
+
+    private func keyPointRow(number: Int, text: String) -> some View {
+        let numberBadge = String(format: "%02d", number)
+        let badgeShape = RoundedRectangle(cornerRadius: SharedDesignTokens.Radius.pill, style: .continuous)
+
+        return HStack(alignment: .top, spacing: SharedDesignTokens.Space.compact12) {
+            Text(numberBadge)
+                .font(SharedTypography.protocolBadge)
+                .monospacedDigit()
+                .foregroundStyle(accentColor)
+                .lineLimit(1)
+                .fixedSize(horizontal: true, vertical: false)
+                .padding(.horizontal, SharedDesignTokens.Space.xs8)
+                .padding(.vertical, 3)
+                .background { badgeShape.fill(accentColor.opacity(colorScheme == .dark ? 0.18 : 0.11)) }
+                .overlay { badgeShape.strokeBorder(accentColor.opacity(0.26), lineWidth: 1) }
+                .accessibilityHidden(true)
+
+            editorialMarkdownText(text)
+                .font(SharedTypography.subheadline)
+                .foregroundStyle(SharedDesignTokens.inkPrimary)
+                .lineSpacing(4.5)
+                .multilineTextAlignment(.leading)
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel("要点 \(number)：\(text)")
+    }
+
+    private func companionTipFooter(text: String) -> some View {
+        let shape = RoundedRectangle(cornerRadius: SharedDesignTokens.Radius.inset, style: .continuous)
+        let tint = SharedDesignTokens.accentTerracotta
+        let title = hasAuthoredPandaTip ? "熊猫小贴士" : "工程避坑"
+
+        return VStack(alignment: .leading, spacing: SharedDesignTokens.Space.xs8) {
+            HStack(spacing: SharedDesignTokens.Space.xs8) {
+                PandaMascotView(pose: .avatar, size: 28, animated: false)
+                    .accessibilityHidden(true)
+                Text(title)
+                    .font(SharedTypography.footnote.weight(.semibold))
+                    .foregroundStyle(tint)
+                    .lineLimit(1)
+                    .fixedSize(horizontal: true, vertical: false)
+            }
+
+            editorialMarkdownText(text)
+                .font(SharedTypography.subheadline.weight(.medium))
+                .foregroundStyle(SharedDesignTokens.inkPrimary)
+                .lineSpacing(4.5)
+                .multilineTextAlignment(.leading)
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .padding(SharedDesignTokens.Space.compact12)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background {
+            ZStack {
+                shape.fill(SharedDesignTokens.surfaceInset)
+                shape.fill(tint.opacity(colorScheme == .dark ? 0.14 : 0.07))
+            }
+        }
+        .overlay {
+            shape.strokeBorder(tint.opacity(differentiateWithoutColor ? 0.5 : 0.22), lineWidth: 1)
+        }
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel("\(title)：\(text)")
+    }
+
+    private func editorialMarkdownText(_ content: String) -> Text {
+        Text(Self.parseEditorialInlineSpans(content))
+    }
+
+    private static func parseEditorialInlineSpans(_ content: String) -> AttributedString {
+        guard content.contains("**") || content.contains("`") else {
+            return AttributedString(content)
+        }
+        var result = AttributedString()
+        var cursor = content.startIndex
+        let end = content.endIndex
+
+        while cursor < end {
+            if content[cursor...].hasPrefix("**"),
+               let contentStart = content.index(cursor, offsetBy: 2, limitedBy: end),
+               let closeRange = content.range(of: "**", range: contentStart..<end) {
+                let inner = content[contentStart..<closeRange.lowerBound]
+                if !inner.isEmpty {
+                    var boldRun = AttributedString(String(inner))
+                    boldRun.inlinePresentationIntent = .stronglyEmphasized
+                    result.append(boldRun)
+                    cursor = closeRange.upperBound
+                    continue
+                }
+            }
+            if content[cursor] == "`",
+               let contentStart = content.index(cursor, offsetBy: 1, limitedBy: end),
+               let closeIdx = content[contentStart..<end].firstIndex(of: "`") {
+                let inner = content[contentStart..<closeIdx]
+                if !inner.isEmpty {
+                    var codeRun = AttributedString(String(inner))
+                    codeRun.inlinePresentationIntent = .code
+                    result.append(codeRun)
+                    cursor = content.index(after: closeIdx)
+                    continue
+                }
+            }
+            let nextStop = nextSpanDelimiter(in: content, after: content.index(after: cursor))
+            result.append(AttributedString(String(content[cursor..<nextStop])))
+            cursor = nextStop
         }
         return result
+    }
+
+    private static func nextSpanDelimiter(in text: String, after start: String.Index) -> String.Index {
+        let end = text.endIndex
+        var idx = start
+        while idx < end {
+            if text[idx] == "`" || text[idx...].hasPrefix("**") {
+                return idx
+            }
+            idx = text.index(after: idx)
+        }
+        return end
+    }
+
+    private var resolvedSectionTitle: String {
+        let trimmed = lesson.conceptBlock.sectionTitle.trimmingCharacters(in: .whitespacesAndNewlines)
+        return trimmed.isEmpty ? "核心原理" : trimmed
+    }
+
+    private var resolvedKeyPoints: [String] {
+        let direct = lesson.conceptBlock.keyPoints
+            .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
+            .filter { !$0.isEmpty }
+        if !direct.isEmpty { return direct }
+        return lesson.vaultCard.productionChecklist
+            .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
+            .filter { !$0.isEmpty }
+            .prefix(3)
+            .map { $0 }
+    }
+
+    private var hasAuthoredPandaTip: Bool {
+        if let tip = lesson.conceptBlock.pandaTip?.trimmingCharacters(in: .whitespacesAndNewlines),
+           !tip.isEmpty {
+            return true
+        }
+        return false
+    }
+
+    private var resolvedTipText: String? {
+        if let tip = lesson.conceptBlock.pandaTip?.trimmingCharacters(in: .whitespacesAndNewlines),
+           !tip.isEmpty {
+            return tip
+        }
+        let mantra = lesson.vaultCard.oneLineMantra.trimmingCharacters(in: .whitespacesAndNewlines)
+        return mantra.isEmpty ? nil : mantra
     }
 }

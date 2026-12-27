@@ -77,7 +77,7 @@ public enum PandaMascotPose: String, CaseIterable, Sendable, Hashable {
     }
 }
 
-/// Reusable velvety-matte Panda mascot view with a calibrated warm ambient glow halo
+/// Reusable velvety-matte Panda mascot view with an opt-in warm ambient glow halo
 /// and tactile spring entrance / gentle floating micro-motion that honors `accessibilityReduceMotion`.
 public struct PandaMascotView: View {
     @Environment(\.colorScheme) private var colorScheme
@@ -86,6 +86,7 @@ public struct PandaMascotView: View {
     private let pose: PandaMascotPose
     private let size: CGFloat
     private let animated: Bool
+    private let showHalo: Bool
 
     @State private var hasAppeared = false
     @State private var isFloating = false
@@ -94,11 +95,13 @@ public struct PandaMascotView: View {
     public init(
         pose: PandaMascotPose,
         size: CGFloat = 120,
-        animated: Bool = true
+        animated: Bool = true,
+        showHalo: Bool = false
     ) {
         self.pose = pose
         self.size = max(24, size)
         self.animated = animated
+        self.showHalo = showHalo
     }
 
     private var shouldAnimateMotion: Bool {
@@ -119,7 +122,9 @@ public struct PandaMascotView: View {
 
     public var body: some View {
         ZStack {
-            ambientHalo
+            if showHalo {
+                ambientHalo
+            }
             mascotArtwork
         }
         .frame(width: size, height: size)

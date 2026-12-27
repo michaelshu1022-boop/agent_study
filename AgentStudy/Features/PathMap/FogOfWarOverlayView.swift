@@ -64,15 +64,23 @@ internal struct FogOfWarOverlayView: View {
                     .fill(.ultraThinMaterial)
                     .mask(edgeFeatherMask)
 
-                RadialGradient(
-                    colors: [
-                        SharedDesignTokens.canvasPrimary.opacity(mistPulseActive ? 0.56 : 0.44),
-                        SharedDesignTokens.canvasPrimary.opacity(0.76),
-                        SharedDesignTokens.canvasPrimary.opacity(0.94)
+                LinearGradient(
+                    stops: [
+                        .init(
+                            color: SharedDesignTokens.canvasPrimary.opacity(mistPulseActive ? 0.72 : 0.66),
+                            location: 0.0
+                        ),
+                        .init(
+                            color: SharedDesignTokens.canvasPrimary.opacity(mistPulseActive ? 0.88 : 0.84),
+                            location: 0.48
+                        ),
+                        .init(
+                            color: SharedDesignTokens.canvasPrimary.opacity(0.94),
+                            location: 1.0
+                        )
                     ],
-                    center: .center,
-                    startRadius: 36,
-                    endRadius: 280
+                    startPoint: .top,
+                    endPoint: .bottom
                 )
             }
             .accessibilityHidden(true)

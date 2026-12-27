@@ -74,6 +74,7 @@ internal struct WindingSkillPathView: View {
                     effectiveSelectedID: effectiveSelectedID
                 )
                 .blur(radius: (!isUnitUnlocked && !reduceTransparency) ? 2.5 : 0)
+                .clipped()
                 .allowsHitTesting(isUnitUnlocked)
                 .accessibilityHidden(!isUnitUnlocked)
 
@@ -123,6 +124,7 @@ internal struct WindingSkillPathView: View {
             trophyMilestoneNode(isUnitCompleted: isUnitCompleted)
                 .padding(.top, SharedDesignTokens.Space.xxs4)
         }
+        .padding(.vertical, 2)
         .frame(maxWidth: .infinity)
     }
 

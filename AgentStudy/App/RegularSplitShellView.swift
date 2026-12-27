@@ -258,6 +258,8 @@ public struct RegularSplitShellView: View {
                         Text(pillar.learningUnitLabel)
                             .font(SharedTypography.protocolBadge)
                             .foregroundStyle(SharedDesignTokens.inkSecondary)
+                            .lineLimit(1)
+                            .fixedSize(horizontal: true, vertical: false)
 
                         Text(statusLabel)
                             .font(SharedTypography.protocolBadge)
@@ -268,6 +270,8 @@ public struct RegularSplitShellView: View {
                                     ? SharedDesignTokens.statusVerified
                                     : SharedDesignTokens.inkSecondary
                             )
+                            .lineLimit(1)
+                            .fixedSize(horizontal: true, vertical: false)
                     }
                 }
 

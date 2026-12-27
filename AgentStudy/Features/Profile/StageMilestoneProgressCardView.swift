@@ -129,6 +129,8 @@ public struct StageMilestoneProgressCardView: View {
             .font(SharedTypography.protocolBadge)
             .monospacedDigit()
             .foregroundStyle(completedUnits == total ? SharedDesignTokens.statusVerified : SharedDesignTokens.inkSecondary)
+            .lineLimit(1)
+            .fixedSize(horizontal: true, vertical: false)
     }
 
     private func unitMilestoneRow(pillar: PillarID, summary: PillarMasterySummary?) -> some View {
@@ -196,12 +198,20 @@ public struct StageMilestoneProgressCardView: View {
         } else if allChaptersDone {
             verifiedPill(label: "\(done)/\(total) 课", symbol: "checkmark.circle.fill")
         } else if !isUnlocked {
-            Label("待解锁", systemImage: "lock.fill")
-                .font(.system(.caption, design: .rounded).weight(.semibold))
-                .foregroundStyle(SharedDesignTokens.inkSecondary)
-                .padding(.horizontal, SharedDesignTokens.Space.xs8)
-                .padding(.vertical, SharedDesignTokens.Space.xxs4)
-                .background { Capsule().fill(SharedDesignTokens.surfaceInset) }
+            HStack(spacing: 4) {
+                Image(systemName: "lock.fill")
+                    .font(.system(.caption2, design: .rounded).weight(.semibold))
+                    .accessibilityHidden(true)
+                Text("待解锁")
+                    .font(.system(.caption, design: .rounded).weight(.semibold))
+            }
+            .foregroundStyle(SharedDesignTokens.inkSecondary)
+            .lineLimit(1)
+            .padding(.horizontal, SharedDesignTokens.Space.xs8)
+            .padding(.vertical, SharedDesignTokens.Space.xxs4)
+            .background { Capsule().fill(SharedDesignTokens.surfaceInset) }
+            .fixedSize(horizontal: true, vertical: false)
+            .layoutPriority(1)
         } else {
             Image(systemName: "chevron.right")
                 .font(SharedTypography.footnote.weight(.semibold))
@@ -220,6 +230,7 @@ public struct StageMilestoneProgressCardView: View {
                 .monospacedDigit()
         }
         .foregroundStyle(SharedDesignTokens.statusVerified)
+        .lineLimit(1)
         .padding(.horizontal, SharedDesignTokens.Space.xs8)
         .padding(.vertical, SharedDesignTokens.Space.xxs4)
         .background {
@@ -228,6 +239,8 @@ public struct StageMilestoneProgressCardView: View {
                 Capsule().fill(SharedDesignTokens.statusVerified.opacity(0.08))
             }
         }
+        .fixedSize(horizontal: true, vertical: false)
+        .layoutPriority(1)
     }
 
     private func warningExamPill(score: Int) -> some View {
@@ -242,6 +255,7 @@ public struct StageMilestoneProgressCardView: View {
                 .monospacedDigit()
                 .foregroundStyle(labelColor)
         }
+        .lineLimit(1)
         .padding(.horizontal, SharedDesignTokens.Space.xs8)
         .padding(.vertical, SharedDesignTokens.Space.xxs4)
         .background {
@@ -250,6 +264,8 @@ public struct StageMilestoneProgressCardView: View {
                 Capsule().fill(SharedDesignTokens.statusWarning.opacity(0.10))
             }
         }
+        .fixedSize(horizontal: true, vertical: false)
+        .layoutPriority(1)
     }
 
     private func unitSubtitle(

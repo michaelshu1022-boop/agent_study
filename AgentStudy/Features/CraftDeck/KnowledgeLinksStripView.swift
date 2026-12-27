@@ -135,6 +135,8 @@ public struct KnowledgeLinksStripView: View {
                     Text("待解锁")
                         .font(SharedTypography.protocolBadge)
                         .foregroundStyle(SharedDesignTokens.inkSecondary)
+                        .lineLimit(1)
+                        .fixedSize(horizontal: true, vertical: false)
                 }
             }
             .padding(.horizontal, SharedDesignTokens.Space.compact12)
@@ -161,6 +163,8 @@ public struct KnowledgeLinksStripView: View {
                     .font(SharedTypography.protocolBadge)
                     .monospacedDigit()
                     .foregroundStyle(badgeColor)
+                    .lineLimit(1)
+                    .fixedSize(horizontal: true, vertical: false)
 
                 Text(entry.card.title)
                     .font(SharedTypography.footnote.weight(.medium))

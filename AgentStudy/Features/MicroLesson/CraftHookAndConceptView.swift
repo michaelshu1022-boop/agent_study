@@ -40,9 +40,11 @@ public struct CraftHookAndConceptView: View {
     }
 
     public var body: some View {
-        VStack(alignment: .leading, spacing: SharedDesignTokens.Space.md24) {
+        VStack(alignment: .leading, spacing: SharedDesignTokens.Space.sm16) {
             if displayMode == .all || displayMode == .conceptOnly {
+                LessonEditorialHookView(lesson: lesson, accentColor: palette.accent)
                 FocusedConceptCardView(lesson: lesson, accentColor: palette.accent)
+                LessonMiniDiagramCardView(lesson: lesson, accentColor: palette.accent)
                 InteractiveDarkCodeCardView(
                     example: lesson.resolvedCodeExample,
                     accentColor: palette.accent,

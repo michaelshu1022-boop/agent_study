@@ -1,12 +1,16 @@
 import SwiftUI
-#if canImport(UIKit)
-import UIKit
-#endif
 
 /// Duolingo-minimal borderless contextual AI Explain bottom sheet.
 /// Runs 100% offline from current lesson or vault card context and supports
 /// optional HTTPS remote synthesis through `RemoteAIExplainEndpointConfig`.
 public struct AIExplainDrawerView: View {
+    private enum CodePalette {
+        static let surface = Color(red: 0.078, green: 0.098, blue: 0.137)
+        static let headerSurface = Color(red: 0.106, green: 0.129, blue: 0.176)
+        static let border = Color(red: 0.165, green: 0.196, blue: 0.255)
+        static let mutedInk = Color(red: 0.580, green: 0.639, blue: 0.722)
+    }
+
     private let context: AIExplainContext
     private let service: any AIExplainServing
     private let remoteConfig: RemoteAIExplainEndpointConfig
@@ -20,8 +24,6 @@ public struct AIExplainDrawerView: View {
     @State private var selectedMode: AIExplainPromptMode
     @State private var response: AIExplainResponse
     @State private var isRefreshingRemote = false
-    @State private var hasCopiedCode = false
-    @State private var copyFeedbackToken = 0
 
     public init(
         context: AIExplainContext,
@@ -55,7 +57,6 @@ public struct AIExplainDrawerView: View {
         .presentationCornerRadius(SharedDesignTokens.Radius.card)
         .presentationBackground(SharedDesignTokens.canvasPrimary)
         .sensoryFeedback(.selection, trigger: selectedMode)
-        .sensoryFeedback(.success, trigger: copyFeedbackToken)
         .task(id: selectedMode) { await refreshRemoteIfEnabled(for: selectedMode) }
     }
 
@@ -195,53 +196,53 @@ public struct AIExplainDrawerView: View {
     }
 
     private func codeSnippetCard(code: String, language: String) -> some View {
-        let languageLabel = Text(language)
-            .font(SharedTypography.protocolBadge)
-            .foregroundStyle(SharedDesignTokens.inkSecondary)
-        let copyButton = copyCodeButton(code: code)
+        let shape = RoundedRectangle(cornerRadius: SharedDesignTokens.Radius.inset, style: .continuous)
+        let highlightLanguage = resolvedHighlightLanguage(from: language)
+        let lines = code.split(separator: "\n", omittingEmptySubsequences: false).map(String.init)
 
-        return CraftSurfaceCardView(isInset: true) {
-            VStack(alignment: .leading, spacing: SharedDesignTokens.Space.xs8) {
-                ViewThatFits(in: .horizontal) {
-                    HStack(spacing: SharedDesignTokens.Space.xs8) {
-                        languageLabel.lineLimit(1)
-                        Spacer(minLength: SharedDesignTokens.Space.xs8)
-                        copyButton
-                    }
-                    VStack(alignment: .leading, spacing: SharedDesignTokens.Space.xs8) {
-                        languageLabel.fixedSize(horizontal: false, vertical: true)
-                        copyButton
-                    }
-                }
-                ScrollView(.horizontal) {
-                    Text(code)
-                        .font(SharedTypography.protocolCode).foregroundStyle(SharedDesignTokens.inkPrimary)
-                        .lineSpacing(4).fixedSize(horizontal: true, vertical: false)
-                        .textSelection(.enabled).padding(.bottom, SharedDesignTokens.Space.xxs4)
-                }
-                .scrollIndicators(.visible)
+        return VStack(alignment: .leading, spacing: 0) {
+            HStack(spacing: SharedDesignTokens.Space.xs8) {
+                Text(language)
+                    .font(SharedTypography.protocolBadge)
+                    .foregroundStyle(CodePalette.mutedInk)
+                    .fixedSize(horizontal: false, vertical: true)
+                Spacer(minLength: 0)
             }
+            .padding(.horizontal, SharedDesignTokens.Space.compact12)
+            .padding(.vertical, SharedDesignTokens.Space.xs8)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(CodePalette.headerSurface)
+
+            Rectangle()
+                .fill(CodePalette.border)
+                .frame(height: 1)
+
+            VStack(alignment: .leading, spacing: 4) {
+                ForEach(Array(lines.enumerated()), id: \.offset) { _, line in
+                    let displayLine = line.isEmpty ? " " : line
+                    Text(SyntaxHighlightFormatter.highlight(displayLine, language: highlightLanguage))
+                        .font(SharedTypography.codeBlock)
+                        .lineSpacing(5)
+                        .multilineTextAlignment(.leading)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                }
+            }
+            .padding(SharedDesignTokens.Space.compact12)
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
+        .background { shape.fill(CodePalette.surface) }
+        .clipShape(shape)
+        .overlay { shape.strokeBorder(CodePalette.border, lineWidth: 1) }
     }
 
-    private func copyCodeButton(code: String) -> some View {
-        let buttonShape = RoundedRectangle(cornerRadius: SharedDesignTokens.Radius.pill, style: .continuous)
-        return Button { copyCodeToPasteboard(code) } label: {
-            HStack(spacing: SharedDesignTokens.Space.xxs4) {
-                Image(systemName: hasCopiedCode ? "checkmark" : "doc.on.doc")
-                    .font(SharedTypography.footnote.weight(.semibold))
-                Text(hasCopiedCode ? "已复制" : "复制代码")
-                    .font(SharedTypography.footnote.weight(.semibold))
-            }
-            .foregroundStyle(hasCopiedCode ? SharedDesignTokens.statusVerified : SharedDesignTokens.inkPrimary)
-            .padding(.horizontal, SharedDesignTokens.Space.compact12)
-            .frame(minWidth: SharedDesignTokens.minimumTapTarget, minHeight: SharedDesignTokens.minimumTapTarget)
-            .background { buttonShape.fill(SharedDesignTokens.surfaceCard) }
-            .overlay { buttonShape.strokeBorder(SharedDesignTokens.borderHairline, lineWidth: 1) }
-            .contentShape(.rect)
-        }
-        .buttonStyle(TactilePressButtonStyle())
-        .accessibilityLabel(hasCopiedCode ? "已复制代码片段" : "复制代码片段")
+    private func resolvedHighlightLanguage(from label: String) -> String {
+        let lower = label.lowercased()
+        if lower.contains("python") || lower == "py" { return "python" }
+        if lower.contains("yaml") || lower.contains("yml") { return "yaml" }
+        if lower.contains("http") || lower.contains("rest") || lower.contains("sse") { return "http" }
+        if lower.contains("bash") || lower.contains("shell") || lower.contains("cli") { return "bash" }
+        return "json"
     }
 
     private func pitfallCallout(_ note: String) -> some View {
@@ -260,19 +261,10 @@ public struct AIExplainDrawerView: View {
 
     private func selectMode(_ mode: AIExplainPromptMode) {
         guard selectedMode != mode else { return }
-        hasCopiedCode = false
         withAnimation(SharedDesignTokens.snappySpring(reduceMotion: reduceMotion)) {
             selectedMode = mode
             response = service.explain(context: context, mode: mode)
         }
-    }
-
-    private func copyCodeToPasteboard(_ code: String) {
-        #if canImport(UIKit)
-        UIPasteboard.general.string = code
-        #endif
-        copyFeedbackToken += 1
-        withAnimation(SharedDesignTokens.snappySpring(reduceMotion: reduceMotion)) { hasCopiedCode = true }
     }
 
     private func refreshRemoteIfEnabled(for mode: AIExplainPromptMode) async {

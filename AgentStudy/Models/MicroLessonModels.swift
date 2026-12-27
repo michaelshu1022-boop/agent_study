@@ -13,12 +13,8 @@ public struct WorldCurriculumDocument: Codable, Hashable, Sendable {
         schemaVersion: Int, pillar: PillarID, worldNumber: Int,
         worldTitle: String, worldBadgeTitle: String, lessons: [MicroLesson]
     ) {
-        self.schemaVersion = schemaVersion
-        self.pillar = pillar
-        self.worldNumber = worldNumber
-        self.worldTitle = worldTitle
-        self.worldBadgeTitle = worldBadgeTitle
-        self.lessons = lessons
+        self.schemaVersion = schemaVersion; self.pillar = pillar; self.worldNumber = worldNumber
+        self.worldTitle = worldTitle; self.worldBadgeTitle = worldBadgeTitle; self.lessons = lessons
     }
 }
 
@@ -129,28 +125,135 @@ public struct HookBlock: Codable, Hashable, Sendable {
     }
 }
 
-/// Dual-perspective editorial concept block pairing human-facing UI with raw model wire payloads.
+/// Editorial pitfall vs. production practice contrast pair rendered as a tactile two-card comparison.
+public struct EditorialComparisonPair: Codable, Hashable, Sendable {
+    public let badTitle, badText, goodTitle, goodText: String
+
+    public init(badTitle: String, badText: String, goodTitle: String, goodText: String) {
+        self.badTitle = badTitle; self.badText = badText
+        self.goodTitle = goodTitle; self.goodText = goodText
+    }
+}
+
+/// Native SwiftUI mini flow diagram step inside an editorial lesson concept screen.
+public struct EditorialDiagramStep: Codable, Hashable, Identifiable, Sendable {
+    public let id, badge, title, caption, sfSymbol: String
+
+    public init(id: String, badge: String, title: String, caption: String, sfSymbol: String) {
+        self.id = id; self.badge = badge; self.title = title
+        self.caption = caption; self.sfSymbol = sfSymbol
+    }
+}
+
+/// Dual-perspective editorial concept block pairing human-facing prose with structured visual aids.
 public struct ConceptBlock: Codable, Hashable, Sendable {
-    public let sectionTitle: String
-    public let plainExplanation: String
-    public let humanViewLabel: String
-    public let humanViewSummary: String
-    public let modelViewLabel: String
-    public let modelViewMono: String
+    public let sectionTitle, plainExplanation, humanViewLabel, humanViewSummary: String
+    public let modelViewLabel, modelViewMono: String
     public let keyPoints: [String]
+    public let hookLine, pandaTip: String?
+    public let paragraphs: [String]?
+    public let comparisonPair: EditorialComparisonPair?
+    public let diagramSteps: [EditorialDiagramStep]?
+
+    private enum CodingKeys: String, CodingKey {
+        case sectionTitle, plainExplanation, humanViewLabel, humanViewSummary
+        case modelViewLabel, modelViewMono, keyPoints
+        case hookLine, pandaTip, paragraphs, comparisonPair, diagramSteps
+    }
 
     public init(
         sectionTitle: String, plainExplanation: String,
         humanViewLabel: String, humanViewSummary: String,
-        modelViewLabel: String, modelViewMono: String, keyPoints: [String]
+        modelViewLabel: String, modelViewMono: String, keyPoints: [String],
+        hookLine: String? = nil, pandaTip: String? = nil, paragraphs: [String]? = nil,
+        comparisonPair: EditorialComparisonPair? = nil, diagramSteps: [EditorialDiagramStep]? = nil
     ) {
-        self.sectionTitle = sectionTitle
-        self.plainExplanation = plainExplanation
-        self.humanViewLabel = humanViewLabel
-        self.humanViewSummary = humanViewSummary
-        self.modelViewLabel = modelViewLabel
-        self.modelViewMono = modelViewMono
-        self.keyPoints = keyPoints
+        self.sectionTitle = sectionTitle; self.plainExplanation = plainExplanation
+        self.humanViewLabel = humanViewLabel; self.humanViewSummary = humanViewSummary
+        self.modelViewLabel = modelViewLabel; self.modelViewMono = modelViewMono
+        self.keyPoints = keyPoints; self.hookLine = hookLine; self.pandaTip = pandaTip
+        self.paragraphs = paragraphs; self.comparisonPair = comparisonPair
+        self.diagramSteps = diagramSteps
+    }
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        sectionTitle = try c.decode(String.self, forKey: .sectionTitle); plainExplanation = try c.decode(String.self, forKey: .plainExplanation)
+        humanViewLabel = try c.decode(String.self, forKey: .humanViewLabel); humanViewSummary = try c.decode(String.self, forKey: .humanViewSummary)
+        modelViewLabel = try c.decode(String.self, forKey: .modelViewLabel); modelViewMono = try c.decode(String.self, forKey: .modelViewMono)
+        keyPoints = try c.decode([String].self, forKey: .keyPoints)
+        hookLine = try c.decodeIfPresent(String.self, forKey: .hookLine); pandaTip = try c.decodeIfPresent(String.self, forKey: .pandaTip)
+        paragraphs = try c.decodeIfPresent([String].self, forKey: .paragraphs)
+        comparisonPair = try c.decodeIfPresent(EditorialComparisonPair.self, forKey: .comparisonPair)
+        diagramSteps = try c.decodeIfPresent([EditorialDiagramStep].self, forKey: .diagramSteps)
+    }
+
+    /// Returns authored `paragraphs` when present, or splits `plainExplanation` into length-budgeted blocks.
+    public var editorialParagraphs: [String] {
+        if let authored = paragraphs?.map({ $0.trimmingCharacters(in: .whitespacesAndNewlines) }).filter({ !$0.isEmpty }), !authored.isEmpty {
+            return authored
+        }
+        let raw = plainExplanation.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !raw.isEmpty else { return [] }
+        let blocks = raw.components(separatedBy: "\n\n")
+            .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }.filter { !$0.isEmpty }
+            .flatMap { Self.splitByMarkers($0, markers: ["①", "②", "③", "④", "⑤"]) ?? Self.splitByMarkers($0, markers: ["第一，", "第二，", "第三，", "第四，", "第五，"]) ?? [$0] }
+        let units = blocks.flatMap { block -> [String] in
+            let sents = (block.count > 180 || blocks.count == 1) ? Self.splitByPunct(block, seps: ["。", "！", "？"]) : [block]
+            return sents.flatMap { s in
+                (s.count > 180 && s.contains("；") ? Self.splitByPunct(s, seps: ["；"]) : [s])
+                    .flatMap { Self.splitOversized($0, limit: 220) }
+            }
+        }
+        guard units.count > 1 else { return units }
+        var packed: [String] = []
+        for unit in units {
+            if let last = packed.last, last.count + unit.count <= 170 { packed[packed.count - 1] = last + unit }
+            else { packed.append(unit) }
+        }
+        return packed.count == 1 ? units : packed
+    }
+
+    private static func splitByMarkers(_ text: String, markers: [String]) -> [String]? {
+        guard markers.count > 1, text.contains(markers[1]) else { return nil }
+        let chunks = markers.reduce(text) { $0.replacingOccurrences(of: $1, with: "\n\n\($1)") }
+            .components(separatedBy: "\n\n").map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }.filter { !$0.isEmpty }
+        return chunks.count > 1 ? chunks : nil
+    }
+
+    private static func splitByPunct(_ text: String, seps: Set<Character>) -> [String] {
+        let closers: Set<Character> = ["”", "」", "』", "）", ")"]
+        let chars = Array(text); var out: [String] = []; var buf = ""
+        for (i, ch) in chars.enumerated() {
+            buf.append(ch)
+            let isHit = (seps.contains(ch) && (i + 1 >= chars.count || !closers.contains(chars[i + 1])))
+                || (closers.contains(ch) && i > 0 && seps.contains(chars[i - 1]))
+            if isHit, buf.contains(where: { !seps.contains($0) && !closers.contains($0) && !$0.isWhitespace }) {
+                out.append(buf.trimmingCharacters(in: .whitespacesAndNewlines)); buf = ""
+            }
+        }
+        let rem = buf.trimmingCharacters(in: .whitespacesAndNewlines)
+        if !rem.isEmpty { out.append(rem) }
+        return out.isEmpty ? [text] : out
+    }
+
+    private static func splitOversized(_ text: String, limit: Int) -> [String] {
+        guard text.count > limit else { return [text] }
+        let chars = Array(text)
+        for (sep, lo, hi): (Character, Int, Int) in [("，", 45, 35), ("、", 60, 45)] {
+            var depth = 0; var cands: [Int] = []
+            for (i, ch) in chars.enumerated() {
+                if ch == "（" || ch == "(" { depth += 1 }
+                else if ch == "）" || ch == ")" { depth = max(0, depth - 1) }
+                else if ch == sep && depth == 0 && i >= lo && chars.count - i - 1 >= hi { cands.append(i) }
+            }
+            if let best = cands.min(by: { abs($0 - chars.count / 2) < abs($1 - chars.count / 2) }) {
+                let l = String(chars[...best]).trimmingCharacters(in: .whitespacesAndNewlines)
+                let r = String(chars[(best + 1)...]).trimmingCharacters(in: .whitespacesAndNewlines)
+                if !l.isEmpty && !r.isEmpty { return [l, r] }
+            }
+        }
+        return [text]
     }
 }
 
@@ -162,10 +265,8 @@ public struct QuickCheckItem: Codable, Hashable, Sendable {
     public let explanation: String
 
     public init(prompt: String, options: [String], correctIndex: Int, explanation: String) {
-        self.prompt = prompt
-        self.options = options
-        self.correctIndex = correctIndex
-        self.explanation = explanation
+        self.prompt = prompt; self.options = options
+        self.correctIndex = correctIndex; self.explanation = explanation
     }
 }
 
@@ -180,10 +281,8 @@ public struct ProtocolDrawerBlock: Codable, Hashable, Sendable {
         drawerTitle: String, protocolLabel: String,
         monoPayload: String, annotations: [ProtocolAnnotation]
     ) {
-        self.drawerTitle = drawerTitle
-        self.protocolLabel = protocolLabel
-        self.monoPayload = monoPayload
-        self.annotations = annotations
+        self.drawerTitle = drawerTitle; self.protocolLabel = protocolLabel
+        self.monoPayload = monoPayload; self.annotations = annotations
     }
 }
 
@@ -196,9 +295,7 @@ public struct ProtocolAnnotation: Codable, Hashable, Identifiable, Sendable {
     public var id: String { "\(marker)-\(label)" }
 
     public init(marker: String, label: String, detail: String) {
-        self.marker = marker
-        self.label = label
-        self.detail = detail
+        self.marker = marker; self.label = label; self.detail = detail
     }
 }
 
@@ -255,15 +352,10 @@ public struct LessonChallenge: Codable, Hashable, Sendable {
         template: ExerciseTemplateKind? = nil,
         exercisePayload: ExerciseTemplatePayload? = nil
     ) {
-        self.archetype = archetype
-        self.instruction = instruction
-        self.items = items
-        self.correctItemIDs = correctItemIDs
-        self.requiresExactOrder = requiresExactOrder
-        self.successCelebration = successCelebration
-        self.coaching = coaching
-        self.template = template
-        self.exercisePayload = exercisePayload
+        self.archetype = archetype; self.instruction = instruction; self.items = items
+        self.correctItemIDs = correctItemIDs; self.requiresExactOrder = requiresExactOrder
+        self.successCelebration = successCelebration; self.coaching = coaching
+        self.template = template; self.exercisePayload = exercisePayload
     }
 
     public init(from decoder: Decoder) throws {
@@ -299,9 +391,7 @@ public struct ChallengeItem: Codable, Hashable, Identifiable, Sendable {
     public let detail: String?
 
     public init(id: String, label: String, detail: String? = nil) {
-        self.id = id
-        self.label = label
-        self.detail = detail
+        self.id = id; self.label = label; self.detail = detail
     }
 }
 
@@ -312,9 +402,7 @@ public struct CoachingFeedback: Codable, Hashable, Sendable {
     public let mantra: String
 
     public init(whatHit: String, prodBlast: String, mantra: String) {
-        self.whatHit = whatHit
-        self.prodBlast = prodBlast
-        self.mantra = mantra
+        self.whatHit = whatHit; self.prodBlast = prodBlast; self.mantra = mantra
     }
 }
 
@@ -336,13 +424,9 @@ public struct VaultCardPayload: Codable, Hashable, Sendable {
         number: Int, title: String, oneLineMantra: String, plainSummary: String,
         protocolTemplate: String, productionChecklist: [String], tags: [String]
     ) {
-        self.number = number
-        self.title = title
-        self.oneLineMantra = oneLineMantra
-        self.plainSummary = plainSummary
-        self.protocolTemplate = protocolTemplate
-        self.productionChecklist = productionChecklist
-        self.tags = tags
+        self.number = number; self.title = title; self.oneLineMantra = oneLineMantra
+        self.plainSummary = plainSummary; self.protocolTemplate = protocolTemplate
+        self.productionChecklist = productionChecklist; self.tags = tags
     }
 }
 
@@ -358,11 +442,8 @@ public struct EvolutionTip: Codable, Hashable, Sendable {
         badgeMono: String, title: String, legacyBehavior: String,
         modernStandard: String, migrationAction: String
     ) {
-        self.badgeMono = badgeMono
-        self.title = title
-        self.legacyBehavior = legacyBehavior
-        self.modernStandard = modernStandard
-        self.migrationAction = migrationAction
+        self.badgeMono = badgeMono; self.title = title; self.legacyBehavior = legacyBehavior
+        self.modernStandard = modernStandard; self.migrationAction = migrationAction
     }
 }
 
@@ -380,11 +461,8 @@ public struct FSRSSeedCard: Codable, Hashable, Identifiable, Sendable {
         cardId: String, frontPrompt: String, backAnswer: String,
         protocolHint: String, initialIntervalsDays: [Int]
     ) {
-        self.cardId = cardId
-        self.frontPrompt = frontPrompt
-        self.backAnswer = backAnswer
-        self.protocolHint = protocolHint
-        self.initialIntervalsDays = initialIntervalsDays
+        self.cardId = cardId; self.frontPrompt = frontPrompt; self.backAnswer = backAnswer
+        self.protocolHint = protocolHint; self.initialIntervalsDays = initialIntervalsDays
     }
 }
 
@@ -406,12 +484,8 @@ public struct VaultCardCatalogEntry: Codable, Hashable, Identifiable, Sendable {
         pillar: PillarID, chapterID: String, chapterCode: String, chapterTitle: String,
         estimatedMinutes: Int, card: VaultCardPayload, evolutionTip: EvolutionTip? = nil
     ) {
-        self.pillar = pillar
-        self.chapterID = chapterID
-        self.chapterCode = chapterCode
-        self.chapterTitle = chapterTitle
-        self.estimatedMinutes = estimatedMinutes
-        self.card = card
-        self.evolutionTip = evolutionTip
+        self.pillar = pillar; self.chapterID = chapterID; self.chapterCode = chapterCode
+        self.chapterTitle = chapterTitle; self.estimatedMinutes = estimatedMinutes
+        self.card = card; self.evolutionTip = evolutionTip
     }
 }

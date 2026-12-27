@@ -5,6 +5,7 @@ import SwiftUI
 /// navigation, one clear sticky bottom CTA per step, and clean coaching feedback.
 public struct MicroLessonRunnerView: View {
     @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.dismiss) private var dismiss
     @State private var store: MicroLessonSessionStore
@@ -85,33 +86,48 @@ public struct MicroLessonRunnerView: View {
     }
 
     private func topProgressHeader(palette: SharedDesignTokens.WorldSpacePalette) -> some View {
-        VStack(spacing: SharedDesignTokens.Space.xxs4) {
-            HStack(spacing: SharedDesignTokens.Space.compact12) {
+        VStack(spacing: 2) {
+            HStack(spacing: SharedDesignTokens.Space.xxs4) {
                 Button { dismiss() } label: {
                     Label("退出本课", systemImage: "xmark")
                         .labelStyle(.iconOnly)
                         .font(SharedTypography.cardTitle)
                         .foregroundStyle(SharedDesignTokens.inkSecondary)
                         .frame(minWidth: SharedDesignTokens.minimumTapTarget, minHeight: SharedDesignTokens.minimumTapTarget)
-                        .contentShape(.rect)
+                        .contentShape(Rectangle())
                 }
                 .buttonStyle(TactilePressButtonStyle())
+
+                if store.canGoToPreviousStep {
+                    previousStepButton
+                }
+
                 linearProgressBar(palette: palette)
+
                 Text("\(store.currentStepNumber)/\(store.totalStepCount)")
                     .font(SharedTypography.protocolBadge)
                     .monospacedDigit()
                     .foregroundStyle(SharedDesignTokens.inkSecondary)
-                    .fixedSize()
+                    .lineLimit(1)
+                    .fixedSize(horizontal: true, vertical: false)
+
+                if store.currentLesson != nil {
+                    aiExplainTriggerButton
+                }
+
                 bookmarkButton
             }
             stepSubheaderRow(palette: palette)
         }
-        .padding(.horizontal, SharedDesignTokens.Space.sm16)
-        .padding(.vertical, SharedDesignTokens.Space.xs8)
+        .padding(.horizontal, SharedDesignTokens.Space.compact12)
+        .padding(.top, SharedDesignTokens.Space.xxs4)
+        .padding(.bottom, 6)
         .frame(maxWidth: 720)
         .frame(maxWidth: .infinity)
         .background(SharedDesignTokens.canvasPrimary)
-        .overlay(alignment: .bottom) { Rectangle().fill(SharedDesignTokens.borderHairline).frame(height: 1) }
+        .overlay(alignment: .bottom) {
+            Rectangle().fill(SharedDesignTokens.borderHairline.opacity(0.65)).frame(height: 0.5)
+        }
     }
 
     private func linearProgressBar(palette: SharedDesignTokens.WorldSpacePalette) -> some View {
@@ -127,7 +143,7 @@ public struct MicroLessonRunnerView: View {
                     .animation(SharedDesignTokens.standardSpring(reduceMotion: reduceMotion), value: store.activeStep)
             }
         }
-        .frame(height: 11)
+        .frame(height: 10)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("课程进度")
         .accessibilityValue("第 \(store.currentStepNumber) 步，共 \(store.totalStepCount) 步，\(store.activeStep.title)")
@@ -140,42 +156,51 @@ public struct MicroLessonRunnerView: View {
                 .font(SharedTypography.cardTitle)
                 .foregroundStyle(store.isCurrentCardFavorited ? SharedDesignTokens.accentTerracotta : SharedDesignTokens.inkSecondary)
                 .frame(minWidth: SharedDesignTokens.minimumTapTarget, minHeight: SharedDesignTokens.minimumTapTarget)
-                .contentShape(.rect)
+                .contentShape(Rectangle())
         }
         .buttonStyle(TactilePressButtonStyle())
         .sensoryFeedback(.selection, trigger: store.isCurrentCardFavorited)
     }
 
     private func stepSubheaderRow(palette: SharedDesignTokens.WorldSpacePalette) -> some View {
-        let label = HStack(spacing: SharedDesignTokens.Space.xs8) {
-            Circle().fill(palette.accent).frame(width: 6, height: 6).accessibilityHidden(true)
-            Text("\(chapter.pillar.learningUnitLabel) · 第 \(chapter.code) 课 ·").font(SharedTypography.footnote).foregroundStyle(SharedDesignTokens.inkSecondary)
-            Text(store.activeStep.title).font(SharedTypography.footnote.weight(.semibold)).foregroundStyle(SharedDesignTokens.inkPrimary)
+        HStack(spacing: 6) {
+            Circle().fill(palette.accent).frame(width: 5, height: 5).accessibilityHidden(true)
+            Text("\(chapter.pillar.learningUnitLabel) · \(chapter.code) ·")
+                .font(SharedTypography.footnote)
+                .foregroundStyle(SharedDesignTokens.inkSecondary)
+                .lineLimit(1)
+            Text(store.activeStep.title)
+                .font(SharedTypography.footnote.weight(.semibold))
+                .foregroundStyle(SharedDesignTokens.inkPrimary)
+                .lineLimit(1)
+            Spacer(minLength: 0)
         }
-        let trailingActions = HStack(spacing: SharedDesignTokens.Space.xxs4) {
-            if store.canGoToPreviousStep { previousStepButton }
-            if store.currentLesson != nil { aiExplainTriggerButton }
-        }
-        return ViewThatFits(in: .horizontal) {
-            HStack(spacing: SharedDesignTokens.Space.xs8) { label; Spacer(minLength: SharedDesignTokens.Space.xs8); trailingActions }
-            VStack(alignment: .leading, spacing: SharedDesignTokens.Space.xxs4) { label; trailingActions }
-        }
+        .padding(.horizontal, SharedDesignTokens.Space.xs8)
     }
 
     private var aiExplainTriggerButton: some View {
         let unitAccent = PathUnitVisualPalette.palette(for: chapter.pillar).readableForeground(for: colorScheme)
         let shape = RoundedRectangle(cornerRadius: SharedDesignTokens.Radius.pill, style: .continuous)
+        let isCompactIconOnly = dynamicTypeSize.isAccessibilitySize
         return Button { isAIExplainPresented = true } label: {
-            HStack(spacing: SharedDesignTokens.Space.xxs4) {
-                Image(systemName: "sparkles").font(SharedTypography.footnote.weight(.semibold))
-                Text("AI 解析").font(SharedTypography.footnote.weight(.semibold))
+            HStack(spacing: 4) {
+                Image(systemName: "sparkles")
+                    .font(SharedTypography.footnote.weight(.semibold))
+                    .accessibilityHidden(true)
+                if !isCompactIconOnly {
+                    Text("AI 解析")
+                        .font(SharedTypography.footnote.weight(.semibold))
+                }
             }
             .foregroundStyle(unitAccent)
-            .padding(.horizontal, SharedDesignTokens.Space.compact12)
-            .frame(minWidth: SharedDesignTokens.minimumTapTarget, minHeight: SharedDesignTokens.minimumTapTarget)
+            .lineLimit(1)
+            .fixedSize(horizontal: true, vertical: false)
+            .padding(.horizontal, isCompactIconOnly ? 7 : 9)
+            .padding(.vertical, 5)
             .background { shape.fill(SharedDesignTokens.surfaceCard) }
             .overlay { shape.strokeBorder(SharedDesignTokens.borderHairline, lineWidth: 1) }
-            .contentShape(.rect)
+            .frame(minWidth: SharedDesignTokens.minimumTapTarget, minHeight: SharedDesignTokens.minimumTapTarget)
+            .contentShape(Rectangle())
         }
         .buttonStyle(TactilePressButtonStyle())
         .accessibilityLabel("打开 AI 解析")
@@ -186,16 +211,15 @@ public struct MicroLessonRunnerView: View {
         Button {
             withAnimation(SharedDesignTokens.snappySpring(reduceMotion: reduceMotion)) { store.goToPreviousStep() }
         } label: {
-            HStack(spacing: SharedDesignTokens.Space.xxs4) {
-                Image(systemName: "chevron.left").font(SharedTypography.footnote.weight(.semibold))
-                Text("上一步").font(SharedTypography.footnote.weight(.semibold))
-            }
-            .foregroundStyle(SharedDesignTokens.inkSecondary)
-            .padding(.horizontal, SharedDesignTokens.Space.xs8)
-            .frame(minWidth: SharedDesignTokens.minimumTapTarget, minHeight: SharedDesignTokens.minimumTapTarget)
-            .contentShape(.rect)
+            Label("上一步", systemImage: "chevron.left")
+                .labelStyle(.iconOnly)
+                .font(SharedTypography.cardTitle.weight(.semibold))
+                .foregroundStyle(SharedDesignTokens.inkSecondary)
+                .frame(minWidth: SharedDesignTokens.minimumTapTarget, minHeight: SharedDesignTokens.minimumTapTarget)
+                .contentShape(Rectangle())
         }
         .buttonStyle(TactilePressButtonStyle())
+        .accessibilityLabel("返回上一步")
     }
 
     @ViewBuilder
@@ -249,11 +273,15 @@ public struct MicroLessonRunnerView: View {
     ) -> some View {
         ScrollViewReader { proxy in
             ScrollView {
-                VStack(alignment: .leading, spacing: SharedDesignTokens.Space.md24) {
+                VStack(alignment: .leading, spacing: 0) {
                     Color.clear.frame(height: 0).id("step-top-anchor")
-                    activeStepContent(lesson: lesson, palette: palette, isProtocolDrawerExpanded: isProtocolDrawerExpanded)
+                    VStack(alignment: .leading, spacing: SharedDesignTokens.Space.sm16) {
+                        activeStepContent(lesson: lesson, palette: palette, isProtocolDrawerExpanded: isProtocolDrawerExpanded)
+                    }
                 }
-                .padding(SharedDesignTokens.Space.sm16)
+                .padding(.horizontal, SharedDesignTokens.Space.sm16)
+                .padding(.top, SharedDesignTokens.Space.compact12)
+                .padding(.bottom, SharedDesignTokens.Space.sm16)
                 .frame(maxWidth: 720, alignment: .leading)
                 .frame(maxWidth: .infinity)
             }
@@ -355,10 +383,12 @@ public struct MicroLessonRunnerView: View {
                 )
             }
             Text(lesson.title)
-                .font(SharedTypography.displayTitle)
+                .font(SharedTypography.sectionTitle)
                 .foregroundStyle(SharedDesignTokens.inkPrimary)
                 .lineSpacing(3)
+                .multilineTextAlignment(.leading)
                 .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity, alignment: .leading)
         }
     }
 

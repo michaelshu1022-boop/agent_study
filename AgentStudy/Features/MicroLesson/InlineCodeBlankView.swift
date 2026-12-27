@@ -113,29 +113,45 @@ public struct InlineCodeBlankView: View {
         }
         .padding(.horizontal, SharedDesignTokens.Space.compact12)
         .padding(.vertical, SharedDesignTokens.Space.compact12)
+        .frame(maxWidth: .infinity, alignment: .leading)
         .background(Palette.header)
     }
 
     private func codeLineRow(lineNumber: Int, rawLine: String) -> some View {
         HStack(alignment: .center, spacing: SharedDesignTokens.Space.xs8) {
             Text(String(format: "%02d", lineNumber))
-                .font(SharedTypography.protocolBadge).foregroundStyle(Palette.mutedInk.opacity(0.75))
+                .font(SharedTypography.codeBlock)
+                .monospacedDigit()
+                .foregroundStyle(Palette.mutedInk.opacity(0.75))
                 .frame(width: 24, alignment: .trailing)
+                .accessibilityHidden(true)
             ScrollView(.horizontal) {
                 HStack(spacing: 4) {
                     ForEach(parseSegments(in: rawLine, lineNumber: lineNumber)) { segment in
                         switch segment {
                         case .text(_, let value):
                             Text(SyntaxHighlightFormatter.highlight(value, language: payload.language))
-                                .font(SharedTypography.protocolCode)
+                                .font(SharedTypography.codeBlock)
+                                .fixedSize(horizontal: true, vertical: false)
                         case .blank(_, let blankID):
                             inlineBlankPill(blankID: blankID)
                         }
                     }
                 }
                 .padding(.vertical, 2)
+                .padding(.trailing, SharedDesignTokens.Space.sm16)
             }
-            .scrollIndicators(.hidden)
+            .scrollIndicators(.visible)
+            .overlay(alignment: .trailing) {
+                LinearGradient(
+                    colors: [.clear, Palette.surface],
+                    startPoint: .leading,
+                    endPoint: .trailing
+                )
+                .frame(width: 14)
+                .allowsHitTesting(false)
+                .accessibilityHidden(true)
+            }
         }
     }
 
