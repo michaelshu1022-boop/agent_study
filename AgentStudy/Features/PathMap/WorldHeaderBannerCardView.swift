@@ -38,24 +38,22 @@ internal struct PathUnitVisualPalette: Sendable, Equatable {
 
     internal static func palette(for pillar: PillarID) -> PathUnitVisualPalette {
         switch pillar {
-        case .mcp:
+        case .llmFoundations:
             return PathUnitVisualPalette(face: rgb(0.145, 0.470, 0.000), lip: rgb(0.102, 0.341, 0.000), darkForeground: rgb(0.486, 0.902, 0.180))
-        case .skills:
-            return PathUnitVisualPalette(face: rgb(0.043, 0.424, 0.722), lip: rgb(0.031, 0.314, 0.541), darkForeground: rgb(0.302, 0.710, 1.000))
-        case .a2a:
-            return PathUnitVisualPalette(face: rgb(0.310, 0.275, 0.898), lip: rgb(0.231, 0.200, 0.710), darkForeground: rgb(0.600, 0.580, 1.000))
-        case .agentHarness:
-            return PathUnitVisualPalette(face: rgb(0.663, 0.294, 0.024), lip: rgb(0.498, 0.216, 0.016), darkForeground: rgb(1.000, 0.690, 0.302))
-        case .multiAgent:
-            return PathUnitVisualPalette(face: rgb(0.039, 0.451, 0.467), lip: rgb(0.027, 0.329, 0.341), darkForeground: rgb(0.247, 0.847, 0.871))
-        case .frontierTopics:
-            return PathUnitVisualPalette(face: rgb(0.741, 0.133, 0.282), lip: rgb(0.561, 0.094, 0.208), darkForeground: rgb(1.000, 0.478, 0.600))
-        case .reactLoopLangGraph:
+        case .agentCore:
             return PathUnitVisualPalette(face: rgb(0.114, 0.337, 0.784), lip: rgb(0.082, 0.251, 0.600), darkForeground: rgb(0.427, 0.651, 1.000))
-        case .piDeepSeekHarness:
+        case .toolsEnvironment:
+            return PathUnitVisualPalette(face: rgb(0.043, 0.424, 0.722), lip: rgb(0.031, 0.314, 0.541), darkForeground: rgb(0.302, 0.710, 1.000))
+        case .memoryContext:
             return PathUnitVisualPalette(face: rgb(0.043, 0.459, 0.337), lip: rgb(0.027, 0.337, 0.247), darkForeground: rgb(0.298, 0.878, 0.682))
-        case .careerInterviewArena:
-            return PathUnitVisualPalette(face: rgb(0.231, 0.286, 0.369), lip: rgb(0.157, 0.200, 0.267), darkForeground: rgb(0.659, 0.729, 0.812))
+        case .agenticWorkflow:
+            return PathUnitVisualPalette(face: rgb(0.663, 0.294, 0.024), lip: rgb(0.498, 0.216, 0.016), darkForeground: rgb(1.000, 0.690, 0.302))
+        case .multiAgentSystems:
+            return PathUnitVisualPalette(face: rgb(0.310, 0.275, 0.898), lip: rgb(0.231, 0.200, 0.710), darkForeground: rgb(0.600, 0.580, 1.000))
+        case .evalReliability:
+            return PathUnitVisualPalette(face: rgb(0.039, 0.451, 0.467), lip: rgb(0.027, 0.329, 0.341), darkForeground: rgb(0.247, 0.847, 0.871))
+        case .productionEngineering:
+            return PathUnitVisualPalette(face: rgb(0.741, 0.133, 0.282), lip: rgb(0.561, 0.094, 0.208), darkForeground: rgb(1.000, 0.478, 0.600))
         }
     }
 
@@ -77,15 +75,14 @@ internal struct PathUnitVisualPalette: Sendable, Equatable {
 
     internal static func masteryBadgeTitle(for pillar: PillarID) -> String {
         switch pillar {
-        case .mcp: "MCP 协议精通"
-        case .skills: "Skills 规范精通"
-        case .a2a: "A2A 协作精通"
-        case .agentHarness: "运行控制与评测精通"
-        case .multiAgent: "多智能体编排精通"
-        case .frontierTopics: "前沿与安全防护精通"
-        case .reactLoopLangGraph: "循环与状态图精通"
-        case .piDeepSeekHarness: "轻量内核与推理优化精通"
-        case .careerInterviewArena: "Agent 工程师就绪认证"
+        case .llmFoundations: "LLM 推理与结构化输出精通"
+        case .agentCore: "Agent 核心循环与工具调用精通"
+        case .toolsEnvironment: "MCP 与环境交互精通"
+        case .memoryContext: "记忆架构与上下文工程精通"
+        case .agenticWorkflow: "智能体工作流编排精通"
+        case .multiAgentSystems: "多智能体协同与协议精通"
+        case .evalReliability: "Agent 评估与可靠性精通"
+        case .productionEngineering: "生产级 Agent 工程认证"
         }
     }
 }
@@ -150,27 +147,33 @@ internal struct WorldHeaderBannerCardView: View {
     }
 
     private var switcherZoneButton: some View {
-        let eyebrow = "第 \(world.id.learningStageIndex) 阶段 · \(world.id.learningUnitLabel)"
+        let englishEyebrow = world.id.englishSubtitle
+        let tierBadge = world.id.tierBadgeTitle
+        let headlineTitle = "\(world.id.learningUnitLabel) · \(world.title)"
 
         return Button(action: onOpenUnitSwitcher) {
-            VStack(alignment: .leading, spacing: 4) {
-                ViewThatFits(in: .horizontal) {
-                    HStack(spacing: SharedDesignTokens.Space.xs8) {
-                        eyebrowText(eyebrow)
-                        if let statusBadgeText { statusBadgePill(statusBadgeText) }
-                    }
-                    VStack(alignment: .leading, spacing: 4) {
-                        eyebrowText(eyebrow)
-                        if let statusBadgeText { statusBadgePill(statusBadgeText) }
-                    }
-                }
-
-                Text(world.title)
+            VStack(alignment: .leading, spacing: 5) {
+                Text(headlineTitle)
                     .font(.system(.headline, design: .rounded).weight(.bold))
                     .foregroundStyle(Color.white)
                     .multilineTextAlignment(.leading)
                     .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 2)
                     .fixedSize(horizontal: false, vertical: true)
+
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: SharedDesignTokens.Space.xs8) {
+                        statusBadgePill(tierBadge)
+                        eyebrowText(englishEyebrow)
+                        if let statusBadgeText { statusBadgePill(statusBadgeText) }
+                    }
+                    VStack(alignment: .leading, spacing: 4) {
+                        HStack(spacing: SharedDesignTokens.Space.xs8) {
+                            statusBadgePill(tierBadge)
+                            if let statusBadgeText { statusBadgePill(statusBadgeText) }
+                        }
+                        eyebrowText(englishEyebrow)
+                    }
+                }
             }
             .padding(.horizontal, SharedDesignTokens.Space.sm16)
             .padding(.vertical, SharedDesignTokens.Space.compact12)
@@ -178,8 +181,8 @@ internal struct WorldHeaderBannerCardView: View {
             .contentShape(.rect)
         }
         .buttonStyle(TactilePressButtonStyle(pressedScale: 0.99))
-        .accessibilityLabel(switcherAccessibilityLabel(eyebrow: eyebrow))
-        .accessibilityHint("轻点打开课程目录切换学习单元")
+        .accessibilityLabel(switcherAccessibilityLabel(headline: headlineTitle, englishEyebrow: englishEyebrow, tierBadge: tierBadge))
+        .accessibilityHint("轻点打开课程路线图切换学习单元")
     }
 
     private var statusBadgeText: String? {
@@ -190,7 +193,7 @@ internal struct WorldHeaderBannerCardView: View {
 
     private func eyebrowText(_ text: String) -> some View {
         Text(text)
-            .font(.system(.footnote, design: .rounded).weight(.bold))
+            .font(.system(.footnote, design: .rounded).weight(.semibold))
             .foregroundStyle(Color.white.opacity(0.92))
             .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 1)
             .fixedSize(horizontal: false, vertical: true)
@@ -206,9 +209,9 @@ internal struct WorldHeaderBannerCardView: View {
             .lineLimit(1)
     }
 
-    private func switcherAccessibilityLabel(eyebrow: String) -> String {
+    private func switcherAccessibilityLabel(headline: String, englishEyebrow: String, tierBadge: String) -> String {
         let suffix = statusBadgeText.map { "，\($0)" } ?? ""
-        return "\(eyebrow)，\(world.title)\(suffix)，已完成 \(completedCount) 课，共 \(world.chapters.count) 课"
+        return "\(headline)，\(englishEyebrow)，\(tierBadge)\(suffix)，已完成 \(completedCount) 课，共 \(world.chapters.count) 课"
     }
 
     private var dividerHairline: some View {
@@ -300,7 +303,7 @@ internal struct UnitGuidebookSheetView: View {
                     .accessibilityHidden(true)
 
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("第 \(world.id.learningStageIndex) 阶段 · \(world.id.learningUnitLabel)")
+                    Text("\(world.id.englishSubtitle) · \(world.id.tierBadgeTitle)")
                         .font(.system(.footnote, design: .rounded).weight(.semibold))
                         .foregroundStyle(SharedDesignTokens.inkSecondary)
 

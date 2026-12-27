@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// Personal Knowledge Workspace 2.0 on a borderless full-bleed canvas.
-/// Unifies all 63 curriculum knowledge cards (`知识卡`) and structured user notes (`我的笔记`)
+/// Unifies all 56 curriculum knowledge cards (`知识卡`) and structured user notes (`我的笔记`)
 /// behind one search bar, a clean collection rail, and progressive-disclosure filters.
 public struct CraftVaultBrowserView: View {
     private enum WorkspaceSegment: String, CaseIterable, Identifiable, Sendable {
@@ -128,7 +128,7 @@ public struct CraftVaultBrowserView: View {
     private var segmentSwitcherBar: some View {
         let trackShape = RoundedRectangle(cornerRadius: SharedDesignTokens.Radius.inset, style: .continuous)
         let pillShape = RoundedRectangle(cornerRadius: SharedDesignTokens.Radius.pill, style: .continuous)
-        let cardTotal = max(vaultStore.metrics.totalCount, 63)
+        let cardTotal = max(vaultStore.metrics.totalCount, 56)
 
         return HStack(spacing: SharedDesignTokens.Space.xxs4) {
             ForEach(WorkspaceSegment.allCases) { segment in
@@ -256,14 +256,14 @@ public struct CraftVaultBrowserView: View {
             CraftSurfaceCardView(isInset: true) {
                 HStack(spacing: SharedDesignTokens.Space.compact12) {
                     ProgressView()
-                    Text("正在加载 63 张知识卡…").font(SharedTypography.subheadline).foregroundStyle(SharedDesignTokens.inkSecondary)
+                    Text("正在加载 56 张知识卡…").font(SharedTypography.subheadline).foregroundStyle(SharedDesignTokens.inkSecondary)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading).padding(.vertical, SharedDesignTokens.Space.xs8)
             }
         } else if appState.vaultCards.isEmpty {
             unavailableActionCard(
                 title: "知识笔记暂不可用", systemImage: "exclamationmark.triangle.fill",
-                description: appState.curriculumLoadMessage ?? "本地 63 张知识卡尚未加载，请重试。",
+                description: appState.curriculumLoadMessage ?? "本地 56 张知识卡尚未加载，请重试。",
                 buttonTitle: "重新加载", buttonSymbol: "arrow.clockwise", action: reloadCurriculum
             )
         } else if displayedCards.isEmpty {

@@ -1,7 +1,7 @@
 import SwiftUI
 
-/// Stage & Unit Directory sheet (`课程目录`) opened from the sticky Unit Banner
-/// or top-left stage badge. Groups all 9 units cleanly into 3 progressive stages.
+/// Stage & Unit Directory sheet (`Agent 智能体工程路线图`) opened from the sticky Unit Banner
+/// or top-left stage badge. Groups all 8 units cleanly into 3 progressive stages (4 + 2 + 2).
 internal struct WorldActSwitcherBarView: View {
     private enum LearningStage: Int, CaseIterable, Identifiable {
         case stage1 = 1
@@ -12,17 +12,17 @@ internal struct WorldActSwitcherBarView: View {
 
         var title: String {
             switch self {
-            case .stage1: "第 1 阶段 · 核心循环与协议"
-            case .stage2: "第 2 阶段 · 运行控制与协作"
-            case .stage3: "第 3 阶段 · 进阶实践与工程交付"
+            case .stage1: "第 1 阶段 · 基础与核心"
+            case .stage2: "第 2 阶段 · 编排与协同"
+            case .stage3: "第 3 阶段 · 评估与生产"
             }
         }
 
         var pillars: [PillarID] {
             switch self {
-            case .stage1: [.reactLoopLangGraph, .mcp, .skills]
-            case .stage2: [.agentHarness, .a2a, .multiAgent]
-            case .stage3: [.piDeepSeekHarness, .frontierTopics, .careerInterviewArena]
+            case .stage1: [.llmFoundations, .agentCore, .toolsEnvironment, .memoryContext]
+            case .stage2: [.agenticWorkflow, .multiAgentSystems]
+            case .stage3: [.evalReliability, .productionEngineering]
             }
         }
     }
@@ -64,6 +64,7 @@ internal struct WorldActSwitcherBarView: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: SharedDesignTokens.Space.md24) {
+                    roadmapDirectoryHeader
                     ForEach(LearningStage.allCases) { stage in
                         stageSection(for: stage)
                     }
@@ -72,7 +73,7 @@ internal struct WorldActSwitcherBarView: View {
             }
             .scrollIndicators(.hidden)
             .background { SharedDesignTokens.canvasPrimary.ignoresSafeArea() }
-            .navigationTitle("课程目录")
+            .navigationTitle("课程路线图")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
@@ -86,6 +87,20 @@ internal struct WorldActSwitcherBarView: View {
         .presentationDetents([.large])
         .presentationDragIndicator(.visible)
         .sensoryFeedback(.selection, trigger: activePillar)
+    }
+
+    private var roadmapDirectoryHeader: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text("Agent 智能体工程路线图")
+                .font(.system(.title2, design: .rounded).weight(.bold))
+                .foregroundStyle(SharedDesignTokens.inkPrimary)
+                .fixedSize(horizontal: false, vertical: true)
+                .accessibilityAddTraits(.isHeader)
+
+            Text("全 8 单元 · 核心必修")
+                .font(.system(.footnote, design: .rounded).weight(.semibold))
+                .foregroundStyle(SharedDesignTokens.inkSecondary)
+        }
     }
 
     private func stageSection(for stage: LearningStage) -> some View {
@@ -177,7 +192,7 @@ internal struct WorldActSwitcherBarView: View {
         }
         .buttonStyle(TactilePressButtonStyle())
         .accessibilityLabel(
-            "\(pillar.learningUnitLabel)，\(unitTitle)，\(isUnlocked ? "已解锁" : "待解锁")，已完成 \(done) 课，共 \(total) 课"
+            "\(pillar.englishSubtitle)，\(unitTitle)，\(pillar.tierBadgeTitle)，\(isUnlocked ? "已解锁" : "待解锁")，已完成 \(done) 课，共 \(total) 课"
         )
         .accessibilityAddTraits(isSelected ? .isSelected : [])
         .accessibilityHint(isUnlocked ? "轻点切换到该单元学习路径" : "轻点预览该单元并可参加跳级测验解锁")
@@ -194,6 +209,16 @@ internal struct WorldActSwitcherBarView: View {
         isSkipped: Bool
     ) -> some View {
         let iconShape = RoundedRectangle(cornerRadius: 11, style: .continuous)
+        let badges = HStack(spacing: SharedDesignTokens.Space.xxs4) {
+            tierBadgePill(pillar.tierBadgeTitle, accent: adaptiveAccent, isUnlocked: isUnlocked)
+            statusBadge(
+                isSelected: isSelected,
+                isCompleted: isCompleted,
+                isUnlocked: isUnlocked,
+                isSkipped: isSkipped,
+                unitPalette: unitPalette
+            )
+        }
 
         return HStack(spacing: SharedDesignTokens.Space.compact12) {
             ZStack {
@@ -210,28 +235,50 @@ internal struct WorldActSwitcherBarView: View {
             .padding(.bottom, 2)
             .accessibilityHidden(true)
 
-            VStack(alignment: .leading, spacing: 2) {
-                Text(pillar.learningUnitLabel)
+            VStack(alignment: .leading, spacing: 3) {
+                Text(pillar.englishSubtitle)
                     .font(.system(.caption, design: .rounded).weight(.bold))
                     .foregroundStyle(isUnlocked ? adaptiveAccent : SharedDesignTokens.inkSecondary)
-
-                Text(unitTitle)
-                    .font(.system(.headline, design: .rounded).weight(.bold))
-                    .foregroundStyle(SharedDesignTokens.inkPrimary)
-                    .multilineTextAlignment(.leading)
                     .fixedSize(horizontal: false, vertical: true)
+
+                ViewThatFits(in: .horizontal) {
+                    HStack(alignment: .center, spacing: SharedDesignTokens.Space.xs8) {
+                        unitTitleText(unitTitle)
+                        Spacer(minLength: SharedDesignTokens.Space.xxs4)
+                        badges
+                    }
+                    VStack(alignment: .leading, spacing: SharedDesignTokens.Space.xxs4) {
+                        unitTitleText(unitTitle)
+                        badges
+                    }
+                }
             }
-
-            Spacer(minLength: SharedDesignTokens.Space.xs8)
-
-            statusBadge(
-                isSelected: isSelected,
-                isCompleted: isCompleted,
-                isUnlocked: isUnlocked,
-                isSkipped: isSkipped,
-                unitPalette: unitPalette
-            )
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
+    }
+
+    private func unitTitleText(_ title: String) -> some View {
+        Text(title)
+            .font(.system(.headline, design: .rounded).weight(.bold))
+            .foregroundStyle(SharedDesignTokens.inkPrimary)
+            .multilineTextAlignment(.leading)
+            .fixedSize(horizontal: false, vertical: true)
+    }
+
+    private func tierBadgePill(_ label: String, accent: Color, isUnlocked: Bool) -> some View {
+        Text(label)
+            .font(.system(.caption2, design: .rounded).weight(.bold))
+            .foregroundStyle(isUnlocked ? accent : SharedDesignTokens.inkSecondary)
+            .padding(.horizontal, 7)
+            .padding(.vertical, 3)
+            .background {
+                Capsule().fill(
+                    isUnlocked
+                        ? accent.opacity(colorScheme == .dark ? 0.16 : 0.10)
+                        : SharedDesignTokens.surfaceInset
+                )
+            }
+            .lineLimit(1)
     }
 
     @ViewBuilder
@@ -257,7 +304,7 @@ internal struct WorldActSwitcherBarView: View {
                 .padding(.vertical, 4)
                 .background { Capsule().fill(SharedDesignTokens.statusVerified.opacity(0.08)) }
         } else if isSelected {
-            Text("当前单元")
+            Text("进行中")
                 .font(.system(.caption, design: .rounded).weight(.bold))
                 .foregroundStyle(Color.white)
                 .padding(.horizontal, 8)

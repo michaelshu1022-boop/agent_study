@@ -1,8 +1,8 @@
 import SwiftUI
 
-/// Pure SwiftUI `Canvas` 9-axis capability mastery radar driven strictly by real
+/// Pure SwiftUI `Canvas` 8-axis capability mastery radar driven strictly by real
 /// `PillarMasterySummary` data ordered along `PillarID.learningOrder`.
-/// Automatically switches to a crisp 9-row horizontal mastery breakdown at `.xxLarge`+ Dynamic Type sizes.
+/// Automatically switches to a crisp 8-row horizontal mastery breakdown at `.xxLarge`+ Dynamic Type sizes.
 public struct MasteryRadarCardView: View {
     private struct AxisPoint: Identifiable, Hashable {
         let pillar: PillarID
@@ -51,7 +51,7 @@ public struct MasteryRadarCardView: View {
                         .frame(maxWidth: .infinity)
                         .frame(height: 256)
                         .accessibilityElement(children: .combine)
-                        .accessibilityLabel("九维能力掌握雷达图，平均掌握度 \(averageMasteryPercentage(points))%")
+                        .accessibilityLabel("八维能力掌握雷达图，平均掌握度 \(averageMasteryPercentage(points))%")
                         .accessibilityValue(voiceOverBreakdown(for: points))
 
                     if differentiateWithoutColor {
@@ -81,15 +81,14 @@ public struct MasteryRadarCardView: View {
 
     private static func axisLabel(for pillar: PillarID) -> String {
         switch pillar {
-        case .reactLoopLangGraph: "循环框架"
-        case .mcp: "MCP"
-        case .skills: "Skills"
-        case .agentHarness: "工程底座"
-        case .a2a: "A2A"
-        case .multiAgent: "多智能体"
-        case .piDeepSeekHarness: "轻量实战"
-        case .frontierTopics: "前沿方向"
-        case .careerInterviewArena: "面试交付"
+        case .llmFoundations: "LLM 基础"
+        case .agentCore: "核心架构"
+        case .toolsEnvironment: "工具环境"
+        case .memoryContext: "记忆上下文"
+        case .agenticWorkflow: "工作流"
+        case .multiAgentSystems: "多智能体"
+        case .evalReliability: "评估可靠"
+        case .productionEngineering: "生产工程"
         }
     }
 
@@ -108,7 +107,7 @@ public struct MasteryRadarCardView: View {
     }
 
     private func headerRow(averagePercent: Int, accent: Color) -> some View {
-        let titleView = Text("九维能力图谱")
+        let titleView = Text("八维能力图谱")
             .font(.system(.headline, design: .rounded).weight(.bold))
             .foregroundStyle(SharedDesignTokens.inkPrimary)
             .accessibilityAddTraits(.isHeader)
@@ -142,7 +141,7 @@ public struct MasteryRadarCardView: View {
 
         return Canvas { context, size in
             let count = points.count
-            guard count == 9, size.width > 60, size.height > 60 else { return }
+            guard count >= 3, size.width > 60, size.height > 60 else { return }
 
             let center = CGPoint(x: size.width * 0.5, y: size.height * 0.5)
             let side = min(size.width, size.height)

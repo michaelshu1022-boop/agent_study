@@ -31,7 +31,7 @@ public enum CareerReadinessLevel: String, CaseIterable, Codable, Hashable, Compa
         case .l0Explorer: "正在熟悉协议与工具调用基础，尚未建立有界控制与自动化评测体系。"
         case .l1JuniorBuilder: "能够手写有界工具循环、规范的 stdio MCP 服务与基础评测集，达到初级开发标准。"
         case .l2ProductionEngineer: "可独立交付前缀缓存优化、持久化审批流、可观测日志与 CI 回归体系，达到中级工程交付标准。"
-        case .l3SystemArchitect: "9 个单元能力均衡达标，具备多智能体编排、跨系统 A2A 治理与安全隔离架构设计能力。"
+        case .l3SystemArchitect: "8 个单元能力均衡达标，具备多智能体编排、跨系统 A2A 治理与安全隔离架构设计能力。"
         }
     }
 
@@ -39,13 +39,13 @@ public enum CareerReadinessLevel: String, CaseIterable, Codable, Hashable, Compa
         switch self {
         case .l0Explorer: "优先完成有界循环与核心协议课程，综合评分达到 25% 即可晋升 L1。"
         case .l1JuniorBuilder: "补齐各单元短板（最低单项 >= 20%）且综合评分达 55%，即可达到 L2 交付标准。"
-        case .l2ProductionEngineer: "9 个单元推进至最低单项 >= 55% 且综合评分达 85%，达到 L3 架构师标准。"
+        case .l2ProductionEngineer: "8 个单元推进至最低单项 >= 55% 且综合评分达 85%，达到 L3 架构师标准。"
         case .l3SystemArchitect: "各项核心能力均已达标，建议结合面试练习与间隔复习保持工程敏锐度。"
         }
     }
 }
 
-/// Normalized mastery axis for one of the 9 curriculum worlds on the competency radar.
+/// Normalized mastery axis for one of the 8 curriculum units on the competency radar.
 public struct CareerAxisScore: Codable, Hashable, Identifiable, Sendable {
     public let pillar: PillarID
     public let normalizedScore: Double
@@ -62,7 +62,7 @@ public struct CareerAxisScore: Codable, Hashable, Identifiable, Sendable {
     }
 }
 
-/// Complete 9-axis competency radar evaluation and readiness tier verdict.
+/// Complete 8-axis competency radar evaluation and readiness tier verdict.
 public struct CareerReadinessReport: Codable, Hashable, Sendable {
     public let axes: [CareerAxisScore]
     public let overallScore: Double
@@ -91,7 +91,7 @@ public struct CareerSelfAuditItem: Codable, Hashable, Identifiable, Sendable {
     }
 }
 
-/// Pure deterministic evaluator computing the 9-axis radar and anti-gaming L0-L3 level.
+/// Pure deterministic evaluator computing the 8-axis radar and anti-gaming L0-L3 level.
 public enum CareerReadinessEngine: Sendable {
     public static let selfAuditItems: [CareerSelfAuditItem] = [
         CareerSelfAuditItem(id: "audit-bounded-loop", title: "25 分钟内独立手写有界工具循环", detail: "包含 max_steps、异常转 role:tool、输出截断与连续重复调用熔断。"),
@@ -193,48 +193,48 @@ public enum FrameworkDecisionEngine: Sendable {
                 id: "router-workflow", primaryStack: "Router / Workflow Pipeline", paradigmTag: "Router · 确定性流水线",
                 whyChoose: "控制流固定且分支可枚举时，直接用宿主代码做意图路由与流水线编排，延迟最低且不会发生循环漂移。",
                 tradeoffWarning: "如果业务频繁出现未预期的异常场景，硬编码分支难以自适应探索，应切换为受控循环架构。",
-                linkedChapterCode: "7.2", linkedVaultCardNumber: 44)
+                linkedChapterCode: "5.2", linkedVaultCardNumber: 30)
         }
         if input.requiresHumanCoDriving {
             return FrameworkRecommendation(
                 id: "copilot-codriving", primaryStack: "Copilot（人机协同）", paradigmTag: "Copilot · 人机协同",
                 whyChoose: "用户与 Agent 共享实时编辑状态与上下文，提供低延迟行内建议，并由人工保留最终确认权。",
                 tradeoffWarning: "不要把长耗时后台批处理放进同步协同界面；共享状态必须携带版本号，防止覆盖用户刚做的修改。",
-                linkedChapterCode: "5.1", linkedVaultCardNumber: 29)
+                linkedChapterCode: "5.6", linkedVaultCardNumber: 34)
         }
         if input.requiresDurableApprovalResume {
             return FrameworkRecommendation(
                 id: "langgraph-supervisor", primaryStack: "LangGraph v1.x (Supervisor / StateGraph)", paradigmTag: "Orchestrator-Worker · 持久化状态图",
                 whyChoose: "通过显式 StateGraph 搭配 PostgresSaver 检查点与 interrupt() 挂起恢复，适合跨天人工审批与状态回溯审计。",
                 tradeoffWarning: "务必在顶层设置 recursion_limit，并将扣款、发邮件等外部副作用移出 interrupt() 所在节点，避免恢复重放导致重复执行。",
-                linkedChapterCode: "7.6", linkedVaultCardNumber: 48)
+                linkedChapterCode: "5.5", linkedVaultCardNumber: 33)
         }
         if input.requiresDecentralizedHandoff {
             return FrameworkRecommendation(
                 id: "swarm-handoff", primaryStack: "Swarm（去中心化 Handoff）", paradigmTag: "Swarm · 去中心化接力",
-                whyChoose: "多个专业角色按上下文触发轻量 Peer Handoff，省去中心调度器单点瓶颈，适合开放式分诊与动态协作。",
+                whyChoose: "多个专业角色按上下文触发轻量 Peer Handoff，省去中心调度器单点瓶颈，适合开放式工单分流与动态协作。",
                 tradeoffWarning: "必须限制最大跳数 max_hops 并传递结构化摘要载荷，否则容易陷入 A->B->A 循环交接或丢失上下文。",
-                linkedChapterCode: "5.2", linkedVaultCardNumber: 30)
+                linkedChapterCode: "6.3", linkedVaultCardNumber: 38)
         }
         if input.usesReasoningModelTools {
             return FrameworkRecommendation(
                 id: "deepseek-harness", primaryStack: "DeepSeek 工具循环适配架构", paradigmTag: "DeepSeek · 推理链与缓存优化",
                 whyChoose: "在深度推理多步工具调用场景下，配合全轮次 reasoning_content 续传、硬盘前缀缓存与 defer_loading 可显著降低调用成本。",
                 tradeoffWarning: "同一轮工具调用遗漏 reasoning_content 会触发 HTTP 400；自部署长文本还应内置全角 DSML 容错解析。",
-                linkedChapterCode: "8.5", linkedVaultCardNumber: 54)
+                linkedChapterCode: "2.7", linkedVaultCardNumber: 14)
         }
         if input.prefersMinimalTokenFootprint {
             return FrameworkRecommendation(
                 id: "pi-raw-loop", primaryStack: "PiAgent / 轻量原生循环", paradigmTag: "轻量内核 · PiAgent / Raw Loop",
                 whyChoose: "使用少于 1,000 Token 的精简系统提示词与 4 个核心工具直接掌控循环，减少黑盒抽象开销并方便按需扩展。",
                 tradeoffWarning: "需要自行实现四重停机条件、os.path.realpath 路径校验与输出截断，不要将未隔离的原生循环直接暴露给多租户。",
-                linkedChapterCode: "8.1", linkedVaultCardNumber: 50)
+                linkedChapterCode: "2.6", linkedVaultCardNumber: 13)
         }
         return FrameworkRecommendation(
             id: "autopilot-orchestrator", primaryStack: "Autopilot / Orchestrator-Worker", paradigmTag: "Autopilot · 后台异步编排",
             whyChoose: "适合异步长程交付任务，采用主控规划、子任务隔离执行，并通过确定性验收门禁检验最终产出。",
             tradeoffWarning: "后台自主运行不能依赖人工紧盯：必须配齐沙箱隔离、预算熔断、只读测试目录与可审计的 Trace 日志。",
-            linkedChapterCode: "9.2", linkedVaultCardNumber: 58)
+            linkedChapterCode: "8.6", linkedVaultCardNumber: 55)
     }
 }
 
@@ -300,9 +300,9 @@ public enum ScoreStarRubricEvaluator: Sendable {
             interviewQuestion: "多智能体客服与运维编排场景中，你会选去中心化 Swarm Handoff 还是 LangGraph Supervisor 状态图？",
             paradigmFocus: "Swarm vs Orchestrator-Worker · 防环与审计",
             weakAnswer: "Swarm 看起来更灵活智能，让各个 Agent 自由互相转交就行，不需要写固定调度逻辑。",
-            strongAnswer: "强调动态客服分诊与轻量专家接力时可选 Swarm，但必须限制 max_hops、加入循环检测并传递结构化 Handoff 摘要以防上下文丢失；若涉及跨天审批、确定性合规流程或审计回滚，应选择 LangGraph Supervisor 搭配 PostgresSaver。",
+            strongAnswer: "强调动态客服分流与轻量专家接力时可选 Swarm，但必须限制 max_hops、加入循环检测并传递结构化 Handoff 摘要以防上下文丢失；若涉及跨天审批、确定性合规流程或审计回滚，应选择 LangGraph Supervisor 搭配 PostgresSaver。",
             rubricChecks: [
-                ScoreStarCheckItem(id: "ss-boundary", dimensionTag: "S · Scope", prompt: "对比动态开放分诊（Swarm）与确定性审计流程（Supervisor）的适用范围"),
+                ScoreStarCheckItem(id: "ss-boundary", dimensionTag: "S · Scope", prompt: "对比动态开放分流（Swarm）与确定性审计流程（Supervisor）的适用范围"),
                 ScoreStarCheckItem(id: "ss-handoff", dimensionTag: "C · Compose", prompt: "给出 Swarm 强制结构化摘要载荷避免交接丢上下文的方案"),
                 ScoreStarCheckItem(id: "ss-loop", dimensionTag: "R · Resilience", prompt: "设置 max_hops 与跳链环路熔断阻止 A->B->A 循环交接"),
                 ScoreStarCheckItem(id: "ss-audit", dimensionTag: "O · Observe", prompt: "用统一 trace_id 串联跨角色跳数、延迟与单任务成本记录")

@@ -181,7 +181,7 @@ public struct PracticeHubScreenView: View {
                 appState: appState,
                 isEmbeddedInPracticeHub: true,
                 onLaunchFaultDrill: {
-                    appState.requestPracticeLab("incidentReplayDesk", pillar: .careerInterviewArena)
+                    appState.requestPracticeLab("incidentReplayDesk", pillar: .productionEngineering)
                 },
                 onOpenCareerArena: {
                     appState.push(.careerArena, on: .practiceLab)

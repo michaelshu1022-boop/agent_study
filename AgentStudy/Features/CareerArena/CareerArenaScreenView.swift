@@ -27,7 +27,7 @@ public struct CareerArenaScreenView: View {
     }
 
     public var body: some View {
-        ArcSpaceFrameView(activePillar: .careerInterviewArena) {
+        ArcSpaceFrameView(activePillar: .productionEngineering) {
             ScrollView {
                 VStack(alignment: .leading, spacing: SharedDesignTokens.Space.sm16) {
                     headerSection
@@ -56,14 +56,14 @@ public struct CareerArenaScreenView: View {
     }
 
     private var headerSection: some View {
-        let palette = SharedDesignTokens.spacePalette(for: PillarID.careerInterviewArena.rawValue)
+        let palette = SharedDesignTokens.spacePalette(for: PillarID.productionEngineering.rawValue)
         return VStack(alignment: .leading, spacing: SharedDesignTokens.Space.xxs4) {
             HStack(spacing: SharedDesignTokens.Space.xxs4) {
-                Image(systemName: PillarID.careerInterviewArena.symbolName)
+                Image(systemName: PillarID.productionEngineering.symbolName)
                     .font(SharedTypography.footnote)
                     .foregroundStyle(palette.accent)
                     .accessibilityHidden(true)
-                Text("第 9 单元 · 工程师求职准备")
+                Text("第 8 单元 · 生产级 Agent 工程")
                     .font(SharedTypography.protocolBadge)
                     .foregroundStyle(SharedDesignTokens.inkSecondary)
             }

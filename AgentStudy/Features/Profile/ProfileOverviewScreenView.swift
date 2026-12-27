@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// `我的 / 成长档案` overview screen combining a calm growth summary header,
-/// real 9-axis `MasteryRadarCardView`, 3-stage `StageMilestoneProgressCardView`,
+/// real 8-axis `MasteryRadarCardView`, 3-stage `StageMilestoneProgressCardView`,
 /// personal knowledge & practice asset links, and zero-guilt learning settings.
 public struct ProfileOverviewScreenView: View {
     @Environment(AppStateStore.self) private var environmentAppState: AppStateStore?
@@ -100,7 +100,7 @@ public struct ProfileOverviewScreenView: View {
         summaries: [PillarMasterySummary],
         appState: AppStateStore
     ) -> some View {
-        let totalChapters = max(1, appState.manifest?.totalChapters ?? 63)
+        let totalChapters = max(1, appState.manifest?.totalChapters ?? 56)
         let completedChapters = appState.completedChapterIDs.count
         let averageMastery = summaries.isEmpty
             ? Double(completedChapters) / Double(totalChapters)
@@ -265,21 +265,21 @@ public struct ProfileOverviewScreenView: View {
             $0.repetitions > 0 && $0.intervalDays >= 3 && !$0.needsLessonReview
         }.count
         let notesSubtitle = "\(appState.personalNotes.count) 篇笔记 · \(appState.noteCollections.count) 个收藏夹"
-        let practiceSubtitle = "已通过 \(passedExamUnits)/9 项单元测验 · 已熟练 \(masteredFlashcards) 张闪卡"
+        let practiceSubtitle = "已通过 \(passedExamUnits)/8 项单元测验 · 已熟练 \(masteredFlashcards) 张闪卡"
 
         return VStack(alignment: .leading, spacing: SharedDesignTokens.Space.compact12) {
             sectionTitle("学习资产与成果")
             capstoneProjectsCard(appState: appState)
             profileNavigationRow(
                 title: "个人知识空间", subtitle: notesSubtitle, symbolName: "text.book.closed.fill",
-                accent: PathUnitVisualPalette.palette(for: .mcp).readableForeground(for: colorScheme)
+                accent: PathUnitVisualPalette.palette(for: .llmFoundations).readableForeground(for: colorScheme)
             ) {
                 appState.setPath([], for: .craftVault)
                 appState.selectTab(.craftVault)
             }
             profileNavigationRow(
                 title: "实战与能力检验", subtitle: practiceSubtitle, symbolName: "checkmark.shield.fill",
-                accent: PathUnitVisualPalette.palette(for: .agentHarness).readableForeground(for: colorScheme)
+                accent: PathUnitVisualPalette.palette(for: .evalReliability).readableForeground(for: colorScheme)
             ) {
                 appState.setPath([], for: .practiceLab)
                 appState.selectTab(.practiceLab)
@@ -319,7 +319,7 @@ public struct ProfileOverviewScreenView: View {
                         }
                         VStack(alignment: .leading, spacing: SharedDesignTokens.Space.xs8) { titleCluster; badge }
                     }
-                    Text("已完成 \(completedChecks)/\(totalChecks) 项验收清单 · 9 个单元可交付 Agent 工程项目")
+                    Text("已完成 \(completedChecks)/\(totalChecks) 项验收清单 · 8 个单元可交付 Agent 工程项目")
                         .font(SharedTypography.footnote).monospacedDigit().foregroundStyle(SharedDesignTokens.inkSecondary)
                         .multilineTextAlignment(.leading).fixedSize(horizontal: false, vertical: true)
                     ZStack(alignment: .leading) {
@@ -333,7 +333,7 @@ public struct ProfileOverviewScreenView: View {
         }
         .buttonStyle(TactilePressButtonStyle())
         .accessibilityLabel("实战项目，已达标 \(verifiedCount)/\(totalProjects) 个项目，已完成 \(completedChecks)/\(totalChecks) 项验收清单")
-        .accessibilityHint("轻点查看 9 个单元的可交付 Agent 实战项目与验收标准")
+        .accessibilityHint("轻点查看 8 个单元的可交付 Agent 实战项目与验收标准")
     }
 
     private func settingsAndToolsSection(appState: AppStateStore) -> some View {
@@ -392,7 +392,7 @@ public struct ProfileOverviewScreenView: View {
                 title: "就业能力档案",
                 subtitle: "能力维度自评、架构选型决策树与面试表达训练",
                 symbolName: "briefcase.fill",
-                accent: PathUnitVisualPalette.palette(for: .careerInterviewArena).readableForeground(for: colorScheme)
+                accent: PathUnitVisualPalette.palette(for: .productionEngineering).readableForeground(for: colorScheme)
             ) {
                 appState.push(.careerArena, on: appState.selectedTab)
             }
@@ -401,7 +401,7 @@ public struct ProfileOverviewScreenView: View {
                 title: "小组件与灵动岛工坊",
                 subtitle: "自定义桌面小组件、灵动岛与学习悬浮窗",
                 symbolName: "sparkles.rectangle.stack.fill",
-                accent: PathUnitVisualPalette.palette(for: .skills).readableForeground(for: colorScheme)
+                accent: PathUnitVisualPalette.palette(for: .toolsEnvironment).readableForeground(for: colorScheme)
             ) {
                 appState.push(.customizationStudio, on: appState.selectedTab)
             }
@@ -410,7 +410,7 @@ public struct ProfileOverviewScreenView: View {
                 title: "课程包版本",
                 subtitle: "离线课程包基线信息与可选远端更新检查",
                 symbolName: "shippingbox.fill",
-                accent: PathUnitVisualPalette.palette(for: .a2a).readableForeground(for: colorScheme)
+                accent: PathUnitVisualPalette.palette(for: .multiAgentSystems).readableForeground(for: colorScheme)
             ) {
                 isCurriculumUpdatePresented = true
             }

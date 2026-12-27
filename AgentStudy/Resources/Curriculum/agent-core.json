@@ -1,0 +1,923 @@
+{
+  "schemaVersion": 1,
+  "pillar": "agent-core",
+  "worldNumber": 2,
+  "worldTitle": "Agent 核心架构",
+  "worldBadgeTitle": "Agent 内核精通",
+  "lessons": [
+    {
+      "id": "ch-02-01",
+      "pillar": "agent-core",
+      "code": "2.1",
+      "slug": "agent-2-1-core-react-loop",
+      "title": "Agent 核心循环：感知、规划、行动与观察（ReAct 本质）",
+      "estimatedMinutes": 4,
+      "tags": [
+        "#ReAct循环",
+        "#Agent内核"
+      ],
+      "hookBlock": {
+        "kickerMono": "AGENT CORE · LESSON 2.1",
+        "sfSymbol": "arrow.triangle.2.circlepath",
+        "headline": "拨开所有框架包装，Agent 的本质就是一个带环境反馈的 while 循环",
+        "body": "普通聊天机器人“一问一答”就结束，看不到真实世界的变化；Agent 则是把大模型放进“推理 → 调工具 → 拿真实结果 → 再推理”的闭环里，靠外部环境反馈一步步逼近目标。"
+      },
+      "conceptBlock": {
+        "sectionTitle": "ReAct（Reasoning + Acting）最小闭环与职责边界",
+        "plainExplanation": "ReAct（Reasoning and Acting）是几乎所有现代自主 Agent 的底层骨架。每一轮循环都只做四件事：第一，感知（Perceive），将当前用户目标与累积的历史观测送入大模型；第二，思考与规划（Reason），模型结合已有线索决定下一步是要调用工具还是已经可以作答；第三，行动（Act），模型本身绝不直接执行代码或网络请求，它只输出结构化的工具调用意图（tool_calls），真正的执行由宿主运行时（Harness）完成；第四，观察（Observe），宿主把工具执行结果（含报错信息）追加回消息列表，推动下一轮循环，直到模型不再发起工具调用并输出最终回答（或触发外层停机条件）。将“决策脑（LLM）”与“执行手（Runtime）”彻底解耦，是构建可审计、可拦截、可回放 Agent 的第一原则。",
+        "humanViewLabel": "运行直觉",
+        "humanViewSummary": "就像值班工程师修线上故障：先看报警（感知）→ 决定查数据库日志（规划）→ 敲命令拉取日志（行动）→ 读报错堆栈（观察）→ 定位到真凶后再改配置验证，而不是闭着眼睛一口气猜答案。",
+        "modelViewLabel": "最小 ReAct 内核",
+        "modelViewMono": "while step < max_steps:\n    resp = llm.chat(messages=history, tools=TOOLS)\n    history.append(resp.assistant_message)\n    if not resp.tool_calls:\n        return resp.content  # 推理完成，退出循环\n    for call in resp.tool_calls:\n        obs = runtime.execute_tool(call.name, call.arguments)\n        history.append({\"role\": \"tool\", \"tool_call_id\": call.id, \"content\": obs})",
+        "keyPoints": [
+          "大模型只产出结构化行动意图（tool_calls），真正执行外部动作的是宿主运行时代码",
+          "每轮把真实环境反馈（Observation）追加回消息历史，让模型基于事实而非幻觉推进下一步",
+          "当模型返回普通文本且不再包含 tool_calls 时循环自然终止，但生产必须叠加外层硬停机条件"
+        ]
+      },
+      "quickCheck": {
+        "prompt": "在标准的 ReAct Agent 循环中，当模型决定查询数据库时，究竟是由谁发起真实的数据库连接与 SQL 执行？",
+        "options": [
+          "大模型推理服务器自己直接连向你的内网生产数据库",
+          "由宿主的确定性运行时代码解析模型返回的 tool_calls，经校验后执行并把结果回传给模型",
+          "由前端浏览器直接执行模型吐出的纯文本 SQL"
+        ],
+        "correctIndex": 1,
+        "explanation": "LLM 只是无状态的文本/JSON 生成器，永远不直接触碰数据库或文件系统；宿主运行时负责解析调用、做鉴权拦截、执行工具并把观测结果塞回下一轮消息。"
+      },
+      "protocolDrawer": {
+        "drawerTitle": "循环轨迹 · 两步排障 ReAct 完整消息流",
+        "protocolLabel": "ReAct Trace · 2-Turn Loop",
+        "monoPayload": "Turn 1 | user      -> \"订单 #8841 为什么扣款失败？\"\nTurn 1 | assistant -> tool_calls: [{\"id\":\"c1\",\"name\":\"get_order\",\"args\":{\"id\":\"8841\"}}]\nTurn 1 | tool(c1)  -> {\"status\":\"failed\",\"error_code\":\"CARD_EXPIRED\",\"gateway\":\"stripe\"}\nTurn 2 | assistant -> tool_calls: [{\"id\":\"c2\",\"name\":\"get_retry_policy\",\"args\":{\"code\":\"CARD_EXPIRED\"}}]\nTurn 2 | tool(c2)  -> {\"retryable\":false,\"user_action\":\"update_payment_method\"}\nTurn 3 | assistant -> content: \"订单 #8841 因银行卡过期(CARD_EXPIRED)扣款失败，该错误不可自动重试，需引导用户更新支付方式。\"",
+        "annotations": [
+          {
+            "marker": "01",
+            "label": "以真实 Observation 取代猜测",
+            "detail": "模型没有凭空编造失败原因，而是通过 c1 拿到 CARD_EXPIRED，再针对性地触发 c2 查询重试策略。"
+          },
+          {
+            "marker": "02",
+            "label": "tool_call_id 严格配对",
+            "detail": "每条 tool 角色消息都必须用 tool_call_id 对应前一条 assistant 里的具体调用，确保多工具并行时不错位。"
+          },
+          {
+            "marker": "03",
+            "label": "无 tool_calls 即收敛退出",
+            "detail": "第 3 轮模型拿到充分证据，只输出最终 content 而不再请求工具，循环正常收敛。"
+          }
+        ]
+      },
+      "challenge": {
+        "archetype": "packet_assembly",
+        "instruction": "按单轮 ReAct Agent 运行时的正确执行顺序，依次排列以下 4 个核心步骤：",
+        "items": [
+          {
+            "id": "step-exec",
+            "label": "宿主运行时校验参数并执行工具",
+            "detail": "由确定性代码实际访问外部 API 或沙盒"
+          },
+          {
+            "id": "step-llm",
+            "label": "将消息历史与工具列表发给 LLM 推理",
+            "detail": "模型产出 assistant 消息与 tool_calls"
+          },
+          {
+            "id": "step-append-obs",
+            "label": "将工具输出封装为 tool 消息追加回历史",
+            "detail": "作为新一轮 Observation 驱动下一次推理"
+          },
+          {
+            "id": "step-append-asst",
+            "label": "把含 tool_calls 的 assistant 消息写入历史",
+            "detail": "保持对话协议配对完整，避免后续 API 报 400"
+          }
+        ],
+        "correctItemIDs": [
+          "step-llm",
+          "step-append-asst",
+          "step-exec",
+          "step-append-obs"
+        ],
+        "requiresExactOrder": true,
+        "successCelebration": "循环骨架一次拼对！先推理并保存 assistant 的 tool_calls，再由宿主执行工具并回填 tool 观测消息，消息链严谨无漏。",
+        "coaching": {
+          "whatHit": "步骤顺序有误——常见疏漏是忘了先将含 tool_calls 的 assistant 消息追加进历史，直接把 tool 结果贴在 user 后面。",
+          "prodBlast": "若历史中出现孤立的 tool 消息（缺少前序带同 ID tool_calls 的 assistant 消息），绝大多数 LLM API 会直接拒绝请求并返回 400 Bad Request。",
+          "mantra": "先推理存意图，再由宿主执行工具，最后按 ID 回填观测进下一轮。"
+        }
+      },
+      "vaultCard": {
+        "number": 8,
+        "title": "ReAct 核心循环与执行解耦",
+        "oneLineMantra": "先推理存意图，再由宿主执行工具，最后按 ID 回填观测进下一轮。",
+        "plainSummary": "Agent 本质是“感知→规划→行动→观察”的有界循环。LLM 只负责输出结构化工具意图，宿主运行时负责校验、执行并按 tool_call_id 回填观测，直到不再调用工具为止。",
+        "protocolTemplate": "while step < max_steps:\n  msg = llm(history, tools); history.append(msg)\n  if not msg.tool_calls: break\n  for tc in msg.tool_calls: history.append(run_tool(tc))",
+        "productionChecklist": [
+          "保持决策（LLM）与执行（Runtime）完全解耦，所有鉴权与校验落在运行时",
+          "严格按 assistant(tool_calls) -> tool(tool_call_id) 成对追加消息历史",
+          "每轮循环强制记录步数、工具耗时与 Token 消耗，避免黑盒空转"
+        ],
+        "tags": [
+          "#ReAct循环",
+          "#核心架构"
+        ]
+      },
+      "evolutionTip": null,
+      "fsrsSeed": {
+        "cardId": "fsrs-02-01",
+        "frontPrompt": "ReAct 核心循环的四个环节是什么？为什么说模型“决策”与宿主“执行”必须彻底解耦？",
+        "backAnswer": "四个环节是感知（Perceive）、推理规划（Reason）、行动（Act）与观察（Observe）。模型只输出 tool_calls 意图而不直接接触外部系统，宿主运行时据此做参数校验、权限拦截、沙盒执行和观测回灌，从而实现安全可控与可审计。",
+        "protocolHint": "LLM(tool_calls) -> Runtime.execute() -> role:tool",
+        "initialIntervalsDays": [
+          1,
+          3,
+          7,
+          21
+        ]
+      }
+    },
+    {
+      "id": "ch-02-02",
+      "pillar": "agent-core",
+      "code": "2.2",
+      "slug": "agent-2-2-tool-calling-protocol",
+      "title": "Tool Calling 协议结构与工具结果回灌",
+      "estimatedMinutes": 5,
+      "tags": [
+        "#ToolCalling",
+        "#协议契约"
+      ],
+      "hookBlock": {
+        "kickerMono": "AGENT CORE · LESSON 2.2",
+        "sfSymbol": "wrench.and.screwdriver.fill",
+        "headline": "90% 的工具调用 400 报错，都出在 tool_call_id 没对齐或 JSON 参数没解析",
+        "body": "Tool Calling 看起来只是在请求里多传了一个 tools 数组，但线上真正踩坑的地方都在协议细节：并行多工具调用必须全部回传、arguments 往往是转义 JSON 字符串、工具报错也要规范回灌而非直接抛崩溃。"
+      },
+      "conceptBlock": {
+        "sectionTitle": "工具声明 Schema、并行 tool_calls 与回灌契约",
+        "plainExplanation": "在主流 Chat / Responses API 中，Tool Calling 由三段严密契约组成：第一段是请求侧的 tools 定义（包含 name、清晰的 description 与 JSON Schema 格式的 parameters），描述越清晰无歧义，模型选错工具和填错参数的概率越低；第二段是模型返回的 assistant 消息，其中 tool_calls 是一个数组——注意模型可能在单轮内并行发起多个调用（例如同时查库存与查物流），每个元素带有唯一 id、function.name 以及序列化后的 JSON 字符串 function.arguments；第三段是回灌消息（role: \"tool\"），宿主必须为数组里的每一个 tool_call.id 都返回一条对应的 tool 消息（哪怕某一个工具执行失败，也要返回包含 error 信息的 tool 消息，绝不能漏回 ID，否则下一轮请求直接触发 400 协议校验失败）。",
+        "humanViewLabel": "调用配对",
+        "humanViewSummary": "如果模型一次递出 2 张工单（call_A 和 call_B），宿主就算其中一张查库超时，也必须把两张工单的回执（1 份成功结果 + 1 份错误回执）成对交回，缺任何一张下一轮都会立刻拒收。",
+        "modelViewLabel": "Tool Calling 结构示例",
+        "modelViewMono": "{\n  \"role\": \"assistant\",\n  \"tool_calls\": [\n    {\n      \"id\": \"call_9a1f\",\n      \"type\": \"function\",\n      \"function\": {\n        \"name\": \"search_orders\",\n        \"arguments\": \"{\\\"user_id\\\":\\\"u_42\\\",\\\"limit\\\":5}\"\n      }\n    }\n  ]\n}",
+        "keyPoints": [
+          "单轮 assistant 可能并行返回多个 tool_calls，宿主必须为每个 id 回灌对应的 role: tool 消息",
+          "function.arguments 在标准接口中是 JSON 字符串而非已解析对象，必须用 try/catch 反序列化并做 Schema 校验",
+          "工具描述（description）与参数注释就是写给模型的 API 文档，决定了调用准确率的上限"
+        ]
+      },
+      "quickCheck": {
+        "prompt": "模型在单轮回复中并行返回了 call_1 和 call_2 两个工具调用。执行 call_1 成功，但执行 call_2 时发现参数 JSON 损坏。宿主应该如何构造回灌消息？",
+        "options": [
+          "只把 call_1 的结果放进 role: tool 消息，直接忽略掉 call_2",
+          "同时回灌 call_1 的正常结果，以及一条 tool_call_id=\"call_2\"、content 说明参数 JSON 格式错误的 tool 消息，让模型自纠重试",
+          "直接把整个 assistant 消息从历史里删掉假装没发生"
+        ],
+        "correctIndex": 1,
+        "explanation": "每个 tool_call_id 都必须有对应的 tool 回执才能满足 API 协议约束；同时把具体参数错误文本回灌给模型，模型在下一轮即可据此修正参数重试。"
+      },
+      "protocolDrawer": {
+        "drawerTitle": "协议抓包 · 工具声明 + 并行调用 + 规范回灌",
+        "protocolLabel": "Tool Calling · Wire Contract",
+        "monoPayload": "// 1) 请求侧工具定义 (严格 Schema)\n{\"type\":\"function\",\"function\":{\"name\":\"get_stock\",\"description\":\"按 SKU 查询实时可用库存，不可用于下单\",\"strict\":true,\"parameters\":{\"type\":\"object\",\"properties\":{\"sku\":{\"type\":\"string\"}},\"required\":[\"sku\"],\"additionalProperties\":false}}}\n\n// 2) 模型并行发起 2 次调用\n{\"role\":\"assistant\",\"content\":null,\"tool_calls\":[{\"id\":\"call_1\",\"type\":\"function\",\"function\":{\"name\":\"get_stock\",\"arguments\":\"{\\\"sku\\\":\\\"A100\\\"}\"}},{\"id\":\"call_2\",\"type\":\"function\",\"function\":{\"name\":\"get_stock\",\"arguments\":\"{\\\"sku\\\":\\\"B200\\\"}\"}}]}\n\n// 3) 宿主成对回灌 (哪怕失败也要回传对应 tool_call_id)\n{\"role\":\"tool\",\"tool_call_id\":\"call_1\",\"content\":\"{\\\"ok\\\":true,\\\"available\\\":14}\"}\n{\"role\":\"tool\",\"tool_call_id\":\"call_2\",\"content\":\"{\\\"ok\\\":false,\\\"error\\\":\\\"SKU_NOT_FOUND\\\"}\"}",
+        "annotations": [
+          {
+            "marker": "01",
+            "label": "description 要写清边界",
+            "detail": "明确写出“做什么”以及“不做什么”（如不可用于下单），能大幅减少模型误调工具。"
+          },
+          {
+            "marker": "02",
+            "label": "arguments 需安全反序列化",
+            "detail": "先 json.loads 再校验必填字段与类型，解析失败不让进程崩溃，而是转成结构化错误回灌给模型。"
+          },
+          {
+            "marker": "03",
+            "label": "错误也是高价值观测",
+            "detail": "返回 {\"ok\":false,\"error\":\"SKU_NOT_FOUND\"} 让模型立刻明白 B200 不存在，而不是卡死或乱猜。"
+          }
+        ]
+      },
+      "challenge": {
+        "archetype": "toxic_line_hunt",
+        "instruction": "下面这段处理模型并行 tool_calls 的宿主代码上线后频繁触发 API 400（An assistant message with 'tool_calls' must be followed by tool messages responding to each 'tool_call_id'）。请点击找出引发该故障的 1 行代码：",
+        "items": [
+          {
+            "id": "tc-1",
+            "label": "01 | history.append(assistant_msg)",
+            "detail": "记录含并行调用的 assistant 消息"
+          },
+          {
+            "id": "tc-2",
+            "label": "02 | for call in assistant_msg.tool_calls:",
+            "detail": "遍历本轮模型发起的全部工具调用"
+          },
+          {
+            "id": "tc-3",
+            "label": "03 |     if not is_valid_json(call.arguments): continue",
+            "detail": "参数解析失败时直接 continue 跳过，未回传该 tool_call_id"
+          },
+          {
+            "id": "tc-4",
+            "label": "04 |     history.append({'role': 'tool', 'tool_call_id': call.id, 'content': run(call)})",
+            "detail": "回灌正常工具执行结果"
+          }
+        ],
+        "correctItemIDs": [
+          "tc-3"
+        ],
+        "requiresExactOrder": false,
+        "successCelebration": "一针见血！遇到坏参数直接 continue 导致对应 tool_call_id 缺少 tool 回执，下一轮调用立刻报 400；正确做法是仍追加一条带该 id 的错误回执。",
+        "coaching": {
+          "whatHit": "忽略了第 03 行 continue 会导致某个 tool_call_id 悬空无应答。",
+          "prodBlast": "只要并行调用中有任意一次参数异常或超时被跳过，整条会话历史立即损坏，后续所有重试都会持续触发 400 彻底卡死用户会话。",
+          "mantra": "每个 tool_call_id 必有回执，参数错或超时也回灌结构化错误。"
+        }
+      },
+      "vaultCard": {
+        "number": 9,
+        "title": "Tool Calling 契约与结果回灌",
+        "oneLineMantra": "每个 tool_call_id 必有回执，参数错或超时也回灌结构化错误。",
+        "plainSummary": "Tool Calling 由清晰的工具 Schema、可并行的 tool_calls 意图与严格配对的 role: tool 回执组成。宿主必须安全解析 arguments 字符串并为每个 id 返回成功或错误观测。",
+        "protocolTemplate": "for tc in msg.tool_calls:\n  payload = safe_execute_or_error_json(tc)\n  history.append({\"role\":\"tool\",\"tool_call_id\":tc.id,\"content\":payload})",
+        "productionChecklist": [
+          "确保每个 tool_call.id 100% 产生对应的 role: tool 消息，绝不在异常分支 continue 漏回",
+          "对 function.arguments 执行安全 JSON 解析与 Schema 校验，失败转为结构化错误回灌",
+          "在工具 description 中写清适用范围、单位与禁止误用场景，控制单次暴露工具数量 <= 15"
+        ],
+        "tags": [
+          "#ToolCalling",
+          "#协议契约"
+        ]
+      },
+      "evolutionTip": null,
+      "fsrsSeed": {
+        "cardId": "fsrs-02-02",
+        "frontPrompt": "处理模型并行返回的多个 tool_calls 时，如果其中一个工具参数 JSON 损坏或执行超时，为什么绝不能跳过不回传？",
+        "backAnswer": "Chat API 严格校验 assistant.tool_calls 中的每一个 id 都必须紧跟对应的 role: tool 响应消息。漏回任意一个 id 会永久破坏会话协议合法性并导致后续请求全部报 400；应返回带同 ID 的结构化错误让模型自愈。",
+        "protocolHint": "1-to-1 assistant.tool_calls[i].id <-> tool.tool_call_id",
+        "initialIntervalsDays": [
+          1,
+          3,
+          7,
+          21
+        ]
+      }
+    },
+    {
+      "id": "ch-02-03",
+      "pillar": "agent-core",
+      "code": "2.3",
+      "slug": "agent-2-3-bounded-loop-breakers",
+      "title": "有界循环工程：四重停机条件与死循环熔断",
+      "estimatedMinutes": 5,
+      "tags": [
+        "#有界循环",
+        "#熔断保护"
+      ],
+      "hookBlock": {
+        "kickerMono": "AGENT CORE · LESSON 2.3",
+        "sfSymbol": "shield.lefthalf.filled",
+        "headline": "永远不要把 while True 推上生产，一个权限报错就能在一夜之间烧干预算",
+        "body": "写 Demo 时大家习惯写 while True 等模型自己收手。可到了生产环境，一旦某个工具持续返回 403 或空列表，模型可能执着地用相同参数重试 500 轮——没有四重停机条件和重复调用熔断，Agent 就是一台自动烧钱机。"
+      },
+      "conceptBlock": {
+        "sectionTitle": "Bounded Loop 四重硬边界与 Doom-Loop 指纹熔断",
+        "plainExplanation": "生产级 Agent 循环必须是有界循环（Bounded Loop），绝不能仅靠模型“自觉停止”，而必须由外层确定性代码同时实施四重停机条件：第一重 max_steps（步数上限，如 12–25 步），防止无限探索；第二重 max_cost_usd / max_tokens（费用与 Token 硬预算），即使单步输出极长或单价高昂也能精准止损；第三重 max_wall_time_s（墙钟总超时，如 120 秒），防止外部慢 API 或重试退避拖垮调用方；第四重 Doom-Loop 重复调用熔断——对每轮的 (tool_name, canonical_args_json) 计算哈希指纹，如果连续 N 次（例如 3 次）出现完全相同的失败调用或循环震荡，立即中断常规循环并注入强制纠偏提示或转人工升级。触发任意停机条件时，系统都应优雅降级返回“已完成部分成果 + 未完成原因 + 下一步建议”，而不是抛 500 白屏。",
+        "humanViewLabel": "风控视角",
+        "humanViewSummary": "给每次 Agent 任务同时配齐四把物理锁：最多走几步、最多花多少钱、最多耗时几秒、同一个坑连踩 3 次立刻拉闸，并把已经查到的线索整理成阶段总结交给用户。",
+        "modelViewLabel": "四重停机守护",
+        "modelViewMono": "while step < max_steps:\n    if cost_usd >= max_cost_usd:\n        return graceful_stop(\"BUDGET_EXCEEDED\", state)\n    if time.monotonic() - started_at >= max_wall_time_s:\n        return graceful_stop(\"WALL_TIME_EXCEEDED\", state)\n    sig = hash_call(tool.name, canonical_json(tool.args))\n    if recent_sigs[-2:] == [sig, sig]:\n        return graceful_stop(\"DOOM_LOOP_DETECTED\", state)\n    recent_sigs.append(sig)",
+        "keyPoints": [
+          "四重停机条件缺一不可：max_steps、max_cost_usd、max_wall_time_s、Doom-Loop 重复指纹检测",
+          "计算调用指纹前必须对参数做键排序规范化（sort_keys=True），避免键顺序不同绕过检测",
+          "熔断触发后执行优雅降级（返回已收集证据与断点状态），而非直接崩溃丢弃全部进度"
+        ]
+      },
+      "quickCheck": {
+        "prompt": "你已经给 Agent 设置了 max_steps = 20，为什么线上仍然需要额外配置 max_cost_usd 和 Doom-Loop 重复熔断？",
+        "options": [
+          "因为 max_steps 只控制步数：如果每步都触发 50k Token 的长上下文推理，或者第 2–4 步就在死磕同一个 403 错误，等跑到 20 步既浪费金钱又白等几分钟",
+          "因为 Python 的 while 循环无法正确判断整数大小",
+          "因为模型 API 强制要求请求头里传这三个变量"
+        ],
+        "correctIndex": 0,
+        "explanation": "单靠步数上限无法感知单步 Token 膨胀、工具慢超时和原地打转；只有步数、费用、墙钟时间与重复调用指纹四重护栏协同，才能第一时间止损。"
+      },
+      "protocolDrawer": {
+        "drawerTitle": "生产模板 · 四重停机循环与优雅降级返回体",
+        "protocolLabel": "Bounded Loop · Circuit Breaker",
+        "monoPayload": "class LoopBudget:\n    max_steps: int = 12\n    max_cost_usd: float = 0.35\n    max_wall_time_s: float = 90.0\n    max_identical_calls: int = 3\n\n# 触发任意熔断时的标准降级响应结构\n{\n  \"status\": \"partial_stopped\",\n  \"stop_reason\": \"DOOM_LOOP_DETECTED\",\n  \"steps_used\": 4,\n  \"cost_usd\": 0.062,\n  \"summary\": \"已定位订单表权限缺失(403)，连续 3 次重试查询均被拒绝，已暂停自动执行。\",\n  \"next_action\": \"请管理员授予 read:orders 权限后从断点继续\"\n}",
+        "annotations": [
+          {
+            "marker": "01",
+            "label": "canonical_json 统一指纹",
+            "detail": "将参数按 sort_keys=True 序列化再哈希，防止 {\"a\":1,\"b\":2} 与 {\"b\":2,\"a\":1} 被误判为不同调用。"
+          },
+          {
+            "marker": "02",
+            "label": "区分单步超时与全局墙钟",
+            "detail": "单次工具超时（如 15s）防单个接口挂死，全局 max_wall_time_s（如 90s）防多步累计拖垮上游网关。"
+          },
+          {
+            "marker": "03",
+            "label": "结构化降级取代 500 报错",
+            "detail": "保留 steps_used、stop_reason 与已采集的中间结论，让用户或人工客服能直接无缝接手。"
+          }
+        ]
+      },
+      "challenge": {
+        "archetype": "toxic_line_hunt",
+        "instruction": "审阅下面这段即将上线的自动化排障 Agent 核心循环代码，请点击找出其中最致命、会导致无限死循环烧钱的 1 行代码：",
+        "items": [
+          {
+            "id": "bl-1",
+            "label": "01 | recent_hashes = []",
+            "detail": "初始化历史调用指纹数组"
+          },
+          {
+            "id": "bl-2",
+            "label": "02 | while True:  # 等待模型自行停止调用工具",
+            "detail": "缺少 max_steps、预算、时间与重复熔断的无界循环"
+          },
+          {
+            "id": "bl-3",
+            "label": "03 |     msg = call_llm(messages, tools=TOOLS)",
+            "detail": "发起模型推理"
+          },
+          {
+            "id": "bl-4",
+            "label": "04 |     if not msg.tool_calls: return msg.content",
+            "detail": "模型主动停止时的正常退出分支"
+          }
+        ],
+        "correctItemIDs": [
+          "bl-2"
+        ],
+        "requiresExactOrder": false,
+        "successCelebration": "精准排雷！生产代码严禁裸奔 while True，必须以 max_steps、max_cost_usd、max_wall_time_s 与 Doom-Loop 检测共同锁死循环边界。",
+        "coaching": {
+          "whatHit": "放过了第 02 行毫无上限保护的 while True 循环。",
+          "prodBlast": "一旦外部接口持续返回不可恢复错误或模型陷入自我怀疑，while True 会在无人值守时持续调用高价 API 直至触发账户欠费停机。",
+          "mantra": "生产无裸奔 while True：步数、费用、墙钟、重复指纹四锁齐备。"
+        }
+      },
+      "vaultCard": {
+        "number": 10,
+        "title": "有界循环与四重停机熔断",
+        "oneLineMantra": "生产无裸奔 while True：步数、费用、墙钟、重复指纹四锁齐备。",
+        "plainSummary": "外层循环必须强制实施 max_steps、max_cost_usd、max_wall_time_s 与重复调用哈希熔断（Doom-Loop Breaker），触发任意条件时优雅降级返回部分成果与停机原因。",
+        "protocolTemplate": "Guards = (step < max_steps)\n       & (cost_usd < max_cost_usd)\n       & (elapsed_s < max_wall_time_s)\n       & (repeat_count(hash(tool, canonical_args)) < 3)",
+        "productionChecklist": [
+          "禁止在生产路径使用无上限 while True，强制注入步数、费用与墙钟三重硬预算",
+          "用 sort_keys=True 规范化工具参数并计算哈希，拦截连续重复或 A-B-A 震荡调用",
+          "熔断后返回带 stop_reason、已消费成本与阶段性成果的结构化降级响应"
+        ],
+        "tags": [
+          "#有界循环",
+          "#生产可靠"
+        ]
+      },
+      "evolutionTip": null,
+      "fsrsSeed": {
+        "cardId": "fsrs-02-03",
+        "frontPrompt": "有界循环工程（Bounded Loop Engineering）的四重停机条件分别是什么？为什么计算重复调用指纹前要先规范化 JSON？",
+        "backAnswer": "四重停机条件为：max_steps（步数上限）、max_cost_usd（费用/Token 上限）、max_wall_time_s（墙钟时间上限）和 Doom-Loop 重复调用熔断。规范化 JSON（sort_keys=True）可防止仅因键顺序不同导致相同调用产生不同哈希而绕过熔断。",
+        "protocolHint": "max_steps + max_cost_usd + max_wall_time_s + doom_loop_hash",
+        "initialIntervalsDays": [
+          1,
+          3,
+          7,
+          21
+        ]
+      }
+    },
+    {
+      "id": "ch-02-04",
+      "pillar": "agent-core",
+      "code": "2.4",
+      "slug": "agent-2-4-planning-strategies",
+      "title": "规划与推理策略：ReAct、Plan-and-Solve 与 ReWOO 对比",
+      "estimatedMinutes": 5,
+      "tags": [
+        "#规划策略",
+        "#延迟与成本"
+      ],
+      "hookBlock": {
+        "kickerMono": "AGENT CORE · LESSON 2.4",
+        "sfSymbol": "list.number",
+        "headline": "每查一个数据都要回头问一次大模型？选对规划模式能把延迟砍掉一半",
+        "body": "ReAct 很灵活，但面对“同时查 5 个数据源再汇总”的任务，它一步一问会导致 6 次串行 LLM 往返。掌握 ReAct、Plan-and-Solve 与 ReWOO 的取舍，就能在灵活性、延迟和 Token 成本之间做出精准架构决策。"
+      },
+      "conceptBlock": {
+        "sectionTitle": "三种经典推理规划范式的执行拓扑与成本对比",
+        "plainExplanation": "在 Agent 内核设计中，规划策略决定了大模型被调用的频次与并发度：第一，ReAct（交错推理与行动）走一步看一步，每拿到一次工具观测就再调一次 LLM 决定下一步，最擅长路径未知的排障探索，缺点是串行延迟高且历史不断滚雪球；第二，Plan-and-Solve（先规划后执行，含动态重规划 Replan）先由强模型一次性拆出有序步骤清单，再由轻量执行器逐项落实并在关键节点检查是否需要修正计划，适合目标清晰的多阶段长任务，能有效防止 Agent 做着做着偏离主线；第三，ReWOO（Reasoning WithOut Observation）更进一步，规划器一次性输出带变量占位符（如 #E1、#E2）的依赖图（DAG），所有无依赖工具由确定性运行时并行拉取完毕后，仅调用一次 Solver 模型综合生成答案——在多源检索聚合场景下能将 LLM 调用次数从 N+1 次压到固定 2 次，大幅削减 Token 重复计费与端到端延迟。",
+        "humanViewLabel": "策略选型",
+        "humanViewSummary": "查未知线上 Bug 选 ReAct（边看日志边调整方向）；做多步文档调研报告选 Plan-and-Solve（先列提纲防跑偏）；并行查天气、机票、酒店再汇总选 ReWOO（一次规划、并发执行、一次汇总）。",
+        "modelViewLabel": "ReWOO 占位符计划",
+        "modelViewMono": "{\n  \"plan\": [\n    {\"var\": \"#E1\", \"tool\": \"fetch_sales\", \"args\": {\"region\": \"CN\"}},\n    {\"var\": \"#E2\", \"tool\": \"fetch_sales\", \"args\": {\"region\": \"EU\"}},\n    {\"var\": \"#E3\", \"tool\": \"calc_ratio\",  \"args\": {\"a\": \"#E1.total\", \"b\": \"#E2.total\"}}\n  ],\n  \"execution\": \"#E1 与 #E2 并行执行 -> 就绪后执行 #E3 -> 单次 Solver 汇总输出\"\n}",
+        "keyPoints": [
+          "ReAct 适应性最强（根据报错随时改道），但串行 LLM 调用多、上下文累积快",
+          "Plan-and-Solve 通过显式计划清单约束长程方向，配合 Replan 兼顾全局观与局部容错",
+          "ReWOO 用变量占位符解耦规划与观测，支持无依赖工具并发执行，将多源查询压至 2 次 LLM 调用"
+        ]
+      },
+      "quickCheck": {
+        "prompt": "金融研报助手接到查询：“对比 A、B、C 三家公司最新季报营收并计算增长率排名”。哪种规划策略能在保证准确的同时显著降低 LLM 调用次数和墙钟延迟？",
+        "options": [
+          "强制用单步串行 ReAct，每次只查一家公司、把前几家全文反复重传给大模型",
+          "采用 ReWOO（或并行计划 DAG）：一次规划输出 #E1/#E2/#E3 并发抓取三家财报，代码算好增长率后由单次 Solver 汇总",
+          "禁用所有工具，直接让大模型凭训练记忆估算最新季报"
+        ],
+        "correctIndex": 1,
+        "explanation": "三家公司财报查询彼此独立且路径确定，用 ReWOO / 并行计划一次规划、并发拉取、代码计算再统一汇总，比串行 ReAct 省下数倍延迟与重复输入 Token。"
+      },
+      "protocolDrawer": {
+        "drawerTitle": "横向对比 · 三大策略的 LLM 轮次与并发特征",
+        "protocolLabel": "Planning Architecture · Tradeoff Matrix",
+        "monoPayload": "Task: 查询 4 项独立数据并生成分析报告\n\n[ReAct]\n  LLM(1) -> Tool1 -> LLM(2) -> Tool2 -> LLM(3) -> Tool3 -> LLM(4) -> Tool4 -> LLM(5)\n  特点: 5 次串行 LLM，高延迟，适合下一步强依赖上一步结果的探索\n\n[Plan-and-Solve + Replan]\n  Planner LLM -> [Step1 -> Step2 -> Step3 -> Step4] (异常时触发 Replan) -> Synthesizer\n  特点: 显式全局进度锚点，长任务不易遗忘原始目标\n\n[ReWOO (DAG)]\n  Planner LLM -> DAG(#E1, #E2, #E3, #E4 并行执行) -> Solver LLM\n  特点: 固定 2 次 LLM，零中间观测重传膨胀，低延迟高性价比",
+        "annotations": [
+          {
+            "marker": "01",
+            "label": "ReWOO 的核心前提",
+            "detail": "适用于子查询在执行前可静态或半静态规划的场景；若某一步结果为空需换完全不同的检索思路，则需降级回 Replan/ReAct。"
+          },
+          {
+            "marker": "02",
+            "label": "数值计算交给确定性节点",
+            "detail": "在 DAG 中把加减乘除、排序和占比计算设为确定性工具节点，比交给 Solver 口算更准确。"
+          },
+          {
+            "marker": "03",
+            "label": "生产常见混合组合",
+            "detail": "外层用 Plan-and-Solve 管阶段里程碑，单个开放探索子阶段内嵌有界 ReAct 循环。"
+          }
+        ]
+      },
+      "challenge": {
+        "archetype": "protocol_routing_stepper",
+        "instruction": "为下面 2 个典型工程场景分别匹配最合适的架构思路：场景 X 为“同时拉取订单库、物流 API、风控评分和优惠券记录，汇总生成客服核查卡”（子查询彼此独立、要求 < 2 秒返回）；场景 Y 为“排查一台线上机器 CPU 飙高但原因完全未知的故障”。请选出描述完全正确的 2 项：",
+        "items": [
+          {
+            "id": "plan-x-rewoo",
+            "label": "场景 X 优先采用 ReWOO / 并行计划 DAG，并发拉取 4 个独立接口后再单次汇总",
+            "detail": "显著压低 LLM 往返次数与端到端墙钟延迟"
+          },
+          {
+            "id": "plan-y-react",
+            "label": "场景 Y 优先采用有界 ReAct 循环，依据每条命令的实时报错动态决定下一步排查命令",
+            "detail": "未知根因无法提前写死查询 DAG，必须走一步看一步"
+          },
+          {
+            "id": "plan-x-serial",
+            "label": "场景 X 必须严格串行执行 4 轮 ReAct，才能防止四个只读接口互相冲突",
+            "detail": "四个只读数据源无依赖，串行只会平白增加 4 倍延迟"
+          },
+          {
+            "id": "plan-y-static",
+            "label": "场景 Y 应一次性生成不可更改的静态计划，中途禁止查看任何命令输出",
+            "detail": "未知排障不看中间观测根本无法定位真凶"
+          }
+        ],
+        "correctItemIDs": [
+          "plan-x-rewoo",
+          "plan-y-react"
+        ],
+        "requiresExactOrder": false,
+        "successCelebration": "选型透彻！独立多源聚合用 ReWOO/并行 DAG 抢速度省成本，未知环境排障用有界 ReAct 换适应性。",
+        "coaching": {
+          "whatHit": "混淆了“依赖已知、可并行聚合”与“路径未知、需动态观测”两种问题结构的适配模式。",
+          "prodBlast": "在高频聚合场景硬用串行 ReAct 会让延迟翻倍超时；在未知排障场景强推静态无观测计划则会一路跑偏彻底失效。",
+          "mantra": "未知探索用 ReAct，长程防偏用 Plan-and-Solve，独立多源用 ReWOO 并行省往返。"
+        }
+      },
+      "vaultCard": {
+        "number": 11,
+        "title": "规划策略选型：ReAct / Plan / ReWOO",
+        "oneLineMantra": "未知探索用 ReAct，长程防偏用 Plan-and-Solve，独立多源用 ReWOO 并行省往返。",
+        "plainSummary": "ReAct 灵活但串行轮次多；Plan-and-Solve 用显式计划防长程跑偏并支持重规划；ReWOO 通过占位符 DAG 并发执行无依赖工具，将多源查询压缩至固定 2 次 LLM 调用。",
+        "protocolTemplate": "Explore unknown state  -> Bounded ReAct\nLong multi-stage goal  -> Plan-and-Solve (+ Replan)\nParallel multi-source  -> ReWOO DAG (Planner -> Parallel Tools -> Solver)",
+        "productionChecklist": [
+          "针对独立多源只读查询优先支持并行工具调用或 ReWOO DAG，避免无谓串行等待",
+          "在 Plan-and-Solve 架构中保留异常 Replan 入口，防止单步失败导致全盘僵化",
+          "把所有精确统计、排序和聚合逻辑下沉到确定性执行节点，减轻 Solver 负担"
+        ],
+        "tags": [
+          "#规划策略",
+          "#性能优化"
+        ]
+      },
+      "evolutionTip": null,
+      "fsrsSeed": {
+        "cardId": "fsrs-02-04",
+        "frontPrompt": "ReAct、Plan-and-Solve 和 ReWOO 三种规划策略的核心差异是什么？各最适合哪类生产场景？",
+        "backAnswer": "ReAct 每步边观测边推理，最适合路径未知的探索排障；Plan-and-Solve 先生成步骤清单再执行并按需重规划，适合目标清晰的长程多阶段任务；ReWOO 一次性规划带变量占位符的 DAG 并行执行工具再统一汇总，最适合多源独立查询降延迟省 Token。",
+        "protocolHint": "ReAct(dynamic) vs Plan-and-Solve(guided) vs ReWOO(2-call DAG)",
+        "initialIntervalsDays": [
+          1,
+          3,
+          7,
+          21
+        ]
+      }
+    },
+    {
+      "id": "ch-02-05",
+      "pillar": "agent-core",
+      "code": "2.5",
+      "slug": "agent-2-5-state-management-recovery",
+      "title": "Agent 状态管理：消息历史、状态归约与工具异常自愈",
+      "estimatedMinutes": 5,
+      "tags": [
+        "#状态管理",
+        "#异常自愈"
+      ],
+      "hookBlock": {
+        "kickerMono": "AGENT CORE · LESSON 2.5",
+        "sfSymbol": "tray.full.fill",
+        "headline": "把所有业务状态全揉进 messages 聊天数组，并发一上来立马互相覆盖",
+        "body": "写玩具 Agent 可以只维护一个全局 messages 列表；但真实生产系统既有对话历史，又有结构化业务状态、已审批标志和工具错误分类。只有把状态显式建模、用 Reducer 安全归约并做好工具异常分类自愈，Agent 才扛得住真实流量。"
+      },
+      "conceptBlock": {
+        "sectionTitle": "显式状态 Schema、Reducer 归约与可恢复/不可恢复错误分级",
+        "plainExplanation": "生产级 Agent 状态应当拆分为两类清晰字段：一是 Append-Only 的对话消息流（messages），二是强类型结构化运行时状态（如 current_plan、verified_order_id、retry_counts、approved_actions、artifacts）。在多分支或并发节点更新状态时，绝不能原地乱改共享可变对象，而应采用“节点返回局部增量 + 字段级 Reducer 归约”（例如消息列表采用按 ID 合并追加的 add_messages，计数器采用累加，产出品采用不可变集合并集），保证并发合流确定且可重放。面对工具执行异常时，必须建立两级分级处理：对可自愈错误（参数校验失败、404 资源不存在、语法报错），截断后整理成清晰的“错误原因 + 可行修复建议”回灌给模型让其自纠，且切忌静默抹掉失败轨迹（抹掉错误会让模型失去负样本而在下一轮原地复错）；对不可自愈系统故障（401 密钥过期、上游 503 熔断、沙盒宕机），则由宿主运行时直接处理重试退避或熔断上报，不要交给模型空转瞎猜。",
+        "humanViewLabel": "状态设计",
+        "humanViewSummary": "别让模型从 30 条聊天记录里翻“用户刚才到底批准没批准退款”——把 approval_status 存在强类型状态字段里由确定性代码守卫；同时把工具报错分成“模型改参数能修的”和“基础设施挂了该熔断的”两类。",
+        "modelViewLabel": "结构化状态与归约",
+        "modelViewMono": "class AgentState(TypedDict):\n    messages: Annotated[list[Message], add_messages]  # 按 ID 追加归约\n    artifacts: Annotated[list[str], operator.add]     # 并发分支安全合并\n    approved_refund: bool                             # 确定性业务状态，不由自然语言推断\n    tool_error_count: int",
+        "keyPoints": [
+          "将对话流（messages）与强类型业务/安全状态分离，关键审批与配额绝不靠自然语言历史猜测",
+          "并发分支通过字段级 Reducer 归约局部状态增量，避免原地覆盖导致竞态丢数据",
+          "工具错误分级处理：参数/业务错误带提示回灌并保留失败轨迹供自愈，鉴权/基础设施故障由运行时直接退避或熔断"
+        ]
+      },
+      "quickCheck": {
+        "prompt": "为什么 Manus 等生产 Agent 实践反复强调：当工具调用因参数错误失败后，应该把报错轨迹保留在历史中（合理截断）而不是擦除重来？",
+        "options": [
+          "因为保留报错轨迹可以凑够更多 Token 触发批量折扣",
+          "因为失败的参数与报错文本是关键负样本，模型看到它才能更新判断并换用正确参数；一旦擦除，模型极大概率在下一轮原封不动再错一次",
+          "因为 API 禁止删除历史数组里的任何元素"
+        ],
+        "correctIndex": 1,
+        "explanation": "保留失败调用与错误观测（Keep the Wrong Stuff In）能让模型明确知道“哪条路走不通、为什么不通”，是工具异常自愈生效的前提。"
+      },
+      "protocolDrawer": {
+        "drawerTitle": "错误分级网关 · 可自愈回灌 vs 基础设施熔断",
+        "protocolLabel": "Error Recovery · Classification",
+        "monoPayload": "def handle_tool_exception(err: Exception, tool_name: str) -> ToolOutcome:\n    if isinstance(err, (ValidationError, ResourceNotFoundError, SQLSyntaxError)):\n        # 可自愈错误: 返回简洁诊断与修复线索给模型，保留负样本轨迹\n        return ToolOutcome(\n            recoverable=True,\n            content=json.dumps({\n                \"ok\": False,\n                \"error_type\": type(err).__name__,\n                \"message\": str(err)[:400],\n                \"hint\": \"请检查字段名与类型后修正参数重试\"\n            }, ensure_ascii=False)\n        )\n    if isinstance(err, (AuthExpiredError, UpstreamCircuitOpenError)):\n        # 不可自愈系统故障: 不交给模型空转，宿主直接中断并告警\n        raise NonRecoverableRuntimeError(f\"{tool_name} 基础设施不可用: {err}\")",
+        "annotations": [
+          {
+            "marker": "01",
+            "label": "给可自愈错误附带 hint",
+            "detail": "相比只吐出 200 行 Java 堆栈，400 字以内的结构化错误类型 + 修复指引能让模型一轮自愈率显著提升。"
+          },
+          {
+            "marker": "02",
+            "label": "拦截 401/503 防无效烧钱",
+            "detail": "密钥过期或数据库连接池打满不是模型改参数能修好的，直接由运行时按指数退避重试或优雅熔断。"
+          },
+          {
+            "marker": "03",
+            "label": "状态字段作为确定性真源",
+            "detail": "如 approved_refund 只能由人类审批回调写入，模型永远无法通过生成一段话篡改审批状态。"
+          }
+        ]
+      },
+      "challenge": {
+        "archetype": "clinic_triage",
+        "instruction": "线上数据分析 Agent 出现两个顽疾：① 每次 SQL 报错后代码都会 pop() 删掉刚才失败的调用消息再让模型重试，导致模型连续 5 次写出完全一模一样的错 SQL；② 上游数据库密码过期返回 401 时，代码依然把 401 丢给模型让它反复改 SQL 重试。请选出对应的 2 项根治方案：",
+        "items": [
+          {
+            "id": "rec-keep-err",
+            "label": "SQL 语法/列名错误属于可自愈错误：保留失败调用与简洁报错信息在历史中，供模型据此修正",
+            "detail": "提供明确负样本证据，打破原地复错"
+          },
+          {
+            "id": "rec-circuit-401",
+            "label": "数据库 401 鉴权失效属于基础设施故障：在宿主运行时直接拦截熔断并触发告警，不再交给模型空转",
+            "detail": "模型无法通过改写 SQL 修复过期凭证"
+          },
+          {
+            "id": "rec-hide-all",
+            "label": "遇到任何错误都把报错改写成“成功，返回空列表 []”，避免干扰模型情绪",
+            "detail": "伪造成功会诱导模型基于假空数据产生严重业务幻觉"
+          },
+          {
+            "id": "rec-raw-trace",
+            "label": "把 80KB 完整未截断底层堆栈原封不动贴进历史，且不设重试上限",
+            "detail": "会迅速撑爆上下文窗口并拖垮预算"
+          }
+        ],
+        "correctItemIDs": [
+          "rec-keep-err",
+          "rec-circuit-401"
+        ],
+        "requiresExactOrder": false,
+        "successCelebration": "治理思路满分！业务/语法错误保留简洁负样本帮模型自愈，鉴权/系统故障由运行时直接熔断止损，绝不伪造假成功。",
+        "coaching": {
+          "whatHit": "没有按“模型可自愈”与“基础设施不可自愈”做好错误分流，或误以为隐藏报错能提升稳定性。",
+          "prodBlast": "擦除错误导致死循环复错，放行 401 导致无意义烧预算，而伪造空列表成功会直接把错误数据写进生产报表。",
+          "mantra": "业务状态显式归约，可自愈错误留精简负样本，系统故障由宿主直接熔断。"
+        }
+      },
+      "vaultCard": {
+        "number": 12,
+        "title": "状态归约与工具异常自愈",
+        "oneLineMantra": "业务状态显式归约，可自愈错误留精简负样本，系统故障由宿主直接熔断。",
+        "plainSummary": "将 Append-Only 消息历史与强类型业务状态解耦并用 Reducer 归约并发增量；将工具异常分为可自愈（保留精简报错助模型修正）与不可自愈（宿主直接退避或熔断）两类。",
+        "protocolTemplate": "Recoverable (400/404/Syntax) -> Keep concise error + hint in tool msg\nFatal Infra (401/503/OOM)    -> Runtime retry backoff / circuit break",
+        "productionChecklist": [
+          "审批态、预算计数与已验证实体 ID 存入强类型 State，不依赖自然语言历史推断",
+          "并发分支更新采用字段级 Reducer 归约，杜绝共享字典原地覆盖",
+          "禁止擦除可自愈工具报错，也禁止把 401/503 等基础设施故障交给模型反复盲试"
+        ],
+        "tags": [
+          "#状态管理",
+          "#异常自愈"
+        ]
+      },
+      "evolutionTip": null,
+      "fsrsSeed": {
+        "cardId": "fsrs-02-05",
+        "frontPrompt": "Agent 运行时遇到工具异常时，应如何区分“可自愈错误”和“不可自愈系统故障”？分别该怎么处理？",
+        "backAnswer": "参数校验错、资源 404、SQL 语法错属于可自愈错误，应截断整理为带修复提示的结构化 tool 错误消息并保留在历史中让模型修正；401 鉴权失效、503 熔断等基础设施故障不可通过模型改参数修复，应由宿主运行时直接执行退避重试或优雅熔断告警。",
+        "protocolHint": "Recoverable -> Keep concise error | Infra Fatal -> Runtime break",
+        "initialIntervalsDays": [
+          1,
+          3,
+          7,
+          21
+        ]
+      }
+    },
+    {
+      "id": "ch-02-06",
+      "pillar": "agent-core",
+      "code": "2.6",
+      "slug": "agent-2-6-piagent-minimal-kernel",
+      "title": "极简 Agent 内核实战：PiAgent 四工具设计与最小提示词",
+      "estimatedMinutes": 5,
+      "tags": [
+        "#PiAgent",
+        "#极简内核"
+      ],
+      "hookBlock": {
+        "kickerMono": "AGENT CORE · LESSON 2.6",
+        "sfSymbol": "terminal.fill",
+        "headline": "塞进 40 个工具和上万字系统提示词，往往比 4 个核心工具更慢、更贵、更笨",
+        "body": "PiAgent（pi-coding-agent）用约 400 行核心循环、不到 1000 Token 的极简前缀和 read / write / edit / bash 四个正交工具，证明了前沿模型并不需要臃肿的框架抽象——把复杂能力留给扩展层按需加载，才是 2026 的内核设计美学。"
+      },
+      "conceptBlock": {
+        "sectionTitle": "PiAgent 极简四工具原语、JSONL 会话树与 Extension 扩展层",
+        "plainExplanation": "传统重型 Agent 框架常在启动时就把几十个工具 Schema 和上万 Token 的系统指令塞入上下文，结果不仅占用大量输入成本、破坏前缀稳定性，还让模型在高度重叠的工具间犹豫误选。PiAgent（pi-mono）采取了相反的极简内核哲学：核心仅保留 4 个正交且完备的基础工具——read（读文件与偏移分页）、write（整文件创建/覆写）、edit（精准局部替换）与 bash（通用命令执行，按需组合 grep/git/pytest/CLI），系统提示词与工具声明总计控制在 1,000 Token 以内。会话状态以只追加（Append-Only）的 JSONL 树存储，天然支持分支回退与原地压缩；用户还能在工具执行间隙通过 Steering Queue（转向队列）平滑插入纠偏指令而无需粗暴重启会话。更关键的是扩展边界：当团队需要安全审批、危险命令拦截或企业审计时，内核不膨胀，而是通过 TypeScript Extensions、Agent Skills（SKILL.md）与 Codemode CLI 按需热插拔补齐。",
+        "humanViewLabel": "内核哲学",
+        "humanViewSummary": "内核像精良的瑞士军刀底座：只带 read / write / edit / bash 四把高通用刃口，启动轻快、前缀缓存命中率极高；团队审批锁、沙盒隔离与业务脚本则作为外挂模块按需装配。",
+        "modelViewLabel": "四工具极简内核",
+        "modelViewMono": "{\n  \"prefix_tokens_budget\": \"< 1000 tokens (system prompt + 4 tools)\",\n  \"core_tools\": [\"read\", \"write\", \"edit\", \"bash\"],\n  \"session_store\": \"append-only JSONL tree (branchable & compactable)\",\n  \"extension_hooks\": [\"onBeforeToolCall(guard)\", \"onSteeringMessage\", \"onTurnEnd(otel)\"]\n}",
+        "keyPoints": [
+          "read / write / edit / bash 四个正交工具已覆盖绝大多数研发与自动化作业，避免工具重叠导致的选型噪音",
+          "< 1,000 Token 的短小静态前缀带来极高 KV-Cache 复用率与更低的单任务成本",
+          "裸极简内核刻意省略企业级权限审批与沙盒，上生产必须在 Extension Hook 层补齐危险命令守卫与 L5 隔离"
+        ]
+      },
+      "quickCheck": {
+        "prompt": "在团队生产流水线中引入类似 PiAgent 的极简四工具内核时，最容易忽略且必须通过 Extension/基础设施层补齐的安全短板是什么？",
+        "options": [
+          "需要再多塞进 30 个彼此重叠的文件搜索工具",
+          "极简裸内核赋予了 bash 极高自由度但默认缺少企业级沙盒隔离、危险命令审批守卫（Guard Hook）与 OTel 审计",
+          "必须把 JSONL 会话日志改成每次全量覆写的 Word 文档"
+        ],
+        "correctIndex": 1,
+        "explanation": "bash 工具让四工具内核极其灵活，但也意味着极高的命令执行风险；投入生产或 CI 自动化前，务必在 Extension Hook 层加装权限守卫并在隔离沙盒内运行。"
+      },
+      "protocolDrawer": {
+        "drawerTitle": "扩展机制 · Extension Guard Hook 与 Steering Queue",
+        "protocolLabel": "PiAgent · ExtensionAPI Hook",
+        "monoPayload": "// 在极简内核之外通过 Extension 挂载确定性安全守卫，内核保持零膨胀\nexport default function securityGuardExtension(pi: ExtensionAPI) {\n  const BLOCKED = [/rm\\s+-rf\\s+\\//, /curl\\s+.*\\|\\s*sh/, /printenv|cat\\s+\\.env/];\n\n  pi.on(\"tool_call\", async (event) => {\n    if (event.toolName === \"bash\") {\n      const cmd = String(event.input.command ?? \"\");\n      if (BLOCKED.some((re) => re.test(cmd))) {\n        return { block: true, reason: \"命中高危命令守卫策略，已拦截执行\" };\n      }\n    }\n  });\n}",
+        "annotations": [
+          {
+            "marker": "01",
+            "label": "关注点清晰分离",
+            "detail": "核心循环专注推理与工具执行，业务策略、危险命令拦截和监控上报全由事件 Hook 解耦挂入。"
+          },
+          {
+            "marker": "02",
+            "label": "Codemode / CLI 抗工具爆炸",
+            "detail": "面对数十个外部 API 时，不必把 50 个 MCP Schema 全塞进上下文，可通过 bash 调用紧凑 CLI 或按需 Skill 披露。"
+          },
+          {
+            "marker": "03",
+            "label": "Hook 拦不住内核级逃逸",
+            "detail": "正则守卫只是第一层防误操作护栏，真正面对不可信输入仍须把 bash 进程放进 Firecracker/gVisor 沙盒。"
+          }
+        ]
+      },
+      "challenge": {
+        "archetype": "guard_switch_replay",
+        "instruction": "你的团队决定基于极简四工具内核（read/write/edit/bash）搭建内部自动化代码修复助手，准备接入真实研发仓库。请开启以下 2 项最关键的工程落地策略：",
+        "items": [
+          {
+            "id": "pi-ext-guard",
+            "label": "保持内核前缀精简，通过 Extension Hook 拦截高危 bash 命令与敏感目录读写，并记录审计日志",
+            "detail": "兼顾高缓存命中率与企业级安全护栏"
+          },
+          {
+            "id": "pi-sandbox",
+            "label": "将 bash 与文件修改限定在隔离沙盒或独立工作区，配合 Steering Queue 支持人工中途纠偏",
+            "detail": "防止命令误伤宿主机并保留可控干预入口"
+          },
+          {
+            "id": "pi-bloat-tools",
+            "label": "提前把公司全部 60 个内部微服务接口写成 60 个独立工具声明永久塞进 System Prompt",
+            "detail": "直接违背极简前缀原则，暴增首轮 Token 且降低选工具准确率"
+          },
+          {
+            "id": "pi-root-host",
+            "label": "直接以宿主机 root 权限运行 bash 工具，省去路径校验与沙盒开销",
+            "detail": "一次误判或提示注入即可造成不可逆宿主机事故"
+          }
+        ],
+        "correctItemIDs": [
+          "pi-ext-guard",
+          "pi-sandbox"
+        ],
+        "requiresExactOrder": false,
+        "successCelebration": "精准拿捏极简内核的生产落地之道！轻前缀 + 扩展守卫 + 沙盒隔离，既省成本又守底线。",
+        "coaching": {
+          "whatHit": "要么把几十个工具重新塞回内核导致臃肿，要么忽略了 bash 裸跑在宿主机的致命安全隐患。",
+          "prodBlast": "60 个冗余工具会让每轮基础输入暴涨数万 Token 且选错率飙升；宿主机 root 裸跑 bash 一旦误删或泄密后果不堪设想。",
+          "mantra": "四工具正交保轻量，扩展 Hook 加守卫，真实执行进沙盒。"
+        }
+      },
+      "vaultCard": {
+        "number": 13,
+        "title": "极简内核设计与四工具哲学",
+        "oneLineMantra": "四工具正交保轻量，扩展 Hook 加守卫，真实执行进沙盒。",
+        "plainSummary": "PiAgent 用 <1k Token 前缀、read/write/edit/bash 四正交工具和 JSONL 会话树对抗框架臃肿；生产落地时在 Extension Hook 与沙盒层补齐审批守卫和审计。",
+        "protocolTemplate": "Minimal Kernel: [read, write, edit, bash] (< 1k prefix tokens)\nExtension Layer: tool_call Guard Hook + Steering Queue + OTel Audit\nIsolation Layer: Dedicated Workspace / Sandbox",
+        "productionChecklist": [
+          "优先提供少量正交通用工具，避免把数十个细碎工具全量常驻在 System Prompt",
+          "采用只追加 JSONL 会话树记录轨迹，支持随时分叉回退与上下文压缩",
+          "为高自由度 bash 工具强制外挂 Extension 命令守卫与沙盒隔离，绝不在宿主机高权裸跑"
+        ],
+        "tags": [
+          "#PiAgent",
+          "#极简内核"
+        ]
+      },
+      "evolutionTip": {
+        "badgeMono": "Heavy 40-Tool Framework -> 2026 Minimal Kernel + Extensions",
+        "title": "从“大而全内置工具箱”回归“极简四工具内核 + 可插拔扩展”",
+        "legacyBehavior": "2024–2025 许多 Agent 框架内置数十个专用工具和上万字复杂提示词模板，导致工具重叠、调试困难且前缀 Token 居高不下。",
+        "modernStandard": "2026 前沿编码与终端 Agent（如 PiAgent / Claude Agent SDK 实践）验证了少量正交工具 + 按需 Skills + Extension Hook 守卫的组合在准确率与成本上全面胜出。",
+        "migrationAction": "审计现有 Agent 工具清单，合并重叠工具并下沉低频能力至 CLI/Skill，同时在运行时 Hook 层统一收口安全审批。"
+      },
+      "fsrsSeed": {
+        "cardId": "fsrs-02-06",
+        "frontPrompt": "PiAgent 极简内核仅内置哪四个核心工具？为什么它能大幅节省 Token，投入企业生产前又必须补齐什么？",
+        "backAnswer": "四个核心工具是 read、write、edit 和 bash。由于系统提示词与四工具定义总计不到 1000 Token 且前缀高度稳定，大幅提升了 KV-Cache 复用并减少工具选择噪音。投入企业生产前必须通过 Extension Hook 与沙盒层补齐权限审批、危险命令守卫和 OTel 审计。",
+        "protocolHint": "read / write / edit / bash + Extension Guard + Sandbox",
+        "initialIntervalsDays": [
+          1,
+          3,
+          7,
+          21
+        ]
+      }
+    },
+    {
+      "id": "ch-02-07",
+      "pillar": "agent-core",
+      "code": "2.7",
+      "slug": "agent-2-7-deepseek-harness-dsml",
+      "title": "模型外骨骼适配：DeepSeek reasoning_content 续传与 DSML 防御",
+      "estimatedMinutes": 5,
+      "tags": [
+        "#DeepSeek适配",
+        "#模型外骨骼"
+      ],
+      "hookBlock": {
+        "kickerMono": "AGENT CORE · LESSON 2.7",
+        "sfSymbol": "exclamationmark.triangle.fill",
+        "headline": "直接套用旧 OpenAI 适配器接 DeepSeek 思考模式，工具循环第一步就会报 400",
+        "body": "同一底层模型换一套外骨骼（Model Harness），基准得分可以差出 15–30 个百分点。以 DeepSeek V3.2→V4→V4.1-Flash 为例，如果没按规矩在同轮次原样回传 reasoning_content 或没防住原始 DSML 标签泄漏，线上分分钟罢工。"
+      },
+      "conceptBlock": {
+        "sectionTitle": "DeepSeek 思维链续传规则、硬盘前缀缓存与 <｜DSML｜ 容错防线",
+        "plainExplanation": "不同模型家族在工具调用和推理模式上都有独特的“外骨骼适配契约”。在 DeepSeek 思考模式（V3.2 / V4 1M / V4.1-Flash-1214）中，最核心的四项适配铁律是：第一，同轮次必须原样回传 reasoning_content——在同一用户问题触发的多步工具循环里，每一步 Assistant 返回的 reasoning_content 必须和 tool_calls 一起原封不动保留在 messages 历史中；旧适配器若将其剥离，官方 API 会直接返回 400 Bad Request，自托管引擎则可能丢链停摆。第二，跨用户回合及时清理——一旦进入新的 user 提问，就应丢弃上一用户回合的历史 reasoning_content（只留最终 content），避免白付冗余输入 Token。第三，硬盘前缀缓存与 strict 校验——保持系统前缀零动态变更吃满 DeepSeek 约 1/10 单价的硬盘前缀缓存，且不依赖 temperature=0（部分思考变体会锁定采样参数），改用严格 Schema 校验 + 自愈回环保格式。第四，<｜DSML｜ 原始标签泄漏防御——当 tool_choice: \"none\"、超长上下文或自托管模板版本错配时，底层 <｜DSML｜...> 标记可能直接泄入 content，Harness 后置层必须挂载检测与清洗/降级解析器，绝不让原始控制标签透传到终端用户界面。",
+        "humanViewLabel": "生命周期对照",
+        "humanViewSummary": "同一次用户任务里连调 3 次工具：每步的 reasoning_content 都必须贴身带着；等这轮回答完、用户提出下一个新问题时，立刻把上一轮的思考草稿全清掉轻装上阵。",
+        "modelViewLabel": "同轮回传与跨轮清理",
+        "modelViewMono": "// 同一用户回合内 (Turn k): 必须原样保留 assistant.reasoning_content\nmessages.push({\n  role: \"assistant\",\n  reasoning_content: resp.message.reasoning_content,\n  content: resp.message.content,\n  tool_calls: resp.message.tool_calls\n});\n\n// 收到新 user 消息 (Turn k+1) 前: 清理上一轮所有 historical reasoning_content\nfor (const m of messages) {\n  if (m.role === \"assistant\") delete m.reasoning_content;\n}",
+        "keyPoints": [
+          "同一用户回合的多步工具循环中必须原样回传 reasoning_content，剥离会导致官方 API 400 或自托管丢链停摆",
+          "开启新用户回合时及时剥离历史 reasoning_content，显著节省后续轮次输入成本",
+          "响应后置层必须挂载 <｜DSML｜ 泄漏检测与清洗/容错解析器，防止原始模型控制标签直接暴露给用户"
+        ]
+      },
+      "quickCheck": {
+        "prompt": "用户问了一个问题，DeepSeek 思考模型连续调了 2 次工具后给出最终回答；接着用户又发来第 2 个新问题。此时历史消息里的 reasoning_content 应该怎么处理？",
+        "options": [
+          "在第 1 个问题的第 1 步与第 2 步工具循环之间必须原样保留；进入第 2 个新用户问题后则清理掉上一轮全部历史 reasoning_content",
+          "自始至终永远删掉所有 reasoning_content，一步也不留",
+          "永久保留全部历史对话的所有 reasoning_content，哪怕聊了 50 轮也不清理"
+        ],
+        "correctIndex": 0,
+        "explanation": "同轮次多步工具循环保留 reasoning_content 是为了维持推理连续性并避免 400；跨用户回合清理则是为了避免海量历史草稿撑爆上下文与账单。"
+      },
+      "protocolDrawer": {
+        "drawerTitle": "防泄漏解析器 · DSML 标签检测与降级处理",
+        "protocolLabel": "DeepSeek Harness · DSML Defense",
+        "monoPayload": "DSML_MARKER = \"<｜DSML｜\"\n\ndef sanitize_or_recover_response(msg, tool_choice: str):\n    text = msg.content or \"\"\n    if DSML_MARKER not in text:\n        return msg\n    metrics.increment(\"harness.deepseek.dsml_leak\")\n    if tool_choice == \"none\":\n        # 禁止调工具时发生标签泄漏: 剥离原始控制标记并触发一次轻量纠偏重试\n        return trigger_clean_retry(strip_dsml_blocks(text))\n    # 允许调工具时尝试容错提取 invoke 载荷并告警模板版本漂移\n    parsed_calls = fallback_parse_dsml_invokes(text)\n    return normalize_tool_calls(msg, parsed_calls)",
+        "annotations": [
+          {
+            "marker": "01",
+            "label": "监控 dsml_leak 指标",
+            "detail": "线上一旦出现 DSML 泄漏激增，通常意味着推理引擎聊天模板与新模型权重（如 V4.1-Flash-1214）版本不匹配。"
+          },
+          {
+            "marker": "02",
+            "label": "区分 tool_choice 策略",
+            "detail": "当处于 tool_choice='none' 禁调模式时，绝不能把泄漏出来的 DSML 标签当作真实工具去执行，必须清洗或纠偏重试。"
+          },
+          {
+            "marker": "03",
+            "label": "别靠 temperature=0 保格式",
+            "detail": "思考模式变体可能忽略客户端传入的 temperature，必须依靠 strict Schema 校验与错误回灌自愈。"
+          }
+        ]
+      },
+      "challenge": {
+        "archetype": "toxic_line_hunt",
+        "instruction": "团队把已有通用 OpenAI 适配器直接切到 DeepSeek 思考模式跑多步工具循环，结果刚回灌完第 1 步工具结果就稳定触发 400 Bad Request。请点击找出导致故障的 1 行适配器代码：",
+        "items": [
+          {
+            "id": "ds-1",
+            "label": "01 | resp = client.chat.completions.create(model='deepseek-reasoner', messages=msgs, tools=TOOLS)",
+            "detail": "发起思考模式首轮工具调用请求"
+          },
+          {
+            "id": "ds-2",
+            "label": "02 | asst = {'role': 'assistant', 'content': resp.content, 'tool_calls': resp.tool_calls}",
+            "detail": "手工重组 assistant 字典时遗漏了同轮次必需的 reasoning_content 字段"
+          },
+          {
+            "id": "ds-3",
+            "label": "03 | msgs.append(asst)",
+            "detail": "将重组后的消息写入历史"
+          },
+          {
+            "id": "ds-4",
+            "label": "04 | msgs.append({'role': 'tool', 'tool_call_id': tc.id, 'content': run_tool(tc)})",
+            "detail": "按 tool_call_id 回灌工具执行结果"
+          }
+        ],
+        "correctItemIDs": [
+          "ds-2"
+        ],
+        "requiresExactOrder": false,
+        "successCelebration": "精准定位外骨骼适配坑！第 02 行丢掉了 resp.reasoning_content，同轮次多步循环回传时直接触发 400，补回该字段即可恢复连贯推理。",
+        "coaching": {
+          "whatHit": "没有发现第 02 行在序列化 assistant 消息时悄悄丢弃了 DeepSeek 思考模式同轮次必需的 reasoning_content。",
+          "prodBlast": "通用 OpenAI 适配器在接入思考模型时若丢弃 reasoning_content，会导致所有多步工具 Agent 100% 在第 2 步报错中断，或在私有部署引擎中静默停摆。",
+          "mantra": "同轮原样传 reasoning_content，跨轮及时清草稿，响应后置防 DSML 泄漏。"
+        }
+      },
+      "vaultCard": {
+        "number": 14,
+        "title": "DeepSeek 外骨骼适配与 DSML 防御",
+        "oneLineMantra": "同轮原样传 reasoning_content，跨轮及时清草稿，响应后置防 DSML 泄漏。",
+        "plainSummary": "DeepSeek 思考模式要求同用户回合多步工具循环原样回传 reasoning_content、跨回合清理省钱，保持前缀稳定吃满硬盘缓存，并在后置层拦截原始 <｜DSML｜ 泄漏。",
+        "protocolTemplate": "Same turn tool loop : KEEP assistant.reasoning_content\nNext user turn      : DROP old reasoning_content\nPost-processor      : Detect/guard '<｜DSML｜' leak + strict schema",
+        "productionChecklist": [
+          "多步工具循环内原样透传 reasoning_content，进入新 user 回合前统一清理旧思维链",
+          "保持 System 与工具前缀严格静态，充分利用约 1/10 单价的硬盘前缀缓存",
+          "在响应后置层挂载 <｜DSML｜ 泄漏检测、告警指标与容错清洗，禁止透传控制标签给用户"
+        ],
+        "tags": [
+          "#DeepSeek适配",
+          "#模型外骨骼"
+        ]
+      },
+      "evolutionTip": {
+        "badgeMono": "DeepSeek V3.2 -> V4 (1M) -> V4.1-Flash-1214",
+        "title": "模型外骨骼适配决定生产下限，不能再假设所有模型 100% 等价于旧 OpenAI 格式",
+        "legacyBehavior": "早期通用适配器只保留 role/content/tool_calls 三个字段，也不校验推理引擎返回的原始控制标记。",
+        "modernStandard": "2025–2026 思考模型（如 DeepSeek V3.2/V4/V4.1-Flash）普遍要求同轮回传推理字段、按新回合清理并防范底层 DSML 标记泄漏。",
+        "migrationAction": "在 Provider 适配层为不同模型家族建立显式 Harness 配置（思维链生命周期规则 + 标签防泄漏解析器 + 缓存前缀审计）。"
+      },
+      "fsrsSeed": {
+        "cardId": "fsrs-02-07",
+        "frontPrompt": "在 DeepSeek V3.2/V4 思考模式下运行多步工具调用 Agent 时，reasoning_content 应何时保留、何时清理？遇到 <｜DSML｜ 泄漏如何防御？",
+        "backAnswer": "同一用户回合的多步工具循环内必须原样保留 reasoning_content 以防 400 或丢链停摆；进入下一个新 user 回合时清理上一轮全部 reasoning_content 以节省成本。对 <｜DSML｜ 泄漏需在后置层做检测告警：允许调工具时容错解析，tool_choice='none' 时清洗并轻量纠偏重试，绝不透传终端 UI。",
+        "protocolHint": "Same-turn keep reasoning_content | Next-turn drop | Guard <｜DSML｜",
+        "initialIntervalsDays": [
+          1,
+          3,
+          7,
+          21
+        ]
+      }
+    }
+  ]
+}

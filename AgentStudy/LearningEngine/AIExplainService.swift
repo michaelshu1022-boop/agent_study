@@ -255,15 +255,14 @@ public struct OfflineAIExplainService: AIExplainServing, Sendable {
 
     private func pillarDefaultPitfall(for pillar: PillarID) -> String {
         switch pillar {
-        case .mcp: "跳过握手或把日志写进 stdout，导致 JSON-RPC 帧解析断裂。"
-        case .skills: "把全部长文档一次性塞进系统提示词，浪费上下文预算且触发指令冲突。"
-        case .a2a: "把远端 Agent 当同步短接口硬等，未处理异步 Task 状态机与断线续传。"
-        case .agentHarness: "不设最大步数与成本上限，也未隔离外部命令执行环境。"
-        case .multiAgent: "多智能体共享可变状态却缺少交接契约与路由收敛边界。"
-        case .frontierTopics: "未隔离外部不可信内容与控制指令，放任提示注入或盲目 GUI 点击。"
-        case .reactLoopLangGraph: "每次迭代改写系统前缀破坏 KV-Cache，或缺少检查点导致中断后重跑。"
-        case .piDeepSeekHarness: "工具调用同轮次丢弃 reasoning_content，或给轻量内核塞入过多冗余工具。"
-        case .careerInterviewArena: "只背框架名词而不讲清延迟、成本、失败恢复与安全边界权衡。"
+        case .llmFoundations: "忽略上下文窗口衰减或依赖自然语言约定输出格式，未使用 strict JSON Schema 约束解析。"
+        case .agentCore: "未设置最大步数与重复调用熔断，或在 DeepSeek 工具循环同回合丢弃 reasoning_content 导致 400。"
+        case .toolsEnvironment: "MCP stdio 通道把调试日志写进 stdout 破坏帧解析，或一次性塞入全部 SKILL.md 撑爆上下文。"
+        case .memoryContext: "每轮在系统提示词头部插入易变时间戳破坏 KV-Cache，或将全部历史无差别堆进工作窗口。"
+        case .agenticWorkflow: "在 LangGraph interrupt() 人工审批前直接执行外部副作用，导致恢复重放时重复扣款或发信。"
+        case .multiAgentSystems: "多智能体交接缺少跳数熔断与结构化摘要，或把 A2A 异步 Task 当作同步短接口硬等。"
+        case .evalReliability: "只看单次 Pass@1 或允许 Agent 修改测试目录，缺少 Pass^k 稳定性门禁与轨迹断言。"
+        case .productionEngineering: "在宿主机直接执行生成代码并暴露明文密钥，未用沙箱隔离与控制/数据双平面防间接注入。"
         }
     }
 

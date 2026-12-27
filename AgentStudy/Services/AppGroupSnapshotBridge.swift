@@ -45,7 +45,7 @@ public actor AppGroupSnapshotBridge: WidgetSnapshotPublishing {
             streakDays: progress.streakDays,
             freezeShields: progress.freezeShields,
             completedChapters: progress.completedChapterIDs.count,
-            totalChapters: manifest?.totalChapters ?? 63,
+            totalChapters: manifest?.totalChapters ?? 56,
             dueReviewCount: dueReviewCount,
             activeFlashcardIndex: 0,
             isFlashcardFlipped: false,
@@ -60,7 +60,7 @@ public actor AppGroupSnapshotBridge: WidgetSnapshotPublishing {
         manifest: CurriculumManifest?
     ) -> (code: String, title: String) {
         guard let manifest else {
-            return ("1.1", "Host、Client 与 Server 架构")
+            return ("1.1", "大模型推理本质：Token、分词与计费成本")
         }
         if let activeWorld = manifest.worlds.first(where: { $0.id == progress.activePillar }),
            let nextInActive = activeWorld.chapters.first(where: { !progress.completedChapterIDs.contains($0.id) }) {
@@ -71,6 +71,6 @@ public actor AppGroupSnapshotBridge: WidgetSnapshotPublishing {
                 return (nextChapter.code, nextChapter.title)
             }
         }
-        return ("\(manifest.totalChapters)/\(manifest.totalChapters)", "全部 9 个单元已完成")
+        return ("\(manifest.totalChapters)/\(manifest.totalChapters)", "全部 8 个单元已完成")
     }
 }

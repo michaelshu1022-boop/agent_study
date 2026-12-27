@@ -12,7 +12,7 @@ struct DailyFlashcardEntry: TimelineEntry, Sendable {
 struct DailyFlashcardProvider: TimelineProvider {
     private static let fallbackCard = FlashcardItem(
         id: "fc-fallback",
-        pillar: .mcp,
+        pillar: .llmFoundations,
         chapterCode: "1.5",
         prompt: "本地 stdio 模式下，为什么一句 print() 会导致 MCP 客户端直接断连？",
         takeaway: "stdout 仅承载 JSON-RPC 2.0 报文，所有调试日志必须写入 stderr。",

@@ -127,7 +127,7 @@ public struct RegularSplitShellView: View {
     }
 
     private var careerArenaSidebarRow: some View {
-        let careerAccent = SharedDesignTokens.spacePalette(for: PillarID.careerInterviewArena.rawValue).accent
+        let careerAccent = SharedDesignTokens.spacePalette(for: PillarID.productionEngineering.rawValue).accent
 
         return Button {
             appState.push(.careerArena, on: appState.selectedTab)

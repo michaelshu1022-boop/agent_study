@@ -10,7 +10,7 @@ public final class AppStateStore {
     private static let logger = Logger(subsystem: "com.michaelshu.agentstudy", category: "AppStatePersistence")
 
     public var selectedTab: PrimaryTab = .pathMap
-    public var activePillar: PillarID = PillarID.learningOrder.first ?? .reactLoopLangGraph
+    public var activePillar: PillarID = PillarID.learningOrder.first ?? .llmFoundations
     public var tabPaths: [PrimaryTab: [AppDestination]] = [:]
     public var selectedPracticeSegment: PracticeHubSegment = .flashcardReview
     public var isCommandPalettePresented = false
@@ -405,14 +405,15 @@ public final class AppStateStore {
         masteredCardNumbers = snapshot.masteredCardNumbers
         streakDays = snapshot.streakDays
         freezeShields = snapshot.freezeShields
-        let isUntouchedInitial = snapshot.activePillar == .mcp
-            && snapshot.completedChapterIDs.isEmpty && snapshot.lastStudiedChapterID == nil
-            && snapshot.attemptRecords.isEmpty && snapshot.fsrsCardStates.isEmpty
-            && snapshot.skippedUnitPillars.isEmpty && snapshot.unitExamScores.isEmpty
-            && snapshot.completedCapstoneChecks.isEmpty
+        let isUntouchedInitial = (snapshot.activePillar == .llmFoundations || snapshot.activePillar == .toolsEnvironment)
+            && snapshot.completedChapterIDs.isEmpty && snapshot.unlockedCardNumbers.isEmpty
+            && snapshot.lastStudiedChapterID == nil && snapshot.attemptRecords.isEmpty
+            && snapshot.fsrsCardStates.isEmpty && snapshot.skippedUnitPillars.isEmpty
+            && snapshot.unitExamScores.isEmpty && snapshot.completedCapstoneChecks.isEmpty
+            && snapshot.learnerProfile.diagnosticScoreByPillar.isEmpty
             && !snapshot.learnerProfile.hasCompletedOnboardingDiagnostic
             && snapshot.learnerProfile.preferredFocusPillar == nil
-        activePillar = isUntouchedInitial ? (PillarID.learningOrder.first ?? .reactLoopLangGraph) : snapshot.activePillar
+        activePillar = isUntouchedInitial ? (PillarID.learningOrder.first ?? .llmFoundations) : snapshot.activePillar
         lastStudiedChapterID = snapshot.lastStudiedChapterID
         lastStudyDayKey = snapshot.lastStudyDayKey
         fsrsCardStates = snapshot.fsrsCardStates

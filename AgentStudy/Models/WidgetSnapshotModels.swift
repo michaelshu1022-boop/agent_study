@@ -22,17 +22,17 @@ public struct WidgetStudySnapshot: Codable, Hashable, Sendable {
 
     public init(
         updatedAt: Date = .now,
-        activePillar: PillarID = .mcp,
+        activePillar: PillarID = .llmFoundations,
         streakDays: Int = 0,
         freezeShields: Int = 1,
         completedChapters: Int = 0,
-        totalChapters: Int = 63,
+        totalChapters: Int = 56,
         dueReviewCount: Int = 0,
         activeFlashcardIndex: Int = 0,
         isFlashcardFlipped: Bool = false,
         nextChapterCode: String = "1.1",
-        nextChapterTitle: String = "Host、Client 与 Server 架构",
-        totalFlashcards: Int = 18,
+        nextChapterTitle: String = "大模型推理本质：Token、分词与计费成本",
+        totalFlashcards: Int = 36,
         studioPreference: StudioPreference = .default
     ) {
         self.updatedAt = updatedAt
@@ -77,7 +77,7 @@ public struct WidgetStudySnapshot: Codable, Hashable, Sendable {
     public init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         let updatedAt = try container.decode(Date.self, forKey: .updatedAt)
-        let activePillar = try container.decode(PillarID.self, forKey: .activePillar)
+        let activePillar = (try? container.decodeIfPresent(PillarID.self, forKey: .activePillar)) ?? .llmFoundations
         let streakDays = try container.decode(Int.self, forKey: .streakDays)
         let freezeShields = try container.decode(Int.self, forKey: .freezeShields)
         let completedChapters = try container.decode(Int.self, forKey: .completedChapters)
@@ -87,7 +87,7 @@ public struct WidgetStudySnapshot: Codable, Hashable, Sendable {
         let isFlashcardFlipped = try container.decode(Bool.self, forKey: .isFlashcardFlipped)
         let nextChapterCode = try container.decode(String.self, forKey: .nextChapterCode)
         let nextChapterTitle = try container.decode(String.self, forKey: .nextChapterTitle)
-        let decodedFlashcards = try container.decodeIfPresent(Int.self, forKey: .totalFlashcards) ?? 12
+        let decodedFlashcards = try container.decodeIfPresent(Int.self, forKey: .totalFlashcards) ?? 36
         let decodedPreference = try container.decodeIfPresent(StudioPreference.self, forKey: .studioPreference) ?? .default
 
         self.init(

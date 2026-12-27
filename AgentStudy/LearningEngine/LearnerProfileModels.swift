@@ -68,19 +68,19 @@ public enum LearnerExperienceLevel: String, CaseIterable, Codable, Hashable, Ide
     public var summary: String {
         switch self {
         case .beginner:
-            "从 ReAct 循环、状态图与 MCP/Skills 基础循序渐进，建立清晰工程基础。"
+            "从 LLM 基础、Agent 核心循环与工具环境交互循序渐进，打牢工程基础。"
         case .developer:
-            "具备服务端与工程基础，适合直入运行控制、沙箱隔离与多智能体架构。"
+            "具备服务端与应用开发基础，适合直入记忆上下文工程、工作流编排与多智能体协同。"
         case .agentBuilder:
-            "已动手写过 Agent 原型，重点强化运行控制、缓存降本、安全防护与生产评测。"
+            "已动手写过 Agent 原型，重点强化工作流持久化、评测门禁、沙盒安全与生产工程。"
         }
     }
 
     public var recommendedStartingPillar: PillarID {
         switch self {
-        case .beginner: .reactLoopLangGraph
-        case .developer: .agentHarness
-        case .agentBuilder: .agentHarness
+        case .beginner: .llmFoundations
+        case .developer: .agentCore
+        case .agentBuilder: .agenticWorkflow
         }
     }
 }
@@ -161,15 +161,18 @@ public struct LearnerProfile: Codable, Hashable, Sendable {
         let completedDiag = try container.decodeIfPresent(Bool.self, forKey: .hasCompletedOnboardingDiagnostic) ?? false
         let skippedDiag = try container.decodeIfPresent(Bool.self, forKey: .hasSkippedOnboardingDiagnostic) ?? false
         let diagAt = try container.decodeIfPresent(Date.self, forKey: .diagnosticCompletedAt)
-        let focus = try container.decodeIfPresent(PillarID.self, forKey: .preferredFocusPillar)
+        let rawFocus = try? container.decodeIfPresent(String.self, forKey: .preferredFocusPillar)
+        let focus = rawFocus.flatMap { PillarID.migrating(rawValue: $0) }
+            ?? (try? container.decodeIfPresent(PillarID.self, forKey: .preferredFocusPillar))
         let updated = try container.decodeIfPresent(Date.self, forKey: .updatedAt) ?? Date(timeIntervalSince1970: 0)
 
         let decodedScores: [PillarID: Double]
         if let stringKeyed = try? container.decodeIfPresent([String: Double].self, forKey: .diagnosticScoreByPillar) {
             var mapped: [PillarID: Double] = [:]
             for (rawKey, rawScore) in stringKeyed {
-                if let pillar = PillarID(rawValue: rawKey), rawScore.isFinite {
-                    mapped[pillar] = min(1.0, max(0.0, rawScore))
+                if let pillar = PillarID.migrating(rawValue: rawKey), rawScore.isFinite {
+                    let clamped = min(1.0, max(0.0, rawScore))
+                    mapped[pillar] = max(mapped[pillar] ?? 0.0, clamped)
                 }
             }
             decodedScores = mapped

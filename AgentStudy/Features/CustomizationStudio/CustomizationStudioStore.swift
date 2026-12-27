@@ -82,7 +82,7 @@ public final class CustomizationStudioStore {
     }
 
     public var effectivePillar: PillarID {
-        if let key = draftPreference.accentWorldKey, let pillar = PillarID(rawValue: key) {
+        if let key = draftPreference.accentWorldKey, let pillar = PillarID.migrating(rawValue: key) {
             return pillar
         }
         return appState.activePillar
@@ -180,7 +180,7 @@ public final class CustomizationStudioStore {
     public func selectAccentWorld(_ worldKey: String?) {
         draftPreference.accentWorldKey = worldKey
         selectionFeedbackTick += 1
-        if let key = worldKey, let pillar = PillarID(rawValue: key) {
+        if let key = worldKey, let pillar = PillarID.migrating(rawValue: key) {
             saveStatusCaption = "已固定主题色为「\(pillar.shortTitle)」，待同步"
         } else {
             saveStatusCaption = "主题色将自动跟随当前学习单元，待同步"

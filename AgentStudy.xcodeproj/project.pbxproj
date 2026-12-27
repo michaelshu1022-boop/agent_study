@@ -167,6 +167,7 @@
 		0AE9C1C58EC0C4BE421A9C10 /* PandaMascotView.swift in Sources */ = {isa = PBXBuildFile; fileRef = DD524C95A2FE431D67E30176 /* PandaMascotView.swift */; };
 		83D1DAB5FE17B99E6154C1ED /* PandaPlacementOnboardingView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 74EECD4EB4C38AA130B6560C /* PandaPlacementOnboardingView.swift */; };
 		D7CE505D5B9DD6DD29CE310E /* StudyPacePickerSheetView.swift in Sources */ = {isa = PBXBuildFile; fileRef = DD9754BD496FF488785713FC /* StudyPacePickerSheetView.swift */; };
+		C5E2C2D83039D82B8FAFB235 /* CurriculumMigrationEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = 888415E2867F9405E3F267E5 /* CurriculumMigrationEngine.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -347,6 +348,7 @@
 		DD524C95A2FE431D67E30176 /* PandaMascotView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PandaMascotView.swift; sourceTree = "<group>"; };
 		74EECD4EB4C38AA130B6560C /* PandaPlacementOnboardingView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PandaPlacementOnboardingView.swift; sourceTree = "<group>"; };
 		DD9754BD496FF488785713FC /* StudyPacePickerSheetView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StudyPacePickerSheetView.swift; sourceTree = "<group>"; };
+		888415E2867F9405E3F267E5 /* CurriculumMigrationEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CurriculumMigrationEngine.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -595,6 +597,7 @@
 				38CDC27C95CC2746117A2F3B /* PersonalNoteModels.swift */,
 				293CDCB7796DF1E68912D0A3 /* AppStateStore+PersonalNotes.swift */,
 				8D8D9A3FAA90A4A5B2B911D7 /* AppStateStore+Capstones.swift */,
+				888415E2867F9405E3F267E5 /* CurriculumMigrationEngine.swift */,
 			);
 			path = Models;
 			sourceTree = "<group>";
@@ -971,6 +974,7 @@
 				0AE9C1C58EC0C4BE421A9C10 /* PandaMascotView.swift in Sources */,
 				83D1DAB5FE17B99E6154C1ED /* PandaPlacementOnboardingView.swift in Sources */,
 				D7CE505D5B9DD6DD29CE310E /* StudyPacePickerSheetView.swift in Sources */,
+				C5E2C2D83039D82B8FAFB235 /* CurriculumMigrationEngine.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

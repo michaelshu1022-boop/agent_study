@@ -98,7 +98,10 @@ public struct LearningAttemptRecord: Codable, Hashable, Identifiable, Sendable {
 
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
-        let pillar = try c.decodeIfPresent(PillarID.self, forKey: .pillar) ?? .mcp
+        let rawPillar = try? c.decodeIfPresent(String.self, forKey: .pillar)
+        let pillar = rawPillar.flatMap { PillarID.migrating(rawValue: $0) }
+            ?? (try? c.decodeIfPresent(PillarID.self, forKey: .pillar))
+            ?? .llmFoundations
         let chapterID = try c.decodeIfPresent(String.self, forKey: .chapterID)
         let isCorrect = try c.decodeIfPresent(Bool.self, forKey: .isCorrect) ?? false
         let fallbackObj = chapterID.map { LearningObjectiveCatalogBuilder.objectiveID(forChapterID: $0) } ?? "obj-\(pillar.rawValue)"
@@ -157,9 +160,13 @@ public struct SkillMasteryState: Codable, Hashable, Identifiable, Sendable {
 
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
+        let rawPillar = try? c.decodeIfPresent(String.self, forKey: .pillar)
+        let decodedPillar = rawPillar.flatMap { PillarID.migrating(rawValue: $0) }
+            ?? (try? c.decodeIfPresent(PillarID.self, forKey: .pillar))
+            ?? .llmFoundations
         self.init(
             objectiveID: try c.decodeIfPresent(String.self, forKey: .objectiveID) ?? "obj-unknown",
-            pillar: try c.decodeIfPresent(PillarID.self, forKey: .pillar) ?? .mcp,
+            pillar: decodedPillar,
             chapterID: try c.decodeIfPresent(String.self, forKey: .chapterID),
             masteryScore: try c.decodeIfPresent(Double.self, forKey: .masteryScore) ?? 0.0,
             attemptCount: try c.decodeIfPresent(Int.self, forKey: .attemptCount) ?? 0,

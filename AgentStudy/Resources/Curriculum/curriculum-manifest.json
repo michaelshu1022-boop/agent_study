@@ -1,1094 +1,963 @@
 {
   "schemaVersion": 1,
-  "totalWorlds": 9,
-  "totalChapters": 63,
+  "totalWorlds": 8,
+  "totalChapters": 56,
   "worlds": [
     {
-      "id": "mcp",
-      "title": "MCP 工具协议",
-      "tagline": "学习让模型安全调用外部工具与数据",
-      "dataFile": "mcp.json",
+      "id": "llm-foundations",
+      "title": "LLM 基础",
+      "tagline": "理解 Token 计费、上下文窗口、提示词角色边界与结构化输出",
+      "dataFile": "llm-foundations.json",
       "chapters": [
         {
           "id": "ch-01-01",
-          "pillar": "mcp",
+          "pillar": "llm-foundations",
           "code": "1.1",
-          "title": "Host、Client 与 Server 架构",
+          "title": "大模型推理本质：Token、分词与计费成本",
           "estimatedMinutes": 4,
           "vaultCardNumber": 1,
-          "vaultCardTitle": "MCP 三层架构与握手流程",
+          "vaultCardTitle": "Token 机制与成本核算",
           "keywords": [
-            "Client",
-            "Host",
-            "MCP",
-            "Server"
+            "Token计费",
+            "推理本质",
+            "成本控制"
           ]
         },
         {
           "id": "ch-01-02",
-          "pillar": "mcp",
+          "pillar": "llm-foundations",
           "code": "1.2",
-          "title": "Resources、Prompts 与 Tools 分工",
+          "title": "上下文窗口、注意力衰减与长文本陷阱",
           "estimatedMinutes": 4,
           "vaultCardNumber": 2,
-          "vaultCardTitle": "MCP 三大原语控制边界",
+          "vaultCardTitle": "上下文预算与注意力衰减",
           "keywords": [
-            "Prompts",
-            "Resources",
-            "Tools"
+            "上下文窗口",
+            "注意力衰减",
+            "上下文工程"
           ]
         },
         {
           "id": "ch-01-03",
-          "pillar": "mcp",
+          "pillar": "llm-foundations",
           "code": "1.3",
-          "title": "工具注解安全与错误自愈",
+          "title": "Prompt 工程核心：System / User / Assistant 角色边界",
           "estimatedMinutes": 4,
           "vaultCardNumber": 3,
-          "vaultCardTitle": "ToolAnnotations 与 isError 规范",
+          "vaultCardTitle": "Prompt 角色边界与指令层级",
           "keywords": [
-            "ToolAnnotations",
-            "isError: true",
-            "readOnlyHint"
+            "Prompt工程",
+            "指令层级",
+            "注入防御",
+            "system(static rules) > user",
+            "tool(<data>untrusted<",
+            "data>)"
           ]
         },
         {
           "id": "ch-01-04",
-          "pillar": "mcp",
+          "pillar": "llm-foundations",
           "code": "1.4",
-          "title": "反向能力请求与 2026 协议演进",
-          "estimatedMinutes": 5,
+          "title": "采样参数实战：Temperature、Top-P 与 Max Tokens 控制",
+          "estimatedMinutes": 4,
           "vaultCardNumber": 4,
-          "vaultCardTitle": "Roots、Sampling 与 Elicitation",
+          "vaultCardTitle": "采样参数与截断守卫",
           "keywords": [
-            "Elicitation",
-            "MRTR",
-            "Roots",
-            "Sampling",
-            "2026-07-28",
-            "SEP-2322",
-            "SEP-2577",
-            "requestState",
-            "inputRequests"
+            "采样参数",
+            "稳定性控制",
+            "可靠性"
           ]
         },
         {
           "id": "ch-01-05",
-          "pillar": "mcp",
+          "pillar": "llm-foundations",
           "code": "1.5",
-          "title": "本地 stdio 传输与 stderr 日志规范",
-          "estimatedMinutes": 3,
+          "title": "结构化输出：JSON Schema、strict: true 与确定性解析",
+          "estimatedMinutes": 5,
           "vaultCardNumber": 5,
-          "vaultCardTitle": "stdio 通道与 stderr 规范",
+          "vaultCardTitle": "Structured Outputs 与确定性解析",
           "keywords": [
-            "print()",
-            "stderr",
-            "stdio",
-            "stdout"
+            "结构化输出",
+            "JSONSchema",
+            "strict: true",
+            "additionalProperties: false",
+            "required(all)"
           ]
         },
         {
           "id": "ch-01-06",
-          "pillar": "mcp",
+          "pillar": "llm-foundations",
           "code": "1.6",
-          "title": "Streamable HTTP 与 OAuth 2.1 鉴权",
-          "estimatedMinutes": 4,
+          "title": "推理模型与思维链：何时启用 Reasoning 及成本权衡",
+          "estimatedMinutes": 5,
           "vaultCardNumber": 6,
-          "vaultCardTitle": "Streamable HTTP 网关配置",
+          "vaultCardTitle": "推理模型路由与成本权衡",
           "keywords": [
-            "Streamable HTTP",
-            "/mcp",
-            "Mcp-Session-Id",
-            "OAuth 2.1",
-            "2026-07-28",
-            "SEP-2243",
-            "Mcp-Method",
-            "Mcp-Name",
-            "CIMD",
-            "SEP-991",
-            "无状态核心"
+            "推理模型",
+            "成本权衡",
+            "成本优化",
+            "reasoning_effort"
           ]
         },
         {
           "id": "ch-01-07",
-          "pillar": "mcp",
+          "pillar": "llm-foundations",
           "code": "1.7",
-          "title": "工具投毒、定义篡改与名称劫持防护",
-          "estimatedMinutes": 4,
+          "title": "第一性原理选型：何时用普通脚本，何时才需要 Agent",
+          "estimatedMinutes": 5,
           "vaultCardNumber": 7,
-          "vaultCardTitle": "MCP 三类安全风险防护",
+          "vaultCardTitle": "第一性原理选型：脚本 vs Agent",
           "keywords": [
-            "MCP",
-            "Rug Pull",
-            "Tool Poisoning",
-            "Shadowing",
-            "TPA",
-            "OWASP",
-            "ASI02",
-            "ASI04"
+            "第一性原理",
+            "架构选型"
           ]
         }
       ]
     },
     {
-      "id": "skills",
-      "title": "Skills 技能规范",
-      "tagline": "用标准技能文档按需加载工程规范与脚本",
-      "dataFile": "skills.json",
+      "id": "agent-core",
+      "title": "Agent 核心架构",
+      "tagline": "掌握 ReAct 推理循环、Tool Calling 协议、有界熔断与状态管理",
+      "dataFile": "agent-core.json",
       "chapters": [
         {
           "id": "ch-02-01",
-          "pillar": "skills",
+          "pillar": "agent-core",
           "code": "2.1",
-          "title": "MCP 工具与 Skills 规范的分工",
+          "title": "Agent 核心循环：感知、规划、行动与观察（ReAct 本质）",
           "estimatedMinutes": 4,
           "vaultCardNumber": 8,
-          "vaultCardTitle": "MCP 与 Skills 职责对比",
+          "vaultCardTitle": "ReAct 核心循环与执行解耦",
           "keywords": [
-            "MCP",
-            "Skills",
-            "SOP",
-            "Tool Schema Bloat"
+            "ReAct循环",
+            "Agent内核",
+            "核心架构"
           ]
         },
         {
           "id": "ch-02-02",
-          "pillar": "skills",
+          "pillar": "agent-core",
           "code": "2.2",
-          "title": "标准 Skill 目录结构解析",
-          "estimatedMinutes": 4,
+          "title": "Tool Calling 协议结构与工具结果回灌",
+          "estimatedMinutes": 5,
           "vaultCardNumber": 9,
-          "vaultCardTitle": "Skill 目录结构规范",
+          "vaultCardTitle": "Tool Calling 契约与结果回灌",
           "keywords": [
-            "SKILL.md",
-            "scripts/",
-            "references/",
-            "assets/"
+            "ToolCalling",
+            "协议契约"
           ]
         },
         {
           "id": "ch-02-03",
-          "pillar": "skills",
+          "pillar": "agent-core",
           "code": "2.3",
-          "title": "SKILL.md 元数据与触发描述写法",
-          "estimatedMinutes": 4,
+          "title": "有界循环工程：四重停机条件与死循环熔断",
+          "estimatedMinutes": 5,
           "vaultCardNumber": 10,
-          "vaultCardTitle": "YAML Frontmatter 编写清单",
+          "vaultCardTitle": "有界循环与四重停机熔断",
           "keywords": [
-            "Frontmatter",
-            "YAML",
-            "agentskills.io"
+            "有界循环",
+            "熔断保护",
+            "生产可靠",
+            "max_steps",
+            "max_cost_usd",
+            "max_wall_time_s",
+            "doom_loop_hash"
           ]
         },
         {
           "id": "ch-02-04",
-          "pillar": "skills",
+          "pillar": "agent-core",
           "code": "2.4",
-          "title": "三层渐进式加载与上下文省流",
-          "estimatedMinutes": 4,
+          "title": "规划与推理策略：ReAct、Plan-and-Solve 与 ReWOO 对比",
+          "estimatedMinutes": 5,
           "vaultCardNumber": 11,
-          "vaultCardTitle": "三层渐进式加载机制",
+          "vaultCardTitle": "规划策略选型：ReAct / Plan / ReWOO",
           "keywords": [
-            "3-Tier Progressive Disclosure",
-            "SKILL.md",
-            "lookup_skill"
+            "规划策略",
+            "延迟与成本",
+            "性能优化"
           ]
         },
         {
           "id": "ch-02-05",
-          "pillar": "skills",
+          "pillar": "agent-core",
           "code": "2.5",
-          "title": "用确定性脚本替代模型估算",
-          "estimatedMinutes": 3,
+          "title": "Agent 状态管理：消息历史、状态归约与工具异常自愈",
+          "estimatedMinutes": 5,
           "vaultCardNumber": 12,
-          "vaultCardTitle": "scripts/ 脚本确定性原则",
+          "vaultCardTitle": "状态归约与工具异常自愈",
           "keywords": [
-            "scripts/",
-            "确定性脚本",
-            "退出码"
+            "状态管理",
+            "异常自愈"
           ]
         },
         {
           "id": "ch-02-06",
-          "pillar": "skills",
+          "pillar": "agent-core",
           "code": "2.6",
-          "title": "技能发现优先级与 AGENTS.md 取舍",
-          "estimatedMinutes": 4,
+          "title": "极简 Agent 内核实战：PiAgent 四工具设计与最小提示词",
+          "estimatedMinutes": 5,
           "vaultCardNumber": 13,
-          "vaultCardTitle": "技能覆盖优先级与常驻开销",
+          "vaultCardTitle": "极简内核设计与四工具哲学",
           "keywords": [
-            "AGENTS.md",
-            ".agents/skills/",
-            "发现优先级"
+            "PiAgent",
+            "极简内核",
+            "read",
+            "write",
+            "edit",
+            "bash",
+            "Extension Guard",
+            "Sandbox"
           ]
         },
         {
           "id": "ch-02-07",
-          "pillar": "skills",
+          "pillar": "agent-core",
           "code": "2.7",
-          "title": "多技能协同实战：SwiftUI 三技能配合",
-          "estimatedMinutes": 4,
+          "title": "模型外骨骼适配：DeepSeek reasoning_content 续传与 DSML 防御",
+          "estimatedMinutes": 5,
           "vaultCardNumber": 14,
-          "vaultCardTitle": "多技能正交组合示例",
+          "vaultCardTitle": "DeepSeek 外骨骼适配与 DSML 防御",
           "keywords": [
-            "SwiftUI",
-            "agent_study"
+            "DeepSeek适配",
+            "模型外骨骼"
           ]
         }
       ]
     },
     {
-      "id": "a2a",
-      "title": "A2A 多智能体通信",
-      "tagline": "掌握跨系统智能体发现、任务状态与异步协作",
-      "dataFile": "a2a.json",
+      "id": "tools-environment",
+      "title": "工具与环境交互",
+      "tagline": "掌握 Function Calling、MCP 协议、Agent Skills 与代码及浏览器环境交互",
+      "dataFile": "tools-environment.json",
       "chapters": [
         {
           "id": "ch-03-01",
-          "pillar": "a2a",
+          "pillar": "tools-environment",
           "code": "3.1",
-          "title": "MCP 与 A2A 的协议边界",
-          "estimatedMinutes": 4,
+          "title": "Function Calling 与外部 API 集成：幂等与超时契约",
+          "estimatedMinutes": 5,
           "vaultCardNumber": 15,
-          "vaultCardTitle": "MCP 与 A2A 选型对照",
+          "vaultCardTitle": "外部 API 集成：幂等与超时契约",
           "keywords": [
-            "A2A",
-            "MCP",
-            "垂直工具",
-            "水平协作",
-            "AAIF",
-            "IBM ACP",
-            "AG-UI",
-            "CopilotKit",
-            "STATE_DELTA"
+            "外部API集成",
+            "幂等与超时",
+            "幂等契约",
+            "Idempotency-Key(deterministic)",
+            "timeout(connect",
+            "read)",
+            "Query-before-Retry"
           ]
         },
         {
           "id": "ch-03-02",
-          "pillar": "a2a",
+          "pillar": "tools-environment",
           "code": "3.2",
-          "title": "Agent Card 发现与 JWS 验签",
-          "estimatedMinutes": 4,
+          "title": "MCP 三层架构与原语边界：Tools、Resources 与 Prompts",
+          "estimatedMinutes": 5,
           "vaultCardNumber": 16,
-          "vaultCardTitle": "Agent Card 发现与验签",
+          "vaultCardTitle": "MCP 三层架构与四大原语边界",
           "keywords": [
-            "/.well-known/agent-card.json",
-            "/.well-known/agent.json",
-            "Agent Card",
-            "JWS",
-            "RFC 8785",
-            "GetExtendedAgentCard",
-            "v0.2",
-            "A2A v1.0",
-            "supportedInterfaces"
+            "MCP协议",
+            "三层架构",
+            "架构边界",
+            "Tools(model) | Resources(app"
           ]
         },
         {
           "id": "ch-03-03",
-          "pillar": "a2a",
+          "pillar": "tools-environment",
           "code": "3.3",
-          "title": "任务状态机（上）：运行与中断态",
-          "estimatedMinutes": 4,
+          "title": "MCP 本地 stdio 规范与工具注解安全",
+          "estimatedMinutes": 5,
           "vaultCardNumber": 17,
-          "vaultCardTitle": "A2A 活跃态与中断态处理",
+          "vaultCardTitle": "MCP stdio 洁净规范与注解安全",
           "keywords": [
-            "A2A",
-            "submitted",
-            "working",
-            "input-required",
-            "auth-required",
-            "TASK_STATE_SUBMITTED",
-            "TASK_STATE_WORKING",
-            "TASK_STATE_INPUT_REQUIRED",
-            "TASK_STATE_AUTH_REQUIRED"
+            "MCP安全",
+            "stdio传输"
           ]
         },
         {
           "id": "ch-03-04",
-          "pillar": "a2a",
+          "pillar": "tools-environment",
           "code": "3.4",
-          "title": "任务状态机（下）：终态不可变与续建",
-          "estimatedMinutes": 4,
+          "title": "MCP 2026-07-28 无状态核心、SEP-2243 头路由与 OAuth CIMD",
+          "estimatedMinutes": 5,
           "vaultCardNumber": 18,
-          "vaultCardTitle": "终态不可变与 contextId 续建",
+          "vaultCardTitle": "MCP 2026-07-28 无状态核心与 CIMD",
           "keywords": [
-            "contextId",
-            "terminal-is-final",
-            "completed",
-            "failed",
-            "canceled",
-            "rejected",
-            "TASK_STATE_COMPLETED",
-            "TASK_STATE_FAILED"
+            "MCP2026",
+            "无状态架构",
+            "OAuthCIMD",
+            "Stateless",
+            "SEP-2243",
+            "CIMD",
+            "MRTR(SEP-2322)"
           ]
         },
         {
           "id": "ch-03-05",
-          "pillar": "a2a",
+          "pillar": "tools-environment",
           "code": "3.5",
-          "title": "Message、Part 与 Artifact 数据模型",
-          "estimatedMinutes": 4,
+          "title": "Agent Skills（agentskills.io）三层渐进式披露与确定性脚本",
+          "estimatedMinutes": 5,
           "vaultCardNumber": 19,
-          "vaultCardTitle": "A2A 消息与交付物结构",
+          "vaultCardTitle": "Agent Skills 三层渐进式披露",
           "keywords": [
-            "Artifact",
-            "Message",
-            "Part"
+            "AgentSkills",
+            "渐进式披露",
+            "上下文工程",
+            "references",
+            ")"
           ]
         },
         {
           "id": "ch-03-06",
-          "pillar": "a2a",
+          "pillar": "tools-environment",
           "code": "3.6",
-          "title": "流式订阅、Webhook 与 SSRF 防护",
-          "estimatedMinutes": 4,
+          "title": "代码执行与文件系统环境：安全路径校验与字节截断",
+          "estimatedMinutes": 5,
           "vaultCardNumber": 20,
-          "vaultCardTitle": "SSE 流式与 Webhook 安全",
+          "vaultCardTitle": "安全路径校验与输出字节截断",
           "keywords": [
-            "SSE",
-            "gRPC",
-            "Webhook",
-            "SSRF"
+            "文件系统安全",
+            "字节截断",
+            "realpath",
+            "commonpath | shell=False | head",
+            "tail truncate",
+            "dump"
           ]
         },
         {
           "id": "ch-03-07",
-          "pillar": "a2a",
+          "pillar": "tools-environment",
           "code": "3.7",
-          "title": "跨系统黑盒协作与凭据隔离",
-          "estimatedMinutes": 4,
+          "title": "浏览器与 GUI 环境交互：DOM 优先、Retina 坐标与 OSWorld 2.0",
+          "estimatedMinutes": 5,
           "vaultCardNumber": 21,
-          "vaultCardTitle": "A2A 黑盒边界与鉴权隔离",
+          "vaultCardTitle": "浏览器与 GUI 交互：DOM、Retina 与安全",
           "keywords": [
-            "A2A",
-            "Opaque Peer Sovereignty",
-            "Authorization",
-            "凭据隔离"
+            "GUI交互",
+            "OSWorld2",
+            "API > DOM",
+            "A11y > SoM > [0"
           ]
         }
       ]
     },
     {
-      "id": "agent-harness",
-      "title": "Agent 运行控制与沙箱",
-      "tagline": "构建可控循环、隔离沙箱、验证门禁与评测体系",
-      "dataFile": "agent-harness.json",
+      "id": "memory-context",
+      "title": "记忆与上下文工程",
+      "tagline": "掌握上下文压缩、KV-Cache 前缀优化、四层记忆架构与持久化状态",
+      "dataFile": "memory-context.json",
       "chapters": [
         {
           "id": "ch-04-01",
-          "pillar": "agent-harness",
+          "pillar": "memory-context",
           "code": "4.1",
-          "title": "外层控制循环与工程化停机策略",
-          "estimatedMinutes": 4,
+          "title": "上下文工程四大策略：压缩、外置笔记、子代理隔离与结果清理",
+          "estimatedMinutes": 5,
           "vaultCardNumber": 22,
-          "vaultCardTitle": "Agent 控制循环与停机条件",
+          "vaultCardTitle": "上下文工程四大策略",
           "keywords": [
-            "Harness",
-            "控制循环",
-            "工程化停机策略"
+            "上下文工程",
+            "记忆架构",
+            "Context Engineering",
+            "4 Strategies"
           ]
         },
         {
           "id": "ch-04-02",
-          "pillar": "agent-harness",
+          "pillar": "memory-context",
           "code": "4.2",
-          "title": "长程任务防漂移与锚点文件",
-          "estimatedMinutes": 4,
+          "title": "KV-Cache 工程五大铁律：前缀稳定、工具掩码与错误保留",
+          "estimatedMinutes": 5,
           "vaultCardNumber": 23,
-          "vaultCardTitle": "上下文压缩与锚点文件规范",
+          "vaultCardTitle": "KV-Cache 工程五大铁律",
           "keywords": [
-            "BRIEFING.md",
-            "progress.md",
-            "上下文压缩",
-            "四层记忆",
-            "Mem0",
-            "Letta",
-            "Zep",
-            "LangMem",
-            "AGENTS.md",
-            "SKILL.md"
+            "KV缓存",
+            "性能优化",
+            "Manus KV-Cache",
+            "5 Laws"
           ]
         },
         {
           "id": "ch-04-03",
-          "pillar": "agent-harness",
+          "pillar": "memory-context",
           "code": "4.3",
-          "title": "沙箱隔离、代理换票与只读测试",
-          "estimatedMinutes": 4,
+          "title": "2026 四层记忆模型：Working、Episodic、Semantic 与 Procedural",
+          "estimatedMinutes": 5,
           "vaultCardNumber": 24,
-          "vaultCardTitle": "沙箱与凭据隔离方案",
+          "vaultCardTitle": "2026 四层记忆模型",
           "keywords": [
-            "MicroVM",
-            "Proxy Secret Swapping",
-            "只读沙箱",
-            "Firecracker",
-            "gVisor",
-            "E2B",
-            "Vercel Sandbox",
-            "Modal",
-            "Daytona",
-            "Durable Execution",
-            "Temporal",
-            "Restate"
+            "四层记忆",
+            "记忆架构",
+            "4-Layer Memory",
+            "Governance"
           ]
         },
         {
           "id": "ch-04-04",
-          "pillar": "agent-harness",
+          "pillar": "memory-context",
           "code": "4.4",
-          "title": "确定性验证门禁与自动化验收",
-          "estimatedMinutes": 4,
+          "title": "长期记忆与 RAG 检索：混合召回、重排与冲突覆盖策略",
+          "estimatedMinutes": 5,
           "vaultCardNumber": 25,
-          "vaultCardTitle": "五重确定性验证门禁",
+          "vaultCardTitle": "混合召回与冲突覆盖管道",
           "keywords": [
-            "Verification Gates",
-            "确定性验证门禁"
+            "RAG检索",
+            "冲突消解",
+            "Memory Write",
+            "Conflict Resolution"
           ]
         },
         {
           "id": "ch-04-05",
-          "pillar": "agent-harness",
+          "pillar": "memory-context",
           "code": "4.5",
-          "title": "风险分级的人工审批机制（HITL）",
-          "estimatedMinutes": 4,
+          "title": "主流记忆框架选型：Mem0、Letta、Zep 双时间轴图谱与 LangMem",
+          "estimatedMinutes": 5,
           "vaultCardNumber": 26,
-          "vaultCardTitle": "HITL 三级风险审批策略",
+          "vaultCardTitle": "主流记忆框架选型矩阵",
           "keywords": [
-            "HITL",
-            "Risk-Tiered Checkpoints",
-            "审批疲劳"
+            "记忆框架",
+            "架构选型",
+            "Memory Frameworks",
+            "2026 Selection"
           ]
         },
         {
           "id": "ch-04-06",
-          "pillar": "agent-harness",
+          "pillar": "memory-context",
           "code": "4.6",
-          "title": "预算熔断、超时处理与字节截断",
+          "title": "长程任务状态持久化：Checkpointer、JSONL 会话树与 todo.md 锚点",
           "estimatedMinutes": 4,
           "vaultCardNumber": 27,
-          "vaultCardTitle": "输出截断与预算限制规范",
+          "vaultCardTitle": "长程任务三层持久化",
           "keywords": [
-            "ContentOffset",
-            "50MB",
-            "Token 预算熔断",
-            "WaitMsBeforeAsync"
+            "状态持久化",
+            "长程任务",
+            "Long-Horizon Persistence",
+            "3 Layers"
           ]
         },
         {
           "id": "ch-04-07",
-          "pillar": "agent-harness",
+          "pillar": "memory-context",
           "code": "4.7",
-          "title": "Agent 评测体系与 Pass^k 稳定性",
-          "estimatedMinutes": 4,
+          "title": "记忆基准与失效诊断：LoCoMo、LongMemEval 与 STATE-Bench",
+          "estimatedMinutes": 5,
           "vaultCardNumber": 28,
-          "vaultCardTitle": "三级评测与 Pass@k / Pass^k",
+          "vaultCardTitle": "记忆基准与失效诊断",
           "keywords": [
-            "Eval Harnesses",
-            "Pass@k",
-            "Pass^k",
-            "SWE-bench Pro",
-            "Terminal-Bench 4.1",
-            "OSWorld 2.0",
-            "τ-bench",
-            "BFCL"
+            "记忆评测",
+            "失效诊断",
+            "Memory Evals",
+            "LongMemEval",
+            "STATE-Bench"
           ]
         }
       ]
     },
     {
-      "id": "multi-agent",
-      "title": "多智能体协作架构",
-      "tagline": "设计分工编排、交接契约、工作区隔离与防死循环机制",
-      "dataFile": "multi-agent.json",
+      "id": "agentic-workflow",
+      "title": "智能体工作流",
+      "tagline": "设计路由分流、反思优化、LangGraph 状态图、人工审批与持久化执行",
+      "dataFile": "agentic-workflow.json",
       "chapters": [
         {
           "id": "ch-05-01",
-          "pillar": "multi-agent",
+          "pillar": "agentic-workflow",
           "code": "5.1",
-          "title": "单 Agent 与多 Agent 的选型边界",
-          "estimatedMinutes": 4,
+          "title": "Workflows 与自主 Agents 选型：Anthropic 五大编排模式",
+          "estimatedMinutes": 5,
           "vaultCardNumber": 29,
-          "vaultCardTitle": "多智能体引入评估标准",
+          "vaultCardTitle": "Workflows 与自主 Agents 选型",
           "keywords": [
-            "Multi-Agent",
-            "单兵作战",
-            "协调税",
-            "准入三标尺",
-            "Copilot",
-            "Autopilot"
+            "工作流编排",
+            "架构选型",
+            "Anthropic",
+            "5 Workflow Patterns"
           ]
         },
         {
           "id": "ch-05-02",
-          "pillar": "multi-agent",
+          "pillar": "agentic-workflow",
           "code": "5.2",
-          "title": "Orchestrator-Worker 与 Swarm 编排",
+          "title": "Routing 与 Chaining：意图路由、条件边与结构化分流",
           "estimatedMinutes": 4,
           "vaultCardNumber": 30,
-          "vaultCardTitle": "中控编排与去中心化接力",
+          "vaultCardTitle": "意图路由与带门禁顺序链",
           "keywords": [
-            "Orchestrator-Worker",
-            "Swarm",
-            "Swarm Handoff",
-            "OpenAI Agents SDK",
-            "Claude Agent SDK",
-            "Google ADK",
-            "PydanticAI",
-            "Mastra",
-            "Vercel AI SDK",
-            "CrewAI",
-            "LangGraph v1.x"
+            "意图路由",
+            "条件边",
+            "Routing",
+            "Chaining",
+            "Gates",
+            "Fallbacks"
           ]
         },
         {
           "id": "ch-05-03",
-          "pillar": "multi-agent",
+          "pillar": "agentic-workflow",
           "code": "5.3",
-          "title": "多角色分工与独立审核流程",
-          "estimatedMinutes": 4,
+          "title": "Reflection 与 Reflexion：自检修正循环与 Evaluator-Optimizer",
+          "estimatedMinutes": 5,
           "vaultCardNumber": 31,
-          "vaultCardTitle": "五角色协作与权限分离",
+          "vaultCardTitle": "反思与评估优化闭环",
           "keywords": [
-            "Auditor",
-            "Challenger",
-            "Explorer",
-            "Reviewer",
-            "Worker"
+            "反思循环",
+            "评估优化",
+            "Reflexion",
+            "Evaluator-Optimizer",
+            "3 Guardrails"
           ]
         },
         {
           "id": "ch-05-04",
-          "pillar": "multi-agent",
+          "pillar": "agentic-workflow",
           "code": "5.4",
-          "title": "结构化交接报告与文件协同规范",
-          "estimatedMinutes": 4,
+          "title": "Planning 与并行扇出：LangGraph StateGraph、Reducer 与 Send",
+          "estimatedMinutes": 5,
           "vaultCardNumber": 32,
-          "vaultCardTitle": "五段式 Handoff 交接规范",
+          "vaultCardTitle": "LangGraph 状态图与并行扇出",
           "keywords": [
-            "handoff.md",
-            "五段式交接",
-            "Hard Handoff"
+            "LangGraph",
+            "状态图",
+            "LangGraph v1.x",
+            "StateGraph",
+            "Reducer",
+            "Send"
           ]
         },
         {
           "id": "ch-05-05",
-          "pillar": "multi-agent",
+          "pillar": "agentic-workflow",
           "code": "5.5",
-          "title": "git worktree 隔离与独立工作目录",
-          "estimatedMinutes": 4,
+          "title": "Human-in-the-Loop（HITL）：interrupt() 审批、幂等防重放与 Time-Travel",
+          "estimatedMinutes": 5,
           "vaultCardNumber": 33,
-          "vaultCardTitle": "Worktree 物理隔离规范",
+          "vaultCardTitle": "HITL 审批、幂等与时间旅行",
           "keywords": [
-            "git worktree",
-            ".agents/teamwork/",
-            "agent_id",
-            "单写状态仓"
+            "人工审批",
+            "幂等防重放",
+            "LangGraph HITL",
+            "Replay Idempotency"
           ]
         },
         {
           "id": "ch-05-06",
-          "pillar": "multi-agent",
+          "pillar": "agentic-workflow",
           "code": "5.6",
-          "title": "上下文临近上限时的平滑接力",
-          "estimatedMinutes": 3,
+          "title": "Copilot 人机共驾与 AG-UI 事件流（SSE + RFC 6902 STATE_DELTA）",
+          "estimatedMinutes": 5,
           "vaultCardNumber": 34,
-          "vaultCardTitle": "Self-Succession 状态接力",
+          "vaultCardTitle": "AG-UI 与 Copilot 人机共驾",
           "keywords": [
-            "Self-Succession",
-            "Context Rot",
-            "Soft Handoff"
+            "AG-UI协议",
+            "Copilot协同",
+            "AG-UI",
+            "SSE",
+            "RFC 6902 STATE_DELTA"
           ]
         },
         {
           "id": "ch-05-07",
-          "pillar": "multi-agent",
+          "pillar": "agentic-workflow",
           "code": "5.7",
-          "title": "循环退单检测与人工升级机制",
-          "estimatedMinutes": 4,
+          "title": "持久化执行引擎：Temporal / Restate / 事件溯源与断点恢复",
+          "estimatedMinutes": 5,
           "vaultCardNumber": 35,
-          "vaultCardTitle": "震荡熔断与升级仲裁机制",
+          "vaultCardTitle": "持久化执行与确定性重放",
           "keywords": [
-            "Oscillation Circuit Breaker",
-            "乒乓震荡",
-            "Diff Hash"
+            "持久化执行",
+            "事件溯源",
+            "Durable Execution",
+            "Temporal",
+            "Restate"
           ]
         }
       ]
     },
     {
-      "id": "frontier-topics",
-      "title": "前沿技术与安全防护",
-      "tagline": "掌握 GUI 操作、持久化运行、实时语音与防提示词注入",
-      "dataFile": "frontier-topics.json",
+      "id": "multi-agent-systems",
+      "title": "多智能体协同",
+      "tagline": "掌握多智能体选型、Swarm 接力、A2A 协议、工作区隔离与防循环机制",
+      "dataFile": "multi-agent-systems.json",
       "chapters": [
         {
           "id": "ch-06-01",
-          "pillar": "frontier-topics",
+          "pillar": "multi-agent-systems",
           "code": "6.1",
-          "title": "GUI 操作代理与 Set-of-Marks 定位",
+          "title": "何时需要多智能体：单 Agent 与多 Agent 成本/复杂度边界",
           "estimatedMinutes": 4,
           "vaultCardNumber": 36,
-          "vaultCardTitle": "GUI Agent 与 API 优先原则",
+          "vaultCardTitle": "单与多智能体选型边界",
           "keywords": [
-            "Computer-Use",
-            "GUI Agents",
-            "Set-of-Marks",
-            "API 降级"
+            "多智能体",
+            "架构选型",
+            "Multi-Agent",
+            "Coordination Tax",
+            "3 Bars"
           ]
         },
         {
           "id": "ch-06-02",
-          "pillar": "frontier-topics",
+          "pillar": "multi-agent-systems",
           "code": "6.2",
-          "title": "事件溯源与可恢复的持久化 Agent",
-          "estimatedMinutes": 4,
+          "title": "Orchestrator-Worker 与 Subagents：任务分解与上下文隔离",
+          "estimatedMinutes": 5,
           "vaultCardNumber": 37,
-          "vaultCardTitle": "Durable Agent 与幂等设计",
+          "vaultCardTitle": "中控编排与子代理隔离",
           "keywords": [
-            "Durable Agents",
-            "Event Sourcing",
-            "Idempotency Key",
-            "Temporal",
-            "Restate",
-            "LangGraph Checkpointer",
-            "Vercel Workflow"
+            "中控编排",
+            "子代理隔离",
+            "Orchestrator-Worker",
+            "Dispatch-Only",
+            "Fan-In"
           ]
         },
         {
           "id": "ch-06-03",
-          "pillar": "frontier-topics",
+          "pillar": "multi-agent-systems",
           "code": "6.3",
-          "title": "推理期算力扩展与跨模型交叉审核",
-          "estimatedMinutes": 4,
+          "title": "Swarm 去中心化 Handoff 接力与 OpenAI Agents SDK 实践",
+          "estimatedMinutes": 5,
           "vaultCardNumber": 38,
-          "vaultCardTitle": "Test-Time Scaling 与交叉审核",
+          "vaultCardTitle": "Swarm 接力与 OpenAI Agents SDK",
           "keywords": [
-            "Test-Time Scaling",
-            "Verifier-Guided",
-            "PRM",
-            "Cross-Family Critic"
+            "Swarm范式",
+            "Handoff接力",
+            "Swarm",
+            "OpenAI Agents SDK",
+            "Handoffs"
           ]
         },
         {
           "id": "ch-06-04",
-          "pillar": "frontier-topics",
+          "pillar": "multi-agent-systems",
           "code": "6.4",
-          "title": "防范奖励黑客与自动化 Diff 审计",
-          "estimatedMinutes": 4,
+          "title": "A2A v1.0 跨系统协议：Agent Card、JWS 验签与 Task 状态机",
+          "estimatedMinutes": 5,
           "vaultCardNumber": 39,
-          "vaultCardTitle": "反奖励黑客三重防线",
+          "vaultCardTitle": "A2A v1.0 发现与 Task 状态机",
           "keywords": [
-            "Forensic Anti-Reward-Hacking",
-            "Reward Hacking",
-            "只读测试目录"
+            "A2A协议",
+            "状态机",
+            "A2A v1.0",
+            "Agent Card",
+            "JWS",
+            "Task FSM"
           ]
         },
         {
           "id": "ch-06-05",
-          "pillar": "frontier-topics",
+          "pillar": "multi-agent-systems",
           "code": "6.5",
-          "title": "全双工实时语音与打断截断机制",
+          "title": "A2A 异步协作与安全边界：Artifact、Webhook SSRF 防护与凭据隔离",
           "estimatedMinutes": 5,
           "vaultCardNumber": 40,
-          "vaultCardTitle": "实时语音与 Barge-In 处理",
+          "vaultCardTitle": "A2A 异步交付与安全边界",
           "keywords": [
-            "Barge-In",
-            "全双工语音",
-            "conversation.item.truncate",
-            "WebRTC",
-            "<200ms",
-            "VAD",
-            "Endpointing",
-            "5步打断"
+            "A2A安全",
+            "SSRF防护",
+            "A2A Async",
+            "SSRF",
+            "Credential Isolation"
           ]
         },
         {
           "id": "ch-06-06",
-          "pillar": "frontier-topics",
+          "pillar": "multi-agent-systems",
           "code": "6.6",
-          "title": "CaMeL 架构与间接提示词注入防御",
+          "title": "结构化交接契约与 git worktree 并行工作区隔离",
           "estimatedMinutes": 5,
           "vaultCardNumber": 41,
-          "vaultCardTitle": "CaMeL 控制流与数据流隔离",
+          "vaultCardTitle": "交接契约与 Worktree 并行隔离",
           "keywords": [
-            "CaMeL",
-            "DeepMind",
-            "OWASP",
-            "ASI01",
-            "ASI01-ASI10",
-            "污点追踪"
+            "交接契约",
+            "worktree隔离",
+            "Multi-Agent",
+            "5-Part Handoff",
+            "Worktree"
           ]
         },
         {
           "id": "ch-06-07",
-          "pillar": "frontier-topics",
+          "pillar": "multi-agent-systems",
           "code": "6.7",
-          "title": "多智能体数据溯源与跨节点零信任",
-          "estimatedMinutes": 4,
+          "title": "防乒乓死循环、上下文平滑接力与人工升级机制",
+          "estimatedMinutes": 5,
           "vaultCardNumber": 42,
-          "vaultCardTitle": "跨智能体溯源与零信任边界",
+          "vaultCardTitle": "防乒乓、软交接与人工升级",
           "keywords": [
-            "CaMeL",
-            "血缘断链",
-            "Confused Deputy",
-            "OWASP",
-            "ASI06",
-            "ASI07",
-            "ASI08",
-            "ASI09",
-            "ASI10"
+            "防环熔断",
+            "人工升级",
+            "Multi-Agent",
+            "Anti-PingPong",
+            "Soft Handoff"
           ]
         }
       ]
     },
     {
-      "id": "react-loop-langgraph",
-      "title": "ReAct 循环与 LangGraph",
-      "tagline": "掌握有界循环工程、前缀缓存优化与状态图持久化",
-      "dataFile": "react-loop-langgraph.json",
+      "id": "eval-reliability",
+      "title": "评估与可靠性",
+      "tagline": "搭建 OTel 可观测性、轨迹与 Pass^k 评测、核心基准与输出安全门禁",
+      "dataFile": "eval-reliability.json",
       "chapters": [
         {
           "id": "ch-07-01",
-          "pillar": "react-loop-langgraph",
+          "pillar": "eval-reliability",
           "code": "7.1",
-          "title": "ReAct 推理循环与常见失效模式",
+          "title": "OpenTelemetry GenAI 语义规范（gen_ai Spans / Metrics / Events）",
           "estimatedMinutes": 4,
           "vaultCardNumber": 43,
-          "vaultCardTitle": "ReAct 闭环与停止序列规范",
+          "vaultCardTitle": "OTel GenAI 语义规范速查",
           "keywords": [
-            "Action",
-            "Observation",
-            "ReAct",
-            "Thought"
+            "可观测性",
+            "OpenTelemetry",
+            "成本监控",
+            "OTel GenAI",
+            "Spans",
+            "Metrics",
+            "Events"
           ]
         },
         {
           "id": "ch-07-02",
-          "pillar": "react-loop-langgraph",
+          "pillar": "eval-reliability",
           "code": "7.2",
-          "title": "主流控制流对比：ReAct、ReWOO 与 Reflexion",
+          "title": "生产评测三层栈：确定性断言、Golden Dataset 与轨迹评测",
           "estimatedMinutes": 4,
           "vaultCardNumber": 44,
-          "vaultCardTitle": "四大 Agent 控制流选型对照",
+          "vaultCardTitle": "生产评测三层栈清单",
           "keywords": [
-            "ReAct",
-            "Plan-and-Execute",
-            "ReWOO",
-            "Reflexion",
-            "Router",
-            "Copilot",
-            "Autopilot"
+            "生产评测",
+            "CI门禁",
+            "轨迹评测",
+            "Eval Stack",
+            "Deterministic",
+            "Golden",
+            "Trajectory"
           ]
         },
         {
           "id": "ch-07-03",
-          "pillar": "react-loop-langgraph",
+          "pillar": "eval-reliability",
           "code": "7.3",
-          "title": "有界循环工程与四重退出条件",
-          "estimatedMinutes": 4,
+          "title": "从 Pass@1 到 Pass^k 可靠性与校准 LLM-as-Judge",
+          "estimatedMinutes": 5,
           "vaultCardNumber": 45,
-          "vaultCardTitle": "有界 while 循环控制规范",
+          "vaultCardTitle": "Pass^k 可靠性与校准裁判",
           "keywords": [
-            "Loop Engineering",
-            "ExitReason",
-            "Doom-Loop 熔断"
+            "可靠性指标",
+            "Pass^k",
+            "LLM裁判",
+            "Eval",
+            "Calibrated Judge (κ >= 0.80)"
           ]
         },
         {
           "id": "ch-07-04",
-          "pillar": "react-loop-langgraph",
+          "pillar": "eval-reliability",
           "code": "7.4",
-          "title": "KV-Cache 前缀稳定与无状态外循环",
+          "title": "2026 五大核心基准：SWE-bench Pro、Terminal-Bench 4.1、τ-bench 与 BFCL",
           "estimatedMinutes": 5,
           "vaultCardNumber": 46,
-          "vaultCardTitle": "KV-Cache 命中率保护清单",
+          "vaultCardTitle": "2026 五大核心基准选型图",
           "keywords": [
-            "KV-Cache",
-            "Ralph Wiggum",
-            "Mask-Don't-Remove"
+            "基准测试",
+            "模型选型",
+            "成本效益",
+            "Benchmarks",
+            "SWE-Pro",
+            "Terminal-4.1",
+            "OSWorld-2",
+            "τ-bench"
           ]
         },
         {
           "id": "ch-07-05",
-          "pillar": "react-loop-langgraph",
+          "pillar": "eval-reliability",
           "code": "7.5",
-          "title": "LangGraph 状态图与 Reducer 归约机制",
+          "title": "输入输出 Guardrails：确定性验证门禁与只读测试隔离",
           "estimatedMinutes": 4,
           "vaultCardNumber": 47,
-          "vaultCardTitle": "StateGraph 与状态归约规范",
+          "vaultCardTitle": "确定性门禁与只读测试隔离",
           "keywords": [
-            "LangGraph",
-            "StateGraph",
-            "add_messages",
-            "v1.0"
+            "Guardrails",
+            "验证门禁",
+            "只读隔离",
+            "Host Gate",
+            "Read-Only Tests"
           ]
         },
         {
           "id": "ch-07-06",
-          "pillar": "react-loop-langgraph",
+          "pillar": "eval-reliability",
           "code": "7.6",
-          "title": "检查点持久化、interrupt() 与幂等防重放",
+          "title": "防范奖励黑客、基准污染与自动化 Diff 审计",
           "estimatedMinutes": 4,
           "vaultCardNumber": 48,
-          "vaultCardTitle": "PostgresSaver 与 interrupt() 规范",
+          "vaultCardTitle": "反奖励黑客与 Diff 审计",
           "keywords": [
-            "LangGraph",
-            "PostgresSaver",
-            "interrupt()"
+            "反奖励黑客",
+            "Diff审计",
+            "防污染",
+            "Anti-Reward-Hacking",
+            "RO Mount",
+            "Diff Audit",
+            "Held-Out"
           ]
         },
         {
           "id": "ch-07-07",
-          "pillar": "react-loop-langgraph",
+          "pillar": "eval-reliability",
           "code": "7.7",
-          "title": "Send 并行扇出、流式模式与步数上限",
-          "estimatedMinutes": 4,
+          "title": "故障恢复、降级兜底与全双工语音 Barge-In 稳定性",
+          "estimatedMinutes": 5,
           "vaultCardNumber": 49,
-          "vaultCardTitle": "Send 扇出与 recursion_limit",
+          "vaultCardTitle": "弹性降级与 5 步语音 Barge-In",
           "keywords": [
-            "LangGraph",
-            "Send",
-            "Functional API",
-            "recursion_limit"
+            "故障恢复",
+            "实时语音",
+            "BargeIn",
+            "Voice",
+            "WebRTC <200ms",
+            "5-Step Barge-In"
           ]
         }
       ]
     },
     {
-      "id": "pi-deepseek-harness",
-      "title": "PiAgent 与 DeepSeek 实践",
-      "tagline": "学习轻量工具内核、推理链续传与缓存降本方案",
-      "dataFile": "pi-deepseek-harness.json",
+      "id": "production-engineering",
+      "title": "生产级 Agent 工程",
+      "tagline": "落地代码隔离沙盒、OWASP 安全防护、CaMeL 隔离、成本优化与生产运维",
+      "dataFile": "production-engineering.json",
       "chapters": [
         {
           "id": "ch-08-01",
-          "pillar": "pi-deepseek-harness",
+          "pillar": "production-engineering",
           "code": "8.1",
-          "title": "PiAgent 极简四工具内核设计",
-          "estimatedMinutes": 4,
+          "title": "代码执行沙盒选型：Firecracker microVM vs gVisor 与代理换票",
+          "estimatedMinutes": 5,
           "vaultCardNumber": 50,
-          "vaultCardTitle": "PiAgent 极简内核与安全边界",
+          "vaultCardTitle": "沙盒选型与代理换票安全锁",
           "keywords": [
-            "PiAgent",
-            "Token"
+            "执行沙盒",
+            "Firecracker",
+            "密钥隔离",
+            "Sandbox",
+            "Firecracker vs gVisor",
+            "Proxy Swap"
           ]
         },
         {
           "id": "ch-08-02",
-          "pillar": "pi-deepseek-harness",
+          "pillar": "production-engineering",
           "code": "8.2",
-          "title": "JSONL 会话树、转向队列与压缩",
-          "estimatedMinutes": 4,
+          "title": "OWASP Agentic Top 10（ASI01–ASI10）威胁建模与权限最小化",
+          "estimatedMinutes": 5,
           "vaultCardNumber": 51,
-          "vaultCardTitle": "Pi 会话树与双队列机制",
+          "vaultCardTitle": "OWASP Agentic Top 10 防线表",
           "keywords": [
-            "pi-mono",
-            "earendil-works/pi",
-            "Pi Durable",
-            "JSONL"
+            "OWASP",
+            "威胁建模",
+            "权限最小化",
+            "OWASP 2026",
+            "ASI01–ASI10 Threat Modeling"
           ]
         },
         {
           "id": "ch-08-03",
-          "pillar": "pi-deepseek-harness",
+          "pillar": "production-engineering",
           "code": "8.3",
-          "title": "Pi 扩展机制、Codemode MCP 与多租户",
+          "title": "DeepMind CaMeL 双脑隔离与跨节点零信任污点追踪",
           "estimatedMinutes": 5,
           "vaultCardNumber": 52,
-          "vaultCardTitle": "Pi Extensions 与多租户隔离",
+          "vaultCardTitle": "CaMeL 双脑隔离与污点追踪",
           "keywords": [
-            "Pi Extensions",
-            "Codemode MCP",
-            "OpenClaw"
+            "CaMeL",
+            "防提示注入",
+            "污点追踪",
+            "P-LLM",
+            "Q-LLM",
+            "Cross-Node Taint"
           ]
         },
         {
           "id": "ch-08-04",
-          "pillar": "pi-deepseek-harness",
+          "pillar": "production-engineering",
           "code": "8.4",
-          "title": "架构选型：PiAgent 对比 LangGraph",
+          "title": "并发调度、限流背压与多租户运行时部署",
           "estimatedMinutes": 4,
           "vaultCardNumber": 53,
-          "vaultCardTitle": "PiAgent vs LangGraph 选型矩阵",
+          "vaultCardTitle": "多租户并发调度与背压清单",
           "keywords": [
-            "PiAgent",
-            "LangGraph",
-            "架构选型"
+            "并发调度",
+            "限流背压",
+            "多租户",
+            "Multi-Tenant",
+            "Bulkhead",
+            "Backpressure",
+            "Cancel"
           ]
         },
         {
           "id": "ch-08-05",
-          "pillar": "pi-deepseek-harness",
+          "pillar": "production-engineering",
           "code": "8.5",
-          "title": "DeepSeek 工具循环与 reasoning_content 续传",
+          "title": "生产成本优化：硬盘前缀缓存、延迟加载与 $/Solved Task 账本",
           "estimatedMinutes": 4,
           "vaultCardNumber": 54,
-          "vaultCardTitle": "DeepSeek 思考链续传规范",
+          "vaultCardTitle": "前缀缓存与 $/Solved Task 降本",
           "keywords": [
-            "DeepSeek",
-            "Harness",
-            "reasoning_content"
+            "成本优化",
+            "前缀缓存",
+            "延迟加载",
+            "FinOps",
+            "$",
+            "Solved Task",
+            "Prefix Cache"
           ]
         },
         {
           "id": "ch-08-06",
-          "pillar": "pi-deepseek-harness",
+          "pillar": "production-engineering",
           "code": "8.6",
-          "title": "前缀硬盘缓存与延迟加载降本",
-          "estimatedMinutes": 4,
+          "title": "2026 主流生产框架与 SDK 全景选型树（LangGraph / Claude / OpenAI / ADK / Pi）",
+          "estimatedMinutes": 5,
           "vaultCardNumber": 55,
-          "vaultCardTitle": "硬盘前缀缓存与 defer_loading",
+          "vaultCardTitle": "2026 主流框架与 SDK 选型树",
           "keywords": [
-            "DeepSeek",
-            "defer_loading"
+            "框架选型",
+            "SDK生态",
+            "架构决策",
+            "2026 SDKs",
+            "LangGraph",
+            "OpenAI",
+            "Claude",
+            "ADK"
           ]
         },
         {
           "id": "ch-08-07",
-          "pillar": "pi-deepseek-harness",
+          "pillar": "production-engineering",
           "code": "8.7",
-          "title": "DSML 标签容错解析与 strict 校验",
-          "estimatedMinutes": 4,
-          "vaultCardNumber": 56,
-          "vaultCardTitle": "DeepSeek 容错解析与 strict 模式",
-          "keywords": [
-            "DSML",
-            "DeepSeek",
-            "strict: true"
-          ]
-        }
-      ]
-    },
-    {
-      "id": "career-interview-arena",
-      "title": "工程师求职与面试",
-      "tagline": "评估能力短板、梳理架构选型与系统设计面试表达",
-      "dataFile": "career-interview-arena.json",
-      "chapters": [
-        {
-          "id": "ch-09-01",
-          "pillar": "career-interview-arena",
-          "code": "9.1",
-          "title": "Agent 工程师能力模型（L0–L3）",
-          "estimatedMinutes": 4,
-          "vaultCardNumber": 57,
-          "vaultCardTitle": "Agent 工程师 L0–L3 能力清单",
-          "keywords": [
-            "L0",
-            "L1",
-            "L2",
-            "L3",
-            "能力雷达"
-          ]
-        },
-        {
-          "id": "ch-09-02",
-          "pillar": "career-interview-arena",
-          "code": "9.2",
-          "title": "五维架构与框架选型决策树",
-          "estimatedMinutes": 4,
-          "vaultCardNumber": 58,
-          "vaultCardTitle": "Agent 框架与范式选型表",
-          "keywords": [
-            "Raw Loop",
-            "PiAgent",
-            "LangGraph",
-            "DeepSeek",
-            "MCP+Skills+A2A",
-            "Router",
-            "Copilot",
-            "Autopilot",
-            "Swarm Handoff",
-            "OpenAI Agents SDK",
-            "Claude Agent SDK",
-            "Google ADK",
-            "PydanticAI",
-            "Mastra",
-            "Vercel AI SDK",
-            "CrewAI",
-            "AG-UI"
-          ]
-        },
-        {
-          "id": "ch-09-03",
-          "pillar": "career-interview-arena",
-          "code": "9.3",
-          "title": "生产可观测性、Trace 与成本监控",
-          "estimatedMinutes": 4,
-          "vaultCardNumber": 59,
-          "vaultCardTitle": "Trace 日志与成本告警清单",
-          "keywords": [
-            "Trace",
-            "Token",
-            "prompt_cache_hit_tokens",
-            "成本账本",
-            "OpenTelemetry",
-            "gen_ai.provider.name",
-            "gen_ai.usage.cache_read.input_tokens",
-            "gen_ai.client.inference.operation.details"
-          ]
-        },
-        {
-          "id": "ch-09-04",
-          "pillar": "career-interview-arena",
-          "code": "9.4",
-          "title": "黄金评测集、确定性断言与回归 CI",
-          "estimatedMinutes": 4,
-          "vaultCardNumber": 60,
-          "vaultCardTitle": "Golden Dataset 与评测金字塔",
-          "keywords": [
-            "Golden Dataset",
-            "LLM-as-Judge",
-            "Pass^k",
-            "SWE-bench Pro",
-            "Terminal-Bench 4.1",
-            "OSWorld 2.0",
-            "τ-bench",
-            "BFCL",
-            "防奖励黑客"
-          ]
-        },
-        {
-          "id": "ch-09-05",
-          "pillar": "career-interview-arena",
-          "code": "9.5",
-          "title": "构建高含金量的 Agent 开源作品集",
-          "estimatedMinutes": 4,
-          "vaultCardNumber": 61,
-          "vaultCardTitle": "求职作品集必备验收清单",
-          "keywords": [
-            "Capstone",
-            "作品集",
-            "开源项目"
-          ]
-        },
-        {
-          "id": "ch-09-06",
-          "pillar": "career-interview-arena",
-          "code": "9.6",
-          "title": "Agent 面试常见编程题与边界处理",
+          "title": "持续运行监控、系统设计面试与生产事故复盘",
           "estimatedMinutes": 5,
-          "vaultCardNumber": 62,
-          "vaultCardTitle": "高频编程面试题检查清单",
+          "vaultCardNumber": 56,
+          "vaultCardTitle": "持续运维、系统设计与事故复盘",
           "keywords": [
-            "Live Coding",
-            "编程面试",
-            "ReAct",
-            "interrupt()"
-          ]
-        },
-        {
-          "id": "ch-09-07",
-          "pillar": "career-interview-arena",
-          "code": "9.7",
-          "title": "系统设计面试与事故复盘表达",
-          "estimatedMinutes": 4,
-          "vaultCardNumber": 63,
-          "vaultCardTitle": "SCORE × STAR 面试复盘框架",
-          "keywords": [
-            "Offer",
-            "SCORE",
-            "STAR"
+            "持续运维",
+            "系统设计",
+            "事故复盘",
+            "Ops",
+            "Career",
+            "5-Step System Design",
+            "SCORE"
           ]
         }
       ]

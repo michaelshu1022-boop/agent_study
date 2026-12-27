@@ -1,13 +1,13 @@
 import Foundation
 import Observation
 
-/// Main-actor observable state and lazily indexed bilingual search engine for Knowledge Notes (`#01`–`#63`).
+/// Main-actor observable state and lazily indexed bilingual search engine for Knowledge Notes (`#01`–`#56`).
 /// Builds and caches per-card search haystacks on demand when a search query is active so SwiftUI views
 /// read `filteredCards` and `metrics` directly at 120Hz with zero `.filter` work inside `var body`.
 @MainActor
 @Observable
 public final class CraftVaultStore {
-    /// Canonical 9 semantic tags matching all 9 curriculum unit JSONs 1:1.
+    /// Canonical semantic tags spanning all 8 curriculum unit JSONs.
     public static let canonicalTags: [String] = [
         "#协议规范", "#安全防护", "#状态机", "#架构选型",
         "#循环控制", "#状态图", "#轻量内核", "#缓存优化", "#求职面试"

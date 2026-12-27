@@ -121,7 +121,7 @@ public struct CapstoneEvaluationResult: Equatable, Hashable, Sendable {
     }
 }
 
-/// Pure, deterministic objective rubric evaluator for all 9 unit capstone projects.
+/// Pure, deterministic objective rubric evaluator for all 8 unit capstone projects.
 public enum CapstoneEvaluationEngine: Sendable {
     /// Minimum total checklist completion ratio required alongside 100% required checks.
     public static let verificationRatioThreshold: Double = 0.8

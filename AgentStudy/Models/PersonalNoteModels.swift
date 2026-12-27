@@ -152,7 +152,7 @@ public struct NoteCollection: Identifiable, Codable, Hashable, Sendable {
 
 /// Atomic persistence payload stored independently from `StudyProgressSnapshot`.
 public struct PersonalNotesSnapshot: Codable, Equatable, Sendable {
-    public static let currentSchemaVersion = 1
+    public static let currentSchemaVersion = 2
     public var schemaVersion: Int; public var notes: [PersonalNote]; public var collections: [NoteCollection]
     public var savedCardCollections: [Int: Set<UUID>]; public var updatedAt: Date
     public static var empty: PersonalNotesSnapshot { PersonalNotesSnapshot() }
@@ -169,6 +169,7 @@ public struct PersonalNotesSnapshot: Codable, Equatable, Sendable {
 
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
+        let decodedSchema = try c.decodeIfPresent(Int.self, forKey: .schemaVersion) ?? 1
         let cardCollections: [Int: Set<UUID>]
         if let raw = try? c.decodeIfPresent([String: Set<UUID>].self, forKey: .savedCardCollections) {
             cardCollections = raw.reduce(into: [:]) { acc, pair in
@@ -177,13 +178,18 @@ public struct PersonalNotesSnapshot: Codable, Equatable, Sendable {
         } else if let direct = try? c.decodeIfPresent([Int: Set<UUID>].self, forKey: .savedCardCollections) {
             cardCollections = direct.filter { !$0.value.isEmpty }
         } else { cardCollections = [:] }
-        self.init(
-            schemaVersion: try c.decodeIfPresent(Int.self, forKey: .schemaVersion) ?? Self.currentSchemaVersion,
+        let decoded = PersonalNotesSnapshot(
+            schemaVersion: decodedSchema,
             notes: try c.decodeIfPresent([PersonalNote].self, forKey: .notes) ?? [],
             collections: try c.decodeIfPresent([NoteCollection].self, forKey: .collections) ?? [],
             savedCardCollections: cardCollections,
             updatedAt: try c.decodeIfPresent(Date.self, forKey: .updatedAt) ?? .now
         )
+        if decodedSchema < Self.currentSchemaVersion {
+            self = CurriculumMigrationEngine.migratePersonalNotesSnapshot(decoded)
+        } else {
+            self = decoded
+        }
     }
 
     public func encode(to encoder: Encoder) throws {

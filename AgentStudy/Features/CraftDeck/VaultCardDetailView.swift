@@ -153,7 +153,7 @@ public struct VaultCardDetailView: View {
                 Label("知识笔记暂不可用", systemImage: "exclamationmark.triangle.fill")
                     .font(SharedTypography.cardTitle).foregroundStyle(SharedDesignTokens.inkPrimary)
             } description: {
-                Text(appState.curriculumLoadMessage ?? "本地 63 张知识卡尚未加载，请重试。")
+                Text(appState.curriculumLoadMessage ?? "本地 56 张知识卡尚未加载，请重试。")
                     .font(SharedTypography.subheadline).foregroundStyle(SharedDesignTokens.inkSecondary).multilineTextAlignment(.center)
             } actions: {
                 terracottaActionButton(
@@ -165,7 +165,7 @@ public struct VaultCardDetailView: View {
         } else {
             ContentUnavailableView(
                 "未找到该知识卡", systemImage: "doc.questionmark",
-                description: Text("请返回知识笔记列表重新选择有效的 #01–#63 知识卡。")
+                description: Text("请返回知识笔记列表重新选择有效的 #01–#56 知识卡。")
             )
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         }

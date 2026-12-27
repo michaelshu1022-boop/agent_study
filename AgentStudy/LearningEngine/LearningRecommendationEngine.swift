@@ -29,7 +29,7 @@ public struct LearningRecommendation: Hashable, Identifiable, Sendable {
     }
 }
 
-/// Aggregated mastery summary for one of the 9 curriculum units.
+/// Aggregated mastery summary for one of the 8 curriculum units.
 public struct PillarMasterySummary: Hashable, Identifiable, Sendable {
     public let pillar: PillarID
     public let completedLessons: Int
@@ -200,7 +200,7 @@ public struct LearningRecommendationEngine: Sendable {
     }
 
     /// Bottom-up P8 Fog-of-War unlock contract along `PillarID.learningOrder`:
-    /// Index 0 (`.reactLoopLangGraph`) is always unlocked; any unit with >= 1 completed chapter, skipped, or exam >= 70
+    /// Index 0 (`.llmFoundations`) is always unlocked; any unit with >= 1 completed chapter, skipped, or exam >= 70
     /// is always unlocked; otherwise unlocks when predecessor `learningOrder[idx - 1]` is mastered.
     public func isPillarUnlocked(_ pillar: PillarID, input: DailyLearningPlanInput) -> Bool {
         let idx = pillar.learningOrderIndex
@@ -263,7 +263,7 @@ public struct LearningRecommendationEngine: Sendable {
 
     private func shouldUseActivePillar(input: DailyLearningPlanInput, worldsByPillar: [PillarID: WorldSummary]) -> Bool {
         let activeDone = (worldsByPillar[input.activePillar]?.chapters ?? []).contains { input.completedChapterIDs.contains($0.id) }
-        return activeDone || input.activePillar != .mcp || !input.completedChapterIDs.isEmpty
+        return activeDone || input.activePillar != .llmFoundations || !input.completedChapterIDs.isEmpty
     }
 
     private func countOverdueFlashcards(input: DailyLearningPlanInput) -> Int {

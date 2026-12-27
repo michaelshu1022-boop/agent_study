@@ -246,7 +246,7 @@ internal struct WindingSkillPathView: View {
                 nextStepButton(
                     title: "前往面试备考",
                     symbolName: "briefcase.fill",
-                    accent: PathUnitVisualPalette.palette(for: .careerInterviewArena).readableForeground(for: colorScheme),
+                    accent: PathUnitVisualPalette.palette(for: .productionEngineering).readableForeground(for: colorScheme),
                     action: onOpenCareerArena
                 )
             }

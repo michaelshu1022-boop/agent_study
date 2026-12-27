@@ -53,7 +53,7 @@ public enum SharedDesignTokens: Sendable {
             : .spring(response: 0.28, dampingFraction: 0.82)
     }
 
-    // MARK: - Arc Fluid Space Palette (9 Worlds)
+    // MARK: - Arc Fluid Space Palette (8 Units + Legacy Aliases)
     public struct WorldSpacePalette: Sendable, Equatable {
         public let bezelStart: Color
         public let bezelEnd: Color
@@ -74,62 +74,56 @@ public enum SharedDesignTokens: Sendable {
         }
     }
 
-    /// Resolves the Arc fluid space bezel palette for any pillar identifier.
+    /// Resolves the space bezel palette for any canonical 8-unit key or legacy v2 rawValue alias.
     public static func spacePalette(for themeKey: String) -> WorldSpacePalette {
         switch themeKey {
-        case "mcp":
+        case "llm-foundations":
             WorldSpacePalette(
                 bezelStart: Color("Space01MCPStart"),
                 bezelEnd: Color("Space01MCPEnd"),
                 accent: Color("Space01MCPAccent")
             )
-        case "skills":
-            WorldSpacePalette(
-                bezelStart: Color("Space02SkillsStart"),
-                bezelEnd: Color("Space02SkillsEnd"),
-                accent: Color("Space02SkillsAccent")
-            )
-        case "a2a":
-            WorldSpacePalette(
-                bezelStart: Color("Space03A2AStart"),
-                bezelEnd: Color("Space03A2AEnd"),
-                accent: Color("Space03A2AAccent")
-            )
-        case "agent-harness":
-            WorldSpacePalette(
-                bezelStart: Color("Space04HarnessStart"),
-                bezelEnd: Color("Space04HarnessEnd"),
-                accent: Color("Space04HarnessAccent")
-            )
-        case "multi-agent":
-            WorldSpacePalette(
-                bezelStart: Color("Space05MultiAgentStart"),
-                bezelEnd: Color("Space05MultiAgentEnd"),
-                accent: Color("Space05MultiAgentAccent")
-            )
-        case "frontier-topics":
-            WorldSpacePalette(
-                bezelStart: Color("Space06FrontierStart"),
-                bezelEnd: Color("Space06FrontierEnd"),
-                accent: Color("Space06FrontierAccent")
-            )
-        case "react-loop-langgraph":
+        case "agent-core":
             WorldSpacePalette(
                 bezelStart: Color("Space07LangGraphStart"),
                 bezelEnd: Color("Space07LangGraphEnd"),
                 accent: Color("Space07LangGraphAccent")
             )
-        case "pi-deepseek-harness":
+        case "tools-environment", "mcp", "skills":
+            WorldSpacePalette(
+                bezelStart: Color("Space02SkillsStart"),
+                bezelEnd: Color("Space02SkillsEnd"),
+                accent: Color("Space02SkillsAccent")
+            )
+        case "memory-context":
             WorldSpacePalette(
                 bezelStart: Color("Space08PiDeepSeekStart"),
                 bezelEnd: Color("Space08PiDeepSeekEnd"),
                 accent: Color("Space08PiDeepSeekAccent")
             )
-        case "career-interview-arena":
+        case "agentic-workflow", "react-loop-langgraph":
             WorldSpacePalette(
-                bezelStart: Color("Space09CareerStart"),
-                bezelEnd: Color("Space09CareerEnd"),
-                accent: Color("Space09CareerAccent")
+                bezelStart: Color("Space04HarnessStart"),
+                bezelEnd: Color("Space04HarnessEnd"),
+                accent: Color("Space04HarnessAccent")
+            )
+        case "multi-agent-systems", "a2a", "multi-agent":
+            WorldSpacePalette(
+                bezelStart: Color("Space03A2AStart"),
+                bezelEnd: Color("Space03A2AEnd"),
+                accent: Color("Space03A2AAccent")
+            )
+        case "eval-reliability", "agent-harness":
+            WorldSpacePalette(
+                bezelStart: Color("Space05MultiAgentStart"),
+                bezelEnd: Color("Space05MultiAgentEnd"),
+                accent: Color("Space05MultiAgentAccent")
+            )
+        case "production-engineering", "frontier-topics", "pi-deepseek-harness", "career-interview-arena":
+            WorldSpacePalette(
+                bezelStart: Color("Space06FrontierStart"),
+                bezelEnd: Color("Space06FrontierEnd"),
+                accent: Color("Space06FrontierAccent")
             )
         default:
             WorldSpacePalette(

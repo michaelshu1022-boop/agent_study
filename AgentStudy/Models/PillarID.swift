@@ -1,31 +1,29 @@
 import Foundation
 
-/// Canonical 9 curriculum units spanning Stage 1 (Core Protocol Foundations),
-/// Stage 2 (Systems Engineering & Frontier), and Stage 3 (Production Frameworks & Career Prep).
+/// Canonical 8 curriculum units for the Agent Engineering Roadmap spanning
+/// Stage 1 (基础与核心, Units 1–4), Stage 2 (编排与协同, Units 5–6), and Stage 3 (评估与生产, Units 7–8).
 public enum PillarID: String, CaseIterable, Codable, Hashable, Identifiable, Sendable {
-    case mcp = "mcp"
-    case skills = "skills"
-    case a2a = "a2a"
-    case agentHarness = "agent-harness"
-    case multiAgent = "multi-agent"
-    case frontierTopics = "frontier-topics"
-    case reactLoopLangGraph = "react-loop-langgraph"
-    case piDeepSeekHarness = "pi-deepseek-harness"
-    case careerInterviewArena = "career-interview-arena"
+    case llmFoundations = "llm-foundations"
+    case agentCore = "agent-core"
+    case toolsEnvironment = "tools-environment"
+    case memoryContext = "memory-context"
+    case agenticWorkflow = "agentic-workflow"
+    case multiAgentSystems = "multi-agent-systems"
+    case evalReliability = "eval-reliability"
+    case productionEngineering = "production-engineering"
 
     public var id: String { rawValue }
 
     public var worldNumber: Int {
         switch self {
-        case .mcp: 1
-        case .skills: 2
-        case .a2a: 3
-        case .agentHarness: 4
-        case .multiAgent: 5
-        case .frontierTopics: 6
-        case .reactLoopLangGraph: 7
-        case .piDeepSeekHarness: 8
-        case .careerInterviewArena: 9
+        case .llmFoundations: 1
+        case .agentCore: 2
+        case .toolsEnvironment: 3
+        case .memoryContext: 4
+        case .agenticWorkflow: 5
+        case .multiAgentSystems: 6
+        case .evalReliability: 7
+        case .productionEngineering: 8
         }
     }
 
@@ -35,85 +33,131 @@ public enum PillarID: String, CaseIterable, Codable, Hashable, Identifiable, Sen
 
     public var shortTitle: String {
         switch self {
-        case .mcp: "MCP 工具协议"
-        case .skills: "Skills 技能规范"
-        case .a2a: "A2A 多智能体通信"
-        case .agentHarness: "Agent 运行控制与沙箱"
-        case .multiAgent: "多智能体协作架构"
-        case .frontierTopics: "前沿技术与安全防护"
-        case .reactLoopLangGraph: "ReAct 循环与 LangGraph"
-        case .piDeepSeekHarness: "PiAgent 与 DeepSeek 实践"
-        case .careerInterviewArena: "工程师求职与面试"
+        case .llmFoundations: "LLM 基础"
+        case .agentCore: "Agent 核心架构"
+        case .toolsEnvironment: "工具与环境交互"
+        case .memoryContext: "记忆与上下文工程"
+        case .agenticWorkflow: "智能体工作流"
+        case .multiAgentSystems: "多智能体协同"
+        case .evalReliability: "评估与可靠性"
+        case .productionEngineering: "生产级 Agent 工程"
+        }
+    }
+
+    public var englishSubtitle: String {
+        switch self {
+        case .llmFoundations: "01 · LLM Foundations"
+        case .agentCore: "02 · Agent Core Architecture"
+        case .toolsEnvironment: "03 · Tools & Environment"
+        case .memoryContext: "04 · Memory & Context Engineering"
+        case .agenticWorkflow: "05 · Agentic Workflow"
+        case .multiAgentSystems: "06 · Multi-Agent Systems"
+        case .evalReliability: "07 · Agent Evaluation & Reliability"
+        case .productionEngineering: "08 · Production Agent Engineering"
+        }
+    }
+
+    public var tierBadgeTitle: String {
+        switch self {
+        case .llmFoundations: "基础必修"
+        case .agentCore, .toolsEnvironment, .memoryContext: "核心必修"
+        case .agenticWorkflow, .multiAgentSystems: "进阶编排"
+        case .evalReliability, .productionEngineering: "生产工程"
         }
     }
 
     public var conciseSummary: String {
         switch self {
-        case .mcp: "学习让模型安全调用外部工具与数据"
-        case .skills: "用标准技能文档按需加载工程规范与脚本"
-        case .a2a: "掌握跨系统智能体发现、任务状态与异步协作"
-        case .agentHarness: "构建可控循环、隔离沙箱、验证门禁与评测体系"
-        case .multiAgent: "设计分工编排、交接契约、工作区隔离与防死循环机制"
-        case .frontierTopics: "掌握 GUI 操作、持久化运行、实时语音与防提示词注入"
-        case .reactLoopLangGraph: "掌握有界循环工程、前缀缓存优化与状态图持久化"
-        case .piDeepSeekHarness: "学习轻量工具内核、推理链续传与缓存降本方案"
-        case .careerInterviewArena: "评估能力短板、梳理架构选型与系统设计面试表达"
+        case .llmFoundations: "理解 Token 计费、上下文窗口、提示词角色边界与结构化输出"
+        case .agentCore: "掌握 ReAct 推理循环、Tool Calling 协议、有界熔断与状态管理"
+        case .toolsEnvironment: "掌握 Function Calling、MCP 协议、Agent Skills 与代码及浏览器环境交互"
+        case .memoryContext: "掌握上下文压缩、KV-Cache 前缀优化、四层记忆架构与持久化状态"
+        case .agenticWorkflow: "设计路由分流、反思优化、LangGraph 状态图、人工审批与持久化执行"
+        case .multiAgentSystems: "掌握多智能体选型、Swarm 接力、A2A 协议、工作区隔离与防循环机制"
+        case .evalReliability: "搭建 OTel 可观测性、轨迹与 Pass^k 评测、核心基准与输出安全门禁"
+        case .productionEngineering: "落地代码隔离沙盒、OWASP 安全防护、CaMeL 隔离、成本优化与生产运维"
         }
     }
 
     public var symbolName: String {
         switch self {
-        case .mcp: "powerplug.fill"
-        case .skills: "books.vertical.fill"
-        case .a2a: "arrow.left.arrow.right.circle.fill"
-        case .agentHarness: "shield.lefthalf.filled"
-        case .multiAgent: "person.3.sequence.fill"
-        case .frontierTopics: "sparkles"
-        case .reactLoopLangGraph: "point.3.connected.trianglepath.dotted"
-        case .piDeepSeekHarness: "cpu.fill"
-        case .careerInterviewArena: "briefcase.fill"
+        case .llmFoundations: "cpu.fill"
+        case .agentCore: "arrow.triangle.2.circlepath.circle.fill"
+        case .toolsEnvironment: "wrench.and.screwdriver.fill"
+        case .memoryContext: "memorychip.fill"
+        case .agenticWorkflow: "point.3.connected.trianglepath.dotted"
+        case .multiAgentSystems: "person.3.sequence.fill"
+        case .evalReliability: "checkmark.shield.fill"
+        case .productionEngineering: "server.rack"
         }
     }
 
     public var actLabel: String {
-        switch self {
-        case .mcp, .skills, .a2a:
-            "第 1 阶段 · 核心协议基础"
-        case .agentHarness, .multiAgent, .frontierTopics:
-            "第 2 阶段 · 系统工程与前沿"
-        case .reactLoopLangGraph, .piDeepSeekHarness, .careerInterviewArena:
-            "第 3 阶段 · 生产框架与求职"
+        switch learningStageIndex {
+        case 1: "第 1 阶段 · 基础与核心"
+        case 2: "第 2 阶段 · 编排与协同"
+        default: "第 3 阶段 · 评估与生产"
         }
     }
 
-    /// Canonical bottom-up L0–L8 learning progression aligned with the systematic Agent engineering path:
-    /// core loop & protocols → runtime control & collaboration → model exoskeleton, frontier & delivery.
-    public static let learningOrder: [PillarID] = [
-        // Stage 1: 核心循环与协议 (L0–L3)
-        .reactLoopLangGraph, .mcp, .skills,
-        // Stage 2: 运行控制与协作 (L2–L5)
-        .agentHarness, .a2a, .multiAgent,
-        // Stage 3: 进阶实践与工程交付 (L4–L8)
-        .piDeepSeekHarness, .frontierTopics, .careerInterviewArena
-    ]
+    /// Canonical bottom-up 8-unit learning progression (`allCases == learningOrder`).
+    public static let learningOrder: [PillarID] = allCases
 
     public var learningOrderIndex: Int {
-        Self.learningOrder.firstIndex(of: self) ?? 0
+        worldNumber - 1
     }
 
+    /// Three-stage progression grouped 4 + 2 + 2:
+    /// Stage 1 (Units 1–4), Stage 2 (Units 5–6), Stage 3 (Units 7–8).
     public var learningStageIndex: Int {
-        (learningOrderIndex / 3) + 1
+        switch self {
+        case .llmFoundations, .agentCore, .toolsEnvironment, .memoryContext: 1
+        case .agenticWorkflow, .multiAgentSystems: 2
+        case .evalReliability, .productionEngineering: 3
+        }
     }
 
     public var learningStageTitle: String {
         switch learningStageIndex {
-        case 1: return "核心循环与协议"
-        case 2: return "运行控制与协作"
-        default: return "进阶实践与工程交付"
+        case 1: "基础与核心"
+        case 2: "编排与协同"
+        default: "评估与生产"
         }
     }
 
     public var learningUnitLabel: String {
         "第 \(learningOrderIndex + 1) 单元"
+    }
+
+    /// Losslessly resolves all 8 canonical v3 rawValues and all 9 legacy v2 rawValues.
+    public static func migrating(rawValue: String) -> PillarID? {
+        if let canonical = PillarID(rawValue: rawValue) {
+            return canonical
+        }
+        switch rawValue {
+        case "mcp", "skills":
+            return .toolsEnvironment
+        case "a2a", "multi-agent":
+            return .multiAgentSystems
+        case "agent-harness":
+            return .evalReliability
+        case "react-loop-langgraph":
+            return .agenticWorkflow
+        case "frontier-topics", "pi-deepseek-harness", "career-interview-arena":
+            return .productionEngineering
+        default:
+            return nil
+        }
+    }
+
+    public init(from decoder: Decoder) throws {
+        let container = try decoder.singleValueContainer()
+        let raw = try container.decode(String.self)
+        self = Self.migrating(rawValue: raw) ?? .llmFoundations
+    }
+
+    public func encode(to encoder: Encoder) throws {
+        var container = encoder.singleValueContainer()
+        try container.encode(rawValue)
     }
 }

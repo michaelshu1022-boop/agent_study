@@ -19,7 +19,7 @@ public struct CurriculumUpdateSheetView: View {
     @State private var remoteConfig: RemoteCurriculumManifestConfig
 
     public init(
-        activePillar: PillarID = .mcp,
+        activePillar: PillarID = .llmFoundations,
         checker: any CurriculumUpdateChecking = OfflineCurriculumUpdateChecker(),
         initialConfig: RemoteCurriculumManifestConfig? = nil
     ) {

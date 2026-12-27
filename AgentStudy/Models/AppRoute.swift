@@ -21,7 +21,7 @@ public enum PrimaryTab: String, CaseIterable, Hashable, Identifiable, Sendable {
 
     public var accessibilityLabel: String {
         switch self {
-        case .pathMap: "课程路线，浏览全部学习单元"
+        case .pathMap: "课程路线，浏览全部 8 个学习单元"
         case .practiceLab: "专项练习，闪卡间隔复习与互动实验"
         case .craftVault: "知识笔记，检索与收藏课程卡片"
         case .profile: "我的成长，查看掌握进度、节奏与设置"

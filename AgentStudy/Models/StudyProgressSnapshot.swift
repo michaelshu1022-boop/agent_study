@@ -1,6 +1,6 @@
 import Foundation
 
-/// Mastery progression state for collectible Craft Vault cards (`#01`–`#63`).
+/// Mastery progression state for collectible Craft Vault cards (`#01`–`#56`).
 public enum CardMasteryLevel: String, CaseIterable, Codable, Hashable, Sendable {
     case unseen
     case learning
@@ -25,7 +25,7 @@ public enum CardMasteryLevel: String, CaseIterable, Codable, Hashable, Sendable 
 
 /// Versioned local study progress snapshot persisted atomically to UTF-8 JSON.
 public struct StudyProgressSnapshot: Codable, Hashable, Sendable {
-    public static let currentSchemaVersion = 2
+    public static let currentSchemaVersion = 3
     public static let maxFreezeShields = 2
 
     public let schemaVersion: Int
@@ -62,7 +62,7 @@ public struct StudyProgressSnapshot: Codable, Hashable, Sendable {
         masteredCardNumbers: Set<Int> = [],
         streakDays: Int = 0,
         freezeShields: Int = 1,
-        activePillar: PillarID = .mcp,
+        activePillar: PillarID = .llmFoundations,
         lastStudiedChapterID: String? = nil,
         lastStudyDayKey: String? = nil,
         updatedAt: Date = .now,
@@ -124,69 +124,87 @@ public struct StudyProgressSnapshot: Codable, Hashable, Sendable {
         case completedCapstoneChecks
     }
 
+    private struct DiagnosticScoreProbe: Decodable {
+        let diagnosticScoreByPillar: [String: Double]?
+    }
+
     public init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
-        let decodedSchema = try container.decodeIfPresent(Int.self, forKey: .schemaVersion)
-        let decodedCompleted = try container.decodeIfPresent(Set<String>.self, forKey: .completedChapterIDs)
-        let decodedUnlocked = try container.decodeIfPresent(Set<Int>.self, forKey: .unlockedCardNumbers)
-        let decodedFavorites = try container.decodeIfPresent(Set<Int>.self, forKey: .favoriteCardNumbers)
-        let decodedMastered = try container.decodeIfPresent(Set<Int>.self, forKey: .masteredCardNumbers)
-        let decodedStreak = try container.decodeIfPresent(Int.self, forKey: .streakDays)
-        let decodedShields = try container.decodeIfPresent(Int.self, forKey: .freezeShields)
-        let decodedPillar = try container.decodeIfPresent(PillarID.self, forKey: .activePillar)
-        let decodedLastChapter = try container.decodeIfPresent(String.self, forKey: .lastStudiedChapterID)
+        let decodedSchema = try container.decodeIfPresent(Int.self, forKey: .schemaVersion) ?? 1
+        var completed = try container.decodeIfPresent(Set<String>.self, forKey: .completedChapterIDs) ?? []
+        var unlocked = try container.decodeIfPresent(Set<Int>.self, forKey: .unlockedCardNumbers) ?? []
+        var favorites = try container.decodeIfPresent(Set<Int>.self, forKey: .favoriteCardNumbers) ?? []
+        var mastered = try container.decodeIfPresent(Set<Int>.self, forKey: .masteredCardNumbers) ?? []
+        let decodedStreak = try container.decodeIfPresent(Int.self, forKey: .streakDays) ?? 0
+        let decodedShields = try container.decodeIfPresent(Int.self, forKey: .freezeShields) ?? 1
+        let decodedPillar = try container.decodeIfPresent(PillarID.self, forKey: .activePillar) ?? .llmFoundations
+        var lastChapter = try container.decodeIfPresent(String.self, forKey: .lastStudiedChapterID)
         let decodedLastDayKey = try container.decodeIfPresent(String.self, forKey: .lastStudyDayKey)
-        let decodedUpdatedAt = try container.decodeIfPresent(Date.self, forKey: .updatedAt)
-        let decodedFSRSStates = try container.decodeIfPresent([String: FSRSCardState].self, forKey: .fsrsCardStates)
-        let decodedLedger = try container.decodeIfPresent(DailyReviewLedger.self, forKey: .dailyReviewLedger)
-        let decodedSnooze = try container.decodeIfPresent(Bool.self, forKey: .weekendShieldSnooze)
-        let decodedAuditIDs = try container.decodeIfPresent(Set<String>.self, forKey: .careerSelfAuditIDs)
-        let decodedProfile = try container.decodeIfPresent(LearnerProfile.self, forKey: .learnerProfile)
-        let decodedMastery = try container.decodeIfPresent([String: SkillMasteryState].self, forKey: .skillMasteryStates)
-        let decodedAttempts = try container.decodeIfPresent([LearningAttemptRecord].self, forKey: .attemptRecords)
-        let decodedSkipped = try container.decodeIfPresent(Set<PillarID>.self, forKey: .skippedUnitPillars)
-        let decodedCapstoneChecks = try container.decodeIfPresent(
+        let decodedUpdatedAt = try container.decodeIfPresent(Date.self, forKey: .updatedAt) ?? .now
+        var fsrsStates = try container.decodeIfPresent([String: FSRSCardState].self, forKey: .fsrsCardStates) ?? [:]
+        var ledger = try container.decodeIfPresent(DailyReviewLedger.self, forKey: .dailyReviewLedger)
+        let decodedSnooze = try container.decodeIfPresent(Bool.self, forKey: .weekendShieldSnooze) ?? false
+        let decodedAuditIDs = try container.decodeIfPresent(Set<String>.self, forKey: .careerSelfAuditIDs) ?? []
+        var profile = try container.decodeIfPresent(LearnerProfile.self, forKey: .learnerProfile) ?? .default
+        var masteryStates = try container.decodeIfPresent([String: SkillMasteryState].self, forKey: .skillMasteryStates) ?? [:]
+        var attempts = try container.decodeIfPresent([LearningAttemptRecord].self, forKey: .attemptRecords) ?? []
+        let decodedSkipped = try container.decodeIfPresent(Set<PillarID>.self, forKey: .skippedUnitPillars) ?? []
+        var capstoneChecks = try container.decodeIfPresent(
             [String: Set<String>].self,
             forKey: .completedCapstoneChecks
-        )
+        ) ?? [:]
 
         let decodedExamScores: [PillarID: Int]
         if let rawExamMap = try? container.decodeIfPresent([String: Int].self, forKey: .unitExamScores) {
-            var mapped: [PillarID: Int] = [:]
-            for (rawKey, score) in rawExamMap {
-                if let pillar = PillarID(rawValue: rawKey) {
-                    mapped[pillar] = min(100, max(0, score))
-                }
-            }
-            decodedExamScores = mapped
+            decodedExamScores = CurriculumMigrationEngine.migrateUnitExamScores(rawExamMap)
         } else if let directExamMap = try? container.decodeIfPresent([PillarID: Int].self, forKey: .unitExamScores) {
             decodedExamScores = Self.sanitizedExamScores(directExamMap)
         } else {
             decodedExamScores = [:]
         }
 
+        if let rawDiag = try? container.decodeIfPresent(DiagnosticScoreProbe.self, forKey: .learnerProfile)?.diagnosticScoreByPillar {
+            let migratedDiag = CurriculumMigrationEngine.migrateDiagnosticScores(rawDiag)
+            if !migratedDiag.isEmpty {
+                profile.diagnosticScoreByPillar = migratedDiag
+            }
+        }
+
+        if decodedSchema < Self.currentSchemaVersion {
+            completed = CurriculumMigrationEngine.migrateChapterIDs(completed)
+            unlocked = CurriculumMigrationEngine.migrateCardNumbers(unlocked)
+            favorites = CurriculumMigrationEngine.migrateCardNumbers(favorites)
+            mastered = CurriculumMigrationEngine.migrateCardNumbers(mastered)
+            lastChapter = lastChapter.map(CurriculumMigrationEngine.migrateChapterID)
+            fsrsStates = CurriculumMigrationEngine.migrateFSRSCardStates(fsrsStates)
+            ledger = CurriculumMigrationEngine.migrateDailyReviewLedger(ledger)
+            masteryStates = CurriculumMigrationEngine.migrateSkillMasteryStates(masteryStates)
+            attempts = CurriculumMigrationEngine.migrateAttemptRecords(attempts)
+            capstoneChecks = CurriculumMigrationEngine.migrateCapstoneChecks(capstoneChecks)
+        }
+
         self.init(
-            schemaVersion: decodedSchema ?? Self.currentSchemaVersion,
-            completedChapterIDs: decodedCompleted ?? [],
-            unlockedCardNumbers: decodedUnlocked ?? [],
-            favoriteCardNumbers: decodedFavorites ?? [],
-            masteredCardNumbers: decodedMastered ?? [],
-            streakDays: decodedStreak ?? 0,
-            freezeShields: decodedShields ?? 1,
-            activePillar: decodedPillar ?? .mcp,
-            lastStudiedChapterID: decodedLastChapter,
+            schemaVersion: max(decodedSchema, Self.currentSchemaVersion),
+            completedChapterIDs: completed,
+            unlockedCardNumbers: unlocked,
+            favoriteCardNumbers: favorites,
+            masteredCardNumbers: mastered,
+            streakDays: decodedStreak,
+            freezeShields: decodedShields,
+            activePillar: decodedPillar,
+            lastStudiedChapterID: lastChapter,
             lastStudyDayKey: decodedLastDayKey,
-            updatedAt: decodedUpdatedAt ?? .now,
-            fsrsCardStates: decodedFSRSStates ?? [:],
-            dailyReviewLedger: decodedLedger,
-            weekendShieldSnooze: decodedSnooze ?? false,
-            careerSelfAuditIDs: decodedAuditIDs ?? [],
-            learnerProfile: decodedProfile ?? .default,
-            skillMasteryStates: decodedMastery ?? [:],
-            attemptRecords: decodedAttempts ?? [],
-            skippedUnitPillars: decodedSkipped ?? [],
+            updatedAt: decodedUpdatedAt,
+            fsrsCardStates: fsrsStates,
+            dailyReviewLedger: ledger,
+            weekendShieldSnooze: decodedSnooze,
+            careerSelfAuditIDs: decodedAuditIDs,
+            learnerProfile: profile,
+            skillMasteryStates: masteryStates,
+            attemptRecords: attempts,
+            skippedUnitPillars: decodedSkipped,
             unitExamScores: decodedExamScores,
-            completedCapstoneChecks: decodedCapstoneChecks ?? [:]
+            completedCapstoneChecks: capstoneChecks
         )
     }
 

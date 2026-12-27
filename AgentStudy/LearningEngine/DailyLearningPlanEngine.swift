@@ -186,7 +186,7 @@ public struct DailyLearningPlanEngine: Sendable {
     private func shouldPrioritizeActivePillar(input: DailyLearningPlanInput, worldsByPillar: [PillarID: WorldSummary]) -> Bool {
         let activeChapters = worldsByPillar[input.activePillar]?.chapters ?? []
         if activeChapters.contains(where: { input.completedChapterIDs.contains($0.id) }) { return true }
-        return input.activePillar != .mcp || !input.completedChapterIDs.isEmpty || input.profile.hasCompletedOnboardingDiagnostic
+        return input.activePillar != .llmFoundations || !input.completedChapterIDs.isEmpty || input.profile.hasCompletedOnboardingDiagnostic
     }
 
     private func resolveFocusPillar(from input: DailyLearningPlanInput, nextLesson: ChapterIndexEntry?) -> PillarID {
@@ -199,7 +199,7 @@ public struct DailyLearningPlanEngine: Sendable {
         }
         if recommendationEngine.isPillarUnlocked(input.activePillar, input: input),
            !input.skippedUnitPillars.contains(input.activePillar),
-           (!input.completedChapterIDs.isEmpty || input.activePillar != .mcp) {
+           (!input.completedChapterIDs.isEmpty || input.activePillar != .llmFoundations) {
             return input.activePillar
         }
         if let firstUnlocked = PillarID.learningOrder.first(where: {

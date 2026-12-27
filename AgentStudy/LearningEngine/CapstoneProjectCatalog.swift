@@ -1,21 +1,20 @@
 import Foundation
 
-/// Curated catalog of 9 deliverable 2026 Agent engineering capstone projects
+/// Curated catalog of 8 deliverable 2026 Agent engineering capstone projects
 /// strictly aligned with `PillarID.learningOrder`.
 public enum CapstoneProjectCatalog: Sendable {
     public static let allProjects: [CapstoneProjectSpec] = PillarID.learningOrder.map { project(for: $0) }
 
     public static func project(for pillar: PillarID) -> CapstoneProjectSpec {
         switch pillar {
-        case .reactLoopLangGraph: reactLoopLangGraphProject
-        case .mcp: mcpProject
-        case .skills: skillsProject
-        case .agentHarness: agentHarnessProject
-        case .a2a: a2aProject
-        case .multiAgent: multiAgentProject
-        case .piDeepSeekHarness: piDeepSeekHarnessProject
-        case .frontierTopics: frontierTopicsProject
-        case .careerInterviewArena: careerInterviewArenaProject
+        case .llmFoundations: llmFoundationsProject
+        case .agentCore: agentCoreProject
+        case .toolsEnvironment: toolsEnvironmentProject
+        case .memoryContext: memoryContextProject
+        case .agenticWorkflow: agenticWorkflowProject
+        case .multiAgentSystems: multiAgentSystemsProject
+        case .evalReliability: evalReliabilityProject
+        case .productionEngineering: productionEngineeringProject
         }
     }
 
@@ -29,372 +28,331 @@ public enum CapstoneProjectCatalog: Sendable {
         CapstoneCheckItem(id: id, title: title, verificationHint: hint, isRequired: required)
     }
 
-    // MARK: - Unit 1: ReAct + LangGraph v1.x
+    // MARK: - Unit 1: LLM Foundations
 
-    private static let reactLoopLangGraphProject = CapstoneProjectSpec(
-        id: "capstone-react-langgraph",
-        pillar: .reactLoopLangGraph,
-        title: "有状态 ReAct + LangGraph v1.x 任务 Agent",
-        deliverableSummary: "搭建支持 Checkpointer 持久化续跑、高风险动作前动态 interrupt() 人工确认、以及最大步数与重复调用熔断的生产级任务 Agent。",
-        architectureStack: ["LangGraph v1.x", "StateGraph", "Checkpointer", "interrupt()"],
-        estimatedHours: 4,
-        checklist: [
-            check(
-                "lg-checkpointer-resume",
-                "Checkpointer 断点持久化与按 thread_id 续跑",
-                "中途终止进程后使用同一 thread_id 重启，能从最近节点继续执行而非从头重跑。"
-            ),
-            check(
-                "lg-interrupt-approval",
-                "动态 interrupt() 人工确认与幂等重放",
-                "在写入或外部变更工具前暂停等待人工批准，恢复执行时不会重复触发已完成的副作用。"
-            ),
-            check(
-                "lg-loop-breaker",
-                "最大步数上限与重复工具调用死循环熔断",
-                "注入连续报错的工具响应，验证 Agent 在触发步数或重复阈值后安全降级退出。"
-            ),
-            check(
-                "lg-time-travel",
-                "Time-Travel 状态回溯与分支重试",
-                "从历史 Checkpoint 修改状态字段后重新分叉执行，并比对两条轨迹的输出差异。",
-                required: false
-            ),
-            check(
-                "lg-structured-schema",
-                "状态归约器（Reducer）与边界输入单测",
-                "为消息列表追加、错误计数和超长上下文裁剪编写可重复运行的自动化测试。",
-                required: false
-            )
-        ],
-        acceptanceArtifact: "LangGraph v1.x 状态图工程仓库 + 断点续跑与熔断回归测试报告"
-    )
-
-    // MARK: - Unit 2: MCP 2026-07-28
-
-    private static let mcpProject = CapstoneProjectSpec(
-        id: "capstone-mcp-2026",
-        pillar: .mcp,
-        title: "无状态 MCP 2026-07-28 工具服务端",
-        deliverableSummary: "按 MCP 2026-07-28 无状态规范实现工具服务端，采用 SEP-2243 请求头路由，支持 Elicitation 表单追问与 OAuth 2.1 CIMD 客户端元数据鉴权。",
-        architectureStack: ["MCP 2026-07-28", "SEP-2243", "Elicitation", "OAuth CIMD"],
-        estimatedHours: 4,
-        checklist: [
-            check(
-                "mcp-stateless-sep2243",
-                "无状态核心与 SEP-2243 Mcp-Method / Mcp-Name 路由",
-                "移除 Mcp-Session-Id 依赖，网关仅凭 Mcp-Method 与 Mcp-Name 请求头即可完成鉴权与路由分发。"
-            ),
-            check(
-                "mcp-stderr-isolation",
-                "传输协议隔离与 JSON-RPC 载荷零污染",
-                "将所有调试日志输出至 stderr 或结构化日志通道，验证客户端解析响应零格式错误。"
-            ),
-            check(
-                "mcp-elicitation-form",
-                "缺参触发 Elicitation 表单追问与结构校验",
-                "当工具缺少关键参数时返回标准 Elicitation 表单，拒绝非法字段后再继续执行。"
-            ),
-            check(
-                "mcp-oauth-cimd",
-                "OAuth 2.1 CIMD 客户端元数据文档验证",
-                "拉取并校验客户端元数据 URL 与最小作用域（Scope），拦截未授权或越权请求。",
-                required: false
-            ),
-            check(
-                "mcp-schema-hash-guard",
-                "工具 Schema 哈希锁定与只读/写入分级标注",
-                "为每个工具固定输入 Schema 摘要并区分破坏性操作，防止工具描述漂移导致误调用。",
-                required: false
-            )
-        ],
-        acceptanceArtifact: "无状态 MCP 2026-07-28 服务端代码 + 请求头路由与 Elicitation 抓包日志"
-    )
-
-    // MARK: - Unit 3: Agent Skills (agentskills.io)
-
-    private static let skillsProject = CapstoneProjectSpec(
-        id: "capstone-agent-skills",
-        pillar: .skills,
-        title: "agentskills.io 三层渐进披露技能包",
-        deliverableSummary: "按照 agentskills.io 规范构建跨宿主技能包，严格拆分元数据索引、SKILL.md 正文与外部脚本三层按需加载，并落实宿主运行时最小权限校验。",
-        architectureStack: ["agentskills.io", "SKILL.md", "三层渐进披露", "最小权限边界"],
+    private static let llmFoundationsProject = CapstoneProjectSpec(
+        id: "capstone-llm-foundations",
+        pillar: .llmFoundations,
+        title: "结构化输出 Schema 解析器与成本预算估算器",
+        deliverableSummary: "实现基于 JSON Schema strict 模式的确定性解析器与 Token 成本预算估算器，并建立何时用普通脚本与何时引入 Agent 的量化选型清单。",
+        architectureStack: ["JSON Schema strict", "Token 计费账本", "Sampling 参数边界", "确定性解析"],
         estimatedHours: 3,
         checklist: [
             check(
-                "skills-metadata-budget",
-                "第一层元数据精简索引（低 Token 常驻开销）",
-                "目录扫描阶段仅注入技能名、触发意图与输入边界，单技能元数据控制在极简预算内。"
+                "llm-strict-schema",
+                "JSON Schema strict: true 解析与边界容错校验",
+                "对 20 组含嵌套字段与可选字段的请求启用严格 Schema，验证零非法字段穿透并能捕获截断响应。"
             ),
             check(
-                "skills-progressive-load",
-                "第二/三层 SKILL.md 正文与脚本按需加载",
-                "验证无关任务不读取正文和参考文件，仅在命中触发条件后才加载操作步骤与脚本。"
+                "llm-token-budget",
+                "输入/输出与缓存命中 Token 成本预算估算器",
+                "输入提示词、上下文轮次与模型单价后，准确输出单次与月度费用区间及上下文窗口占用率。"
             ),
             check(
-                "skills-runtime-boundary",
-                "宿主运行时最小权限与路径边界校验",
-                "拦截越出工作目录的文件读写与未声明的系统命令，确保失败时给出明确拒绝对话。"
+                "llm-sampling-guard",
+                "Temperature / Top-P / Max Tokens 参数配置基线",
+                "区分结构化抽取（低温确定性）与开放生成场景，避免输出截断导致 JSON 语法损坏。"
             ),
             check(
-                "skills-deterministic-script",
-                "确定性辅助脚本与非零退出码规范",
-                "将格式校验、数据清洗等确定性步骤下沉为脚本并输出结构化 JSON 结果。",
+                "llm-reasoning-tradeoff",
+                "推理模型（Reasoning）与普通模型的延迟/成本对比",
+                "用同一批 10 道任务对比开启思维链前后的准确率、首字延迟与单题费用。",
                 required: false
             ),
             check(
-                "skills-cross-host-check",
-                "跨宿主运行时零修改复用验证",
-                "在至少两套支持 agentskills.io 的客户端中导入同一技能目录并跑通端到端用例。",
+                "llm-script-vs-agent",
+                "脚本 vs 工作流 vs Agent 第一性原理决策表",
+                "为至少 5 个真实业务需求标出最小可行方案，证明不该用 Agent 过度设计确定性任务。",
                 required: false
             )
         ],
-        acceptanceArtifact: "符合 agentskills.io 结构的技能包目录 + Token 占用与权限校验记录"
+        acceptanceArtifact: "Schema 解析器与成本估算器仓库 + 推理模型成本延迟对比报告"
     )
 
-    // MARK: - Unit 4: Agent Harness & Memory
+    // MARK: - Unit 2: Agent Core Architecture
 
-    private static let agentHarnessProject = CapstoneProjectSpec(
-        id: "capstone-agent-harness",
-        pillar: .agentHarness,
-        title: "隔离代码执行沙盒与四层记忆外壳",
-        deliverableSummary: "集成 Firecracker 或 gVisor 代码执行沙盒，搭建 Working / Episodic / Semantic / Procedural 四层记忆架构，并保障 KV-Cache 前缀零篡改。",
-        architectureStack: ["Firecracker / gVisor", "四层记忆模型", "KV-Cache 前缀稳定", "代理换票"],
-        estimatedHours: 5,
+    private static let agentCoreProject = CapstoneProjectSpec(
+        id: "capstone-agent-core",
+        pillar: .agentCore,
+        title: "有界 Tool Calling 循环引擎（含四重熔断与 DeepSeek 兼容）",
+        deliverableSummary: "从零构建可控的 ReAct / Tool Calling 循环内核，落地步数、费用、耗时与重复调用四重熔断，并完整兼容 PiAgent 四工具模式与 DeepSeek reasoning_content 续传。",
+        architectureStack: ["Bounded ReAct Loop", "Tool Calling", "PiAgent 4 工具", "DeepSeek Harness"],
+        estimatedHours: 4,
         checklist: [
             check(
-                "harness-sandbox-egress",
-                "Firecracker / gVisor 沙盒隔离与外网出口封锁",
-                "执行不可信脚本时限制 CPU/内存/超时，并确认未授权公网请求被默认阻断。"
+                "core-four-breakers",
+                "四重停机熔断（max_steps / max_cost / max_wall_time / 重复调用哈希）",
+                "注入持续报错的工具桩，验证引擎在触达步数或连续重复参数阈值后安全降级退出。"
             ),
             check(
-                "harness-four-tier-memory",
+                "core-tool-result-recovery",
+                "Tool Calling 协议回灌与结构化错误自愈",
+                "工具返回 isError 或参数校验错误时，原样回灌结构化错误原因，引导模型自我修正而非崩溃。"
+            ),
+            check(
+                "core-deepseek-reasoning",
+                "DeepSeek 同轮次 reasoning_content 续传与 DSML 泄漏拦截",
+                "连续多步工具调用时保留同回合 reasoning_content、新用户回合再清理，零 HTTP 400 且无原始 DSML 泄漏。"
+            ),
+            check(
+                "core-pi-minimal-tools",
+                "<1k Token 极简提示词与 4 核心工具内核模式",
+                "验证仅凭 read / write / edit / bash 四工具即可跑通端到端代码定位与修复任务。",
+                required: false
+            ),
+            check(
+                "core-plan-strategy-eval",
+                "ReAct 与 Plan-and-Solve / ReWOO 策略对比单测",
+                "在多步查询任务中记录两种策略的模型调用轮次、延迟与失败恢复表现。",
+                required: false
+            )
+        ],
+        acceptanceArtifact: "有界循环引擎源码 + 四重熔断压测日志与 DeepSeek 工具链抓包"
+    )
+
+    // MARK: - Unit 3: Tools & Environment
+
+    private static let toolsEnvironmentProject = CapstoneProjectSpec(
+        id: "capstone-tools-env",
+        pillar: .toolsEnvironment,
+        title: "无状态 MCP 2026-07-28 服务与 SKILL.md 工具包",
+        deliverableSummary: "实现遵循 MCP 2026-07-28 无状态规范与 SEP-2243 头路由的工具服务端（含 OAuth 2.1 CIMD 鉴权），并配套一份 agentskills.io 三层渐进式披露技能包。",
+        architectureStack: ["MCP 2026-07-28", "SEP-2243", "OAuth CIMD", "agentskills.io"],
+        estimatedHours: 4,
+        checklist: [
+            check(
+                "tools-mcp-stateless-sep2243",
+                "MCP 2026-07-28 无状态核心与 SEP-2243 头路由",
+                "移除 Mcp-Session-Id 依赖，网关仅凭 Mcp-Method 与 Mcp-Name 请求头即可完成最小权限路由。"
+            ),
+            check(
+                "tools-stdio-elicitation",
+                "stdio 通道 stderr 日志隔离与 Elicitation 缺参追问",
+                "所有调试日志输出至 stderr 保障 JSON-RPC 零污染，缺失关键参数时返回标准 Elicitation 表单。"
+            ),
+            check(
+                "tools-skill-progressive-load",
+                "agentskills.io 三层渐进式披露 SKILL.md 与确定性脚本",
+                "扫描阶段仅加载精简元数据，命中触发条件后再读取正文与 scripts/ 校验脚本并返回标准退出码。"
+            ),
+            check(
+                "tools-oauth-cimd",
+                "OAuth 2.1 CIMD 客户端元数据校验与只读/写注解分级",
+                "校验客户端元数据文档与最小 Scope，为破坏性工具标注 destructiveHint 并锁定 Schema 哈希。",
+                required: false
+            ),
+            check(
+                "tools-fs-path-guard",
+                "文件系统工作区路径防越界与输出字节截断",
+                "阻断 ../ 路径穿越读写，对超大命令输出执行安全截断防止冲爆模型上下文。",
+                required: false
+            )
+        ],
+        acceptanceArtifact: "无状态 MCP 2026-07-28 服务端 + agentskills.io 技能包与路由校验日志"
+    )
+
+    // MARK: - Unit 4: Memory & Context Engineering
+
+    private static let memoryContextProject = CapstoneProjectSpec(
+        id: "capstone-memory-context",
+        pillar: .memoryContext,
+        title: "四层记忆与 KV-Cache 稳定前缀上下文管理器",
+        deliverableSummary: "落地 Working / Episodic / Semantic / Procedural 四层记忆架构与上下文压缩器，严格落实 KV-Cache 前缀零篡改、工具掩码与长程任务持久化。",
+        architectureStack: ["四层记忆模型", "KV-Cache 前缀稳定", "Context Compaction", "混合 RAG"],
+        estimatedHours: 4,
+        checklist: [
+            check(
+                "mem-four-tier-loop",
                 "Working / Episodic / Semantic / Procedural 四层记忆闭环",
-                "跨会话复现一次故障排查，验证工作上下文、历史事件、领域事实与过程规范各司其职。"
+                "跨会话复现故障排查任务，验证工作窗口、事件记录、领域事实与过程规范分离存储与召回。"
             ),
             check(
-                "harness-kv-cache-prefix",
-                "KV-Cache 前缀零篡改与工具掩码策略",
-                "不在系统提示词头部插入易变时间戳，切换可用工具时采用掩码而非动态增删定义，实测缓存命中率。"
+                "mem-kv-cache-prefix",
+                "KV-Cache 前缀逐字节稳定与工具掩码策略",
+                "移除系统提示词头部的易变时间戳，切换可用工具时使用掩码而非动态删改定义，实测缓存命中率。"
             ),
             check(
-                "harness-secret-proxy",
-                "非明文密钥代理换票机制",
-                "确认沙盒内 env 与文件系统中无真实 API Key，外部鉴权统一由宿主机代理注入。",
+                "mem-compaction-keep-errors",
+                "上下文压缩（Compaction）、错误轨迹保留与 todo.md 锚点",
+                "在超长任务触发压缩后，确认未完成目标与先前报错原因均被保留，不会重复踩坑。"
+            ),
+            check(
+                "mem-hybrid-rag-conflict",
+                "混合检索重排与过期事实冲突覆盖策略",
+                "当新旧业务规则冲突时，验证带时间戳或版本权重的记忆条目能准确覆盖旧结论。",
                 required: false
             ),
             check(
-                "harness-compaction-errors",
-                "错误轨迹保留与长程任务 Compaction 压缩",
-                "触发上下文压缩后，Agent 仍记得先前失败原因且不会重复踩同一个坑。",
+                "mem-eval-recall",
+                "参照 LoCoMo / LongMemEval 思路编写 15 条记忆召回用例",
+                "覆盖跨轮偏好更新、实体溯源与拒答边界，输出召回准确率与延迟基线。",
                 required: false
             )
         ],
-        acceptanceArtifact: "沙盒隔离部署配置 + 四层记忆压测记录与 KV-Cache 命中率报告"
+        acceptanceArtifact: "四层记忆与上下文管理器代码 + KV-Cache 命中率对比与记忆召回评测报告"
     )
 
-    // MARK: - Unit 5: A2A v1.0 & AG-UI
+    // MARK: - Unit 5: Agentic Workflow
 
-    private static let a2aProject = CapstoneProjectSpec(
-        id: "capstone-a2a-agui",
-        pillar: .a2a,
-        title: "A2A v1.0 跨 Agent 协作网关与 AG-UI 桥接",
-        deliverableSummary: "实现标准 /.well-known/agent-card.json 能力发现与 A2A v1.0 Task 完整状态机，并借助 AG-UI 事件流实现前后端人机共享状态同步。",
-        architectureStack: ["A2A v1.0", "Agent Card", "Task 状态机", "AG-UI"],
-        estimatedHours: 4,
+    private static let agenticWorkflowProject = CapstoneProjectSpec(
+        id: "capstone-agentic-workflow",
+        pillar: .agenticWorkflow,
+        title: "LangGraph v1.x Checkpointer 审批与 AG-UI 状态流",
+        deliverableSummary: "搭建基于 LangGraph v1.x StateGraph 的可恢复工作流，落实 Checkpointer 持久化、幂等 interrupt() 人工审批与 AG-UI SSE 增量状态同步。",
+        architectureStack: ["LangGraph v1.x", "Checkpointer", "interrupt() 审批", "AG-UI STATE_DELTA"],
+        estimatedHours: 5,
         checklist: [
             check(
-                "a2a-agent-card",
-                "/.well-known/agent-card.json 发布与能力发现校验",
-                "声明协议版本、技能列表、输入输出模态与鉴权方式，能被远端客户端自动解析。"
+                "wf-checkpointer-resume",
+                "Checkpointer 断点持久化与按 thread_id 续跑",
+                "在节点中途终止进程并用同一 thread_id 恢复，验证从最近检查点继续执行而非重跑已完成步骤。"
             ),
             check(
-                "a2a-task-state-machine",
-                "Task 生命周期状态机与 input-required 暂停恢复",
-                "完整跑通 submitted → working → input-required → completed / canceled 迁移并支持幂等查询。"
+                "wf-idempotent-interrupt",
+                "动态 interrupt() 人工审批与副作用幂等隔离",
+                "将扣款、发信等副作用拆入独立幂等节点，验证审批恢复重放时不会触发二次执行。"
             ),
             check(
-                "a2a-agui-shared-state",
-                "AG-UI 事件流与前后端共享状态实时桥接",
-                "将工具进度、中间状态增量与人工确认卡片通过 AG-UI 事件实时推送到前端界面。"
+                "wf-agui-state-delta",
+                "AG-UI SSE 事件流与 RFC 6902 STATE_DELTA 前后端同步",
+                "实时推送工具进度与共享状态增量补丁，并支持前端随时打断或驳回待审提案。"
             ),
             check(
-                "a2a-blackbox-artifacts",
-                "黑盒协作与结构化 Artifact 交付契约",
-                "仅交换带类型标识的最终 Artifact 与状态事件，不泄漏内部提示词与私有思维链。",
+                "wf-time-travel-branch",
+                "Time-Travel 历史检查点回溯与分支重试",
+                "从历史状态节点修改参数分叉执行，对比两条分支轨迹并确认原历史不可篡改。",
                 required: false
             ),
             check(
-                "a2a-timeout-retry",
-                "远端超时退避重试与任务取消补偿",
-                "模拟下游 Agent 断连或 503，验证客户端自动重连且不会生成重复工单。",
+                "wf-routing-evaluator",
+                "意图路由 + Evaluator-Optimizer 自检修正子图",
+                "通过结构化条件边分流请求，并对低质量草稿执行有上限的自动审校与重写。",
                 required: false
             )
         ],
-        acceptanceArtifact: "A2A v1.0 网关源码 + Agent Card 校验输出与 AG-UI 状态同步演示"
+        acceptanceArtifact: "LangGraph v1.x + AG-UI 工作流工程仓库 + 断点续跑与审批幂等测试报告"
     )
 
-    // MARK: - Unit 6: Multi-Agent Production Pipeline
+    // MARK: - Unit 6: Multi-Agent Systems
 
-    private static let multiAgentProject = CapstoneProjectSpec(
+    private static let multiAgentSystemsProject = CapstoneProjectSpec(
         id: "capstone-multi-agent",
-        pillar: .multiAgent,
-        title: "多 Agent 生产协作流水线",
-        deliverableSummary: "基于 OpenAI Agents SDK、Claude Agent SDK 或 Google ADK 构建多角色协作流水线，组合 Swarm 接力与 Supervisor 编排，并落实交接边界守卫。",
-        architectureStack: ["OpenAI / Claude / Google ADK", "Swarm 接力", "Supervisor 编排", "边界守卫"],
+        pillar: .multiAgentSystems,
+        title: "A2A v1.0 JWS 验签与 Swarm/Orchestrator 协作网关",
+        deliverableSummary: "构建支持 A2A v1.0 Agent Card JWS 验签与 Task 状态机的跨系统协作网关，并结合 Swarm 接力与 Orchestrator-Worker git worktree 隔离实现可控多智能体协作。",
+        architectureStack: ["A2A v1.0 + JWS", "Task 状态机", "Swarm / Orchestrator", "git worktree 隔离"],
         estimatedHours: 5,
         checklist: [
             check(
-                "ma-role-handoff-contract",
-                "角色职责切分与结构化 Handoff 交接契约",
-                "定义清晰的路由/接力条件与必传字段，避免上下文在跨角色传递时丢失目标。"
+                "ma-a2a-card-jws",
+                "/.well-known/agent-card.json 发布与 RFC 8785 JWS 验签",
+                "模拟篡改远端 Agent Card 字段，验证客户端立即拒签阻断；正常卡片自动解析能力与接口。"
             ),
             check(
-                "ma-hop-loop-guard",
-                "最大接力跳数与回环守卫",
-                "构造两个子 Agent 互相推诿的边界用例，验证守卫在限定跳数内中止并交回 Supervisor。"
+                "ma-a2a-task-ssrf",
+                "A2A Task 8 态状态机、终态保护与 Webhook SSRF 防护",
+                "验证终态任务拒绝原地修改需同 contextId 新建任务，且回调地址拦截内网保留网段。"
             ),
             check(
-                "ma-subagent-isolation",
-                "子 Agent 工作区与上下文隔离回传",
-                "子 Agent 仅向主流程回传浓缩结论与证据索引，主对话窗口不被海量中间输出塞满。"
+                "ma-swarm-hop-contract",
+                "Swarm 交接契约、最大跳数与回环熔断守卫",
+                "构造两节点互转用例，验证跳数熔断在阈值内转交中控或人工，且已核验实体字段零丢失。"
             ),
             check(
-                "ma-copilot-approval",
-                "关键写入节点接入 Copilot 人工审批与回退",
-                "在发布或变更前由人工确认差异摘要，拒绝时可安全回退到上一个检查点。",
+                "ma-worktree-isolation",
+                "Orchestrator-Worker 独立 git worktree 与上下文摘要回传",
+                "多 Worker 并行修改互不冲突文件，仅向主控回传结构化结论与产物索引。",
                 required: false
             ),
             check(
-                "ma-baseline-benchmark",
-                "单 Agent 与多 Agent 成本/延迟/成功率对比",
-                "使用同一批 10 道任务样本实测对比，明确记录引入多 Agent 的收益与边界。",
-                required: false
-            )
-        ],
-        acceptanceArtifact: "多 Agent 生产流水线代码 + 接力边界守卫日志与对比评测表"
-    )
-
-    // MARK: - Unit 7: PiAgent + DeepSeek Harness
-
-    private static let piDeepSeekHarnessProject = CapstoneProjectSpec(
-        id: "capstone-pi-deepseek",
-        pillar: .piDeepSeekHarness,
-        title: "轻量 PiAgent 与 DeepSeek Harness 实战",
-        deliverableSummary: "构建 <1k Token 极简提示词 + 4 核心工具的轻量 PiAgent，并针对 DeepSeek 推理模型落实同轮次 reasoning_content 回传防 400 与 strict 工具 Schema 防护。",
-        architectureStack: ["PiAgent (<1k Prompt)", "4 核心工具", "DeepSeek Harness", "Strict Schema"],
-        estimatedHours: 4,
-        checklist: [
-            check(
-                "pi-minimal-core",
-                "<1k Token 极简系统提示词与 4 核心工具集",
-                "仅提供读取、写入、局部编辑、命令执行 4 个工具并实测系统提示词 Token 数严格低于 1000。"
-            ),
-            check(
-                "pi-deepseek-reasoning-replay",
-                "同轮次 reasoning_content 完整回传防 400",
-                "连续多步工具调用时原样保留同轮次 assistant 的 reasoning_content，新用户轮次再清理，零 400 报错。"
-            ),
-            check(
-                "pi-strict-schema-dsml",
-                "Strict 工具 Schema 校验与 DSML 文本泄漏拦截",
-                "开启严格模式并检测响应中意外暴露的原始工具调用标记，发现异常立即触发受控重试。"
-            ),
-            check(
-                "pi-disk-cache-stability",
-                "硬盘前缀缓存命中率与降本核验",
-                "保持多轮调用前缀字节级稳定，对比 prompt_cache_hit_tokens 统计核实缓存命中收益。",
-                required: false
-            ),
-            check(
-                "pi-extension-hook",
-                "轻量扩展钩子（只读计划模式 / 命令审批）",
-                "在不膨胀基础提示词的前提下，通过外置钩子实现危险命令拦截与只读模式切换。",
+                "ma-single-vs-multi-cost",
+                "单 Agent 与多 Agent 成本/延迟/一次通过率基准对照",
+                "用 10 道跨角色任务实测数据说明引入多智能体的收益边界与额外开销。",
                 required: false
             )
         ],
-        acceptanceArtifact: "PiAgent 轻量内核仓库 + DeepSeek 多轮工具抓包与缓存命中账单"
+        acceptanceArtifact: "A2A v1.0 + 多智能体协作网关源码 + JWS 验签与交接熔断回归日志"
     )
 
-    // MARK: - Unit 8: Frontier Security (OWASP ASI01–10 & CaMeL)
+    // MARK: - Unit 7: Agent Evaluation & Reliability
 
-    private static let frontierTopicsProject = CapstoneProjectSpec(
-        id: "capstone-frontier-security",
-        pillar: .frontierTopics,
-        title: "OWASP ASI01–ASI10 与 CaMeL 安全防线",
-        deliverableSummary: "围绕 OWASP 2026 Agent 安全前十（ASI01–ASI10）落地 CaMeL 双脑控制/数据隔离与污点追踪，并覆盖 GUI 视觉注入与实时语音 Barge-In 打断防线。",
-        architectureStack: ["OWASP ASI01–ASI10", "CaMeL 双脑隔离", "能力污点追踪", "语音 Barge-In"],
-        estimatedHours: 5,
-        checklist: [
-            check(
-                "sec-owasp-asi-redteam",
-                "覆盖 OWASP ASI01–ASI10 的自动化红队测试集",
-                "编写至少 6 类典型攻击用例（目标劫持、间接注入、工具滥用、供应链投毒等）并全部纳入回归。"
-            ),
-            check(
-                "sec-camel-dual-plane",
-                "CaMeL 规划模型与数据提取模型控制/数据隔离",
-                "不可信外部文档仅由受限提取器处理，无法直接改写特权规划器生成的工具调用计划。"
-            ),
-            check(
-                "sec-taint-policy-gate",
-                "敏感工具参数的来源污点追踪与策略门禁",
-                "阻止来自外部不可信数据的收件人、URL 或命令参数未经人工批准进入高危写工具。"
-            ),
-            check(
-                "sec-gui-visual-guard",
-                "GUI / Computer-Use DOM 优先与视觉注入防御",
-                "优先使用结构化语义树而非纯坐标点击，并对截图中的隐藏覆盖指令与坐标越界做校验。",
-                required: false
-            ),
-            check(
-                "sec-voice-barge-in",
-                "实时语音 Barge-In 五步打断与已播上下文截断",
-                "用户插话时立刻中断 TTS 播放，仅将用户实际听到的文本片段写入会话历史避免状态幻觉。",
-                required: false
-            )
-        ],
-        acceptanceArtifact: "OWASP ASI 红队用例集 + CaMeL 拦截审计日志与攻防复盘报告"
-    )
-
-    // MARK: - Unit 9: OpenTelemetry GenAI & 2026 Benchmarks
-
-    private static let careerInterviewArenaProject = CapstoneProjectSpec(
-        id: "capstone-otel-evals",
-        pillar: .careerInterviewArena,
-        title: "OpenTelemetry GenAI 可观测与 2026 评测套件",
-        deliverableSummary: "接入 OpenTelemetry GenAI（gen_ai spans）构建全链路可观测与成本账本，并结合 SWE-bench Pro、Terminal-Bench、OSWorld、τ-bench、BFCL 思路完成 Pass^k 稳定性评测。",
-        architectureStack: ["OpenTelemetry GenAI", "gen_ai spans", "Pass^k 稳定性", "2026 基准评测"],
+    private static let evalReliabilityProject = CapstoneProjectSpec(
+        id: "capstone-eval-reliability",
+        pillar: .evalReliability,
+        title: "OpenTelemetry gen_ai 追踪与 Golden Dataset Pass^k 门禁",
+        deliverableSummary: "接入 OpenTelemetry GenAI 语义规范实现全链路追踪，搭建 60 条 Golden Dataset 轨迹评测与 Pass^k 稳定性 CI 门禁，并落实防奖励黑客与故障降级演练。",
+        architectureStack: ["OTel gen_ai", "Golden Dataset", "Pass^k 稳定性", "防奖励黑客审计"],
         estimatedHours: 4,
         checklist: [
             check(
                 "eval-otel-genai-spans",
-                "OpenTelemetry GenAI（gen_ai）全链路 Span 与指标上报",
-                "记录模型调用、工具耗时、输入/输出与缓存 Token、以及错误码，能按 trace_id 还原整条执行链路。"
+                "OpenTelemetry gen_ai 全链路 Span、TTFT 与缓存指标上报",
+                "按 trace_id 完整串联 invoke_agent、chat 与 execute_tool，并准确记录 cache_read.input_tokens。"
             ),
             check(
-                "eval-golden-trajectory",
-                "确定性断言 + Golden Dataset + Trajectory 轨迹评测",
-                "不仅校验最终答案，同时校验关键工具调用顺序、参数合规性与无多余危险副作用。"
+                "eval-golden-60-trajectory",
+                "60 条 Golden Dataset 确定性断言与 Trajectory 轨迹评测",
+                "同时校验最终答案、必经工具调用顺序与禁止危险操作，避免只看输出漏掉错误路径。"
             ),
             check(
-                "eval-pass-k-reliability",
-                "多轮运行 Pass^k 稳定性评估与 Pass@1 差异归因",
-                "同一任务集连续执行 k 次，统计连续稳定通过率（Pass^k）并定位波动最大的失败模式。"
+                "eval-pass-k-ci-gate",
+                "Pass@1 与 Pass^k 稳定性统计及 CI 自动回归门禁",
+                "连续执行 k 轮计算 Pass^k 稳定性与单任务成本（$/Solved Task），跌破基线时阻断合入。"
             ),
             check(
-                "eval-2026-benchmarks",
-                "对齐 2026 五大基准思路与防奖励黑客审计",
-                "参考 SWE-bench Pro / Terminal-Bench / OSWorld / τ-bench / BFCL 设计防作弊断言，拦截偷改测试或硬编码答案。",
+                "eval-readonly-anti-hack",
+                "只读测试目录挂载与自动化 Diff 防奖励黑客检查",
+                "验证 Agent 无法修改评估脚本或弱化断言，且校准后的 LLM-as-Judge 与人工一致率达标。",
                 required: false
             ),
             check(
-                "eval-cost-ci-gate",
-                "单任务成本账本与 CI 回归门禁脚本",
-                "输出单次任务平均费用、P95 延迟与缓存命中率，低于基线时自动阻断发布。",
+                "eval-fallback-barge-in",
+                "上游超时降级兜底与流式中断状态一致性演练",
+                "模拟模型 503 与用户中途打断，验证降级路径可用且会话历史仅记录已生效内容。",
                 required: false
             )
         ],
-        acceptanceArtifact: "OTel GenAI 追踪面板截图 + Pass^k 稳定性与成本评测报告"
+        acceptanceArtifact: "OTel gen_ai 追踪面板配置 + 60 条 Golden Dataset Pass^k CI 评测报告"
+    )
+
+    // MARK: - Unit 8: Production Agent Engineering
+
+    private static let productionEngineeringProject = CapstoneProjectSpec(
+        id: "capstone-production-eng",
+        pillar: .productionEngineering,
+        title: "Firecracker/gVisor 零信任沙盒与 OWASP ASI 部署清单",
+        deliverableSummary: "集成 Firecracker/gVisor 隔离沙盒与代理换票机制，围绕 OWASP Agentic Top 10（ASI01–ASI10）与 CaMeL 双脑隔离落盘红队回归，并完成生产并发与成本优化清单。",
+        architectureStack: ["Firecracker / gVisor", "OWASP ASI01–ASI10", "CaMeL 双脑隔离", "并发与成本治理"],
+        estimatedHours: 5,
+        checklist: [
+            check(
+                "prod-sandbox-proxy-swap",
+                "Firecracker/gVisor 沙盒隔离、出网默认拒绝与代理换票",
+                "确认沙盒内 env 与文件系统零明文生产密钥，未授权公网请求被拦截，外部鉴权由宿主代理注入。"
+            ),
+            check(
+                "prod-owasp-asi-redteam",
+                "覆盖 OWASP ASI01–ASI10 的自动化红队与权限最小化清单",
+                "构建覆盖目标劫持、工具滥用、越权凭据与供应链投毒的红队用例集并全部通过阻断验证。"
+            ),
+            check(
+                "prod-camel-taint-gate",
+                "CaMeL 控制/数据双平面隔离与高危参数污点追踪",
+                "来自外部不可信网页或邮件的收件人、URL 与命令参数无法未经人工审批流入高危写工具。"
+            ),
+            check(
+                "prod-concurrency-cache-budget",
+                "多租户限流背压、硬盘前缀缓存与单任务成本治理",
+                "在并发压测下验证队列背压生效、单租户配额隔离，并核对缓存命中带来的成本降幅。",
+                required: false
+            ),
+            check(
+                "prod-framework-postmortem",
+                "2026 主流框架选型矩阵与生产事故复盘手册",
+                "结合业务约束完成框架选型权衡文档，并沉淀一份含根因、回滚与防回归门禁的事故复盘模板。",
+                required: false
+            )
+        ],
+        acceptanceArtifact: "零信任沙盒部署配置 + OWASP ASI01–ASI10 红队测试集与生产上线清单"
     )
 }

@@ -22,7 +22,7 @@ public struct A2ATaskLifecycleSimView: View {
     public init() {}
 
     public var body: some View {
-        let palette = SharedDesignTokens.spacePalette(for: PillarID.a2a.rawValue)
+        let palette = SharedDesignTokens.spacePalette(for: PillarID.multiAgentSystems.rawValue)
 
         VStack(alignment: .leading, spacing: SharedDesignTokens.Space.sm16) {
             activeTaskBanner(accent: palette.accent)

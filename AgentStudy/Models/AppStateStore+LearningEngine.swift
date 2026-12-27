@@ -301,7 +301,7 @@ extension AppStateStore {
         let savedPreference = SharedWidgetSnapshotStore.load().studioPreference
         return WidgetStudySnapshot(
             updatedAt: now, activePillar: activePillar, streakDays: streakDays, freezeShields: freezeShields,
-            completedChapters: completedChapterIDs.count, totalChapters: manifest?.totalChapters ?? 63,
+            completedChapters: completedChapterIDs.count, totalChapters: manifest?.totalChapters ?? 56,
             dueReviewCount: resolvedWidgetDueCount(now: now), activeFlashcardIndex: 0, isFlashcardFlipped: false,
             nextChapterCode: nextChapter.code, nextChapterTitle: nextChapter.title,
             totalFlashcards: max(1, flashcards.count), studioPreference: savedPreference
@@ -327,9 +327,9 @@ extension AppStateStore {
     }
 
     private func resolveNextUncompletedChapter() -> (code: String, title: String) {
-        guard let manifest else { return ("7.1", "ReAct 推理循环与常见失效模式") }
+        guard let manifest else { return ("1.1", "大模型推理本质：Token、分词与计费成本") }
         if let next = resolveNextUncompletedChapterEntry() { return (next.code, next.title) }
-        return ("\(manifest.totalChapters)/\(manifest.totalChapters)", "全部 9 个单元已完成")
+        return ("\(manifest.totalChapters)/\(manifest.totalChapters)", "全部 8 个单元已完成")
     }
 
     private func resolvedWidgetDueCount(now: Date) -> Int {
