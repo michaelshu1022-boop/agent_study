@@ -42,7 +42,6 @@
 		FF820E8A5835BA5B46E9BCF5 /* MicroLessonRunnerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7F1B40633BB3E1C1A62E1FB7 /* MicroLessonRunnerView.swift */; };
 		C7DF488E10D874A59D533D9B /* MicroLessonSessionStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = F2A97EB210F8CD6339F061D4 /* MicroLessonSessionStore.swift */; };
 		7577B9CAEFB2EC2864B8932A /* MicroLessonTakeawaySheetView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AD32574BB9B738A76C89A4D6 /* MicroLessonTakeawaySheetView.swift */; };
-		076359E30D720F004F66A5EA /* ProtocolTraceDrawerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1DF6F0FD097FBA30827C853 /* ProtocolTraceDrawerView.swift */; };
 		E1ADEA32C5D3799B7CAF267F /* PathMapScreenView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 34A2E2C4786A6BB2CD2FFF48 /* PathMapScreenView.swift */; };
 		57A51465C209F43E10390452 /* SteppingStoneNodeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7B645140A578605E1E936E1C /* SteppingStoneNodeView.swift */; };
 		F7514353ECEFB579321ACB05 /* StreakMomentumBarView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BA78FA595A13BEB9EBCA9C62 /* StreakMomentumBarView.swift */; };
@@ -148,15 +147,12 @@
 		5CFA786BFF4FB98A92F7EC2B /* MarkdownTransferSheetView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8EE93FC614195763DF5B593B /* MarkdownTransferSheetView.swift */; };
 		8E11CA31DDF8D8C9B075B210 /* PersonalNoteEditorView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A4DAD5936B8618150D1E6698 /* PersonalNoteEditorView.swift */; };
 		027AD281E6C3A0829CA2E4EE /* MasteryRadarCardView.swift in Sources */ = {isa = PBXBuildFile; fileRef = EC7F2D05840833D47E405ECC /* MasteryRadarCardView.swift */; };
-		A4CB458BFDDC26D7AFA67EE2 /* StageMilestoneProgressCardView.swift in Sources */ = {isa = PBXBuildFile; fileRef = DE113710014CF4422AE0552F /* StageMilestoneProgressCardView.swift */; };
 		96042D6FE2F81A12B8BD1A64 /* AIExplainService.swift in Sources */ = {isa = PBXBuildFile; fileRef = FE70D8FC91EB586B76EF6083 /* AIExplainService.swift */; };
 		ED785F2AD6635283C444C83A /* AIExplainDrawerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9EAA390BAF737566DC1F135E /* AIExplainDrawerView.swift */; };
 		B5A2762E6B8C66A09BF320D5 /* CapstoneProjectModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = 034C757FBA14D79737A02958 /* CapstoneProjectModels.swift */; };
 		D1A29964884E257296239842 /* CapstoneProjectCatalog.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6657FA6B430843663C99150A /* CapstoneProjectCatalog.swift */; };
 		1D81DD8AF27691C11D744A3A /* BuildProjectsHubView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 93EEF358B732D45BFCC97081 /* BuildProjectsHubView.swift */; };
 		4B4D9AB692EB4736FB3F601E /* BuildProjectDetailView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B3B7A4F88D0E3F0ED9068CDC /* BuildProjectDetailView.swift */; };
-		5B19C922948D08B5A39D59C0 /* PlaygroundBlueprintEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = 781FA34229C0051D7E20273A /* PlaygroundBlueprintEngine.swift */; };
-		CD438FB8D68348768F1FE179 /* LearningPlaygroundView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 36F17C0AE4263435995A7191 /* LearningPlaygroundView.swift */; };
 		041ED03A502D7D078AC978F7 /* CurriculumUpdateCheckService.swift in Sources */ = {isa = PBXBuildFile; fileRef = F267833705047648CFFEE553 /* CurriculumUpdateCheckService.swift */; };
 		30A477CB939BAEC46C267A92 /* CurriculumUpdateSheetView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3F00CE417D5EAE2F1DE389A6 /* CurriculumUpdateSheetView.swift */; };
 		30B11CC2E2EAA0293C174389 /* AppStateStore+Capstones.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8D8D9A3FAA90A4A5B2B911D7 /* AppStateStore+Capstones.swift */; };
@@ -183,6 +179,7 @@
 		C010B0D6E7014A9F8C210002 /* ContextBudgetGameView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C010B0D6E7014A9F8C210001 /* ContextBudgetGameView.swift */; };
 		C010B0D6E7014A9F8C210004 /* ReflectionForgeGameView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C010B0D6E7014A9F8C210003 /* ReflectionForgeGameView.swift */; };
 		C010B0D6E7014A9F8C210006 /* ErrorTriageGameView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C010B0D6E7014A9F8C210005 /* ErrorTriageGameView.swift */; };
+		0653563D850A0E43E77451A0 /* SoundEffectEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = 088FDFDA8C88E5548F92ED89 /* SoundEffectEngine.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -275,7 +272,6 @@
 		991048BCCC7C700B726DD5FA /* ActivityKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = ActivityKit.framework; path = "System/Library/Frameworks/ActivityKit.framework"; sourceTree = SDKROOT; };
 		9CFD2439A9A7486C74867A8A /* RootAdaptiveShellView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RootAdaptiveShellView.swift; sourceTree = "<group>"; };
 		A1D03A9D993DA1D5C7F12CAF /* ToxicSchemaAuditorLabView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ToxicSchemaAuditorLabView.swift; sourceTree = "<group>"; };
-		A1DF6F0FD097FBA30827C853 /* ProtocolTraceDrawerView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProtocolTraceDrawerView.swift; sourceTree = "<group>"; };
 		A6244DAB4C13908D65C8E520 /* StudioPreferenceSyncService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StudioPreferenceSyncService.swift; sourceTree = "<group>"; };
 		A77FAEBF4787C8FEEF5B4D3F /* AgentParadigmSimModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AgentParadigmSimModels.swift; sourceTree = "<group>"; };
 		A8AF5056687F67598DB8E7C6 /* CurriculumModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CurriculumModels.swift; sourceTree = "<group>"; };
@@ -341,15 +337,12 @@
 		8EE93FC614195763DF5B593B /* MarkdownTransferSheetView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MarkdownTransferSheetView.swift; sourceTree = "<group>"; };
 		A4DAD5936B8618150D1E6698 /* PersonalNoteEditorView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PersonalNoteEditorView.swift; sourceTree = "<group>"; };
 		EC7F2D05840833D47E405ECC /* MasteryRadarCardView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MasteryRadarCardView.swift; sourceTree = "<group>"; };
-		DE113710014CF4422AE0552F /* StageMilestoneProgressCardView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StageMilestoneProgressCardView.swift; sourceTree = "<group>"; };
 		FE70D8FC91EB586B76EF6083 /* AIExplainService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AIExplainService.swift; sourceTree = "<group>"; };
 		9EAA390BAF737566DC1F135E /* AIExplainDrawerView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AIExplainDrawerView.swift; sourceTree = "<group>"; };
 		034C757FBA14D79737A02958 /* CapstoneProjectModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CapstoneProjectModels.swift; sourceTree = "<group>"; };
 		6657FA6B430843663C99150A /* CapstoneProjectCatalog.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CapstoneProjectCatalog.swift; sourceTree = "<group>"; };
 		93EEF358B732D45BFCC97081 /* BuildProjectsHubView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BuildProjectsHubView.swift; sourceTree = "<group>"; };
 		B3B7A4F88D0E3F0ED9068CDC /* BuildProjectDetailView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BuildProjectDetailView.swift; sourceTree = "<group>"; };
-		781FA34229C0051D7E20273A /* PlaygroundBlueprintEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlaygroundBlueprintEngine.swift; sourceTree = "<group>"; };
-		36F17C0AE4263435995A7191 /* LearningPlaygroundView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LearningPlaygroundView.swift; sourceTree = "<group>"; };
 		F267833705047648CFFEE553 /* CurriculumUpdateCheckService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CurriculumUpdateCheckService.swift; sourceTree = "<group>"; };
 		3F00CE417D5EAE2F1DE389A6 /* CurriculumUpdateSheetView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CurriculumUpdateSheetView.swift; sourceTree = "<group>"; };
 		8D8D9A3FAA90A4A5B2B911D7 /* AppStateStore+Capstones.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "AppStateStore+Capstones.swift"; sourceTree = "<group>"; };
@@ -378,6 +371,7 @@
 		C010B0D6E7014A9F8C210001 /* ContextBudgetGameView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContextBudgetGameView.swift; sourceTree = "<group>"; };
 		C010B0D6E7014A9F8C210003 /* ReflectionForgeGameView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReflectionForgeGameView.swift; sourceTree = "<group>"; };
 		C010B0D6E7014A9F8C210005 /* ErrorTriageGameView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ErrorTriageGameView.swift; sourceTree = "<group>"; };
+		088FDFDA8C88E5548F92ED89 /* SoundEffectEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SoundEffectEngine.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -472,6 +466,7 @@
 				A6244DAB4C13908D65C8E520 /* StudioPreferenceSyncService.swift */,
 				937177BBC27B17DD82587331 /* PersonalNotesPersistenceService.swift */,
 				F267833705047648CFFEE553 /* CurriculumUpdateCheckService.swift */,
+				088FDFDA8C88E5548F92ED89 /* SoundEffectEngine.swift */,
 			);
 			path = Services;
 			sourceTree = "<group>";
@@ -683,7 +678,6 @@
 				7F1B40633BB3E1C1A62E1FB7 /* MicroLessonRunnerView.swift */,
 				F2A97EB210F8CD6339F061D4 /* MicroLessonSessionStore.swift */,
 				AD32574BB9B738A76C89A4D6 /* MicroLessonTakeawaySheetView.swift */,
-				A1DF6F0FD097FBA30827C853 /* ProtocolTraceDrawerView.swift */,
 				3368DF17834B0D594FADA4FA /* MistakeRemediationSheetView.swift */,
 				9EAA390BAF737566DC1F135E /* AIExplainDrawerView.swift */,
 				65E61737B740A4B3368E1F33 /* FocusedConceptCardView.swift */,
@@ -706,7 +700,6 @@
 				0B8BCAA9FB66CEA205491627 /* PracticeArenaHostView.swift */,
 				0DE1D816C4B35A22C64D3DF0 /* PracticeLabPickerSheetView.swift */,
 				3BAE0224E9BC99D592DA072A /* PracticeHubScreenView.swift */,
-				36F17C0AE4263435995A7191 /* LearningPlaygroundView.swift */,
 			);
 			path = PracticeLab;
 			sourceTree = "<group>";
@@ -745,7 +738,6 @@
 				FE70D8FC91EB586B76EF6083 /* AIExplainService.swift */,
 				034C757FBA14D79737A02958 /* CapstoneProjectModels.swift */,
 				6657FA6B430843663C99150A /* CapstoneProjectCatalog.swift */,
-				781FA34229C0051D7E20273A /* PlaygroundBlueprintEngine.swift */,
 			);
 			path = LearningEngine;
 			sourceTree = "<group>";
@@ -763,7 +755,6 @@
 			children = (
 				5694042071621991DE5E11FE /* ProfileOverviewScreenView.swift */,
 				EC7F2D05840833D47E405ECC /* MasteryRadarCardView.swift */,
-				DE113710014CF4422AE0552F /* StageMilestoneProgressCardView.swift */,
 				93EEF358B732D45BFCC97081 /* BuildProjectsHubView.swift */,
 				B3B7A4F88D0E3F0ED9068CDC /* BuildProjectDetailView.swift */,
 				3F00CE417D5EAE2F1DE389A6 /* CurriculumUpdateSheetView.swift */,
@@ -924,7 +915,6 @@
 				FF820E8A5835BA5B46E9BCF5,
 				C7DF488E10D874A59D533D9B,
 				7577B9CAEFB2EC2864B8932A,
-				076359E30D720F004F66A5EA,
 				E1ADEA32C5D3799B7CAF267F,
 				57A51465C209F43E10390452,
 				F7514353ECEFB579321ACB05,
@@ -997,15 +987,12 @@
 				5CFA786BFF4FB98A92F7EC2B /* MarkdownTransferSheetView.swift in Sources */,
 				8E11CA31DDF8D8C9B075B210 /* PersonalNoteEditorView.swift in Sources */,
 				027AD281E6C3A0829CA2E4EE /* MasteryRadarCardView.swift in Sources */,
-				A4CB458BFDDC26D7AFA67EE2 /* StageMilestoneProgressCardView.swift in Sources */,
 				96042D6FE2F81A12B8BD1A64 /* AIExplainService.swift in Sources */,
 				ED785F2AD6635283C444C83A /* AIExplainDrawerView.swift in Sources */,
 				B5A2762E6B8C66A09BF320D5 /* CapstoneProjectModels.swift in Sources */,
 				D1A29964884E257296239842 /* CapstoneProjectCatalog.swift in Sources */,
 				1D81DD8AF27691C11D744A3A /* BuildProjectsHubView.swift in Sources */,
 				4B4D9AB692EB4736FB3F601E /* BuildProjectDetailView.swift in Sources */,
-				5B19C922948D08B5A39D59C0 /* PlaygroundBlueprintEngine.swift in Sources */,
-				CD438FB8D68348768F1FE179 /* LearningPlaygroundView.swift in Sources */,
 				041ED03A502D7D078AC978F7 /* CurriculumUpdateCheckService.swift in Sources */,
 				30A477CB939BAEC46C267A92 /* CurriculumUpdateSheetView.swift in Sources */,
 				30B11CC2E2EAA0293C174389 /* AppStateStore+Capstones.swift in Sources */,
@@ -1032,6 +1019,7 @@
 				C010B0D6E7014A9F8C210002 /* ContextBudgetGameView.swift in Sources */,
 				C010B0D6E7014A9F8C210004 /* ReflectionForgeGameView.swift in Sources */,
 				C010B0D6E7014A9F8C210006 /* ErrorTriageGameView.swift in Sources */,
+				0653563D850A0E43E77451A0 /* SoundEffectEngine.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

@@ -315,11 +315,13 @@ public struct ErrorTriageGameView: View {
                 if activeTraceIndex < activeScenario.traces.count - 1 { activeTraceIndex += 1 }
             }
             successHapticCount += 1
+            SoundEffectEngine.shared.play(.answerCorrect)
         } else {
             withAnimation(SharedDesignTokens.snappySpring(reduceMotion: reduceMotion)) {
                 wrongTagHint = "还不是「\(component.name)」：\(trace.triageHint)"
             }
             warningHapticCount += 1
+            SoundEffectEngine.shared.play(.answerGentleMiss)
         }
     }
 
@@ -348,6 +350,7 @@ public struct ErrorTriageGameView: View {
         guard let chosenID = selectedSprintComponentID else {
             withAnimation(SharedDesignTokens.snappySpring(reduceMotion: reduceMotion)) { needsSprintNudge = true }
             warningHapticCount += 1
+            SoundEffectEngine.shared.play(.answerGentleMiss)
             return
         }
         withAnimation(SharedDesignTokens.standardSpring(reduceMotion: reduceMotion)) {
@@ -356,9 +359,12 @@ public struct ErrorTriageGameView: View {
         if chosenID == scenario.optimalComponentID {
             passedScenarios.insert(scenarioIndex)
             successHapticCount += 1
+            let isFullVictory = passedScenarios.count >= TriageScenario.scenarios.count
+            SoundEffectEngine.shared.play(isFullVictory ? .lessonComplete : .answerCorrect)
             if !reportedScenarios.contains(scenarioIndex) { reportedScenarios.insert(scenarioIndex); onDrillPassed?() }
         } else {
             warningHapticCount += 1
+            SoundEffectEngine.shared.play(.answerGentleMiss)
         }
     }
 

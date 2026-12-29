@@ -292,12 +292,9 @@ public struct ReviewDeskScreenView: View {
         let shape = RoundedRectangle(cornerRadius: SharedDesignTokens.Radius.inset, style: .continuous)
         return HStack(alignment: .top, spacing: SharedDesignTokens.Space.xs8) {
             Image(systemName: "checkmark.circle")
-                .font(SharedTypography.footnote)
-                .foregroundStyle(accent)
-                .accessibilityHidden(true)
+                .font(SharedTypography.footnote).foregroundStyle(accent).accessibilityHidden(true)
             Text(message)
-                .font(SharedTypography.footnote)
-                .foregroundStyle(SharedDesignTokens.inkSecondary)
+                .font(SharedTypography.footnote).foregroundStyle(SharedDesignTokens.inkSecondary)
                 .fixedSize(horizontal: false, vertical: true)
         }
         .padding(.horizontal, SharedDesignTokens.Space.compact12)
@@ -318,18 +315,12 @@ public struct ReviewDeskScreenView: View {
                 HStack(spacing: SharedDesignTokens.Space.compact12) {
                     RaycastSquircleIconView(symbolName: "checkmark.seal.fill", palette: palette, size: 40)
                     VStack(alignment: .leading, spacing: SharedDesignTokens.Space.xxs4) {
-                        Text(heading)
-                            .font(SharedTypography.sectionTitle)
-                            .foregroundStyle(SharedDesignTokens.inkPrimary)
+                        Text(heading).font(SharedTypography.sectionTitle).foregroundStyle(SharedDesignTokens.inkPrimary)
                         Text("已完成 \(store.displayedCompletedFlashcards) / \(store.dailyFlashcardQuota) 张 · 连胜 \(appState.streakDays) 天")
-                            .font(SharedTypography.footnote)
-                            .monospacedDigit()
-                            .foregroundStyle(SharedDesignTokens.inkSecondary)
+                            .font(SharedTypography.footnote).monospacedDigit().foregroundStyle(SharedDesignTokens.inkSecondary)
                     }
                 }
-                Text(detail)
-                    .font(SharedTypography.body)
-                    .foregroundStyle(SharedDesignTokens.inkSecondary)
+                Text(detail).font(SharedTypography.body).foregroundStyle(SharedDesignTokens.inkSecondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
         }
@@ -344,6 +335,7 @@ public struct ReviewDeskScreenView: View {
                         ratingDock
                     } else {
                         primaryTerracottaButton(title: "查看答案", systemImage: "eye.fill") {
+                            SoundEffectEngine.shared.play(.cardFlip)
                             store.revealBackFace()
                         }
                     }
@@ -370,6 +362,23 @@ public struct ReviewDeskScreenView: View {
         .animation(SharedDesignTokens.snappySpring(reduceMotion: reduceMotion), value: store.isCardFlipped)
     }
 
+    private func handleRatingTap(_ rating: FSRSReviewRating) {
+        guard !store.isSubmittingRating, store.currentCard != nil else { return }
+        Task {
+            await store.submitRating(rating, using: appState)
+            switch rating {
+            case .again10m:
+                SoundEffectEngine.shared.play(.answerGentleMiss)
+            case .good3d, .easy14d:
+                if store.currentCard == nil {
+                    SoundEffectEngine.shared.play(.lessonComplete)
+                } else {
+                    SoundEffectEngine.shared.play(.answerCorrect)
+                }
+            }
+        }
+    }
+
     private func ratingButton(for rating: FSRSReviewRating) -> some View {
         let shape = RoundedRectangle(cornerRadius: SharedDesignTokens.Radius.inset, style: .continuous)
         let isPrimaryChoice = rating == .good3d
@@ -378,14 +387,13 @@ public struct ReviewDeskScreenView: View {
         case .good3d: SharedDesignTokens.accentTerracotta
         case .easy14d: SharedDesignTokens.statusVerified
         }
-
         let shortMeta: (label: String, interval: String) = switch rating {
         case .again10m: ("重来", "10 分钟")
         case .good3d: ("记得", "3 天")
         case .easy14d: ("熟练", "14 天")
         }
 
-        return Button { Task { await store.submitRating(rating, using: appState) } } label: {
+        return Button { handleRatingTap(rating) } label: {
             VStack(spacing: 3) {
                 HStack(spacing: SharedDesignTokens.Space.xxs4) {
                     Image(systemName: rating.systemImage)
@@ -398,8 +406,7 @@ public struct ReviewDeskScreenView: View {
                         .lineLimit(1)
                 }
                 Text(shortMeta.interval)
-                    .font(SharedTypography.protocolBadge)
-                    .monospacedDigit()
+                    .font(SharedTypography.protocolBadge).monospacedDigit()
                     .foregroundStyle(isPrimaryChoice ? onTerracottaForeground.opacity(0.84) : SharedDesignTokens.inkSecondary)
                     .lineLimit(1)
             }
@@ -462,24 +469,17 @@ public struct ReviewDeskScreenView: View {
         return Button(action: action) {
             HStack(spacing: SharedDesignTokens.Space.compact12) {
                 Image(systemName: systemImage)
-                    .font(SharedTypography.cardTitle)
-                    .foregroundStyle(SharedDesignTokens.accentTerracotta)
-                    .frame(minWidth: entrySymbolWidth)
-                    .accessibilityHidden(true)
+                    .font(SharedTypography.cardTitle).foregroundStyle(SharedDesignTokens.accentTerracotta)
+                    .frame(minWidth: entrySymbolWidth).accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: SharedDesignTokens.Space.xxs4) {
-                    Text(title)
-                        .font(SharedTypography.cardTitle)
-                        .foregroundStyle(SharedDesignTokens.inkPrimary)
+                    Text(title).font(SharedTypography.cardTitle).foregroundStyle(SharedDesignTokens.inkPrimary)
                         .fixedSize(horizontal: false, vertical: true)
-                    Text(subtitle)
-                        .font(SharedTypography.footnote)
-                        .foregroundStyle(SharedDesignTokens.inkSecondary)
+                    Text(subtitle).font(SharedTypography.footnote).foregroundStyle(SharedDesignTokens.inkSecondary)
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 Spacer(minLength: SharedDesignTokens.Space.xs8)
                 Image(systemName: "chevron.right")
-                    .font(SharedTypography.footnote.weight(.semibold))
-                    .foregroundStyle(SharedDesignTokens.inkSecondary)
+                    .font(SharedTypography.footnote.weight(.semibold)).foregroundStyle(SharedDesignTokens.inkSecondary)
                     .accessibilityHidden(true)
             }
             .padding(SharedDesignTokens.Space.sm16)

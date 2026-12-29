@@ -8,6 +8,8 @@ public struct MicroLessonTakeawaySheetView: View {
     @Environment(\.dismiss) private var dismiss
     @ScaledMetric(relativeTo: .title) private var medallionSize: CGFloat = 68
     @State private var medallionAppeared = false
+    @State private var stampPlaybackTrigger = 0
+    @State private var playedLessonID: String?
 
     private let lesson: MicroLesson
     private let nextChapter: ChapterIndexEntry?
@@ -40,10 +42,10 @@ public struct MicroLessonTakeawaySheetView: View {
 
         if isEmbedded {
             summaryContent(palette: palette)
-                .task { triggerMedallionEntrance() }
+                .task(id: lesson.id) { triggerMedallionEntrance() }
         } else {
             sheetContainer(palette: palette)
-                .task { triggerMedallionEntrance() }
+                .task(id: lesson.id) { triggerMedallionEntrance() }
         }
     }
 
@@ -86,7 +88,7 @@ public struct MicroLessonTakeawaySheetView: View {
 
     private func completionMedallionHeader(palette: SharedDesignTokens.WorldSpacePalette) -> some View {
         let ringScale: CGFloat = (reduceMotion || medallionAppeared) ? 1.0 : 0.86
-        let checkScale: CGFloat = (reduceMotion || medallionAppeared) ? 1.0 : 0.72
+        let stampScale: CGFloat = (reduceMotion || medallionAppeared) ? 1.0 : 0.78
         let visibleOpacity: Double = (reduceMotion || medallionAppeared) ? 1.0 : 0.01
         let haloGradient = RadialGradient(
             colors: [
@@ -95,10 +97,6 @@ public struct MicroLessonTakeawaySheetView: View {
             ],
             center: .center, startRadius: medallionSize * 0.28, endRadius: medallionSize * 0.82
         )
-        let discGradient = LinearGradient(
-            colors: [SharedDesignTokens.statusVerified, SharedDesignTokens.statusVerified.opacity(0.82)],
-            startPoint: .topLeading, endPoint: .bottomTrailing
-        )
 
         return VStack(spacing: SharedDesignTokens.Space.compact12) {
             ZStack {
@@ -106,21 +104,18 @@ public struct MicroLessonTakeawaySheetView: View {
                     .frame(width: medallionSize * 1.55, height: medallionSize * 1.55)
                     .scaleEffect(ringScale)
                 Circle()
-                    .strokeBorder(SharedDesignTokens.statusVerified.opacity(colorScheme == .dark ? 0.42 : 0.30), style: StrokeStyle(lineWidth: 1.5, dash: [4, 5]))
-                    .frame(width: medallionSize * 1.24, height: medallionSize * 1.24)
+                    .strokeBorder(SharedDesignTokens.statusVerified.opacity(colorScheme == .dark ? 0.36 : 0.24), style: StrokeStyle(lineWidth: 1.5, dash: [4, 5]))
+                    .frame(width: medallionSize * 1.36, height: medallionSize * 1.36)
                     .scaleEffect(ringScale)
-                Circle().fill(discGradient)
-                    .frame(width: medallionSize, height: medallionSize)
-                    .shadow(color: SharedDesignTokens.statusVerified.opacity(0.28), radius: 12, x: 0, y: 5)
-                    .overlay { Circle().strokeBorder(Color.white.opacity(0.28), lineWidth: 1.5) }
-                    .scaleEffect(checkScale)
-                Image(systemName: "checkmark")
-                    .font(.system(.title, design: .rounded).weight(.bold))
-                    .foregroundStyle(primaryButtonForeground)
-                    .scaleEffect(checkScale)
-                sparkleAccent(size: 11, x: medallionSize * 0.62, y: -medallionSize * 0.44, tint: palette.accent)
-                sparkleAccent(size: 8, x: -medallionSize * 0.64, y: -medallionSize * 0.30, tint: SharedDesignTokens.statusVerified)
-                sparkleAccent(size: 9, x: medallionSize * 0.52, y: medallionSize * 0.50, tint: SharedDesignTokens.statusVerified)
+                LottieMotionView(
+                    asset: .masteryStamp,
+                    themeKey: lesson.pillar.rawValue,
+                    playbackTrigger: stampPlaybackTrigger,
+                    size: medallionSize * 1.28,
+                    accessibilityLabel: "本课完成徽章"
+                )
+                .shadow(color: palette.accent.opacity(0.22), radius: 10, x: 0, y: 4)
+                .scaleEffect(stampScale)
             }
             .opacity(visibleOpacity)
             .accessibilityHidden(true)
@@ -134,14 +129,6 @@ public struct MicroLessonTakeawaySheetView: View {
         }
         .frame(maxWidth: .infinity)
         .padding(.top, SharedDesignTokens.Space.xs8)
-    }
-
-    private func sparkleAccent(size: CGFloat, x: CGFloat, y: CGFloat, tint: Color) -> some View {
-        Image(systemName: "sparkle")
-            .font(.system(size: size, weight: .semibold))
-            .foregroundStyle(tint.opacity(0.85))
-            .offset(x: x, y: y)
-            .scaleEffect((reduceMotion || medallionAppeared) ? 1.0 : 0.4)
     }
 
     private func metadataPill(palette: SharedDesignTokens.WorldSpacePalette) -> some View {
@@ -386,7 +373,10 @@ public struct MicroLessonTakeawaySheetView: View {
     }
 
     private func triggerMedallionEntrance() {
-        guard !medallionAppeared else { return }
+        guard playedLessonID != lesson.id else { return }
+        playedLessonID = lesson.id
+        stampPlaybackTrigger += 1
+        SoundEffectEngine.shared.play(.lessonComplete)
         if reduceMotion {
             medallionAppeared = true
         } else {

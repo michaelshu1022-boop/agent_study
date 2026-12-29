@@ -57,7 +57,10 @@ public struct Flashcard3DStageView: View {
             ? palette.accent
             : (differentiateWithoutColor ? SharedDesignTokens.inkPrimary.opacity(0.45) : SharedDesignTokens.borderHairline)
 
-        Button(action: onToggleFlip) {
+        Button {
+            SoundEffectEngine.shared.play(.cardFlip)
+            onToggleFlip()
+        } label: {
             ZStack {
                 frontFaceCard
                     .opacity(isFlipped ? 0 : 1)

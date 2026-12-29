@@ -106,6 +106,8 @@ internal struct StreakMomentumBarView: View {
             : SharedDesignTokens.inkSecondary
         return metricButton(
             symbolName: "flame.fill",
+            lottieAsset: streakDays > 0 ? .streakFlame : nil,
+            lottieSize: 22,
             valueText: "\(streakDays)",
             tint: tint,
             animatedCount: streakDays,
@@ -120,6 +122,8 @@ internal struct StreakMomentumBarView: View {
             : SharedDesignTokens.inkSecondary
         return metricButton(
             symbolName: "bolt.fill",
+            lottieAsset: nil,
+            lottieSize: 20,
             valueText: "\(completedChapters)/\(totalChapters)",
             tint: tint,
             animatedCount: completedChapters,
@@ -135,6 +139,8 @@ internal struct StreakMomentumBarView: View {
             : SharedDesignTokens.inkSecondary
         return metricButton(
             symbolName: "shield.fill",
+            lottieAsset: freezeShields > 0 ? .shieldCrystallize : nil,
+            lottieSize: 20,
             valueText: "\(freezeShields)",
             tint: tint,
             animatedCount: freezeShields,
@@ -145,6 +151,8 @@ internal struct StreakMomentumBarView: View {
 
     private func metricButton(
         symbolName: String,
+        lottieAsset: LottieMotionAsset?,
+        lottieSize: CGFloat,
         valueText: String,
         tint: Color,
         animatedCount: Int,
@@ -153,10 +161,21 @@ internal struct StreakMomentumBarView: View {
     ) -> some View {
         Button(action: openRulesPopover) {
             HStack(spacing: 5) {
-                Image(systemName: symbolName)
-                    .font(.system(.callout, design: .rounded).weight(.semibold))
-                    .foregroundStyle(tint)
+                if let lottieAsset {
+                    LottieMotionView(
+                        asset: lottieAsset,
+                        themeKey: activePillar.rawValue,
+                        playbackTrigger: animatedCount,
+                        size: lottieSize,
+                        accessibilityLabel: lottieAsset.displayTitle
+                    )
                     .accessibilityHidden(true)
+                } else {
+                    Image(systemName: symbolName)
+                        .font(.system(.callout, design: .rounded).weight(.semibold))
+                        .foregroundStyle(tint)
+                        .accessibilityHidden(true)
+                }
                 Text(valueText)
                     .font(.system(.subheadline, design: .rounded).weight(.bold))
                     .monospacedDigit()
@@ -233,22 +252,23 @@ internal struct StreakMomentumBarView: View {
 
     @ViewBuilder
     private var heroFlameIcon: some View {
-        let flameTint = streakDays > 0
-            ? PathUnitVisualPalette.streakForeground(for: colorScheme)
-            : SharedDesignTokens.accentTerracotta.opacity(colorScheme == .dark ? 0.48 : 0.38)
-        let flameImage = Image(systemName: "flame.fill")
-            .font(.system(size: heroFlameSize, weight: .bold, design: .rounded))
-            .foregroundStyle(flameTint)
+        if streakDays > 0 {
+            LottieMotionView(
+                asset: .streakFlame,
+                themeKey: activePillar.rawValue,
+                playbackTrigger: flameBounceCount,
+                size: heroFlameSize,
+                accessibilityLabel: "连胜火焰"
+            )
             .accessibilityHidden(true)
-
-        if streakDays > 0 && !reduceMotion {
-            flameImage
-                .symbolEffect(.bounce, value: flameBounceCount)
-                .onAppear {
-                    flameBounceCount += 1
-                }
+            .onAppear {
+                flameBounceCount += 1
+            }
         } else {
-            flameImage
+            Image(systemName: "flame.fill")
+                .font(.system(size: heroFlameSize, weight: .bold, design: .rounded))
+                .foregroundStyle(SharedDesignTokens.accentTerracotta.opacity(colorScheme == .dark ? 0.48 : 0.38))
+                .accessibilityHidden(true)
         }
     }
 
@@ -298,11 +318,22 @@ internal struct StreakMomentumBarView: View {
     }
 
     private func footerShieldItem(tint: Color, allowWrap: Bool) -> some View {
-        HStack(alignment: .firstTextBaseline, spacing: 4) {
-            Image(systemName: "shield.fill")
-                .font(.system(.caption2, design: .rounded).weight(.bold))
-                .foregroundStyle(tint)
+        HStack(alignment: .center, spacing: 4) {
+            if freezeShields > 0 {
+                LottieMotionView(
+                    asset: .shieldCrystallize,
+                    themeKey: activePillar.rawValue,
+                    playbackTrigger: flameBounceCount + freezeShields,
+                    size: 18,
+                    accessibilityLabel: "连胜保护"
+                )
                 .accessibilityHidden(true)
+            } else {
+                Image(systemName: "shield.fill")
+                    .font(.system(.caption2, design: .rounded).weight(.bold))
+                    .foregroundStyle(tint)
+                    .accessibilityHidden(true)
+            }
             Text("护盾 \(freezeShields)/\(maxFreezeShields) · 断签自动保底")
                 .font(.system(.caption, design: .rounded).weight(.semibold))
                 .monospacedDigit()

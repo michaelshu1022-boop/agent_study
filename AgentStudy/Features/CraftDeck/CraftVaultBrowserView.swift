@@ -208,7 +208,7 @@ public struct CraftVaultBrowserView: View {
         return HStack(spacing: SharedDesignTokens.Space.xs8) {
             Image(systemName: "magnifyingglass").font(SharedTypography.subheadline.weight(.semibold))
                 .foregroundStyle(SharedDesignTokens.inkSecondary).accessibilityHidden(true)
-            TextField("搜索已学知识点、模板或个人笔记", text: query)
+            TextField("搜索已学知识点、洞察或个人笔记", text: query)
                 .font(SharedTypography.body).foregroundStyle(SharedDesignTokens.inkPrimary)
                 .autocorrectionDisabled().textInputAutocapitalization(.never)
                 .submitLabel(.search).accessibilityLabel("搜索已学知识点和个人笔记")
@@ -307,7 +307,7 @@ public struct CraftVaultBrowserView: View {
                 )
                 VStack(spacing: SharedDesignTokens.Space.xs8) {
                     Text("你的专属知识笔记库").font(SharedTypography.sectionTitle).foregroundStyle(SharedDesignTokens.inkPrimary)
-                    Text("学完第 1 课后，你的专属知识笔记会自动沉淀在这里，随学习进度逐步收录核心洞察、结构化协议模板与上线核对清单。")
+                    Text("学完第 1 课后，你的专属知识笔记会自动沉淀在这里，随学习进度逐步收录核心洞察、专属笔记与上线核对清单。")
                         .font(SharedTypography.subheadline).foregroundStyle(SharedDesignTokens.inkSecondary)
                         .lineSpacing(5).multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
                 }

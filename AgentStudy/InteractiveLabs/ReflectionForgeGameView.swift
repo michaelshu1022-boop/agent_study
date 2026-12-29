@@ -393,6 +393,7 @@ public struct ReflectionForgeGameView: View {
         guard let chosenID = selectedStrategyID, let chosen = scenario.strategies.first(where: { $0.id == chosenID }) else {
             withAnimation(SharedDesignTokens.snappySpring(reduceMotion: reduceMotion)) { needsSelectionNudge = true }
             warningHapticCount += 1
+            SoundEffectEngine.shared.play(.answerGentleMiss)
             return
         }
         withAnimation(SharedDesignTokens.standardSpring(reduceMotion: reduceMotion)) {
@@ -403,9 +404,12 @@ public struct ReflectionForgeGameView: View {
         if chosen.isOptimal {
             passedCases.insert(caseIndex)
             successHapticCount += 1
+            let isFullVictory = passedCases.count >= ReflectionCase.allCasesData.count
+            SoundEffectEngine.shared.play(isFullVictory ? .lessonComplete : .answerCorrect)
             if !reportedCases.contains(caseIndex) { reportedCases.insert(caseIndex); onDrillPassed?() }
         } else {
             warningHapticCount += 1
+            SoundEffectEngine.shared.play(.answerGentleMiss)
         }
     }
 

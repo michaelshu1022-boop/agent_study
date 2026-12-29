@@ -10,9 +10,12 @@ public struct MicroLessonRunnerView: View {
     @Environment(\.dismiss) private var dismiss
     @State private var store: MicroLessonSessionStore
     @State private var isAIExplainPresented = false
+    @State private var liveActivitySessionID = UUID().uuidString
+    @State private var liveActivityEndDate = Date.now.addingTimeInterval(600)
 
     private let chapter: ChapterIndexEntry
     private let appState: AppStateStore
+    private let liveActivityService = StudioPreferenceSyncService()
 
     public init(chapter: ChapterIndexEntry, appState: AppStateStore) {
         self.chapter = chapter
@@ -31,7 +34,14 @@ public struct MicroLessonRunnerView: View {
             }
         }
         .adaptiveNavigationBarHidden()
-        .task(id: chapter.id) { await store.load(for: chapter) }
+        .task(id: chapter.id) {
+            await store.load(for: chapter)
+            syncLiveActivity()
+        }
+        .onChange(of: store.currentLesson?.id) { _, _ in syncLiveActivity() }
+        .onChange(of: store.activeStep) { _, _ in syncLiveActivity() }
+        .onChange(of: store.activeFeedbackBanner?.id) { _, _ in playActiveBannerSound() }
+        .onDisappear { endActiveLiveActivity() }
         .sheet(isPresented: $bindableStore.isShowingRemediationSheet, onDismiss: { store.handleRemediationSheetDismissed() }) {
             if let remediationCase = store.activeRemediationCase {
                 remediationSheet(remediationCase: remediationCase)
@@ -49,16 +59,10 @@ public struct MicroLessonRunnerView: View {
 
     private func remediationSheet(remediationCase: MistakeRemediationCase) -> some View {
         MistakeRemediationSheetView(
-            remediationCase: remediationCase,
-            itemIndex: store.currentMissedReviewNumber,
-            totalItems: max(1, store.totalMissedReviewCount),
-            sourceLabel: store.activeMissedReviewItem?.source.displayLabel,
-            onComplete: { passedVerification in
-                store.completeRemediationLoop(passedVerification: passedVerification)
-            },
-            onSkip: {
-                store.skipActiveMissedReview()
-            }
+            remediationCase: remediationCase, itemIndex: store.currentMissedReviewNumber,
+            totalItems: max(1, store.totalMissedReviewCount), sourceLabel: store.activeMissedReviewItem?.source.displayLabel,
+            onComplete: { store.completeRemediationLoop(passedVerification: $0) },
+            onSkip: { store.skipActiveMissedReview() }
         )
     }
 
@@ -76,32 +80,18 @@ public struct MicroLessonRunnerView: View {
         VStack(spacing: 2) {
             HStack(spacing: SharedDesignTokens.Space.xxs4) {
                 Button { dismiss() } label: {
-                    Label("退出本课", systemImage: "xmark")
-                        .labelStyle(.iconOnly)
-                        .font(SharedTypography.cardTitle)
-                        .foregroundStyle(SharedDesignTokens.inkSecondary)
+                    Label("退出本课", systemImage: "xmark").labelStyle(.iconOnly)
+                        .font(SharedTypography.cardTitle).foregroundStyle(SharedDesignTokens.inkSecondary)
                         .frame(minWidth: SharedDesignTokens.minimumTapTarget, minHeight: SharedDesignTokens.minimumTapTarget)
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(TactilePressButtonStyle())
-
-                if store.canGoToPreviousStep {
-                    previousStepButton
-                }
-
+                if store.canGoToPreviousStep { previousStepButton }
                 linearProgressBar(palette: palette)
-
                 Text("\(store.currentStepNumber)/\(store.totalStepCount)")
-                    .font(SharedTypography.protocolBadge)
-                    .monospacedDigit()
-                    .foregroundStyle(SharedDesignTokens.inkSecondary)
-                    .lineLimit(1)
-                    .fixedSize(horizontal: true, vertical: false)
-
-                if store.currentLesson != nil {
-                    aiExplainTriggerButton
-                }
-
+                    .font(SharedTypography.protocolBadge).monospacedDigit().foregroundStyle(SharedDesignTokens.inkSecondary)
+                    .lineLimit(1).fixedSize(horizontal: true, vertical: false)
+                if store.currentLesson != nil { aiExplainTriggerButton }
                 bookmarkButton
             }
             stepSubheaderRow(palette: palette)
@@ -464,6 +454,41 @@ public struct MicroLessonRunnerView: View {
 
     private func advanceWithSpring() {
         withAnimation(SharedDesignTokens.standardSpring(reduceMotion: reduceMotion)) { store.advanceStep() }
+    }
+
+    private func syncLiveActivity() {
+        guard let lesson = store.currentLesson,
+              UserDefaults.standard.object(forKey: "agentstudy.liveActivityAutoStart") as? Bool ?? true else { return }
+        let session = FloatingStudyCapsuleSession(
+            sessionID: liveActivitySessionID, pillar: chapter.pillar, workflow: .microLessonPomodoro,
+            chapterCode: chapter.code, conciseTitle: lesson.title, currentStep: store.currentStepNumber,
+            totalSteps: store.totalStepCount, endDate: liveActivityEndDate,
+            isPaused: store.activeStep == .summary, statusCaption: store.activeStep.title
+        )
+        let service = liveActivityService
+        Task { await service.startOrUpdateLiveActivity(for: session) }
+    }
+
+    private func endActiveLiveActivity() {
+        let sessionID = liveActivitySessionID
+        let service = liveActivityService
+        let finalState: StudySessionProgressState? = store.activeStep == .summary
+            ? StudySessionProgressState(
+                currentStep: store.totalStepCount, totalSteps: store.totalStepCount, endDate: .now,
+                isPaused: true, statusCaption: store.activeStep.title, worldSpaceThemeID: chapter.pillar.rawValue
+            ) : nil
+        Task { await service.endLiveActivity(sessionID: sessionID, finalState: finalState) }
+    }
+
+    private func playActiveBannerSound() {
+        guard let banner = store.activeFeedbackBanner else { return }
+        if !banner.isPassed {
+            SoundEffectEngine.shared.play(.answerGentleMiss)
+        } else if banner.comboCount >= 2 || banner.isRecovery {
+            SoundEffectEngine.shared.play(.comboStreak, comboLevel: banner.comboCount)
+        } else {
+            SoundEffectEngine.shared.play(.answerCorrect)
+        }
     }
 
     private var onVerifiedForeground: Color { colorScheme == .dark ? SharedDesignTokens.canvasPrimary : Color.white }

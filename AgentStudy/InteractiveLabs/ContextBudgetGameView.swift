@@ -330,12 +330,15 @@ public struct ContextBudgetGameView: View {
         if verdict.passed {
             passedRounds.insert(roundIndex)
             successHapticCount += 1
+            let isFullVictory = passedRounds.count >= ContextBudgetRound.rounds.count
+            SoundEffectEngine.shared.play(isFullVictory ? .lessonComplete : .answerCorrect)
             if !reportedRounds.contains(roundIndex) {
                 reportedRounds.insert(roundIndex)
                 onDrillPassed?()
             }
         } else {
             warningHapticCount += 1
+            SoundEffectEngine.shared.play(.answerGentleMiss)
         }
     }
 

@@ -139,6 +139,22 @@ public actor StudioPreferenceSyncService: Sendable {
         }
     }
 
+    public nonisolated func endLiveActivity(
+        sessionID: String,
+        finalState: StudySessionProgressState? = nil
+    ) async {
+        for activity in Activity<StudySessionAttributes>.activities
+        where activity.attributes.payload.sessionID == sessionID {
+            let resolvedState = finalState ?? activity.content.state
+            let finalContent = ActivityContent(state: resolvedState, staleDate: nil)
+            let dismissalPolicy: ActivityUIDismissalPolicy = (
+                finalState != nil && resolvedState.currentStep >= resolvedState.totalSteps
+            ) ? .after(.now.addingTimeInterval(4)) : .immediate
+            nonisolated(unsafe) let target = activity
+            await target.end(finalContent, dismissalPolicy: dismissalPolicy)
+        }
+    }
+
     public nonisolated func endAllLiveActivities() async {
         for activity in Activity<StudySessionAttributes>.activities {
             let finalContent = ActivityContent(state: activity.content.state, staleDate: nil)
@@ -151,6 +167,14 @@ public actor StudioPreferenceSyncService: Sendable {
     public nonisolated func startOrUpdateLiveActivity(for session: FloatingStudyCapsuleSession) async -> Bool {
         _ = session
         return false
+    }
+
+    public nonisolated func endLiveActivity(
+        sessionID: String,
+        finalState: StudySessionProgressState? = nil
+    ) async {
+        _ = sessionID
+        _ = finalState
     }
 
     public nonisolated func endAllLiveActivities() async {}

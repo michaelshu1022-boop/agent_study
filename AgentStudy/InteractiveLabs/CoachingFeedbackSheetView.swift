@@ -23,6 +23,7 @@ public struct CoachingFeedbackSheetView: View {
 
     @State private var successHapticToken: String = ""
     @State private var warningHapticToken: String = ""
+    @State private var lottiePlaybackTrigger: Int = 0
 
     public init(
         result: AttemptEvaluationResult,
@@ -196,18 +197,39 @@ public struct CoachingFeedbackSheetView: View {
         )
     }
 
+    private var passLottieAsset: LottieMotionAsset {
+        switch result.archetype {
+        case .toxicLineHunt, .clinicTriage:
+            .clinicDiagnosis
+        case .packetAssembly, .protocolRoutingStepper, .guardSwitchReplay:
+            .packetFlow
+        }
+    }
+
     private func passSummarySection(palette: CelebrationBannerPalette) -> some View {
         CraftSurfaceCardView(isInset: true) {
-            VStack(alignment: .leading, spacing: SharedDesignTokens.Space.xs8) {
-                SemanticStatusBadgeView(label: "核心要点", tone: .verified, systemImage: "checkmark.seal.fill")
-                Text(result.coaching.mantra)
-                    .font(SharedTypography.cardTitle)
-                    .foregroundStyle(SharedDesignTokens.inkPrimary)
-                    .fixedSize(horizontal: false, vertical: true)
-                Text("本题关键要点已全部答对，继续保持工程直觉。")
-                    .font(SharedTypography.footnote)
-                    .foregroundStyle(SharedDesignTokens.inkSecondary)
-                    .fixedSize(horizontal: false, vertical: true)
+            HStack(alignment: .center, spacing: SharedDesignTokens.Space.compact12) {
+                VStack(alignment: .leading, spacing: SharedDesignTokens.Space.xs8) {
+                    SemanticStatusBadgeView(label: "核心要点", tone: .verified, systemImage: "checkmark.seal.fill")
+                    Text(result.coaching.mantra)
+                        .font(SharedTypography.cardTitle)
+                        .foregroundStyle(SharedDesignTokens.inkPrimary)
+                        .fixedSize(horizontal: false, vertical: true)
+                    Text("本题关键要点已全部答对，继续保持工程直觉。")
+                        .font(SharedTypography.footnote)
+                        .foregroundStyle(SharedDesignTokens.inkSecondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+
+                LottieMotionView(
+                    asset: passLottieAsset,
+                    themeKey: pillar.rawValue,
+                    playbackTrigger: lottiePlaybackTrigger,
+                    size: 46,
+                    accessibilityLabel: passLottieAsset.displayTitle
+                )
+                .accessibilityHidden(true)
             }
             .padding(.leading, SharedDesignTokens.Space.compact12)
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -339,7 +361,18 @@ public struct CoachingFeedbackSheetView: View {
     }
 
     private func triggerFeedbackHaptic() {
-        if result.isPassed { successHapticToken = result.id } else { warningHapticToken = result.id }
+        if result.isPassed {
+            successHapticToken = result.id
+            lottiePlaybackTrigger += 1
+            if comboCount >= 2 {
+                SoundEffectEngine.shared.play(.comboStreak, comboLevel: comboCount)
+            } else {
+                SoundEffectEngine.shared.play(.answerCorrect)
+            }
+        } else {
+            warningHapticToken = result.id
+            SoundEffectEngine.shared.play(.answerGentleMiss)
+        }
     }
 
     private func handleDismiss() { dismiss() }

@@ -67,7 +67,7 @@ public struct VaultCardRowView: View {
                 .buttonStyle(TactilePressButtonStyle())
                 .accessibilityElement(children: .combine)
                 .accessibilityLabel(openCardAccessibilityLabel)
-                .accessibilityHint("轻点查看定制知识点笔记、完整代码模板与核对清单")
+                .accessibilityHint("轻点查看核心洞察、专属笔记与上线核对清单")
 
                 favoriteToggleButton
             }
@@ -459,7 +459,7 @@ internal struct KnowledgeZeroProgressCard: View {
                     )
                     VStack(alignment: .leading, spacing: 3) {
                         Text("每完成一课，自动沉淀专属笔记").font(SharedTypography.cardTitle).foregroundStyle(SharedDesignTokens.inkPrimary)
-                        Text("记录核心洞察、可复用代码模板与上线核对清单").font(SharedTypography.footnote).foregroundStyle(SharedDesignTokens.inkSecondary)
+                        Text("记录核心洞察、专属笔记与上线核对清单").font(SharedTypography.footnote).foregroundStyle(SharedDesignTokens.inkSecondary)
                     }
                 }
                 Text("完成课程学习或闪卡巩固后，系统会在这里按单元追踪每个知识点的掌握度，随时回看或补充你自己的工程笔记。")
