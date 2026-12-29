@@ -15,6 +15,7 @@ public struct AgentParadigmLabView: View {
     @State private var selectedScenarioID: String
     @State private var selectedParadigm: AgentParadigmKind = .copilot
     @State private var showsRationaleHint: Bool = false
+    @State private var hasSubmittedCurrent: Bool = false
     @State private var showsBehaviorProbe: Bool = false
     @State private var swarmInjectBounce: Bool = true
     @State private var swarmPreserveSummary: Bool = true
@@ -331,7 +332,7 @@ public struct AgentParadigmLabView: View {
 
     private func rationaleHintDisclosure(scenario: AgentParadigmScenario, accent: Color) -> some View {
         DisclosureGroup(isExpanded: $showsRationaleHint) {
-            Text(scenario.rationale)
+            Text(hasSubmittedCurrent ? scenario.rationale : scenario.guidingHint)
                 .font(SharedTypography.footnote)
                 .foregroundStyle(SharedDesignTokens.inkPrimary)
                 .fixedSize(horizontal: false, vertical: true)
@@ -339,7 +340,7 @@ public struct AgentParadigmLabView: View {
         } label: {
             HStack(spacing: SharedDesignTokens.Space.xs8) {
                 Image(systemName: "lightbulb.fill").foregroundStyle(accent).accessibilityHidden(true)
-                Text("查看提示").foregroundStyle(SharedDesignTokens.inkPrimary)
+                Text(hasSubmittedCurrent ? "查看选型解析" : "查看思考提示").foregroundStyle(SharedDesignTokens.inkPrimary)
             }
             .font(SharedTypography.subheadline.weight(.semibold))
         }
@@ -371,7 +372,7 @@ public struct AgentParadigmLabView: View {
 
     private func selectScenario(_ id: String) {
         withAnimation(SharedDesignTokens.snappySpring(reduceMotion: reduceMotion)) {
-            selectedScenarioID = id; showsRationaleHint = false
+            selectedScenarioID = id; showsRationaleHint = false; hasSubmittedCurrent = false
         }
     }
 
@@ -392,6 +393,7 @@ public struct AgentParadigmLabView: View {
     }
 
     private func submitSelection() {
+        hasSubmittedCurrent = true
         let result = AgentParadigmEngine.evaluateSelection(scenario: activeScenario, chosen: selectedParadigm)
         evaluationResult = result
         if result.isPassed {
@@ -403,12 +405,16 @@ public struct AgentParadigmLabView: View {
 
     private func revealRationaleHint() {
         evaluationResult = nil
+        hasSubmittedCurrent = true
         withAnimation(SharedDesignTokens.standardSpring(reduceMotion: reduceMotion)) { showsRationaleHint = true }
     }
 
     private func advanceScenario() {
         evaluationResult = nil
-        guard scenarios.count > 1 else { return }
+        guard scenarios.count > 1 else {
+            showsRationaleHint = false; hasSubmittedCurrent = false
+            return
+        }
         nextScenario()
     }
 }

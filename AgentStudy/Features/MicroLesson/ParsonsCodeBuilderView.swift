@@ -19,15 +19,18 @@ public struct ParsonsCodeBuilderView: View {
     private let orderedItems: [ChallengeItem]
     private let selectedIDs: [String]
     private let accentColor: Color
+    private let solidFillColor: Color
     private let isLocked: Bool
     private let onToggleItem: @MainActor (String) -> Void
 
     public init(
         challenge: LessonChallenge, orderedItems: [ChallengeItem], selectedIDs: [String],
-        accentColor: Color, isLocked: Bool, onToggleItem: @escaping @MainActor (String) -> Void
+        accentColor: Color, solidFillColor: Color = SharedDesignTokens.solidButtonFace(for: ""),
+        isLocked: Bool, onToggleItem: @escaping @MainActor (String) -> Void
     ) {
         self.challenge = challenge; self.orderedItems = orderedItems; self.selectedIDs = selectedIDs
-        self.accentColor = accentColor; self.isLocked = isLocked; self.onToggleItem = onToggleItem
+        self.accentColor = accentColor; self.solidFillColor = solidFillColor
+        self.isLocked = isLocked; self.onToggleItem = onToggleItem
     }
 
     public var body: some View {
@@ -188,7 +191,7 @@ public struct ParsonsCodeBuilderView: View {
             .font(SharedTypography.protocolBadge)
             .foregroundStyle(isFilled ? Color.white : Palette.mutedInk)
             .frame(width: 22, height: 22)
-            .background { Circle().fill(isFilled ? accentColor : Color.white.opacity(0.08)) }
+            .background { Circle().fill(isFilled ? solidFillColor : Color.white.opacity(0.08)) }
     }
 
     private var tokenBankTray: some View {

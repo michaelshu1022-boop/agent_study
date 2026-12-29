@@ -15,6 +15,7 @@ public struct ToxicSchemaAuditorLabView: View {
     @State private var selectedLineIDs: Set<String> = []
     @State private var isInspectingRawPayload: Bool = true
     @State private var showsForensicHint: Bool = false
+    @State private var hasSubmittedCurrent: Bool = false
     @State private var evaluationResult: AttemptEvaluationResult?
 
     public init(
@@ -41,7 +42,7 @@ public struct ToxicSchemaAuditorLabView: View {
             }
 
             primarySubmitButton
-            hintDisclosure(note: scenario.forensicNote, accent: palette.accent)
+            hintDisclosure(scenario: scenario, accent: palette.accent)
         }
         .sensoryFeedback(.selection, trigger: selectedScenarioID)
         .sensoryFeedback(.selection, trigger: selectedLineIDs)
@@ -308,9 +309,9 @@ public struct ToxicSchemaAuditorLabView: View {
         .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 
-    private func hintDisclosure(note: String, accent: Color) -> some View {
+    private func hintDisclosure(scenario: ToxicSchemaScenario, accent: Color) -> some View {
         DisclosureGroup(isExpanded: $showsForensicHint) {
-            Text(note)
+            Text(hasSubmittedCurrent ? scenario.forensicNote : guidingHint(for: scenario))
                 .font(SharedTypography.footnote)
                 .foregroundStyle(SharedDesignTokens.inkPrimary)
                 .fixedSize(horizontal: false, vertical: true)
@@ -320,7 +321,7 @@ public struct ToxicSchemaAuditorLabView: View {
                 Image(systemName: "lightbulb.fill")
                     .foregroundStyle(accent)
                     .accessibilityHidden(true)
-                Text("查看提示")
+                Text(hasSubmittedCurrent ? "查看取证解析" : "查看排查思路")
                     .foregroundStyle(SharedDesignTokens.inkPrimary)
             }
             .font(SharedTypography.subheadline.weight(.semibold))
@@ -331,6 +332,21 @@ public struct ToxicSchemaAuditorLabView: View {
             RoundedRectangle(cornerRadius: SharedDesignTokens.Radius.inset, style: .continuous)
                 .fill(SharedDesignTokens.surfaceInset)
         )
+    }
+
+    private func guidingHint(for scenario: ToxicSchemaScenario) -> String {
+        switch scenario.id {
+        case "lab-toxic-mcp-tpa":
+            return "切换对比「界面展示」与「底层定义」，重点检查哪些模型可见字段被前端折叠、是否夹带了越权指令；提交后可查看完整取证解析。"
+        case "lab-toxic-stdio-print":
+            return "回想本地 stdio 传输对标准输出与标准错误流的职责分工：排查哪一行会把非协议文本混入通信通道；提交后可查看完整取证解析。"
+        case "lab-toxic-langgraph-interrupt":
+            return "沿着断点恢复后的节点重放路径从上往下读，检查哪一行外部调用会因重跑而被重复触发；提交后可查看完整取证解析。"
+        case "lab-toxic-deepseek-dsml":
+            return "分别从「同回合思考链上下文回传」和「工具调用协议声明方式」两个维度逐行核对；提交后可查看完整取证解析。"
+        default:
+            return "结合故障现象与协议边界逐行排查，关注输入不可信区域、副作用位置与传输通道约定；提交后可查看完整取证解析。"
+        }
     }
 
     private var primarySubmitButton: some View {
@@ -371,7 +387,8 @@ public struct ToxicSchemaAuditorLabView: View {
 
     private func selectScenario(_ id: String) {
         withAnimation(SharedDesignTokens.snappySpring(reduceMotion: reduceMotion)) {
-            selectedScenarioID = id; selectedLineIDs = []; isInspectingRawPayload = true; showsForensicHint = false
+            selectedScenarioID = id; selectedLineIDs = []; isInspectingRawPayload = true
+            showsForensicHint = false; hasSubmittedCurrent = false
         }
     }
 
@@ -400,10 +417,13 @@ public struct ToxicSchemaAuditorLabView: View {
     }
 
     private func clearSelection() {
-        withAnimation(SharedDesignTokens.snappySpring(reduceMotion: reduceMotion)) { selectedLineIDs = [] }
+        withAnimation(SharedDesignTokens.snappySpring(reduceMotion: reduceMotion)) {
+            selectedLineIDs = []; showsForensicHint = false; hasSubmittedCurrent = false
+        }
     }
 
     private func submitAudit() {
+        hasSubmittedCurrent = true
         let result = PracticeAttemptEvaluator.evaluate(
             challenge: activeScenario.asLessonChallenge,
             selectedItemIDs: selectedLineIDs.sorted()
@@ -418,6 +438,7 @@ public struct ToxicSchemaAuditorLabView: View {
 
     private func revealForensicHint() {
         evaluationResult = nil
+        hasSubmittedCurrent = true
         withAnimation(SharedDesignTokens.standardSpring(reduceMotion: reduceMotion)) {
             isInspectingRawPayload = true; showsForensicHint = true
         }

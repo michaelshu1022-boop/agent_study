@@ -196,7 +196,7 @@ public struct PandaPlacementOnboardingView: View {
                 .font(.system(.title3, design: .rounded).weight(.bold))
                 .foregroundStyle(SharedDesignTokens.inkPrimary).fixedSize(horizontal: false, vertical: true)
             VStack(spacing: SharedDesignTokens.Space.compact12) {
-                ForEach(Array(question.options.enumerated()), id: \.offset) { offset, optionText in
+                ForEach(Array(PlacementDiagnosticEngine.shuffledOptions(for: question).enumerated()), id: \.offset) { offset, optionText in
                     let marker = offset < markers.count ? markers[offset] : "\(offset + 1)"
                     let isSelected = selectedText == optionText
                     selectableCardButton(isSelected: isSelected, minHeight: 58, elevated: false) {
@@ -274,7 +274,7 @@ public struct PandaPlacementOnboardingView: View {
                     }
                 }
                 .overlay { shape.strokeBorder(isSelected ? SharedDesignTokens.accentTerracotta : SharedDesignTokens.borderHairline, lineWidth: isSelected ? 2 : 1.2) }
-                .shadow(color: elevated ? SharedDesignTokens.inkPrimary.opacity(colorScheme == .dark ? 0.18 : 0.05) : .clear, radius: 8, x: 0, y: 3)
+                .shadow(color: elevated ? Color.black.opacity(colorScheme == .dark ? 0.26 : 0.06) : .clear, radius: 8, x: 0, y: 3)
                 .contentShape(.rect)
         }
         .buttonStyle(TactilePressButtonStyle())
@@ -381,7 +381,6 @@ public struct PandaPlacementOnboardingView: View {
         isSubmitting = true
         Task {
             await work()
-            appState.selectTab(.pathMap)
             onFinish?()
             if !isFirstLaunchFlow { dismiss() }
         }

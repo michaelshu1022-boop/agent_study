@@ -51,27 +51,23 @@ public struct PracticeHubScreenView: View {
             if appState.pendingPracticeLabID != nil {
                 appState.selectedPracticeSegment = .interactiveLabs
                 isShowingWorkspace = true
+            } else if let segment = appState.consumePendingPracticeWorkspaceSegment() {
+                appState.selectedPracticeSegment = segment
+                isShowingWorkspace = true
             }
             appState.isImmersivePracticeActive = isShowingWorkspace
         }
-        .onDisappear {
-            appState.isImmersivePracticeActive = false
-        }
-        .onChange(of: isShowingWorkspace) { _, showing in
-            appState.isImmersivePracticeActive = showing
-        }
+        .onDisappear { appState.isImmersivePracticeActive = false }
+        .onChange(of: isShowingWorkspace) { _, showing in appState.isImmersivePracticeActive = showing }
         .onChange(of: appState.isImmersivePracticeActive) { _, active in
-            if !active && isShowingWorkspace {
-                isShowingWorkspace = false
-            }
+            if !active && isShowingWorkspace { isShowingWorkspace = false }
         }
         .onChange(of: appState.pendingPracticeLabID) { _, newValue in
-            if newValue != nil {
-                withAnimation(SharedDesignTokens.snappySpring(reduceMotion: reduceMotion)) {
-                    appState.selectedPracticeSegment = .interactiveLabs
-                    isShowingWorkspace = true
-                    appState.isImmersivePracticeActive = true
-                }
+            if newValue != nil { enterWorkspace(.interactiveLabs, appState: appState) }
+        }
+        .onChange(of: appState.pendingPracticeWorkspaceRequestID) { _, _ in
+            if let segment = appState.consumePendingPracticeWorkspaceSegment() {
+                enterWorkspace(segment, appState: appState)
             }
         }
     }
@@ -463,11 +459,7 @@ public struct PracticeHubScreenView: View {
 
     private func launchLab(_ lab: PracticeLabKind, appState: AppStateStore) {
         appState.requestPracticeLab(lab.rawValue, pillar: lab.primaryPillar)
-        withAnimation(SharedDesignTokens.snappySpring(reduceMotion: reduceMotion)) {
-            appState.selectedPracticeSegment = .interactiveLabs
-            isShowingWorkspace = true
-            appState.isImmersivePracticeActive = true
-        }
+        enterWorkspace(.interactiveLabs, appState: appState)
     }
 
     private func enterWorkspace(_ segment: PracticeHubSegment, appState: AppStateStore) {

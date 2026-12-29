@@ -5,6 +5,7 @@ import SwiftUI
 public struct ContextBudgetGameView: View {
     private let onDrillPassed: (@MainActor () -> Void)?
 
+    @Environment(\.colorScheme) private var colorScheme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.accessibilityDifferentiateWithoutColor) private var differentiateWithoutColor
 
@@ -268,6 +269,7 @@ public struct ContextBudgetGameView: View {
         let passed = submittedVerdict?.passed == true
         let isLast = roundIndex >= ContextBudgetRound.rounds.count - 1
         let primaryLabel = passed ? (isLast ? "全部通关 · 再玩一轮" : "进入下一关") : "部署实测"
+        let buttonFace = PathUnitVisualPalette.palette(for: .productionEngineering).face
 
         return HStack(spacing: SharedDesignTokens.Space.xs8) {
             Button(action: resetCurrentRound) {
@@ -284,10 +286,10 @@ public struct ContextBudgetGameView: View {
                     Image(systemName: passed ? "arrow.right.circle.fill" : "play.circle.fill")
                     Text(primaryLabel).font(SharedTypography.subheadline.weight(.bold))
                 }
-                .foregroundStyle(.white)
+                .foregroundStyle(passed ? SharedDesignTokens.onStatusForeground(for: colorScheme) : Color.white)
                 .frame(maxWidth: .infinity, minHeight: SharedDesignTokens.minimumTapTarget)
                 .padding(.horizontal, SharedDesignTokens.Space.sm16)
-                .background { shape.fill(passed ? SharedDesignTokens.statusVerified : accent) }
+                .background { shape.fill(passed ? SharedDesignTokens.statusVerified : buttonFace) }
             }
             .buttonStyle(TactilePressButtonStyle())
         }

@@ -155,12 +155,17 @@ public struct CoachingFeedbackSheetView: View {
                 .fixedSize(horizontal: false, vertical: true)
 
             if !result.summary.isEmpty {
+                let summaryShape = RoundedRectangle(cornerRadius: 12, style: .continuous)
                 Text(result.summary)
                     .font(SharedTypography.subheadline.weight(.medium))
                     .foregroundStyle(palette.body)
                     .multilineTextAlignment(.center)
                     .lineSpacing(3.5)
                     .fixedSize(horizontal: false, vertical: true)
+                    .padding(.horizontal, 12)
+                    .padding(.vertical, 8)
+                    .background { summaryShape.fill(palette.badgeBg) }
+                    .overlay { summaryShape.strokeBorder(Color.white.opacity(0.16), lineWidth: 1) }
             }
         }
         .padding(.horizontal, SharedDesignTokens.Space.sm16)

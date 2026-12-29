@@ -172,7 +172,7 @@ public struct PandaMascotView: View {
             .offset(y: verticalOffset)
             .opacity((!shouldAnimateMotion || hasAppeared) ? 1.0 : 0.0)
             .shadow(
-                color: SharedDesignTokens.inkPrimary.opacity(colorScheme == .dark ? 0.28 : 0.10),
+                color: SharedDesignTokens.elevationShadow(for: colorScheme, lightOpacity: 0.12, darkOpacity: 0.34),
                 radius: max(4, size * 0.06),
                 x: 0,
                 y: max(2, size * 0.04)
@@ -235,61 +235,61 @@ public enum CelebrationBannerVariant: String, CaseIterable, Hashable, Sendable {
 
     public func palette(for colorScheme: ColorScheme) -> CelebrationBannerPalette {
         let d = colorScheme == .dark
-        let badgeBg = Color.black.opacity(d ? 0.28 : 0.18)
+        let badgeBg = Color.black.opacity(d ? 0.28 : 0.20)
         let body = Color.white.opacity(0.93)
         switch self {
         case .classicBurst:
             return CelebrationBannerPalette(
-                bgTop: d ? Self.rgb(0.180, 0.545, 0.255) : Self.rgb(0.310, 0.765, 0.376),
-                bgBottom: d ? Self.rgb(0.137, 0.435, 0.200) : Self.rgb(0.247, 0.690, 0.314),
-                edgeAccent: Color.white.opacity(0.24), headline: .white, body: body, badgeBg: Color.black.opacity(d ? 0.26 : 0.16), badgeFg: .white,
-                buttonFace: d ? Self.rgb(0.110, 0.345, 0.161) : Self.rgb(0.188, 0.494, 0.235),
-                buttonLip: d ? Self.rgb(0.075, 0.247, 0.114) : Self.rgb(0.129, 0.369, 0.169), buttonFg: .white,
+                bgTop: d ? Self.rgb(0.098, 0.431, 0.176) : Self.rgb(0.114, 0.478, 0.200),
+                bgBottom: d ? Self.rgb(0.071, 0.333, 0.133) : Self.rgb(0.082, 0.380, 0.153),
+                edgeAccent: Color.white.opacity(0.24), headline: .white, body: body, badgeBg: badgeBg, badgeFg: .white,
+                buttonFace: d ? Self.rgb(0.051, 0.247, 0.098) : Self.rgb(0.059, 0.290, 0.118),
+                buttonLip: d ? Self.rgb(0.031, 0.169, 0.067) : Self.rgb(0.039, 0.212, 0.082), buttonFg: .white,
                 sparklePrimary: Self.rgb(0.988, 0.816, 0.267), sparkleSecondary: Self.rgb(1.000, 0.922, 0.569)
             )
         case .comboStreak:
             return CelebrationBannerPalette(
-                bgTop: d ? Self.rgb(0.710, 0.376, 0.086) : Self.rgb(0.941, 0.545, 0.165),
-                bgBottom: d ? Self.rgb(0.580, 0.286, 0.055) : Self.rgb(0.875, 0.451, 0.106),
+                bgTop: d ? Self.rgb(0.651, 0.267, 0.016) : Self.rgb(0.710, 0.294, 0.016),
+                bgBottom: d ? Self.rgb(0.522, 0.204, 0.008) : Self.rgb(0.588, 0.231, 0.008),
                 edgeAccent: Color.white.opacity(0.26), headline: .white, body: body, badgeBg: badgeBg, badgeFg: .white,
-                buttonFace: d ? Self.rgb(0.455, 0.208, 0.031) : Self.rgb(0.678, 0.306, 0.047),
-                buttonLip: d ? Self.rgb(0.329, 0.141, 0.016) : Self.rgb(0.518, 0.220, 0.024), buttonFg: .white,
+                buttonFace: d ? Self.rgb(0.388, 0.145, 0.004) : Self.rgb(0.451, 0.169, 0.004),
+                buttonLip: d ? Self.rgb(0.278, 0.102, 0.000) : Self.rgb(0.329, 0.122, 0.000), buttonFg: .white,
                 sparklePrimary: Self.rgb(1.000, 0.894, 0.380), sparkleSecondary: Color.white.opacity(0.92)
             )
         case .debugCodeFix:
             return CelebrationBannerPalette(
-                bgTop: d ? Self.rgb(0.118, 0.396, 0.678) : Self.rgb(0.180, 0.545, 0.886),
-                bgBottom: d ? Self.rgb(0.086, 0.306, 0.549) : Self.rgb(0.125, 0.451, 0.784),
+                bgTop: d ? Self.rgb(0.071, 0.345, 0.612) : Self.rgb(0.078, 0.384, 0.682),
+                bgBottom: d ? Self.rgb(0.047, 0.271, 0.490) : Self.rgb(0.059, 0.310, 0.565),
                 edgeAccent: Color.white.opacity(0.24), headline: .white, body: body, badgeBg: badgeBg, badgeFg: .white,
-                buttonFace: d ? Self.rgb(0.063, 0.224, 0.420) : Self.rgb(0.086, 0.310, 0.557),
-                buttonLip: d ? Self.rgb(0.039, 0.153, 0.302) : Self.rgb(0.055, 0.224, 0.420), buttonFg: .white,
+                buttonFace: d ? Self.rgb(0.031, 0.200, 0.369) : Self.rgb(0.039, 0.231, 0.431),
+                buttonLip: d ? Self.rgb(0.020, 0.133, 0.259) : Self.rgb(0.024, 0.161, 0.310), buttonFg: .white,
                 sparklePrimary: Self.rgb(0.545, 0.922, 1.000), sparkleSecondary: Self.rgb(0.988, 0.827, 0.310)
             )
         case .protocolFlowCleared:
             return CelebrationBannerPalette(
-                bgTop: d ? Self.rgb(0.353, 0.251, 0.690) : Self.rgb(0.478, 0.361, 0.886),
-                bgBottom: d ? Self.rgb(0.275, 0.188, 0.569) : Self.rgb(0.388, 0.275, 0.792),
+                bgTop: d ? Self.rgb(0.314, 0.220, 0.690) : Self.rgb(0.369, 0.263, 0.784),
+                bgBottom: d ? Self.rgb(0.247, 0.165, 0.569) : Self.rgb(0.294, 0.200, 0.678),
                 edgeAccent: Color.white.opacity(0.24), headline: .white, body: body, badgeBg: badgeBg, badgeFg: .white,
-                buttonFace: d ? Self.rgb(0.200, 0.129, 0.443) : Self.rgb(0.267, 0.173, 0.596),
-                buttonLip: d ? Self.rgb(0.137, 0.082, 0.325) : Self.rgb(0.188, 0.114, 0.451), buttonFg: .white,
+                buttonFace: d ? Self.rgb(0.180, 0.114, 0.439) : Self.rgb(0.216, 0.137, 0.529),
+                buttonLip: d ? Self.rgb(0.122, 0.075, 0.322) : Self.rgb(0.153, 0.090, 0.400), buttonFg: .white,
                 sparklePrimary: Self.rgb(0.988, 0.835, 0.349), sparkleSecondary: Self.rgb(0.667, 0.957, 0.867)
             )
         case .comebackVictory:
             return CelebrationBannerPalette(
-                bgTop: d ? Self.rgb(0.690, 0.220, 0.286) : Self.rgb(0.902, 0.361, 0.420),
-                bgBottom: d ? Self.rgb(0.561, 0.161, 0.224) : Self.rgb(0.816, 0.263, 0.333),
+                bgTop: d ? Self.rgb(0.678, 0.129, 0.220) : Self.rgb(0.745, 0.149, 0.243),
+                bgBottom: d ? Self.rgb(0.557, 0.098, 0.176) : Self.rgb(0.631, 0.114, 0.200),
                 edgeAccent: Color.white.opacity(0.24), headline: .white, body: body, badgeBg: badgeBg, badgeFg: .white,
-                buttonFace: d ? Self.rgb(0.435, 0.106, 0.161) : Self.rgb(0.608, 0.153, 0.220),
-                buttonLip: d ? Self.rgb(0.314, 0.067, 0.110) : Self.rgb(0.455, 0.102, 0.157), buttonFg: .white,
+                buttonFace: d ? Self.rgb(0.427, 0.067, 0.129) : Self.rgb(0.490, 0.078, 0.149),
+                buttonLip: d ? Self.rgb(0.310, 0.043, 0.090) : Self.rgb(0.361, 0.051, 0.106), buttonFg: .white,
                 sparklePrimary: Self.rgb(0.996, 0.839, 0.345), sparkleSecondary: Color.white.opacity(0.92)
             )
         case .gentleWrongAnswer:
             return CelebrationBannerPalette(
-                bgTop: d ? Self.rgb(0.643, 0.282, 0.173) : Self.rgb(0.855, 0.424, 0.275),
-                bgBottom: d ? Self.rgb(0.525, 0.212, 0.125) : Self.rgb(0.769, 0.341, 0.204),
+                bgTop: d ? Self.rgb(0.639, 0.220, 0.098) : Self.rgb(0.702, 0.247, 0.114),
+                bgBottom: d ? Self.rgb(0.518, 0.169, 0.067) : Self.rgb(0.580, 0.192, 0.078),
                 edgeAccent: Color.white.opacity(0.22), headline: .white, body: body, badgeBg: badgeBg, badgeFg: .white,
-                buttonFace: d ? Self.rgb(0.408, 0.145, 0.075) : Self.rgb(0.569, 0.212, 0.106),
-                buttonLip: d ? Self.rgb(0.294, 0.098, 0.047) : Self.rgb(0.427, 0.149, 0.067), buttonFg: .white,
+                buttonFace: d ? Self.rgb(0.392, 0.122, 0.043) : Self.rgb(0.451, 0.141, 0.051),
+                buttonLip: d ? Self.rgb(0.278, 0.082, 0.027) : Self.rgb(0.329, 0.098, 0.031), buttonFg: .white,
                 sparklePrimary: Self.rgb(1.000, 0.875, 0.569), sparkleSecondary: Color.white.opacity(0.84)
             )
         }

@@ -331,8 +331,8 @@
     "id": "fc-interview-score-star",
     "pillar": "production-engineering",
     "chapterCode": "7.8",
-    "prompt": "资深岗位面试被问“讲一次你处理过的 Agent 线上严重故障”，怎么按 SCORE 闭环回答最让面试官眼前一亮？",
-    "takeaway": "按五段答出工程硬功夫：S（先一键回滚或切降级止血定损）→ C（顺 OTel Trace 与 Diff 定位真实根因）→ O（做架构级根治而非贴 Prompt 膏药）→ R（给出修复前后通过率、P95 与成本对比数据）→ E（把脱敏故障样本永久写入 Golden Dataset 并在 CI 加确定性回归断言）。",
-    "protocolHint": "Interview · SCORE Debrief & Bounded Loop"
+    "prompt": "Agent 工程师面试中，SCORE 系统设计五维与 STAR 线上事故复盘五步法分别怎么答最能体现生产实战功底？",
+    "takeaway": "系统设计按 SCORE 五维展开：Scope（80/20 分流与自主度边界）、Compose（状态机/记忆与 MCP/A2A/AG-UI）、Observe（OTel Trace 与评测）、Resilience（OBO/沙盒/断连止损与四重熔断）、Economics（缓存复用与单任务成本）。线上事故复盘按 STAR 串起五步闭环：一键回滚止血定损 → 沿 Trace 与 Diff 查因 → 架构级根治 → 灰度量化验收 → 脱敏写入 Golden Dataset 并加 CI 回归断言。",
+    "protocolHint": "Interview · SCORE Design & STAR Debrief"
   }
 ]

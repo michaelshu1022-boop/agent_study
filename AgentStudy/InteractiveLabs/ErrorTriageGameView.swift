@@ -5,6 +5,7 @@ import SwiftUI
 public struct ErrorTriageGameView: View {
     private let onDrillPassed: (@MainActor () -> Void)?
 
+    @Environment(\.colorScheme) private var colorScheme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.accessibilityDifferentiateWithoutColor) private var differentiateWithoutColor
 
@@ -283,6 +284,7 @@ public struct ErrorTriageGameView: View {
         let shape = RoundedRectangle(cornerRadius: SharedDesignTokens.Radius.inset, style: .continuous)
         let isLast = scenarioIndex >= TriageScenario.scenarios.count - 1
         let primaryLabel = !isPhase2 ? "一键自动归因剩余 Trace" : (isSolved ? (isLast ? "2 大场景全通关 · 重玩" : "进入下一场景") : "锁定下周 Sprint 排期")
+        let buttonFace = PathUnitVisualPalette.palette(for: .evalsErrorAnalysis).face
 
         return HStack(spacing: SharedDesignTokens.Space.xs8) {
             Button(action: resetCurrentScenario) {
@@ -298,10 +300,10 @@ public struct ErrorTriageGameView: View {
                     Image(systemName: isSolved ? "arrow.right.circle.fill" : (isPhase2 ? "checkmark.seal.fill" : "bolt.fill"))
                     Text(primaryLabel).font(SharedTypography.subheadline.weight(.bold))
                 }
-                .foregroundStyle(.white)
+                .foregroundStyle(isSolved ? SharedDesignTokens.onStatusForeground(for: colorScheme) : Color.white)
                 .frame(maxWidth: .infinity, minHeight: SharedDesignTokens.minimumTapTarget)
                 .padding(.horizontal, SharedDesignTokens.Space.sm16)
-                .background { shape.fill(isSolved ? SharedDesignTokens.statusVerified : accent) }
+                .background { shape.fill(isSolved ? SharedDesignTokens.statusVerified : buttonFace) }
             }
             .buttonStyle(TactilePressButtonStyle())
         }

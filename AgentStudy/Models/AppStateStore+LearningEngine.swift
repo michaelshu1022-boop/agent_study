@@ -103,6 +103,7 @@ extension AppStateStore {
         setPath([], for: .pathMap)
         selectTab(.pathMap)
         await persistAndSync(now: now, forceWidgetReload: true)
+        consumePendingDeepLinkIfReady()
     }
 
     public func skipOnboardingDiagnostic() async {
@@ -112,6 +113,7 @@ extension AppStateStore {
         setPath([], for: .pathMap)
         selectTab(.pathMap)
         await persistAndSync(now: now, forceWidgetReload: false)
+        consumePendingDeepLinkIfReady()
     }
 
     public func recordLearningAttempt(_ attempt: LearningAttemptRecord) async {
@@ -233,8 +235,13 @@ extension AppStateStore {
         await persistAndSync(now: now, forceWidgetReload: true)
     }
 
-    public func openFlashcardReview() {
+    public func openFlashcardReview(focusWeakPoints: Bool = false) {
+        isCommandPalettePresented = false
+        pendingPracticeLabID = nil
         selectedPracticeSegment = .flashcardReview
+        pendingPracticeWorkspaceSegment = .flashcardReview
+        pendingPracticeWorkspaceRequestID = UUID()
+        pendingReviewStartsWeakDrill = focusWeakPoints
         setPath([], for: .practiceLab)
         selectTab(.practiceLab)
     }

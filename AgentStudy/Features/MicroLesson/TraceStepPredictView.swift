@@ -3,6 +3,7 @@ import SwiftUI
 /// Template 4 (Brilliant-style): Interactive step-through runtime trace inspector
 /// paired with tactile runtime outcome prediction cards.
 public struct TraceStepPredictView: View {
+    @Environment(\.colorScheme) private var colorScheme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.accessibilityDifferentiateWithoutColor) private var differentiateWithoutColor
     @State private var activeStepIndex: Int = 0
@@ -12,6 +13,7 @@ public struct TraceStepPredictView: View {
     private let options: [ChallengeItem]
     private let selectedIDs: [String]
     private let accentColor: Color
+    private let solidFillColor: Color
     private let isLocked: Bool
     private let onToggleOption: @MainActor (String) -> Void
 
@@ -26,6 +28,7 @@ public struct TraceStepPredictView: View {
         options: [ChallengeItem],
         selectedIDs: [String],
         accentColor: Color,
+        solidFillColor: Color = SharedDesignTokens.solidButtonFace(for: ""),
         isLocked: Bool,
         onToggleOption: @escaping @MainActor (String) -> Void
     ) {
@@ -34,6 +37,7 @@ public struct TraceStepPredictView: View {
         self.options = options
         self.selectedIDs = selectedIDs
         self.accentColor = accentColor
+        self.solidFillColor = solidFillColor
         self.isLocked = isLocked
         self.onToggleOption = onToggleOption
     }
@@ -75,13 +79,22 @@ public struct TraceStepPredictView: View {
             HStack(spacing: SharedDesignTokens.Space.xs8) {
                 ForEach(Array(frames.enumerated()), id: \.element.id) { index, frame in
                     let label = frame.stepLabel.isEmpty ? "Step \(index + 1)" : frame.stepLabel
-                    timelinePill(title: label, symbol: index < clampedStepIndex ? "checkmark.circle.fill" : nil, isHighlighted: index == clampedStepIndex, tint: accentColor, a11yLabel: "切换到 \(label)") { selectStep(index) }
+                    timelinePill(
+                        title: label, symbol: index < clampedStepIndex ? "checkmark.circle.fill" : nil,
+                        isHighlighted: index == clampedStepIndex, tint: accentColor,
+                        fillColor: solidFillColor, activeForeground: Color.white, a11yLabel: "切换到 \(label)"
+                    ) { selectStep(index) }
                     Image(systemName: "chevron.right")
                         .font(SharedTypography.footnote.weight(.semibold))
                         .foregroundStyle(SharedDesignTokens.inkSecondary.opacity(0.7))
                         .accessibilityHidden(true)
                 }
-                timelinePill(title: "预测", symbol: "sparkles", isHighlighted: isOnFinalFrame, tint: SharedDesignTokens.statusVerified, a11yLabel: "跳转到末帧并预测结果") {
+                timelinePill(
+                    title: "预测", symbol: "sparkles", isHighlighted: isOnFinalFrame,
+                    tint: SharedDesignTokens.statusVerified, fillColor: SharedDesignTokens.statusVerified,
+                    activeForeground: SharedDesignTokens.onStatusForeground(for: colorScheme),
+                    a11yLabel: "跳转到末帧并预测结果"
+                ) {
                     if !frames.isEmpty { selectStep(frames.count - 1) }
                 }
             }
@@ -91,7 +104,8 @@ public struct TraceStepPredictView: View {
     }
 
     private func timelinePill(
-        title: String, symbol: String?, isHighlighted: Bool, tint: Color, a11yLabel: String,
+        title: String, symbol: String?, isHighlighted: Bool, tint: Color,
+        fillColor: Color, activeForeground: Color, a11yLabel: String,
         action: @escaping @MainActor () -> Void
     ) -> some View {
         let shape = RoundedRectangle(cornerRadius: SharedDesignTokens.Radius.pill, style: .continuous)
@@ -100,17 +114,17 @@ public struct TraceStepPredictView: View {
                 if let symbol {
                     Image(systemName: symbol)
                         .font(SharedTypography.footnote)
-                        .foregroundStyle(isHighlighted ? Color.white : tint)
+                        .foregroundStyle(isHighlighted ? activeForeground : tint)
                         .accessibilityHidden(true)
                 }
                 Text(title)
                     .font(SharedTypography.protocolBadge)
-                    .foregroundStyle(isHighlighted ? Color.white : SharedDesignTokens.inkPrimary)
+                    .foregroundStyle(isHighlighted ? activeForeground : SharedDesignTokens.inkPrimary)
             }
             .padding(.horizontal, SharedDesignTokens.Space.compact12)
             .frame(minHeight: SharedDesignTokens.minimumTapTarget)
-            .background { shape.fill(isHighlighted ? tint : SharedDesignTokens.surfaceCard) }
-            .overlay { shape.strokeBorder(isHighlighted ? tint : SharedDesignTokens.borderHairline, lineWidth: isHighlighted ? 1.5 : 1) }
+            .background { shape.fill(isHighlighted ? fillColor : SharedDesignTokens.surfaceCard) }
+            .overlay { shape.strokeBorder(isHighlighted ? fillColor : SharedDesignTokens.borderHairline, lineWidth: isHighlighted ? 1.5 : 1) }
         }
         .buttonStyle(TactilePressButtonStyle())
         .accessibilityLabel(a11yLabel)
@@ -200,7 +214,7 @@ public struct TraceStepPredictView: View {
                     .foregroundStyle(canNext ? Color.white : Self.darkInkSecondary.opacity(0.45))
                     .padding(.horizontal, SharedDesignTokens.Space.compact12)
                     .frame(minHeight: SharedDesignTokens.minimumTapTarget)
-                    .background { pillShape.fill(canNext ? accentColor : Color.white.opacity(0.06)) }
+                    .background { pillShape.fill(canNext ? solidFillColor : Color.white.opacity(0.06)) }
                     .contentShape(.rect)
             }
             .buttonStyle(TactilePressButtonStyle())
@@ -247,8 +261,8 @@ public struct TraceStepPredictView: View {
                     .font(SharedTypography.protocolBadge)
                     .foregroundStyle(isSelected ? Color.white : SharedDesignTokens.inkPrimary)
                     .frame(width: 28, height: 28)
-                    .background { Circle().fill(isSelected ? accentColor : SharedDesignTokens.surfaceInset) }
-                    .overlay { Circle().strokeBorder(isSelected ? accentColor : SharedDesignTokens.borderHairline, lineWidth: 1) }
+                    .background { Circle().fill(isSelected ? solidFillColor : SharedDesignTokens.surfaceInset) }
+                    .overlay { Circle().strokeBorder(isSelected ? solidFillColor : SharedDesignTokens.borderHairline, lineWidth: 1) }
 
                 VStack(alignment: .leading, spacing: SharedDesignTokens.Space.xxs4) {
                     Text(item.label)

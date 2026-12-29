@@ -36,7 +36,11 @@ public final class AppStateStore {
     public internal(set) var skippedUnitPillars: Set<PillarID> = []
     public internal(set) var unitExamScores: [PillarID: Int] = [:]
     public var completedCapstoneChecks: [String: Set<String>] = [:]
-    public private(set) var pendingPracticeLabID: String?
+    public internal(set) var pendingDeepLinkURL: URL?
+    public internal(set) var pendingPracticeLabID: String?
+    public internal(set) var pendingPracticeWorkspaceSegment: PracticeHubSegment?
+    public internal(set) var pendingPracticeWorkspaceRequestID: UUID?
+    public internal(set) var pendingReviewStartsWeakDrill: Bool = false
     public private(set) var untimedFaultDrillMode: Bool = false
 
     public var personalNotes: [PersonalNote] = []
@@ -122,21 +126,29 @@ public final class AppStateStore {
             if let progressService {
                 applyProgressSnapshot(await progressService.loadProgress())
             }
+            var didMigratePersonalNotes = false
             do {
-                if let notesSnapshot = try personalNotesService.loadSnapshot() {
-                    personalNotes = notesSnapshot.notes
-                    noteCollections = notesSnapshot.collections
-                    savedCardCollections = notesSnapshot.savedCardCollections
+                if let loadedNotes = try personalNotesService.loadSnapshotWithMigrationStatus() {
+                    personalNotes = loadedNotes.snapshot.notes
+                    noteCollections = loadedNotes.snapshot.collections
+                    savedCardCollections = loadedNotes.snapshot.savedCardCollections
+                    didMigratePersonalNotes = loadedNotes.didMigrate
                 }
             } catch {
                 Self.logger.error("读取本地个人笔记失败：\(error.localizedDescription, privacy: .public)")
+            }
+            if didMigratePersonalNotes {
+                await persistPersonalNotes(now: .now)
             }
             hasLoadedPersistedProgress = true
             hasLoadedInitialProgress = true
         }
 
         let needsCurriculum = manifest == nil || flashcards.isEmpty || vaultCards.isEmpty
-        guard needsCurriculum else { return }
+        guard needsCurriculum else {
+            consumePendingDeepLinkIfReady()
+            return
+        }
 
         isLoadingCurriculum = true
         defer { isLoadingCurriculum = false }
@@ -160,6 +172,7 @@ public final class AppStateStore {
         if let snapshotBridge {
             await snapshotBridge.publish(makeWidgetSnapshot(), forceReload: false)
         }
+        consumePendingDeepLinkIfReady()
     }
 
     public func loadLesson(for chapter: ChapterIndexEntry) async throws -> MicroLesson {
@@ -167,7 +180,11 @@ public final class AppStateStore {
     }
 
     public func selectTab(_ tab: PrimaryTab) {
-        if isImmersivePracticeActive { isImmersivePracticeActive = false }
+        let keepImmersivePractice = tab == .practiceLab
+            && (pendingPracticeWorkspaceSegment != nil || pendingPracticeLabID != nil)
+        if isImmersivePracticeActive && !keepImmersivePractice {
+            isImmersivePracticeActive = false
+        }
         guard selectedTab != tab else { return }
         selectedTab = tab
     }
@@ -200,21 +217,6 @@ public final class AppStateStore {
         guard current.last != destination else { return }
         current.append(destination)
         tabPaths[tab] = current
-    }
-
-    public func requestPracticeLab(_ labRawValue: String, pillar: PillarID) {
-        selectedPracticeSegment = .interactiveLabs
-        pendingPracticeLabID = labRawValue
-        selectPillar(pillar)
-        setPath([], for: .practiceLab)
-        selectTab(.practiceLab)
-    }
-
-    @discardableResult
-    public func consumePendingPracticeLabID() -> String? {
-        let requested = pendingPracticeLabID
-        pendingPracticeLabID = nil
-        return requested
     }
 
     public func setUntimedFaultDrillMode(_ enabled: Bool) {
@@ -328,42 +330,6 @@ public final class AppStateStore {
         if masteredCardNumbers.contains(cardNumber) { .mastered }
         else if unlockedCardNumbers.contains(cardNumber) { .learning }
         else { .unseen }
-    }
-
-    @discardableResult
-    public func handleDeepLink(_ url: URL) -> Bool {
-        guard let link = AppDeepLink.parse(url) else { return false }
-        switch link {
-        case .profile:
-            setPath([], for: .profile); selectTab(.profile)
-        case .resumeNextLesson:
-            selectTab(.pathMap)
-            if let next = resolveNextUncompletedChapterEntry() {
-                selectPillar(next.pillar); push(.microLesson(next), on: .pathMap)
-            }
-        case .microLesson(let chapterID):
-            selectTab(.pathMap)
-            if let chapter = manifest?.worlds.flatMap(\.chapters).first(where: { $0.id == chapterID || $0.code == chapterID }) {
-                selectPillar(chapter.pillar)
-                if isPillarUnlocked(chapter.pillar) { push(.microLesson(chapter), on: .pathMap) }
-                else { setPath([], for: .pathMap) }
-            }
-        case .reviewDesk, .quickReviewDrill:
-            openFlashcardReview()
-        case .craftVault:
-            setPath([], for: .craftVault); selectTab(.craftVault)
-        case .vaultCard(let number):
-            selectTab(.craftVault); push(.vaultCardDetail(number), on: .craftVault)
-        case .practiceLab(let labID):
-            requestPracticeLab(labID, pillar: activePillar)
-        case .customizationStudio:
-            push(.customizationStudio, on: selectedTab)
-        case .careerArena:
-            push(.careerArena, on: selectedTab)
-        case .commandPalette:
-            openCommandPalette()
-        }
-        return true
     }
 
     public func retryPendingPersistence() async {

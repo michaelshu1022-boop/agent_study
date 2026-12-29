@@ -135,6 +135,24 @@ public struct AgentParadigmScenario: Codable, Hashable, Identifiable, Sendable {
         self.recommendedParadigm = recommendedParadigm; self.rationale = rationale
         self.antiPatternWarning = antiPatternWarning; self.coaching = coaching
     }
+
+    /// Non-spoiler pre-submit reasoning heuristic guiding paradigm trade-off analysis.
+    public var guidingHint: String {
+        switch id {
+        case "paradigm-copilot-ide":
+            return "先判断人机是否共享同一实时编辑缓冲、对延迟的要求有多高，以及每次改动由谁主导确认；提交后可查看完整选型解析。"
+        case "paradigm-autopilot-deps":
+            return "关注任务是否允许异步长时间推进、能否通过自动化测试客观验收，以及人类介入发生在哪个阶段；提交后可查看完整选型解析。"
+        case "paradigm-swarm-support":
+            return "观察用户诉求是否在对话中跨领域动态演变，思考专长切换更适合静态路由、中央统筹还是按需接力；提交后可查看完整选型解析。"
+        case "paradigm-orchestrator-release":
+            return "重点权衡跨仓库权限边界、多阶段依赖秩序与合流前的独立审计要求；提交后可查看完整选型解析。"
+        case "paradigm-router-triage":
+            return "先看意图集合是否固定、延迟上限是否严苛，再判断是否有必要引入重型多轮推理；提交后可查看完整选型解析。"
+        default:
+            return "从响应延迟、人工控制权归属与上下文交接方式三个维度权衡各范式边界；提交后可查看完整选型解析。"
+        }
+    }
 }
 
 /// Deterministic audit output returned by `AgentParadigmEngine.simulateSwarmHandoff`.

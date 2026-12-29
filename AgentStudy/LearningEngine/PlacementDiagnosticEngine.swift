@@ -91,31 +91,31 @@ public enum PlacementDiagnosticEngine: Sendable {
                 id: "quick-01-llm-foundations", pillar: .llmFoundations,
                 prompt: "让大模型输出可供后端程序直接解析的结构化结果时，最稳妥的工程做法是什么？",
                 options: [
-                    "在提示词里反复强调「请只输出 JSON，不要加任何说明」",
-                    "开启 JSON Schema strict 模式约束输出格式，并在解析层校验必填字段与截断状态",
-                    "把 Temperature 调高到 1.2，让模型多生成几份候选文本再人工挑选"
+                    "启用 JSON Schema strict 模式约束格式，并在解析层核验必填字段与截断状态",
+                    "将 Temperature 设为 0 并启用通用 JSON 对象模式，由后端按字段名宽松容错解析",
+                    "在系统提示词附带多组 JSON 示例，再通过正则剥离说明文字并在报错时重试"
                 ],
-                correctIndex: 1, conceptHint: "生产系统不依赖自然语言口头约定，而是用严格 JSON Schema 与解析校验保证确定性。"
+                correctIndex: 0, conceptHint: "生产系统不依赖自然语言口头约定，而是用严格 JSON Schema 与解析校验保证确定性。"
             ),
             DiagnosticQuestion(
                 id: "quick-02-agentic-workflows", pillar: .agenticWorkflows,
                 prompt: "把复杂研究报告从「单次提示直写」升级为 Agentic 工作流时，最核心的拆解原则是什么？",
                 options: [
-                    "把所有背景资料一次性塞进单条提示词，要求模型一口气写完且不修改",
-                    "按人类办事步骤拆解为大纲、并行检索、初稿与修订等可插拔步骤，并选择最低够用的自主度",
-                    "无论流程是否固定，一律采用全互联多智能体群聊自由发挥"
+                    "把全量参考资料装入长上下文窗口并开启深度思考，在单轮对话内按分段模板一次成稿",
+                    "交给高自主度规划 Agent 自行决定检索次数与章节结构，由模型实时动态调整任务路径",
+                    "按人工办事流程拆为大纲、并行检索、初稿与修订等可插拔步骤，并选用够用的最低自主度"
                 ],
-                correctIndex: 1, conceptHint: "观察人类工作流拆解离散步骤，并对固定流程保持低自主度，是 Agentic 工作流高效落地的关键。"
+                correctIndex: 2, conceptHint: "观察人类工作流拆解离散步骤，并对固定流程保持低自主度，是 Agentic 工作流高效落地的关键。"
             ),
             DiagnosticQuestion(
                 id: "quick-03-reflection-pattern", pillar: .reflectionPattern,
                 prompt: "在 SQL 生成与图表绘制任务中使用 Reflection 反思模式时，怎样做才能让输出质量提升最大？",
                 options: [
-                    "把代码执行结果（如 SQL 跑出的负数销售额、报错堆栈或渲染图表）作为外部反馈喂回给模型修订",
-                    "不执行代码，只让同一个模型把刚才写好的源码重读一遍再改写",
-                    "不做客观检验，直接让模型给自己打 1–5 分挑出最高分版本"
+                    "换用更强推理模型复核生成的 SQL 与绘图源码，结合静态规范清单做多轮自我改写",
+                    "把真实执行产物（SQL 统计结果、报错堆栈或渲染图表）作为外部反馈回传模型修订",
+                    "并行采样多份候选脚本，再由裁判模型按可读性与逻辑完整度打 1–5 分择优输出"
                 ],
-                correctIndex: 0, conceptHint: "纯自我反思很快见顶；把真实执行结果、报错堆栈或视觉渲染图作为外部反馈喂回模型，才能触发实质修复。"
+                correctIndex: 1, conceptHint: "纯自我反思很快见顶；把真实执行结果、报错堆栈或视觉渲染图作为外部反馈喂回模型，才能触发实质修复。"
             )
         ]
     }
@@ -126,29 +126,29 @@ public enum PlacementDiagnosticEngine: Sendable {
             id: "diag-01-llm-foundations", pillar: .llmFoundations,
             prompt: "决定一个业务需求是否应该引入高自主 Agent 时，最符合第一性原理的判断方式是什么？",
             options: [
-                "只要涉及文本处理就优先上多智能体，架构越复杂越先进",
-                "规则清晰、路径固定的任务优先用普通代码或低自主工作流，仅在步骤动态不确定时再放开自主度",
-                "把所有校验逻辑都写进系统提示词，尽量减少确定性代码"
+                "优先构建统一的通用规划 Agent 承载各类需求，后续通过增删工具清单来兼容不同业务",
+                "先按最高自主度搭建原型验证能力上限，上线后再逐步用系统提示词收紧模型的行动边界",
+                "规则清晰、路径固定的任务先用确定性代码或低自主工作流，仅在步骤不确定时放开自主度"
             ],
-            correctIndex: 1, conceptHint: "把「Agentic」视为自主度光谱：确定性脚本与低自主工作流更可控、成本更低。"
+            correctIndex: 2, conceptHint: "把「Agentic」视为自主度光谱：确定性脚本与低自主工作流更可控、成本更低。"
         ),
         DiagnosticQuestion(
             id: "diag-02-agentic-workflows", pillar: .agenticWorkflows,
             prompt: "把多步研究报告助手（规划 → 并行检索 → 写作 → 落库）从教学 Demo 升到生产环境时，必须修补哪两类隐患？",
             options: [
-                "关闭并行检索改为串行，并在启动时继续保留数据库 drop_all() 保持干净",
-                "用强类型结构化路由替代脆弱的子串匹配，改用数据库迁移持久化并对报告 HTML 做 XSS 消毒",
-                "把全部搜索词、检索和写作合并回单次提示，避免拆分步骤"
+                "用结构化路由替代子串匹配，改用迁移持久化并对输出 HTML 做 XSS 消毒",
+                "将并行检索改为串行限流执行，并把中间报告结果缓存在进程内存中以降低数据库写入压力",
+                "为写作环节叠加多轮自我反思模板，并统一切换为超长上下文旗舰模型以避免内容被截断"
             ],
-            correctIndex: 1, conceptHint: "多步工作流既要保留并行检索与模块化优势，也要落地结构化路由、持久化迁移与输出消毒。"
+            correctIndex: 0, conceptHint: "多步工作流既要保留并行检索与模块化优势，也要落地结构化路由、持久化迁移与输出消毒。"
         ),
         DiagnosticQuestion(
             id: "diag-03-reflection-pattern", pillar: .reflectionPattern,
             prompt: "数据库用 qty_delta < 0 表示售出，V1 生成的 SQL 跑出总销售额 -190,571.46。为什么纯看源码的自我反思经常漏掉它？",
             options: [
-                "因为模型无法识别 SQL 语法关键字",
-                "因为 SQL 语法本身无误，只有把实际执行的 DataFrame 结果作为外部反馈喂回模型，它才会一眼识别负数异常并用 ABS() 修正",
-                "因为反思提示词没有要求模型用 1–5 分打分"
+                "单轮反思的上下文窗口难以覆盖多表字段定义，必须提高采样温度生成多组备选 SQL 对比",
+                "SQL 语法合法，必须把执行产出的负数结果喂回模型，才会用 ABS() 修正",
+                "模型缺少针对财务业务口径的 1–5 分打分模板，仅凭自然语言审阅难以评估聚合公式优劣"
             ],
             correctIndex: 1, conceptHint: "引入执行结果、报错或渲染图等外部真实信号，并用二元 Yes/No 清单验证 V2 > V1，才是反思模式的核心杠杆。"
         ),
@@ -156,23 +156,29 @@ public enum PlacementDiagnosticEngine: Sendable {
             id: "diag-04-tool-use-mcp", pillar: .toolUseMcp,
             prompt: "为 Agent 接入邮件删发工具、代码执行工具与 MCP 服务时，哪项工程边界是必须守住的？",
             options: [
-                "让模型直接执行宿主脚本，关闭删除确认，并把 MCP stdio 调试日志打印到 stdout",
-                "模型只发起调用请求而由业务代码执行；写/删工具加人工审批（HITL），生成代码放隔离沙盒，MCP 日志严格输出至 stderr",
-                "为每个数学运算单独写死几十个工具，并完全放弃 max_turns 步数上限"
+                "由宿主代码统一执行工具调用，高危写操作仅记录审计日志放行，MCP 调试日志共用 stdout",
+                "将高危操作交给独立子 Agent 二次确认，生成代码在宿主虚拟环境直接运行并放宽步数上限",
+                "业务代码负责执行；写删工具加人工审批（HITL），代码进隔离沙盒，MCP 日志走 stderr"
             ],
-            correctIndex: 1, conceptHint: "大模型从不自行执行函数：高危工具需要 HITL 门禁，代码执行必须进沙盒防误删，MCP 以 M+N 标准化接入。"
+            correctIndex: 2, conceptHint: "大模型从不自行执行函数：高危工具需要 HITL 门禁，代码执行必须进沙盒防误删，MCP 以 M+N 标准化接入。"
         ),
         DiagnosticQuestion(
             id: "diag-05-evals-error-analysis", pillar: .evalsErrorAnalysis,
             prompt: "研究报告助手初版效果不理想，查看失败 Trace 后发现 45% 故障出在搜索引擎返回了无关博客、仅 5% 出在搜索词生成。下一步最合理的做法是什么？",
             options: [
-                "立刻反复微调写作和搜索词 Prompt，直到整体体验变好",
-                "遵守公平归因原则，先把搜索组件单独拎出来做组件级 Precision/Recall/F1 调优，再跑端到端验证",
-                "跳过质量定位，直接先压低 LLM Token 成本"
+                "按归因占比先将搜索组件单独做 Precision/Recall 调优，再复验",
+                "优先重写搜索词与写作 Prompt，依靠更强推理模型在总结阶段自动剔除无关网页链接",
+                "先对检索结果直接做关键词截断并换用低成本模型，再补齐端到端人工抽检质量评测集"
             ],
-            correctIndex: 1, conceptHint: "先快速做出 V1，再通过 Trace 误差归因表锁定最大瓶颈，按「质量 → 延迟 → 成本」顺序做组件级精调。"
+            correctIndex: 0, conceptHint: "先快速做出 V1，再通过 Trace 误差归因表锁定最大瓶颈，按「质量 → 延迟 → 成本」顺序做组件级精调。"
         )
     ]
+
+    /// Returns a deterministic shuffled display order for a diagnostic question's options.
+    public static func shuffledOptions(for question: DiagnosticQuestion) -> [String] {
+        let seed = LessonExerciseRandomizer.sessionSeed(lessonID: question.id, attemptCount: 1)
+        return LessonExerciseRandomizer.seededShuffle(question.options, seed: seed)
+    }
 
     /// Grades either the 3-question `quickQuestions` set or the full 5-question `questions` set.
     public static func evaluate(answers: [String: Int]) -> DiagnosticOutcome {

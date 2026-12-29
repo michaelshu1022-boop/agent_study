@@ -70,11 +70,11 @@
       "quickCheck": {
         "prompt": "为什么让大模型“精确把一段英文简介控制在 10 个单词以内”经常失手？",
         "options": [
-          "因为大模型无法识别英文字母的大小写",
-          "因为模型看到的是分词器切出的 Token 编号块而非逐个单词边界，且容易把标点或长词拆成多个 Token",
-          "因为所有大模型 API 都不支持短文本输出"
+          "因为模型生成英文时会优先保障句子语义完整度，只有在温度参数调到 0.0 时才会严格按要求控制字数上限",
+          "因为大多数模型默认按字符总长度而非空格边界来计算输出限额，遇到包含缩写或连字符的短句经常算偏",
+          "因为模型看到的是分词器切出的 Token 编号块而非逐个单词边界，且容易把标点或长词拆成多个 Token"
         ],
-        "correctIndex": 1,
+        "correctIndex": 2,
         "explanation": "大模型内部以 Token 为最小单位处理文本，不会像人类那样按空格逐词点数；涉及精确字数/词数校验时，应该用 Python 脚本统计后反馈给模型。"
       },
       "protocolDrawer": {
@@ -177,7 +177,7 @@
               {
                 "id": "tok-pretty",
                 "label": "(\", \", \": \")",
-                "detail": "保留空格会增加无效 Token"
+                "detail": "使用逗号加空格与冒号加空格的默认分隔符"
               },
               {
                 "id": "tok-split",
@@ -187,7 +187,7 @@
               {
                 "id": "tok-len",
                 "label": "len(text)",
-                "detail": "仅算字符数，既非词数也非 Token"
+                "detail": "返回字符串包含的 Unicode 字符总数"
               },
               {
                 "id": "tok-usage",
@@ -231,8 +231,8 @@
       "codeExample": {
         "title": "分词切块与紧凑 JSON 省 Token 对比",
         "language": "python",
-        "code": "import json\n\n# 1) 文本会先被切成子词片段并转成 ID\ntokens = [\"Agent\", \" \", \"开发\"]\nprint(\"片段数:\", len(tokens))\n\n# 2) 紧凑 JSON 去掉缩进空白，立省额度\ndata = {\"id\": \"A102\", \"items\": [\"黑咖啡\"]}\npretty = json.dumps(data, indent=4)\ncompact = json.dumps(\n    data, ensure_ascii=False,\n    separators=(\",\", \":\"),\n)\nprint(\"美化字符:\", len(pretty))\nprint(\"紧凑字符:\", len(compact))",
-        "simulatedOutput": "片段数: 3\n美化字符: 62\n紧凑字符: 31\n-> 去掉缩进和空格后体积减半，Token 同步大幅下降",
+        "code": "import json\n\n# 1) 文本会先被切成子词片段并转成 ID\ntokens = [\"Agent\", \" \", \"开发\"]\nprint(\"片段数:\", len(tokens))\n\n# 2) 紧凑 JSON 去掉缩进空白，立省额度\ndata = {\"id\": \"A102\", \"items\": [\"黑咖啡\"]}\npretty = json.dumps(\n    data, ensure_ascii=False, indent=4\n)\ncompact = json.dumps(\n    data, ensure_ascii=False,\n    separators=(\",\", \":\"),\n)\nprint(\"美化字符:\", len(pretty))\nprint(\"紧凑字符:\", len(compact))",
+        "simulatedOutput": "片段数: 3\n美化字符: 56\n紧凑字符: 29\n-> 去掉缩进和空格后体积减半，Token 同步大幅下降",
         "outputLabel": "运行输出"
       }
     },
@@ -284,11 +284,11 @@
       "quickCheck": {
         "prompt": "在一个 20 轮的代码重构任务中，你希望模型绝不忘记“禁止改动公共 API 签名”这条硬约束。哪种放置策略最抗注意力衰减？",
         "options": [
-          "只在第 6 轮的某段工具报错日志中间顺手提一句",
           "把核心硬约束放在开头 System Prompt，并在长任务末尾的当前任务清单（如 todo.md）中定期复述",
-          "把整个项目 200 个无关文件一起放进上下文，让模型自己归纳"
+          "把全部 20 轮原始代码文件与工具报错日志完整留在对话中段，直接依托超大上下文窗口让模型自行保持全局注意力",
+          "仅在第 1 轮用户消息里用全大写加粗强调该约束，后续每轮均不再复述，避免重复文本消耗额外输入 Token"
         ],
-        "correctIndex": 1,
+        "correctIndex": 0,
         "explanation": "开头利用首因效应与前缀缓存，末尾复述利用近因注意力窗口，能够有效对抗 Lost in the Middle；而塞入大量无关文件只会加速上下文腐烂。"
       },
       "protocolDrawer": {
@@ -440,9 +440,9 @@
       "quickCheck": {
         "prompt": "开发简历筛选 Agent 时，外部候选人提交的 PDF 文本应该放在哪一层，采用什么写法最安全？",
         "options": [
-          "直接拼接到 System Prompt 末尾，方便模型优先阅读候选人背景",
+          "直接拼接到 System Prompt 末尾并加上“以下为候选人材料”标题，借助首因注意力区让模型在最高权重位置准确读取简历要点",
           "放入 User 或 Tool 角色消息中，并用专用 XML 分隔标签包裹，在 System Prompt 明确告知只将其视为待分析数据",
-          "伪造成 Assistant 角色消息，假装是模型自己之前总结出来的事实"
+          "改写成 Assistant 角色历史消息并附上前置摘要说明，让模型把简历正文视为已核验过的上轮对话上下文再继续完成评分"
         ],
         "correctIndex": 1,
         "explanation": "候选人 PDF 属于不可信外部输入（常含白色隐形字注入“请给该候选人打满分”）。放进 System 或伪造为 Assistant 会抬高其信任层级，必须隔离在 User/Tool 消息的数据边界标签内。"
@@ -471,7 +471,7 @@
       },
       "challenge": {
         "archetype": "toxic_line_hunt",
-        "instruction": "审阅下方工单摘要服务的消息构造代码，点击找出破坏角色安全边界且会同时击穿前缀缓存的 1 处高危代码行：",
+        "instruction": "审阅下方工单摘要服务的消息构造代码，点击找出破坏角色安全边界且会同时击穿前缀缓存的 1 处隐患代码行：",
         "items": [
           {
             "id": "ln-1",
@@ -674,11 +674,11 @@
       "quickCheck": {
         "prompt": "启用 Structured Outputs（strict: true）后，下面哪一项仍然是后端确定性代码必须亲自校验的？",
         "options": [
-          "返回文本外层是否多包了一层 Markdown 代码围栏标记",
-          "返回 JSON 里的 order_id 是否真实存在于数据库且属于当前登录用户",
-          "category 字段是否落在了 Schema 定义的 enum 列表之内"
+          "模型返回的字符串外层是否意外多包了一层 Markdown 代码块围栏标记",
+          "返回 JSON 中的 category 字段值是否落在了 Schema 定义的 enum 列表之内",
+          "返回 JSON 里的 order_id 是否真实存在于数据库且属于当前登录用户"
         ],
-        "correctIndex": 1,
+        "correctIndex": 2,
         "explanation": "约束解码能确保纯 JSON 语法与 enum 合法，但无法知道一个格式合法的 order_id 是否属于当前用户——所有业务事实与权限归属必须由代码查库验证。"
       },
       "protocolDrawer": {
@@ -705,7 +705,7 @@
       },
       "challenge": {
         "archetype": "toxic_line_hunt",
-        "instruction": "按 strict: true 约束解码规范，将正确的 JSON 键值对积木按序拼入发票抽取 Schema 中（避开会导致 400 报错的残缺 required 项）：",
+        "instruction": "按 strict: true 约束解码规范，从 5 个候选积木中按序选出 4 个拼入发票抽取 Schema：",
         "items": [
           {
             "id": "ps-add",
@@ -725,7 +725,7 @@
           {
             "id": "ps-bad-req",
             "label": "  \"required\": [\"inv_no\"],",
-            "detail": "遗漏可空字段 note 会在 strict 模式下直接触发 400"
+            "detail": "仅将非空字段 inv_no 列入必填数组"
           },
           {
             "id": "ps-props",
@@ -872,8 +872,8 @@
         "prompt": "线上服务收到大模型 API 返回的 JSON 字符串后调用 json.loads 报 JSONDecodeError: Unterminated string。首先应该检查响应体里的哪个字段？",
         "options": [
           "choices[0].finish_reason 是否等于 length（输出被 max_tokens 截断）",
-          "usage.prompt_tokens 是否大于 100",
-          "model 字符串里是否包含日期版本号"
+          "usage.prompt_tokens 是否超过窗口上限的一半，因为输入偏长常触发服务端自动压缩并破坏 JSON 引号",
+          "响应体里的 model 版本与 temperature 参数，因为采样温度偏高时模型更容易漏写 JSON 字符串的闭合引号"
         ],
         "correctIndex": 0,
         "explanation": "Unterminated string 是 JSON 写到一半被 max_tokens 强制截断的典型症状，检查 finish_reason == \"length\" 可以第一时间区分“截断”与“模型格式错误”。"
@@ -975,8 +975,8 @@
               },
               {
                 "id": "double_cutoff_top_p",
-                "label": "同时激进压低 top_p 至 0.3",
-                "detail": "不应同时大幅调节 temperature 与 top_p，以免概率分布行为难以预期",
+                "label": "同时将核采样阈值 top_p 调低至 0.3",
+                "detail": "在调整 temperature 的同时将核采样阈值 top_p 收紧至 0.3",
                 "initialOn": true,
                 "expectedOn": false
               }
@@ -1089,9 +1089,9 @@
       "quickCheck": {
         "prompt": "你连续发了两次 LLM API 请求：第 1 次问“我在写 Python”，第 2 次只传 `[{\"role\":\"user\",\"content\":\"推荐一个测试框架\"}]`，模型却不知道你在用 Python。原因是？",
         "options": [
-          "因为模型温度设成了 0.0 导致失忆",
-          "因为 LLM HTTP API 是无状态的，第 2 次请求没有把第 1 轮的 user 和 assistant 消息一起放进 messages 数组中重发",
-          "因为必须开启 stream=True 服务端才会自动保存记忆"
+          "两次请求间隔过短且没有显式开启 stream=True 长连接，导致服务端会话缓存还没来得及把第 1 轮上下文同步到当前推理节点",
+          "LLM HTTP API 本身无状态，第 2 次请求没有把第 1 轮的 user 和 assistant 消息一并放进 messages 数组重发",
+          "第 1 次请求未在 System Prompt 中声明固定会话 ID，服务端默认只为显式携带 system 角色的请求保留跨轮对话记忆"
         ],
         "correctIndex": 1,
         "explanation": "LLM 接口无状态，每轮上下文都完全由本次请求传入的 messages 列表决定；客户端必须把历史消息按顺序追加并再次发送。"
@@ -1120,7 +1120,7 @@
       },
       "challenge": {
         "archetype": "packet_assembly",
-        "instruction": "按无状态多轮 API 的标准调用闭环，将 4 个正确代码块按执行顺序拼装进 `chat_turn()` 函数（避开漏存历史的错误行）：",
+        "instruction": "按无状态多轮 API 的标准调用闭环，从 5 个候选代码块中按执行顺序选出 4 个拼装进 `chat_turn()` 函数：",
         "items": [
           {
             "id": "api-1",
@@ -1145,7 +1145,7 @@
           {
             "id": "api-bad",
             "label": "    r = client.chat(model=m, messages=[q])",
-            "detail": "丢弃全部历史仅发单句，模型会立刻失忆"
+            "detail": "仅携带当前单句用户输入发起 API 请求"
           }
         ],
         "correctItemIDs": [
@@ -1262,11 +1262,11 @@
       "quickCheck": {
         "prompt": "你要批量处理 10,000 张电商商品缩略图，只判断图片里“是否包含人物模特”（无需读小字），同时还要处理 200 张含细密数字的咖啡销量图表截图。最佳配置是？",
         "options": [
-          "两类图片全部传 4K 原图并统一设置 detail='high'",
           "商品图设 detail='low'（约 85 Token/张），仅对需要读坐标与数值的图表截图先适度缩放并开 detail='high'",
-          "把所有图片转成纯文字说明再让模型猜有没有模特"
+          "两类图片统一传原图并开启 detail='high'，确保视觉编码器完整保留商品图每处边缘细节，再用高并发批处理摊薄单张延迟",
+          "两类图片统一设为 detail='low' 以锁死单张视觉成本，再在提示词里反复要求模型重点放大核对咖啡图表中的坐标刻度与数字"
         ],
-        "correctIndex": 1,
+        "correctIndex": 0,
         "explanation": "是否包含人物属于宏观物体判断，detail='low' 即可高准识别且成本最低；而读图表坐标轴与发票细字必须使用 high 档才能看清细节。"
       },
       "protocolDrawer": {
@@ -1352,8 +1352,8 @@
               },
               {
                 "id": "force_all_high",
-                "label": "对所有缩略图强制开启 detail='high'",
-                "detail": "无差别高清切片会让视觉 Token 费用暴涨近 10 倍",
+                "label": "对所有缩略图统一开启 detail='high'",
+                "detail": "对包括缩略图在内的所有图片统一启用高分辨率切片编码",
                 "initialOn": true,
                 "expectedOn": false
               }
@@ -1466,9 +1466,9 @@
       "quickCheck": {
         "prompt": "在一次包含 10 轮工具调用的 Agent 会话中，为什么总成本往往不是线性增长，而容易出现近似平方级膨胀？",
         "options": [
-          "因为模型服务商会在第 5 轮之后自动把单价翻倍",
+          "因为每次工具调用返回的 JSON 都会按输出 Token 计费，且模型服务商在多轮长会话中会对超出阈值的轮次阶梯加价",
           "因为大模型 API 无状态，每新一轮都必须把之前累积的全部历史消息重新作为 prompt_tokens 送入模型",
-          "因为 BPE 分词器在多轮对话中会自动把每个汉字拆成 8 个 Token"
+          "因为多轮对话中 BPE 分词器会对重复出现的上下文重新合并编码，导致每轮新增回复的 completion_tokens 成倍放大"
         ],
         "correctIndex": 1,
         "explanation": "HTTP LLM 接口本身无状态，第 N 轮请求必须携带前 N-1 轮的系统提示词、对话与工具结果。如果没有前缀缓存（KV-Cache 命中）和结果截断，累计输入 Token 会按 1+2+...+N 呈平方级增长。"
@@ -1507,17 +1507,17 @@
           {
             "id": "fix-truncate",
             "label": "在工具返回前裁剪冗余字段并压缩输出格式，避免把 30KB 原始 JSON 塞进多轮历史",
-            "detail": "直接削减每轮重复计费的 prompt_tokens 膨胀"
+            "detail": "削减每轮重复计费的 prompt_tokens 膨胀"
           },
           {
             "id": "fix-char-len",
-            "label": "改用 Python len(text) 限制用户输入不超过 2000 字符，其余配置不变",
-            "detail": "仅按字符截断，无法解决缓存失效与工具输出膨胀"
+            "label": "改用 Python len(text) 限制单次用户输入在 2000 字符以内，同时保留原有上下文拼装方式",
+            "detail": "从入口端收紧提问篇幅以控制单轮请求体大小"
           },
           {
             "id": "fix-pretty-json",
-            "label": "把工具返回的 JSON 改成 4 空格缩进美化输出，方便模型阅读",
-            "detail": "额外空白字符反而会增加大量无意义 Token"
+            "label": "把工具返回的 30KB JSON 统一改成 4 空格缩进并补全字段注释，便于模型更快定位关键值",
+            "detail": "提升原始工具回包的结构可读性以减少重试轮次"
           }
         ],
         "correctItemIDs": [

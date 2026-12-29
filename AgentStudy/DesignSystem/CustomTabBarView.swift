@@ -118,7 +118,7 @@ private struct CustomTabBarChromeModifier: ViewModifier {
                     in: RoundedRectangle(cornerRadius: barCornerRadius, style: .continuous)
                 )
                 .shadow(
-                    color: SharedDesignTokens.inkPrimary.opacity(colorScheme == .dark ? 0.28 : 0.06),
+                    color: SharedDesignTokens.elevationShadow(for: colorScheme, lightOpacity: 0.06, darkOpacity: 0.36),
                     radius: 12,
                     x: 0,
                     y: -2
@@ -148,13 +148,13 @@ private struct CustomTabBarChromeModifier: ViewModifier {
                     .padding(.horizontal, SharedDesignTokens.Space.md24)
             }
             .shadow(
-                color: SharedDesignTokens.inkPrimary.opacity(colorScheme == .dark ? 0.34 : 0.09),
+                color: SharedDesignTokens.elevationShadow(for: colorScheme, lightOpacity: 0.09, darkOpacity: 0.42),
                 radius: 14,
                 x: 0,
                 y: -3
             )
             .shadow(
-                color: SharedDesignTokens.inkPrimary.opacity(colorScheme == .dark ? 0.16 : 0.04),
+                color: SharedDesignTokens.elevationShadow(for: colorScheme, lightOpacity: 0.04, darkOpacity: 0.24),
                 radius: 4,
                 x: 0,
                 y: 2

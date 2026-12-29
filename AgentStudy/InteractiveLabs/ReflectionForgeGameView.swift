@@ -5,6 +5,7 @@ import SwiftUI
 public struct ReflectionForgeGameView: View {
     private let onDrillPassed: (@MainActor () -> Void)?
 
+    @Environment(\.colorScheme) private var colorScheme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.accessibilityDifferentiateWithoutColor) private var differentiateWithoutColor
 
@@ -159,20 +160,21 @@ public struct ReflectionForgeGameView: View {
 
     private func versionDiffToggle(accent: Color) -> some View {
         let shape = RoundedRectangle(cornerRadius: SharedDesignTokens.Radius.pill, style: .continuous)
+        let unitFace = PathUnitVisualPalette.palette(for: .reflectionPattern).face
         return HStack(spacing: SharedDesignTokens.Space.xxs4) {
-            diffPillButton(label: "看 V1", isActive: !previewingV2, shape: shape, accent: accent) { togglePreviewVersion(toV2: false) }
-            diffPillButton(label: "看 V2", isActive: previewingV2, shape: shape, accent: SharedDesignTokens.statusVerified) { togglePreviewVersion(toV2: true) }
+            diffPillButton(label: "看 V1", isActive: !previewingV2, shape: shape, fillColor: unitFace, activeForeground: .white) { togglePreviewVersion(toV2: false) }
+            diffPillButton(label: "看 V2", isActive: previewingV2, shape: shape, fillColor: SharedDesignTokens.statusVerified, activeForeground: SharedDesignTokens.onStatusForeground(for: colorScheme)) { togglePreviewVersion(toV2: true) }
         }
     }
 
-    private func diffPillButton(label: String, isActive: Bool, shape: RoundedRectangle, accent: Color, action: @escaping @MainActor () -> Void) -> some View {
+    private func diffPillButton(label: String, isActive: Bool, shape: RoundedRectangle, fillColor: Color, activeForeground: Color, action: @escaping @MainActor () -> Void) -> some View {
         Button(action: action) {
             Text(label)
                 .font(SharedTypography.footnote.weight(.semibold))
-                .foregroundStyle(isActive ? .white : SharedDesignTokens.inkPrimary)
+                .foregroundStyle(isActive ? activeForeground : SharedDesignTokens.inkPrimary)
                 .padding(.horizontal, SharedDesignTokens.Space.compact12)
                 .frame(minHeight: 34)
-                .background { shape.fill(isActive ? accent : SharedDesignTokens.surfaceInset) }
+                .background { shape.fill(isActive ? fillColor : SharedDesignTokens.surfaceInset) }
         }
         .buttonStyle(TactilePressButtonStyle())
     }
@@ -209,8 +211,8 @@ public struct ReflectionForgeGameView: View {
                                     chartBar(height: item.1 * 0.45, color: accent.opacity(0.65))
                                 }
                                 Text("\(Int(item.1))/\(Int(item.2))")
-                                    .font(SharedTypography.codeBlock).foregroundStyle(.white)
-                                    .padding(.horizontal, 2).background(SharedDesignTokens.statusFault.opacity(0.85))
+                                    .font(SharedTypography.codeBlock).foregroundStyle(SharedDesignTokens.onStatusForeground(for: colorScheme))
+                                    .padding(.horizontal, 2).background(SharedDesignTokens.statusFault)
                             }
                             .frame(height: 82, alignment: .bottom)
                         }
@@ -356,15 +358,16 @@ public struct ReflectionForgeGameView: View {
         let shape = RoundedRectangle(cornerRadius: SharedDesignTokens.Radius.inset, style: .continuous)
         let isLast = caseIndex >= ReflectionCase.allCasesData.count - 1
         let buttonTitle = isSolved ? (isLast ? "3 大案例全通关 · 重温首关" : "进入下一案例") : "触发 V2 反思"
+        let unitFace = PathUnitVisualPalette.palette(for: .reflectionPattern).face
         return Button(action: handlePrimaryAction) {
             HStack(spacing: SharedDesignTokens.Space.xs8) {
                 Image(systemName: isSolved ? "arrow.right.circle.fill" : "sparkles")
                 Text(buttonTitle).font(SharedTypography.subheadline.weight(.bold))
             }
-            .foregroundStyle(.white)
+            .foregroundStyle(isSolved ? SharedDesignTokens.onStatusForeground(for: colorScheme) : Color.white)
             .frame(maxWidth: .infinity, minHeight: SharedDesignTokens.minimumTapTarget)
             .padding(.horizontal, SharedDesignTokens.Space.sm16)
-            .background { shape.fill(isSolved ? SharedDesignTokens.statusVerified : accent) }
+            .background { shape.fill(isSolved ? SharedDesignTokens.statusVerified : unitFace) }
         }
         .buttonStyle(TactilePressButtonStyle())
     }

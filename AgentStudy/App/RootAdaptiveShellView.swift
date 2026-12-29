@@ -51,9 +51,17 @@ public struct RootAdaptiveShellView: View {
         )
         .task {
             await appState.loadInitialDataIfNeeded()
+            if let pendingURL = SharedWidgetSnapshotStore.consumePendingDeepLink() {
+                _ = appState.handleDeepLink(pendingURL)
+            }
         }
         .onOpenURL { url in
             _ = appState.handleDeepLink(url)
+        }
+        .onReceive(NotificationCenter.default.publisher(for: .agentStudyPendingDeepLink)) { _ in
+            if let pendingURL = SharedWidgetSnapshotStore.consumePendingDeepLink() {
+                _ = appState.handleDeepLink(pendingURL)
+            }
         }
         .tint(SharedDesignTokens.spacePalette(for: appState.activePillar.rawValue).accent)
         .sheet(isPresented: $bindableState.isCommandPalettePresented) {

@@ -129,8 +129,8 @@ public struct MicroLessonChallengeView: View {
         case .traceStepPredict:
             TraceStepPredictView(
                 challenge: challenge, payload: resolvedTracePredictPayload, options: displayItems,
-                selectedIDs: selectedItemIDs, accentColor: palette.accent, isLocked: isPassed,
-                onToggleOption: onSelectItem
+                selectedIDs: selectedItemIDs, accentColor: palette.accent, solidFillColor: palette.solidButtonFace,
+                isLocked: isPassed, onToggleOption: onSelectItem
             )
         case .paramGuardSimulator:
             if let paramPayload = challenge.exercisePayload?.paramSim {
@@ -143,7 +143,8 @@ public struct MicroLessonChallengeView: View {
         case .pipelineOrdering:
             PipelineOrderingView(
                 challenge: challenge, orderedItems: displayItems, selectedIDs: selectedItemIDs,
-                accentColor: palette.accent, isLocked: isPassed, onToggleStage: onSelectItem
+                accentColor: palette.accent, solidFillColor: palette.solidButtonFace,
+                isLocked: isPassed, onToggleStage: onSelectItem
             )
         }
     }
@@ -151,7 +152,8 @@ public struct MicroLessonChallengeView: View {
     private func parsonsFallbackView(items: [ChallengeItem]) -> some View {
         ParsonsCodeBuilderView(
             challenge: challenge, orderedItems: items, selectedIDs: selectedItemIDs,
-            accentColor: palette.accent, isLocked: isPassed, onToggleItem: onSelectItem
+            accentColor: palette.accent, solidFillColor: palette.solidButtonFace,
+            isLocked: isPassed, onToggleItem: onSelectItem
         )
     }
 
@@ -352,7 +354,8 @@ internal enum LessonCelebrationBannerFactory: Sendable {
         let seed = stableSeed(lesson.id) + attemptCount
         let summaryLine = compactSentence(lesson.quickCheck.explanation)
         let letters = ["A", "B", "C", "D", "E", "F"]
-        let correctLetter = letters.indices.contains(lesson.quickCheck.correctIndex) ? letters[lesson.quickCheck.correctIndex] : "正确项"
+        let displayedCorrectPos = LessonExerciseRandomizer.displayedQuickCheckCorrectIndex(for: lesson)
+        let correctLetter = letters.indices.contains(displayedCorrectPos) ? letters[displayedCorrectPos] : "正确项"
 
         if !isCorrect {
             let titles = ["差一点！记牢核心直觉", "先装进口袋，继续往前走", "很好，这个坑提前避过了"]

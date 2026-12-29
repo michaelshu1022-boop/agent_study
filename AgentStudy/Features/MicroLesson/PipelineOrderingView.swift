@@ -10,6 +10,7 @@ public struct PipelineOrderingView: View {
     private let orderedItems: [ChallengeItem]
     private let selectedIDs: [String]
     private let accentColor: Color
+    private let solidFillColor: Color
     private let isLocked: Bool
     private let onToggleStage: @MainActor (String) -> Void
 
@@ -18,6 +19,7 @@ public struct PipelineOrderingView: View {
         orderedItems: [ChallengeItem],
         selectedIDs: [String],
         accentColor: Color,
+        solidFillColor: Color = SharedDesignTokens.solidButtonFace(for: ""),
         isLocked: Bool,
         onToggleStage: @escaping @MainActor (String) -> Void
     ) {
@@ -25,6 +27,7 @@ public struct PipelineOrderingView: View {
         self.orderedItems = orderedItems
         self.selectedIDs = selectedIDs
         self.accentColor = accentColor
+        self.solidFillColor = solidFillColor
         self.isLocked = isLocked
         self.onToggleStage = onToggleStage
     }
@@ -110,7 +113,7 @@ public struct PipelineOrderingView: View {
                     .font(SharedTypography.protocolBadge.monospacedDigit())
                     .foregroundStyle(Color.white)
                     .frame(width: 32, height: 32)
-                    .background { Circle().fill(accentColor) }
+                    .background { Circle().fill(solidFillColor) }
 
                 stageTextColumn(item: item)
 

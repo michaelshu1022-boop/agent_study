@@ -6,7 +6,7 @@ import Foundation
 import WidgetKit
 
 /// Launches the main app straight into the 30-second review drill from Control Center,
-/// Lock Screen, or the Action Button.
+/// Lock Screen, or the Action Button without mutating user widget preferences.
 public struct LaunchQuickReviewIntent: AppIntent {
     public static let title: LocalizedStringResource = "开始快速复习"
     public static let description = IntentDescription("从控制中心或操作按钮一键开始今日闪卡复习。")
@@ -15,23 +15,10 @@ public struct LaunchQuickReviewIntent: AppIntent {
     public init() {}
 
     public func perform() async throws -> some IntentResult {
-        let current = SharedWidgetSnapshotStore.load()
-        let updatedPreference = WidgetStudySnapshot.StudioPreference(
-            focusMode: .quickReview30s,
-            surfaceFinish: current.studioPreference.surfaceFinish,
-            accentWorldKey: current.studioPreference.accentWorldKey,
-            preferredWorkflow: .emergencyClinic30s,
-            showFloatingCapsuleOnPad: current.studioPreference.showFloatingCapsuleOnPad,
-            showTimerInIsland: current.studioPreference.showTimerInIsland,
-            previewMoodOverride: current.studioPreference.previewMoodOverride
-        )
-        let updated = WidgetControlSnapshotHelper.rebuilding(
-            current,
-            isFlashcardFlipped: current.isFlashcardFlipped,
-            studioPreference: updatedPreference
-        )
-        SharedWidgetSnapshotStore.save(updated)
-        WidgetControlSnapshotHelper.reloadStreakWidgets()
+        SharedWidgetSnapshotStore.enqueuePendingDeepLink("agentstudy://review/drill")
+        await MainActor.run {
+            NotificationCenter.default.post(name: .agentStudyPendingDeepLink, object: nil)
+        }
         return .result()
     }
 }

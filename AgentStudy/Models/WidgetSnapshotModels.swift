@@ -278,9 +278,21 @@ public extension WidgetStudySnapshot {
     }
 }
 
+/// Pure Foundation notification names shared safely across main app and WidgetKit targets.
+public extension Notification.Name {
+    static let agentStudyPendingDeepLink = Notification.Name("com.michaelshu.agentstudy.pendingDeepLink")
+}
+
 /// Pure Foundation file helper usable inside both main app and WidgetKit extension.
 public enum SharedWidgetSnapshotStore: Sendable {
     public static let maxPayloadBytes = 16_384
+    public static let pendingDeepLinkFileName = "pending-deep-link.json"
+    public static let pendingDeepLinkTTL: TimeInterval = 30
+
+    private struct PendingDeepLinkPayload: Codable, Sendable {
+        let url: String
+        let createdAt: Date
+    }
 
     public static func load() -> WidgetStudySnapshot {
         guard
@@ -319,6 +331,49 @@ public enum SharedWidgetSnapshotStore: Sendable {
         } catch {
             return false
         }
+    }
+
+    public static func enqueuePendingDeepLink(_ urlString: String, now: Date = .now) {
+        guard
+            let url = URL(string: urlString),
+            let container = FileManager.default.containerURL(
+                forSecurityApplicationGroupIdentifier: WidgetStudySnapshot.appGroupIdentifier
+            ),
+            let data = try? JSONEncoder().encode(PendingDeepLinkPayload(url: url.absoluteString, createdAt: now))
+        else {
+            return
+        }
+        let fileURL = container.appending(path: pendingDeepLinkFileName)
+        try? data.write(to: fileURL, options: .atomic)
+    }
+
+    public static func consumePendingDeepLink(now: Date = .now) -> URL? {
+        guard
+            let container = FileManager.default.containerURL(
+                forSecurityApplicationGroupIdentifier: WidgetStudySnapshot.appGroupIdentifier
+            )
+        else {
+            return nil
+        }
+        let fileURL = container.appending(path: pendingDeepLinkFileName)
+        let claimedURL = container.appending(path: "\(pendingDeepLinkFileName).\(UUID().uuidString)")
+        do {
+            try FileManager.default.moveItem(at: fileURL, to: claimedURL)
+        } catch {
+            return nil
+        }
+        defer { try? FileManager.default.removeItem(at: claimedURL) }
+        guard
+            let data = try? Data(contentsOf: claimedURL),
+            let payload = try? JSONDecoder().decode(PendingDeepLinkPayload.self, from: data)
+        else {
+            return nil
+        }
+        let age = now.timeIntervalSince(payload.createdAt)
+        guard age >= -5, age <= pendingDeepLinkTTL else {
+            return nil
+        }
+        return URL(string: payload.url)
     }
 }
 

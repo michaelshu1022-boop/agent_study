@@ -794,13 +794,13 @@
           "id": "ch-07-08",
           "pillar": "production-engineering",
           "code": "7.8",
-          "title": "Agent 工程师系统设计与 SCORE 面试复盘实战",
+          "title": "Agent 系统设计（SCORE）与 STAR 事故复盘实战",
           "estimatedMinutes": 5,
           "vaultCardNumber": 56,
-          "vaultCardTitle": "Agent 系统设计四步法与 SCORE 复盘",
+          "vaultCardTitle": "SCORE 系统设计五维与 STAR 事故复盘",
           "keywords": [
-            "系统设计面试",
-            "SCORE复盘",
+            "SCORE系统设计",
+            "STAR事故复盘",
             "高频手撕题"
           ]
         }

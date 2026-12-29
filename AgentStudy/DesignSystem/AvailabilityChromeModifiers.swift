@@ -61,6 +61,7 @@ public enum AvailabilityChromeModifiers: Sendable {
     }
 
     fileprivate struct FloatingChromeModifier: ViewModifier {
+        @Environment(\.colorScheme) private var colorScheme
         private let cornerRadius: CGFloat
 
         init(cornerRadius: CGFloat) {
@@ -93,7 +94,16 @@ public enum AvailabilityChromeModifiers: Sendable {
                 .overlay {
                     shape.strokeBorder(SharedDesignTokens.borderHairline, lineWidth: 1)
                 }
-                .shadow(color: SharedDesignTokens.inkPrimary.opacity(0.08), radius: 12, x: 0, y: 4)
+                .shadow(
+                    color: SharedDesignTokens.elevationShadow(
+                        for: colorScheme,
+                        lightOpacity: 0.08,
+                        darkOpacity: 0.26
+                    ),
+                    radius: 12,
+                    x: 0,
+                    y: 4
+                )
         }
     }
 }

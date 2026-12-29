@@ -58,8 +58,13 @@ public struct CraftHookAndConceptView: View {
         }
     }
 
+    private var quickCheckDisplayOrder: [Int] {
+        LessonExerciseRandomizer.quickCheckDisplayOrder(for: lesson)
+    }
+
     private var quickCheckSection: some View {
         let quickCheck = lesson.quickCheck
+        let displayOrder = quickCheckDisplayOrder
         return VStack(alignment: .leading, spacing: SharedDesignTokens.Space.sm16) {
             quickCheckHeader
 
@@ -70,8 +75,12 @@ public struct CraftHookAndConceptView: View {
                 .fixedSize(horizontal: false, vertical: true)
 
             VStack(spacing: SharedDesignTokens.Space.compact12) {
-                ForEach(Array(quickCheck.options.enumerated()), id: \.offset) { index, optionText in
-                    quickCheckOptionButton(index: index, text: optionText)
+                ForEach(Array(displayOrder.enumerated()), id: \.offset) { displayIndex, originalIndex in
+                    quickCheckOptionButton(
+                        displayIndex: displayIndex,
+                        originalIndex: originalIndex,
+                        text: quickCheck.options[originalIndex]
+                    )
                 }
             }
 
@@ -115,10 +124,10 @@ public struct CraftHookAndConceptView: View {
             .foregroundStyle(SharedDesignTokens.inkSecondary)
     }
 
-    private func quickCheckOptionButton(index: Int, text: String) -> some View {
-        let isSelected = selectedQuickCheckIndex == index
+    private func quickCheckOptionButton(displayIndex: Int, originalIndex: Int, text: String) -> some View {
+        let isSelected = selectedQuickCheckIndex == originalIndex
         let isAnswered = selectedQuickCheckIndex != nil
-        let isCorrectOption = index == lesson.quickCheck.correctIndex
+        let isCorrectOption = originalIndex == lesson.quickCheck.correctIndex
         let shape = RoundedRectangle(cornerRadius: SharedDesignTokens.Radius.inset, style: .continuous)
         let strokeColor = optionBorderColor(isSelected: isSelected, isAnswered: isAnswered, isCorrectOption: isCorrectOption)
         let fillColor = optionFillColor(isSelected: isSelected, isAnswered: isAnswered, isCorrectOption: isCorrectOption)
@@ -128,12 +137,12 @@ public struct CraftHookAndConceptView: View {
 
         return Button {
             withAnimation(SharedDesignTokens.snappySpring(reduceMotion: reduceMotion)) {
-                onSelectQuickCheck(index)
+                onSelectQuickCheck(originalIndex)
             }
         } label: {
             HStack(alignment: .top, spacing: SharedDesignTokens.Space.compact12) {
                 optionLetterBadge(
-                    letter: optionLetter(for: index),
+                    letter: optionLetter(for: displayIndex),
                     isHighlighted: isSelected || (isAnswered && isCorrectOption),
                     tint: strokeColor
                 )
@@ -153,7 +162,7 @@ public struct CraftHookAndConceptView: View {
             .overlay { shape.strokeBorder(strokeColor, lineWidth: strokeWidth) }
         }
         .buttonStyle(TactilePressButtonStyle())
-        .accessibilityLabel("选项 \(optionLetter(for: index))：\(text)")
+        .accessibilityLabel("选项 \(optionLetter(for: displayIndex))：\(text)")
         .accessibilityValue(optionAccessibilityValue(isSelected: isSelected, isAnswered: isAnswered, isCorrectOption: isCorrectOption))
         .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
@@ -191,7 +200,8 @@ public struct CraftHookAndConceptView: View {
         let shape = RoundedRectangle(cornerRadius: SharedDesignTokens.Radius.inset, style: .continuous)
         let isCorrect = selectedQuickCheckIndex == lesson.quickCheck.correctIndex
         let accent = isCorrect ? SharedDesignTokens.statusVerified : SharedDesignTokens.statusWarning
-        let correctLetter = optionLetter(for: lesson.quickCheck.correctIndex)
+        let displayedCorrectPos = LessonExerciseRandomizer.displayedQuickCheckCorrectIndex(for: lesson)
+        let correctLetter = optionLetter(for: displayedCorrectPos)
         return VStack(alignment: .leading, spacing: SharedDesignTokens.Space.xs8) {
             HStack {
                 HStack(spacing: SharedDesignTokens.Space.xxs4) {

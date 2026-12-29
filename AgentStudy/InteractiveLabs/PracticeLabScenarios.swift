@@ -15,7 +15,7 @@ public enum ProductionFrameworkGuardEngine: Sendable {
             instruction: "找出导致 interrupt() 恢复重放时触发重复扣款的危险副作用代码行。",
             lines: [
                 ChallengeItem(id: "lg-1", label: "def approve_payout(state: PayoutState):", detail: "LangGraph 审批节点入口"),
-                ChallengeItem(id: "lg-2", label: "    payment_api.charge_now(state[\"order_id\"])", detail: "直接写在 interrupt() 之前的非幂等外部扣款"),
+                ChallengeItem(id: "lg-2", label: "    payment_api.charge_now(state[\"order_id\"])", detail: "调用外部支付接口执行订单扣款"),
                 ChallengeItem(id: "lg-3", label: "    decision = interrupt({\"order\": state[\"order_id\"]})", detail: "挂起等待人工审批，恢复时会重跑本节点"),
                 ChallengeItem(id: "lg-4", label: "    return {\"approved\": decision[\"ok\"]}", detail: "写回图状态供下游路由使用")
             ],
@@ -37,10 +37,10 @@ public enum ProductionFrameworkGuardEngine: Sendable {
             uiBadgeText: "model: deepseek-reasoner（同回合需保留思考链）",
             instruction: "找出破坏 DeepSeek 工具回传协议并引发 400 或 DSML 错乱的两处问题代码行。",
             lines: [
-                ChallengeItem(id: "ds-1", label: "assistant_msg = {\"role\": \"assistant\", \"tool_calls\": calls}", detail: "遗漏上一轮返回的 reasoning_content 字段"),
-                ChallengeItem(id: "ds-2", label: "tool_msg = {\"role\": \"tool\", \"tool_call_id\": cid, \"content\": out}", detail: "合规的工具执行结果回传消息"),
-                ChallengeItem(id: "ds-3", label: "prompt += \"请手写 <｜DSML｜invoke name=run> 调用工具\"", detail: "在提示词中手工拼接内部 DSML 标签干扰协议解析"),
-                ChallengeItem(id: "ds-4", label: "payload = {\"model\": \"deepseek-reasoner\", \"tools\": schemas}", detail: "使用官方标准 tools Schema 声明")
+                ChallengeItem(id: "ds-1", label: "assistant_msg = {\"role\": \"assistant\", \"tool_calls\": calls}", detail: "构造模型发出的工具调用历史消息"),
+                ChallengeItem(id: "ds-2", label: "tool_msg = {\"role\": \"tool\", \"tool_call_id\": cid, \"content\": out}", detail: "回传工具执行后的返回内容"),
+                ChallengeItem(id: "ds-3", label: "prompt += \"请手写 <｜DSML｜invoke name=run> 调用工具\"", detail: "在提示词末尾追加工具调用标记指令"),
+                ChallengeItem(id: "ds-4", label: "payload = {\"model\": \"deepseek-reasoner\", \"tools\": schemas}", detail: "在请求体中传入工具 Schema 定义")
             ],
             correctLineIDs: ["ds-1", "ds-3"],
             successCelebration: "回答正确！两处问题已全部定位：同回合保留 reasoning_content 并改用官方 tools 字段，推理工具链即可稳定运行。",
@@ -59,11 +59,11 @@ public enum ProductionFrameworkGuardEngine: Sendable {
             pillar: .reflectionPattern,
             title: "PiAgent 轻量四工具流程",
             protocolLabel: "PiAgent · Minimal 4-Tool Loop",
-            instruction: "按顺序排列 4 个核心操作步骤，排除会导致上下文膨胀的“全量 40 工具灌入”干扰项。",
+            instruction: "从 5 个候选步骤中选出 4 个核心操作，按执行顺序完成 PiAgent 轻量修复闭环。",
             capsules: [
                 ChallengeItem(id: "pi-bash", label: "bash(pytest -q)", detail: "在只读测试沙箱中执行客观验证"),
                 ChallengeItem(id: "pi-read", label: "read(src/auth.py)", detail: "先读取真实源码与错误上下文"),
-                ChallengeItem(id: "pi-bloat", label: "inject_40_unused_tools()", detail: "干扰项：启动时灌入 40 个冗余工具定义"),
+                ChallengeItem(id: "pi-bloat", label: "inject_40_unused_tools()", detail: "启动时一次性加载全部 40 个备选工具定义"),
                 ChallengeItem(id: "pi-done", label: "emit_verified_patch()", detail: "测试通过后提交最小补丁收尾"),
                 ChallengeItem(id: "pi-edit", label: "edit(src/auth.py)", detail: "针对定位出的根因做最小精准修改")
             ],
@@ -81,12 +81,12 @@ public enum ProductionFrameworkGuardEngine: Sendable {
             pillar: .agenticWorkflows,
             title: "有界循环控制流程",
             protocolLabel: "Loop Engineering · Bounded Guard",
-            instruction: "按生产级循环控制顺序排列 4 个关键步骤，排除危险的无上限死循环干扰项。",
+            instruction: "从 5 个候选步骤中选出 4 个关键控制操作，按生产级执行顺序组成有界循环。",
             capsules: [
                 ChallengeItem(id: "lp-commit", label: "checkpoint_commit()", detail: "验证通过后落盘检查点并结束回合"),
                 ChallengeItem(id: "lp-exec", label: "execute_tool_with_timeout()", detail: "在超时与沙箱隔离内执行工具调用"),
                 ChallengeItem(id: "lp-budget", label: "check_step_and_token_budget()", detail: "每轮入口先校验最大步数与 Token 预算"),
-                ChallengeItem(id: "lp-infinite", label: "while True: retry_forever()", detail: "干扰项：无上限无退避死循环"),
+                ChallengeItem(id: "lp-infinite", label: "while True: retry_forever()", detail: "失败后立即循环重试直至返回结果"),
                 ChallengeItem(id: "lp-verify", label: "validate_output_schema()", detail: "用确定性 Schema 与断言验收输出")
             ],
             correctCapsuleIDs: ["lp-budget", "lp-exec", "lp-verify", "lp-commit"],

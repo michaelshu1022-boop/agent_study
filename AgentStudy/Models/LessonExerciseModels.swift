@@ -365,6 +365,19 @@ public enum LessonExerciseRandomizer: Sendable {
         return finalized == 0 ? 0xA5A5_5A5A_1234_5678 : finalized
     }
 
+    /// Deterministic display order (`displayPosition -> originalIndex`) for a lesson's QuickCheck options.
+    public static func quickCheckDisplayOrder(for lesson: MicroLesson) -> [Int] {
+        let indices = Array(lesson.quickCheck.options.indices)
+        let seed = sessionSeed(lessonID: lesson.id, attemptCount: 0) &+ 31
+        return seededShuffle(indices, seed: seed)
+    }
+
+    /// Returns the 0-based displayed position of `lesson.quickCheck.correctIndex` after deterministic shuffling.
+    public static func displayedQuickCheckCorrectIndex(for lesson: MicroLesson) -> Int {
+        let displayOrder = quickCheckDisplayOrder(for: lesson)
+        return displayOrder.firstIndex(of: lesson.quickCheck.correctIndex) ?? lesson.quickCheck.correctIndex
+    }
+
     private static func nextSplitMix64(_ state: inout UInt64) -> UInt64 {
         state &+= 0x9E37_79B9_7F4A_7C15
         var z = state

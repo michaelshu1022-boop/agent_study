@@ -180,6 +180,7 @@
 		C010B0D6E7014A9F8C210004 /* ReflectionForgeGameView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C010B0D6E7014A9F8C210003 /* ReflectionForgeGameView.swift */; };
 		C010B0D6E7014A9F8C210006 /* ErrorTriageGameView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C010B0D6E7014A9F8C210005 /* ErrorTriageGameView.swift */; };
 		0653563D850A0E43E77451A0 /* SoundEffectEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = 088FDFDA8C88E5548F92ED89 /* SoundEffectEngine.swift */; };
+		B4E7C1A29D3F4801E56A72C9 /* AppStateStore+RoutingAndLifecycle.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3D6B0918C2E3790D45F61B8 /* AppStateStore+RoutingAndLifecycle.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -372,6 +373,7 @@
 		C010B0D6E7014A9F8C210003 /* ReflectionForgeGameView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReflectionForgeGameView.swift; sourceTree = "<group>"; };
 		C010B0D6E7014A9F8C210005 /* ErrorTriageGameView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ErrorTriageGameView.swift; sourceTree = "<group>"; };
 		088FDFDA8C88E5548F92ED89 /* SoundEffectEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SoundEffectEngine.swift; sourceTree = "<group>"; };
+		A3D6B0918C2E3790D45F61B8 /* AppStateStore+RoutingAndLifecycle.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "AppStateStore+RoutingAndLifecycle.swift"; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -625,6 +627,7 @@
 				38CDC27C95CC2746117A2F3B /* PersonalNoteModels.swift */,
 				293CDCB7796DF1E68912D0A3 /* AppStateStore+PersonalNotes.swift */,
 				8D8D9A3FAA90A4A5B2B911D7 /* AppStateStore+Capstones.swift */,
+				A3D6B0918C2E3790D45F61B8 /* AppStateStore+RoutingAndLifecycle.swift */,
 				888415E2867F9405E3F267E5 /* CurriculumMigrationEngine.swift */,
 				8F1AEC81421F997E71AEA5BD /* LessonExerciseModels.swift */,
 				A1B2C3D4E5F60718293A4B5C /* PandaStreakMoodModels.swift */,
@@ -1020,6 +1023,7 @@
 				C010B0D6E7014A9F8C210004 /* ReflectionForgeGameView.swift in Sources */,
 				C010B0D6E7014A9F8C210006 /* ErrorTriageGameView.swift in Sources */,
 				0653563D850A0E43E77451A0 /* SoundEffectEngine.swift in Sources */,
+				B4E7C1A29D3F4801E56A72C9 /* AppStateStore+RoutingAndLifecycle.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

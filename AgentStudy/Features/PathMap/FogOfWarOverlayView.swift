@@ -143,7 +143,7 @@ internal struct FogOfWarOverlayView: View {
         .background { cardShape.fill(SharedDesignTokens.surfaceCard) }
         .overlay { cardShape.strokeBorder(SharedDesignTokens.borderHairline, lineWidth: strokeWidth) }
         .shadow(
-            color: SharedDesignTokens.inkPrimary.opacity(colorScheme == .dark ? 0.24 : 0.08),
+            color: SharedDesignTokens.elevationShadow(for: colorScheme, lightOpacity: 0.08, darkOpacity: 0.34),
             radius: 16,
             x: 0,
             y: 6

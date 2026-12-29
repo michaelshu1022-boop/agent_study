@@ -53,11 +53,11 @@
       "quickCheck": {
         "prompt": "吴恩达用“不许按退格键一口气写完论文”来类比哪种大模型使用方式？",
         "options": [
-          "分步规划、联网查资料并反复修订的 Agentic 工作流",
           "传统的单次提示（Zero-shot / Non-agentic），要求模型一次推理从头生成到尾",
-          "开启了流式输出（SSE）的多轮工具调用系统"
+          "先列大纲、联网检索资料并结合外部校验反馈反复修订初稿的 Agentic 多步迭代工作流",
+          "开启流式输出（SSE）且在每轮生成完成后自动追加反思审校步骤的多轮工具调用架构系统"
         ],
-        "correctIndex": 1,
+        "correctIndex": 0,
         "explanation": "单次提示要求模型在一次生成里从第一个 Token 写到最后一个 Token，不能检索也不能回改，就像逼人写论文全程不许按退格键。"
       },
       "protocolDrawer": {
@@ -99,7 +99,7 @@
           {
             "id": "wf-6",
             "label": "根据修改意见逐段修订输出终稿（Revise）",
-            "detail": "修补漏洞并统一全文语气"
+            "detail": "修补论证缺陷并统一全文语气"
           },
           {
             "id": "wf-2",
@@ -108,7 +108,7 @@
           },
           {
             "id": "wf-5",
-            "label": "重读初稿并挑出论证漏洞、遗漏与不流畅之处（Critique）",
+            "label": "重读初稿并挑出论证缺陷、遗漏与不流畅之处（Critique）",
             "detail": "让模型拥有“按退格键审校”的能力"
           },
           {
@@ -238,11 +238,11 @@
       "quickCheck": {
         "prompt": "根据吴恩达关于“自主度光谱”的课程观点，下面哪一项描述最准确？",
         "options": [
-          "只有完全由模型自己规划并编写新工具的系统才有商业价值，低自主流水线没有用",
-          "把 agentic 当作形容词看光谱；当前大量创造真实商业价值的应用位于低自主或半自主区间",
-          "高自主系统总是比低自主系统更省钱、更好调试"
+          "只有完全由模型自主规划路径并现场编写新工具的高自主系统，才能算真正的 Agentic 应用并产出价值",
+          "在多数业务场景中，把自主度尽量拉高不仅能省去流程编排代码，而且整体调用成本和线上排障难度更低",
+          "把 agentic 当作形容词看光谱；当前大量创造真实商业价值的应用位于低自主或半自主区间"
         ],
-        "correctIndex": 1,
+        "correctIndex": 2,
         "explanation": "吴恩达强调不要用二元标签看 Agent，低自主和半自主系统因为可控、可测、低成本，反而承载了当前商业落地中的大量高价值场景。"
       },
       "protocolDrawer": {
@@ -462,9 +462,9 @@
       "quickCheck": {
         "prompt": "在吴恩达展示的 HumanEval 代码基准测试对比中，最颠覆直觉的结论是什么？",
         "options": [
-          "不管用什么工作流，弱模型的得分永远不可能超过强模型的单次直出",
+          "只要基座模型代差存在，无论叠加多少步测试与改错工作流，弱模型的通过率都不可能追上更强模型的单次直出",
           "较弱的 GPT-3.5 配合 Agentic 迭代工作流后，得分反而超越了单次直出约 67% 的 GPT-4",
-          "单次提示（Zero-shot）在所有编程任务上都比多步工作流更准确"
+          "在代码生成基准上，单次提示（Zero-shot）只要写好长系统提示词，稳定性与最终通过率都高于多步迭代工作流"
         ],
         "correctIndex": 1,
         "explanation": "HumanEval 实验表明，工作流带来的迭代改错增益甚至可以弥补一整代基座模型的能力差距；当然，更强模型叠加工作流会更强。"
@@ -498,22 +498,22 @@
           {
             "id": "ben-par",
             "label": "将 3 组检索词与 9 个网页抓取改为异步并行扇出（asyncio.gather）",
-            "detail": "把串行 18 秒的网络等待压缩至单次往返耗时"
+            "detail": "把串行网络等待压缩到单次往返耗时"
           },
           {
             "id": "ben-loop",
-            "label": "在生成代码/报告后增加独立审校与修正工作流步骤",
-            "detail": "复现 HumanEval 级工作流增益，显著拉高准确率"
+            "label": "在代码或研究初稿产出后增加独立审校与定向修正工作流环节",
+            "detail": "借助分步复查与迭代改错机制持续拉高复杂任务准确率"
           },
           {
             "id": "ben-lock",
-            "label": "把单一搜索引擎和单一最贵模型硬编码写死在业务主逻辑里",
-            "detail": "丧失模块化热插拔能力，无法按步降本提质"
+            "label": "将全部步骤统一绑定到单一旗舰模型与固定搜索引擎，保持全链路配置一致",
+            "detail": "减少多模型切换与组件装配复杂度，便于统一管理"
           },
           {
             "id": "ben-serial",
-            "label": "坚持用单线程逐篇串行读取 9 个网页以保证顺序一致",
-            "detail": "白白浪费并发加速红利，拖慢端到端体验"
+            "label": "采用单线程按顺序逐篇抓取并解析 9 个网页，确保每条上下文严格有序",
+            "detail": "按先后次序稳定写入检索结果，避免并发乱序合并"
           }
         ],
         "correctItemIDs": [
@@ -651,11 +651,11 @@
       "quickCheck": {
         "prompt": "按吴恩达总结的真实应用难度谱，下面哪个场景目前最容易稳定落地、成功率最高？",
         "options": [
-          "让模型直接看屏幕操控航空公司官网完成订票与选座（Computer Use）",
           "按固定流程提取发票 PDF 中的开票方、金额与到期日并写入数据库",
-          "完全无需人工介入、自主处理所有未知网页弹窗的跨平台比价下单"
+          "让模型直接看屏幕操控航空公司官网完成跨页订票、选座与弹窗处理",
+          "在无固定 SOP 的陌生电商页面间自主比价、填表并全自动完成下单"
         ],
-        "correctIndex": 1,
+        "correctIndex": 0,
         "explanation": "发票处理具备清晰的固定 SOP 与规整文本信息，属于最低难度、最快产生商业回报的落地场景；Computer Use 目前失败率仍偏高。"
       },
       "protocolDrawer": {
@@ -741,8 +741,8 @@
               },
               {
                 "id": "bypass_api_for_gui",
-                "label": "放弃现成后端 API，强行用截图点击操作网页",
-                "detail": "无端放大视觉识别与网页改版带来的失败率",
+                "label": "改用屏幕截图与鼠标点击操作后台网页",
+                "detail": "通过模拟屏幕截图与鼠标点击操作后台网页，不直接调用后端结构化接口",
                 "initialOn": true,
                 "expectedOn": false
               }
@@ -855,11 +855,11 @@
       "quickCheck": {
         "prompt": "把研究写作工作流拆成“列大纲 → 联网搜索 → 写文章”三步后，你发现产出的文章前后文风割裂、衔接生硬。按吴恩达的拆解心法下一步最应该做什么？",
         "options": [
-          "放弃工作流，退回单次提示一口气生成",
-          "把表现不佳的“写文章”这一步继续细拆为“写初稿 → 审稿挑刺 → 修订成稿”",
-          "把网页搜索换成 20 次重复搜索以期自动改善文风"
+          "放弃多步拆解退回单次提示一口气写完，避免跨步骤传递上下文造成段落语气不一致",
+          "维持三步结构不变，但把联网搜索轮次扩大到十余次，靠补充更多网页语料自动拉齐文风",
+          "把表现不佳的“写文章”这一步继续细拆为“写初稿 → 审稿挑刺 → 修订成稿”"
         ],
-        "correctIndex": 1,
+        "correctIndex": 2,
         "explanation": "任务拆解的核心原则是“哪一步模型做不好，就把哪一步继续拆细”；文风割裂出在写作步，拆出独立的审稿与修订即可对症根治。"
       },
       "protocolDrawer": {
@@ -1011,9 +1011,9 @@
       "quickCheck": {
         "prompt": "客服 Agent 意外在回复中说出“不像竞品 RivalCo，我们退货很方便”。要持续监控并杜绝此类事故，下面哪种评测做法最精准、最稳健？",
         "options": [
-          "让另一个大模型给每条回复的“专业度”打 1–5 分，只看平均分变化",
+          "让另一个大模型给每条客服回复的“品牌专业度”打 1–5 分，持续监控平均分是否下跌",
           "编写客观的正则表达式脚本，批量检测测试集回复中所有竞品名称的出现次数与占比",
-          "每次上线前人工随便聊 2 句，没看到竞品名就直接发布"
+          "在每次发版前安排运营抽查几十条高频客服对话，确认未出现竞品词后再执行灰度上线"
         ],
         "correctIndex": 1,
         "explanation": "是否提及竞品属于可精确判定的客观指标，用正则代码做自动化扫描零成本、100% 稳定，远比模糊的 1–5 分打分或偶发手测靠谱。"
@@ -1042,7 +1042,7 @@
       },
       "challenge": {
         "archetype": "toxic_line_hunt",
-        "instruction": "审阅下方客服 Agent 的评测脚本，点击找出 **2 处** 违背吴恩达评测原则的典型坑点（1 处丢弃了中间 Trace，1 处把本可用正则客观检测的竞品提及交给了不稳定的 1–5 分裁判）：",
+        "instruction": "审阅下方客服 Agent 的评测脚本，点击找出 **2 处** 违背评测原则的代码行（一处遗漏了中间链路日志记录，一处把可用正则客观检测的竞品提及交给了不稳定的 1–5 分裁判）：",
         "items": [
           {
             "id": "ev-1",
@@ -1061,7 +1061,7 @@
           },
           {
             "id": "ev-4",
-            "label": "04 |         final = run_agent(c)[\"final\"]  # 丢弃每步 trace",
+            "label": "04 |         final = run_agent(c)[\"final\"]",
             "detail": "只保留最终文本、扔掉中间步骤轨迹，失败后无法定位哪一步出错"
           },
           {
@@ -1090,7 +1090,7 @@
         "exercisePayload": {
           "debugHunt": {
             "language": "python",
-            "headerTitle": "support_eval.py · 排查评测与 Trace 反模式",
+            "headerTitle": "support_eval.py · 排查评测与 Trace 缺陷",
             "lines": [
               {
                 "id": "ev-1",
@@ -1113,7 +1113,7 @@
               {
                 "id": "ev-4",
                 "lineNumber": 4,
-                "code": "        final = run_agent(c)[\"final\"]  # 丢弃 trace",
+                "code": "        final = run_agent(c)[\"final\"]",
                 "faultCallout": "丢弃了每步中间输入输出（Trace），一旦输出异常根本无法判断是检索、路由还是写作步出锅。"
               },
               {
@@ -1133,7 +1133,7 @@
               "ev-4",
               "ev-5"
             ],
-            "hintBadge": "2 处评测反模式"
+            "hintBadge": "2 处评测缺陷"
           }
         }
       },
@@ -1170,7 +1170,7 @@
       "codeExample": {
         "title": "RivalCo 竞品正则客观评测与 Trace 留存",
         "language": "python",
-        "code": "import re\n\nBANNED = re.compile(r\"\\bRivalCo\\b\", re.I)\n\ndef eval_replies(traces: list[dict]) -> dict:\n    failed = []\n    for t in traces:\n        if BANNED.search(t[\"final\"]):\n            failed.append(t[\"trace_id\"])\n    rate = len(failed) / max(len(traces), 1)\n    return {\"hit_rate\": rate, \"ids\": failed}\n\nlogs = [\n    {\"trace_id\": \"t1\", \"final\": \"支持30天退货\"},\n    {\"trace_id\": \"t2\", \"final\": \"不像RivalCo难退\"},\n]\nprint(eval_replies(logs))",
+        "code": "import re\n\nFLAGS = re.I | re.ASCII\nBANNED = re.compile(r\"\\bRivalCo\\b\", FLAGS)\n\ndef eval_replies(traces: list[dict]) -> dict:\n    failed = []\n    for t in traces:\n        if BANNED.search(t[\"final\"]):\n            failed.append(t[\"trace_id\"])\n    rate = len(failed) / max(len(traces), 1)\n    return {\"hit_rate\": rate, \"ids\": failed}\n\nlogs = [\n    {\"trace_id\": \"t1\", \"final\": \"支持30天退货\"},\n    {\"trace_id\": \"t2\", \"final\": \"不像RivalCo难退\"},\n]\nprint(eval_replies(logs))",
         "simulatedOutput": "{'hit_rate': 0.5, 'ids': ['t2']}\n-> 立刻定位到 t2 的完整 Trace，零成本且 100% 稳定",
         "outputLabel": "运行输出"
       }
@@ -1247,11 +1247,11 @@
       "quickCheck": {
         "prompt": "在吴恩达介绍的四大 Agentic 设计模式中，哪两个模式目前可控性最高、商业落地最成熟，同时哪项研究证明了“多智能体互相辩论”能显著提升准确率？",
         "options": [
-          "Planning 与 Multi-Agent 最可控；HuggingGPT 证明了多智能体辩论",
-          "Reflection 与 Tool Use 最成熟可控；Multiagent Debate（Du et al. 2023）在传记（73.8%）、MMLU（71.1%）和国际象棋（45.2%）上全面胜出",
-          "只有 Multi-Agent 可以配合工具使用，其他三种模式都不能调用工具"
+          "Planning 与 Multi-Agent 最成熟可控；HuggingGPT（Shen et al. 2023）通过多模型辩论机制在多项推理基准上超越单模型",
+          "Tool Use 与 Planning 最成熟可控；ReAct（Yao et al. 2023）通过多智能体辩论交叉校验，在开放问答和棋类任务上显著领先",
+          "Reflection 与 Tool Use 最成熟可控；Multiagent Debate（Du et al. 2023）在传记、MMLU 与国际象棋上全面胜出"
         ],
-        "correctIndex": 1,
+        "correctIndex": 2,
         "explanation": "Reflection 与 Tool Use 是最稳健易控的基石；Du et al. 2023 的 Multiagent Debate 证明多个智能体辩论在事实问答、综合推理与棋步合法性上均显著超越单模型。"
       },
       "protocolDrawer": {
@@ -1278,32 +1278,32 @@
       },
       "challenge": {
         "archetype": "packet_assembly",
-        "instruction": "重现课堂经典的 HuggingGPT Planning 规划链路：用户要求“画一个和参考图男孩同姿势读书的女孩，并把画面读成语音”。请按正确数据流顺序拼装 4 步调用积木（避开错误的干扰项）：",
+        "instruction": "重现课堂经典的 HuggingGPT Planning 规划链路：用户要求“画一个和参考图男孩同姿势读书的女孩，并把画面读成语音”。请从 5 个候选积木中按正确数据流顺序选出 4 步：",
         "items": [
           {
             "id": "hg-1",
             "label": "pose = run(\"openpose\", boy_photo)",
-            "detail": "第 1 步：从男孩照片提取骨架姿态图"
+            "detail": "从男孩照片提取骨架姿态图"
           },
           {
             "id": "hg-2",
             "label": "girl_img = run(\"pose2img\", pose, prompt)",
-            "detail": "第 2 步：按提取的姿态生成读书女孩新图"
+            "detail": "按提取的姿态生成读书女孩新图"
           },
           {
             "id": "hg-3",
             "label": "caption = run(\"img2text\", girl_img)",
-            "detail": "第 3 步：把新生成的女孩图片转成文字描述"
+            "detail": "把新生成的女孩图片转成文字描述"
           },
           {
             "id": "hg-4",
             "label": "audio = run(\"tts\", caption)",
-            "detail": "第 4 步：把文字描述合成为语音音频"
+            "detail": "把文字描述合成为语音音频"
           },
           {
             "id": "hg-bad",
             "label": "audio = run(\"tts\", boy_photo)",
-            "detail": "错误干扰：语音合成模型无法直接吃原始图片字节"
+            "detail": "直接把参考图片对象作为参数传给语音合成模型"
           }
         ],
         "correctItemIDs": [
@@ -1437,11 +1437,11 @@
       "quickCheck": {
         "prompt": "在研究助手的执行器中，规划器输出步骤 `\"Write an executive summary of the research findings\"`。如果代码使用 `if \"research\" in step.lower(): call_researcher()`，会发生什么？",
         "options": [
-          "正常路由给写作 Agent 生成高管摘要",
           "因为步骤文本恰好包含子串 \"research\"，被错误路由给研究 Agent 重复搜索，暴露了子串路由的脆弱性",
-          "自动触发数据库迁移并清理旧报告"
+          "会正常匹配到句首的 \"Write\" 与 \"summary\" 语义并路由给写作 Agent，只有在中文步骤下才会出现子串误判",
+          "因为 \"research\" 出现在句子后半段且前面带定冠词，字符串匹配会跳过该分支并自动回退到默认写作执行器"
         ],
-        "correctIndex": 1,
+        "correctIndex": 0,
         "explanation": "自然语言步骤经常交叉提及上游产物词汇（如“总结 research 发现”），用子串匹配必然产生误路由，必须由规划器输出带严格枚举 role 的结构化 JSON。"
       },
       "protocolDrawer": {
@@ -1468,7 +1468,7 @@
       },
       "challenge": {
         "archetype": "toxic_line_hunt",
-        "instruction": "审阅下方从教学 Demo 直接拷贝来的研究助手服务端代码，点击揪出上线必炸的 **3 处** 生产高危代码行（启动清库、子串误路由、未消毒 HTML 渲染）：",
+        "instruction": "审阅下方从教学 Demo 直接拷贝来的研究助手服务端代码，点击找出上线必炸的 **3 处** 生产隐患代码行（启动清库、子串误路由、未消毒 HTML 渲染）：",
         "items": [
           {
             "id": "ra-1",
@@ -1478,7 +1478,7 @@
           {
             "id": "ra-2",
             "label": "02 |     Base.metadata.drop_all(engine)",
-            "detail": "高危 1：每次重启服务直接清空生产库全部表与用户报告"
+            "detail": "隐患 1：每次重启服务直接清空生产库全部表与用户报告"
           },
           {
             "id": "ra-3",
@@ -1488,7 +1488,7 @@
           {
             "id": "ra-4",
             "label": "04 |     if \"research\" in step.lower():",
-            "detail": "高危 2：子串路由会把“汇总 research 结果”误派给研究 Agent"
+            "detail": "隐患 2：子串路由会把“汇总 research 结果”误派给研究 Agent"
           },
           {
             "id": "ra-5",
@@ -1498,7 +1498,7 @@
           {
             "id": "ra-6",
             "label": "06 |     return HTMLResponse(llm_raw_html)",
-            "detail": "高危 3：未经白名单消毒直接返回 LLM 生成的原始 HTML，存在 XSS 风险"
+            "detail": "隐患 3：未经白名单消毒直接返回 LLM 生成的原始 HTML，存在 XSS 风险"
           }
         ],
         "correctItemIDs": [

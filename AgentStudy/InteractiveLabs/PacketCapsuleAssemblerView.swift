@@ -16,6 +16,7 @@ public struct PacketCapsuleAssemblerView: View {
     @State private var selectedScenarioID: String
     @State private var assembledIDs: [String] = []
     @State private var showsProtocolHint: Bool = false
+    @State private var hasSubmittedCurrent: Bool = false
     @State private var evaluationResult: AttemptEvaluationResult?
 
     public init(
@@ -38,7 +39,7 @@ public struct PacketCapsuleAssemblerView: View {
             assemblyTraySection(scenario: scenario, assembledItems: assembledItems, accent: palette.accent)
             candidateStepsSection(remainingItems: remainingItems, accent: palette.accent)
             primarySubmitButton(expectedCount: scenario.correctCapsuleIDs.count)
-            hintDisclosure(note: scenario.expectedSequenceNote, accent: palette.accent)
+            hintDisclosure(scenario: scenario, accent: palette.accent)
         }
         .sensoryFeedback(.selection, trigger: selectedScenarioID)
         .sensoryFeedback(.selection, trigger: assembledIDs)
@@ -308,10 +309,10 @@ public struct PacketCapsuleAssemblerView: View {
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
-    private func hintDisclosure(note: String, accent: Color) -> some View {
+    private func hintDisclosure(scenario: PacketCapsuleScenario, accent: Color) -> some View {
         DisclosureGroup(isExpanded: $showsProtocolHint) {
-            Text(note)
-                .font(SharedTypography.protocolCode)
+            Text(hasSubmittedCurrent ? scenario.expectedSequenceNote : guidingHint(for: scenario))
+                .font(hasSubmittedCurrent ? SharedTypography.protocolCode : SharedTypography.footnote)
                 .foregroundStyle(SharedDesignTokens.inkPrimary)
                 .fixedSize(horizontal: false, vertical: true)
                 .padding(.top, SharedDesignTokens.Space.xs8)
@@ -320,7 +321,7 @@ public struct PacketCapsuleAssemblerView: View {
                 Image(systemName: "lightbulb.fill")
                     .foregroundStyle(accent)
                     .accessibilityHidden(true)
-                Text("查看提示")
+                Text(hasSubmittedCurrent ? "查看完整协议顺序" : "查看思路提示")
                     .foregroundStyle(SharedDesignTokens.inkPrimary)
             }
             .font(SharedTypography.subheadline.weight(.semibold))
@@ -331,6 +332,21 @@ public struct PacketCapsuleAssemblerView: View {
             RoundedRectangle(cornerRadius: SharedDesignTokens.Radius.inset, style: .continuous)
                 .fill(SharedDesignTokens.surfaceInset)
         )
+    }
+
+    private func guidingHint(for scenario: PacketCapsuleScenario) -> String {
+        switch scenario.id {
+        case "lab-capsule-mcp-handshake":
+            return "先思考客户端与服务端如何交换能力声明、确认握手就绪，最后才进入正式业务调用；提交后可查看完整协议顺序。"
+        case "lab-capsule-skill-yaml":
+            return "回想 Agent Skills 的 Frontmatter 命名与字段排布约定：先声明合法标识，再写触发摘要与许可信息；提交后可查看完整规范。"
+        case "lab-capsule-piagent-loop":
+            return "沿着「先读取定位 → 最小改动 → 客观验证 → 收尾提交」的轻量闭环排序，并留意是否有多余步骤；提交后可查看完整顺序。"
+        case "lab-capsule-livecoding-loop":
+            return "按生产循环的生命周期思考：入口先控预算，执行阶段设边界，产出先验收再落盘，留意会失控的候选步骤；提交后可查看完整顺序。"
+        default:
+            return "先区分前置初始化/校验、核心执行与收尾确认三个阶段，并排查与主流程无关的候选步骤；提交后可查看完整协议顺序。"
+        }
     }
 
     private func primarySubmitButton(expectedCount: Int) -> some View {
@@ -371,7 +387,7 @@ public struct PacketCapsuleAssemblerView: View {
 
     private func selectScenario(_ id: String) {
         withAnimation(SharedDesignTokens.snappySpring(reduceMotion: reduceMotion)) {
-            selectedScenarioID = id; assembledIDs = []; showsProtocolHint = false
+            selectedScenarioID = id; assembledIDs = []; showsProtocolHint = false; hasSubmittedCurrent = false
         }
     }
 
@@ -397,10 +413,13 @@ public struct PacketCapsuleAssemblerView: View {
     }
 
     private func resetAssembly() {
-        withAnimation(SharedDesignTokens.snappySpring(reduceMotion: reduceMotion)) { assembledIDs = [] }
+        withAnimation(SharedDesignTokens.snappySpring(reduceMotion: reduceMotion)) {
+            assembledIDs = []; showsProtocolHint = false; hasSubmittedCurrent = false
+        }
     }
 
     private func submitAssembly() {
+        hasSubmittedCurrent = true
         let result = PracticeAttemptEvaluator.evaluate(
             challenge: activeScenario.asLessonChallenge,
             selectedItemIDs: assembledIDs
@@ -415,6 +434,7 @@ public struct PacketCapsuleAssemblerView: View {
 
     private func revealProtocolHint() {
         evaluationResult = nil
+        hasSubmittedCurrent = true
         withAnimation(SharedDesignTokens.standardSpring(reduceMotion: reduceMotion)) { showsProtocolHint = true }
     }
 
