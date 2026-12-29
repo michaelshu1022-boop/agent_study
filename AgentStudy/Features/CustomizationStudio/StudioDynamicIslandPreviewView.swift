@@ -76,6 +76,8 @@ public struct StudioDynamicIslandPreviewView: View {
                 .font(.system(size: 13, weight: .bold, design: .rounded))
                 .monospacedDigit()
                 .foregroundStyle(palette.accent)
+                .lineLimit(1)
+                .minimumScaleFactor(0.75)
 
             progressRing(size: 24, lineWidth: 3)
         }
@@ -83,6 +85,7 @@ public struct StudioDynamicIslandPreviewView: View {
         .padding(.vertical, 8)
         .background(Capsule().fill(Color.black))
         .overlay(Capsule().strokeBorder(Color.white.opacity(0.14), lineWidth: 1))
+        .environment(\.colorScheme, .dark)
         .shadow(color: Color.black.opacity(0.24), radius: 10, y: 4)
         .accessibilityElement(children: .combine)
         .accessibilityLabel("灵动岛紧凑态预览：第 \(session.currentStep) 步共 \(session.totalSteps) 步")
@@ -110,6 +113,7 @@ public struct StudioDynamicIslandPreviewView: View {
                     .frame(width: 24, height: 24)
             }
         }
+        .environment(\.colorScheme, .dark)
         .shadow(color: Color.black.opacity(0.22), radius: 8, y: 3)
         .accessibilityElement(children: .combine)
         .accessibilityLabel("灵动岛极简态预览：\(session.pillar.shortTitle)")
@@ -170,6 +174,7 @@ public struct StudioDynamicIslandPreviewView: View {
             RoundedRectangle(cornerRadius: 28, style: .continuous)
                 .strokeBorder(Color.white.opacity(0.14), lineWidth: 1)
         )
+        .environment(\.colorScheme, .dark)
         .shadow(color: Color.black.opacity(0.28), radius: 14, y: 6)
     }
 

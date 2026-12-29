@@ -43,8 +43,8 @@ public struct AgentParadigmLabView: View {
             behaviorProbeDisclosure(for: selectedParadigm, accent: palette.accent)
             rationaleHintDisclosure(scenario: scenario, accent: palette.accent)
         }
-        .sensoryFeedback(.selection, trigger: selectedScenarioID)
-        .sensoryFeedback(.selection, trigger: selectedParadigm)
+        .appSensoryFeedback(.selection, trigger: selectedScenarioID)
+        .appSensoryFeedback(.selection, trigger: selectedParadigm)
         .sheet(item: $evaluationResult) { result in
             CoachingFeedbackSheetView(
                 result: result,

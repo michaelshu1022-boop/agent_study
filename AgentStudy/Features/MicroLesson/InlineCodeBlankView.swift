@@ -20,6 +20,7 @@ public struct InlineCodeBlankView: View {
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.accessibilityDifferentiateWithoutColor) private var differentiateWithoutColor
+    @ScaledMetric(relativeTo: .footnote) private var lineNumberWidth: CGFloat = 26
     @State private var focusedBlankID: String?
 
     private let challenge: LessonChallenge
@@ -46,7 +47,7 @@ public struct InlineCodeBlankView: View {
             darkCodeEditorCard
             tokenBankTray
         }
-        .sensoryFeedback(.selection, trigger: selections)
+        .appSensoryFeedback(.selection, trigger: selections)
     }
 
     private var blanksByID: [String: InlineBlankSlot] {
@@ -83,12 +84,26 @@ public struct InlineCodeBlankView: View {
         return VStack(alignment: .leading, spacing: 0) {
             editorHeaderBar
             Rectangle().fill(Palette.border).frame(height: 1)
-            VStack(alignment: .leading, spacing: 6) {
-                ForEach(Array(payload.codeLines.enumerated()), id: \.offset) { idx, line in
-                    codeLineRow(lineNumber: idx + 1, rawLine: line)
+            ScrollView(.horizontal) {
+                VStack(alignment: .leading, spacing: 6) {
+                    ForEach(Array(payload.codeLines.enumerated()), id: \.offset) { idx, line in
+                        codeLineRow(lineNumber: idx + 1, rawLine: line)
+                    }
                 }
+                .padding(SharedDesignTokens.Space.sm16)
+                .padding(.trailing, SharedDesignTokens.Space.sm16)
             }
-            .padding(SharedDesignTokens.Space.sm16)
+            .scrollIndicators(.visible)
+            .overlay(alignment: .trailing) {
+                LinearGradient(
+                    colors: [.clear, Palette.surface],
+                    startPoint: .leading,
+                    endPoint: .trailing
+                )
+                .frame(width: 14)
+                .allowsHitTesting(false)
+                .accessibilityHidden(true)
+            }
         }
         .background { shape.fill(Palette.surface) }
         .clipShape(shape)
@@ -101,9 +116,13 @@ public struct InlineCodeBlankView: View {
         let isFull = filledCount == payload.blanks.count
         return HStack(spacing: SharedDesignTokens.Space.xs8) {
             Text(payload.language.uppercased())
-                .font(SharedTypography.protocolBadge).foregroundStyle(accentColor)
+                .font(SharedTypography.protocolBadge)
+                .foregroundStyle(Palette.titleInk)
+                .lineLimit(1)
+                .fixedSize(horizontal: true, vertical: false)
                 .padding(.horizontal, 7).padding(.vertical, 3)
-                .background { pill.fill(accentColor.opacity(0.16)) }
+                .background { pill.fill(accentColor.opacity(0.22)) }
+                .overlay { pill.strokeBorder(accentColor.opacity(0.55), lineWidth: 1) }
             Text(payload.headerTitle)
                 .font(SharedTypography.footnote.weight(.semibold)).foregroundStyle(Palette.titleInk).lineLimit(1)
             Spacer(minLength: SharedDesignTokens.Space.xs8)
@@ -123,35 +142,21 @@ public struct InlineCodeBlankView: View {
                 .font(SharedTypography.codeBlock)
                 .monospacedDigit()
                 .foregroundStyle(Palette.mutedInk.opacity(0.75))
-                .frame(width: 24, alignment: .trailing)
+                .frame(width: lineNumberWidth, alignment: .trailing)
                 .accessibilityHidden(true)
-            ScrollView(.horizontal) {
-                HStack(spacing: 4) {
-                    ForEach(parseSegments(in: rawLine, lineNumber: lineNumber)) { segment in
-                        switch segment {
-                        case .text(_, let value):
-                            Text(SyntaxHighlightFormatter.highlight(value, language: payload.language))
-                                .font(SharedTypography.codeBlock)
-                                .fixedSize(horizontal: true, vertical: false)
-                        case .blank(_, let blankID):
-                            inlineBlankPill(blankID: blankID)
-                        }
+            HStack(spacing: 4) {
+                ForEach(parseSegments(in: rawLine, lineNumber: lineNumber)) { segment in
+                    switch segment {
+                    case .text(_, let value):
+                        Text(SyntaxHighlightFormatter.highlight(value, language: payload.language))
+                            .font(SharedTypography.codeBlock)
+                            .fixedSize(horizontal: true, vertical: false)
+                    case .blank(_, let blankID):
+                        inlineBlankPill(blankID: blankID)
                     }
                 }
-                .padding(.vertical, 2)
-                .padding(.trailing, SharedDesignTokens.Space.sm16)
             }
-            .scrollIndicators(.visible)
-            .overlay(alignment: .trailing) {
-                LinearGradient(
-                    colors: [.clear, Palette.surface],
-                    startPoint: .leading,
-                    endPoint: .trailing
-                )
-                .frame(width: 14)
-                .allowsHitTesting(false)
-                .accessibilityHidden(true)
-            }
+            .padding(.vertical, 2)
         }
     }
 
@@ -171,7 +176,11 @@ public struct InlineCodeBlankView: View {
             }
         } label: {
             HStack(spacing: 5) {
-                Text(assigned?.label ?? slot?.label ?? "选择填入").font(SharedTypography.protocolBadge).foregroundStyle(ink)
+                Text(assigned?.label ?? slot?.label ?? "选择填入")
+                    .font(SharedTypography.protocolBadge)
+                    .foregroundStyle(ink)
+                    .lineLimit(1)
+                    .fixedSize(horizontal: true, vertical: false)
                 if assigned != nil && !isLocked {
                     Image(systemName: "xmark").font(.caption2.weight(.bold)).foregroundStyle(Color.white.opacity(0.75)).accessibilityHidden(true)
                 }
@@ -242,7 +251,11 @@ public struct InlineCodeBlankView: View {
                     }
                 }
                 if let detail = token.detail, !detail.isEmpty {
-                    Text(detail).font(SharedTypography.footnote).foregroundStyle(SharedDesignTokens.inkSecondary).lineLimit(1)
+                    Text(detail)
+                        .font(SharedTypography.footnote)
+                        .foregroundStyle(SharedDesignTokens.inkSecondary)
+                        .lineLimit(2)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
             }
             .padding(.horizontal, SharedDesignTokens.Space.compact12).padding(.vertical, 10)

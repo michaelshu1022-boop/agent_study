@@ -73,8 +73,8 @@ public struct CoachingFeedbackSheetView: View {
         .presentationDragIndicator(.visible)
         .presentationCornerRadius(SharedDesignTokens.Radius.card)
         .presentationBackground(SharedDesignTokens.canvasPrimary)
-        .sensoryFeedback(.success, trigger: successHapticToken)
-        .sensoryFeedback(.warning, trigger: warningHapticToken)
+        .appSensoryFeedback(.success, trigger: successHapticToken)
+        .appSensoryFeedback(.warning, trigger: warningHapticToken)
         .task(id: result.id) { triggerFeedbackHaptic() }
     }
 

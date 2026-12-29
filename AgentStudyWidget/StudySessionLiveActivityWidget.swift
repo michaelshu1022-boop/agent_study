@@ -13,7 +13,7 @@ struct StudySessionLiveActivityWidget: Widget {
             StudySessionLockScreenCardView(context: context)
         } dynamicIsland: { context in
             let palette = SharedDesignTokens.spacePalette(for: context.state.worldSpaceThemeID)
-            let resumeURL = URL(string: "agentstudy://resume")
+            let destinationURL = context.attributes.payload.deepLinkURL ?? URL(string: "agentstudy://resume")
             let pandaAsset = pandaAssetName(for: context.state)
 
             return DynamicIsland {
@@ -32,6 +32,7 @@ struct StudySessionLiveActivityWidget: Widget {
                         size: 38,
                         lineWidth: 4
                     )
+                    .environment(\.colorScheme, .dark)
                 }
 
                 DynamicIslandExpandedRegion(.center) {
@@ -48,6 +49,7 @@ struct StudySessionLiveActivityWidget: Widget {
                             .lineLimit(1)
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
+                    .environment(\.colorScheme, .dark)
                 }
 
                 DynamicIslandExpandedRegion(.bottom) {
@@ -55,6 +57,7 @@ struct StudySessionLiveActivityWidget: Widget {
                         state: context.state,
                         accent: palette.accent
                     )
+                    .environment(\.colorScheme, .dark)
                 }
             } compactLeading: {
                 Image(pandaAsset)
@@ -69,6 +72,8 @@ struct StudySessionLiveActivityWidget: Widget {
                         .monospacedDigit()
                         .contentTransition(.numericText())
                         .foregroundStyle(palette.accent)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.75)
                     StudyProgressRingView(
                         progress: context.state.progressFraction,
                         accent: palette.accent,
@@ -76,6 +81,7 @@ struct StudySessionLiveActivityWidget: Widget {
                         lineWidth: 2.5
                     )
                 }
+                .environment(\.colorScheme, .dark)
             } minimal: {
                 ZStack {
                     StudyProgressRingView(
@@ -89,10 +95,11 @@ struct StudySessionLiveActivityWidget: Widget {
                         .scaledToFit()
                         .frame(width: 18, height: 18)
                 }
+                .environment(\.colorScheme, .dark)
                 .accessibilityLabel("学习进度 第 \(context.state.currentStep)/\(context.state.totalSteps) 步")
             }
             .keylineTint(palette.accent)
-            .widgetURL(resumeURL)
+            .widgetURL(destinationURL)
         }
     }
 
@@ -142,16 +149,18 @@ private struct StudyIslandExpandedBottomView: View {
 
     var body: some View {
         HStack(spacing: SharedDesignTokens.Space.xs8) {
-            StudyTimerLabelView(
-                endDate: state.endDate,
-                isPaused: state.isPaused,
-                accent: accent,
-                pausedLabel: "已暂停"
-            )
+            if state.showTimer {
+                StudyTimerLabelView(
+                    endDate: state.endDate,
+                    isPaused: state.isPaused,
+                    accent: accent,
+                    pausedLabel: "已暂停"
+                )
 
-            Text("·")
-                .font(SharedTypography.footnote)
-                .foregroundStyle(Color.white.opacity(0.45))
+                Text("·")
+                    .font(SharedTypography.footnote)
+                    .foregroundStyle(Color.white.opacity(0.45))
+            }
 
             Text(state.statusCaption)
                 .font(SharedTypography.footnote)
@@ -170,9 +179,14 @@ private struct StudyIslandExpandedBottomView: View {
                 }
                 .foregroundStyle(Color.white)
                 .padding(.horizontal, SharedDesignTokens.Space.compact12)
-                .padding(.vertical, 6)
+                .padding(.vertical, 8)
                 .background(Capsule().fill(accent.opacity(0.28)))
                 .overlay(Capsule().strokeBorder(accent, lineWidth: 1))
+                .frame(
+                    minWidth: SharedDesignTokens.minimumTapTarget,
+                    minHeight: SharedDesignTokens.minimumTapTarget
+                )
+                .contentShape(Capsule())
             }
             .buttonStyle(.plain)
             .invalidatableContent()
@@ -218,12 +232,14 @@ private struct StudySessionLockScreenCardView: View {
 
                     Spacer(minLength: SharedDesignTokens.Space.xs8)
 
-                    StudyTimerLabelView(
-                        endDate: context.state.endDate,
-                        isPaused: context.state.isPaused,
-                        accent: SharedDesignTokens.inkPrimary,
-                        pausedLabel: "已暂停"
-                    )
+                    if context.state.showTimer {
+                        StudyTimerLabelView(
+                            endDate: context.state.endDate,
+                            isPaused: context.state.isPaused,
+                            accent: SharedDesignTokens.inkPrimary,
+                            pausedLabel: "已暂停"
+                        )
+                    }
                 }
 
                 Text(context.attributes.payload.conciseTitle)
@@ -255,7 +271,7 @@ private struct StudySessionLockScreenCardView: View {
         .opacity(isLuminanceReduced ? 0.72 : 1.0)
         .activityBackgroundTint(SharedDesignTokens.canvasPrimary)
         .activitySystemActionForegroundColor(palette.accent)
-        .widgetURL(URL(string: "agentstudy://resume"))
+        .widgetURL(context.attributes.payload.deepLinkURL ?? URL(string: "agentstudy://resume"))
     }
 }
 

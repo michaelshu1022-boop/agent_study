@@ -15,6 +15,7 @@ public struct ParsonsCodeBuilderView: View {
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.accessibilityDifferentiateWithoutColor) private var differentiateWithoutColor
+    @ScaledMetric(relativeTo: .footnote) private var slotBadgeSize: CGFloat = 24
     private let challenge: LessonChallenge
     private let orderedItems: [ChallengeItem]
     private let selectedIDs: [String]
@@ -39,7 +40,7 @@ public struct ParsonsCodeBuilderView: View {
             darkCodeFrameCard
             tokenBankTray
         }
-        .sensoryFeedback(.selection, trigger: selectedIDs)
+        .appSensoryFeedback(.selection, trigger: selectedIDs)
     }
 
     private var payload: ParsonsPayload? { challenge.exercisePayload?.parsons }
@@ -93,9 +94,12 @@ public struct ParsonsCodeBuilderView: View {
         return HStack(spacing: SharedDesignTokens.Space.xs8) {
             Text(language.uppercased())
                 .font(SharedTypography.protocolBadge)
-                .foregroundStyle(accentColor)
+                .foregroundStyle(Palette.titleInk)
+                .lineLimit(1)
+                .fixedSize(horizontal: true, vertical: false)
                 .padding(.horizontal, 7).padding(.vertical, 3)
-                .background { pill.fill(accentColor.opacity(0.16)) }
+                .background { pill.fill(accentColor.opacity(0.22)) }
+                .overlay { pill.strokeBorder(accentColor.opacity(0.55), lineWidth: 1) }
             Text(headerTitle)
                 .font(SharedTypography.footnote.weight(.semibold))
                 .foregroundStyle(Palette.titleInk)
@@ -114,9 +118,20 @@ public struct ParsonsCodeBuilderView: View {
         ScrollView(.horizontal) {
             Text(SyntaxHighlightFormatter.highlight(line, language: language))
                 .font(SharedTypography.protocolCode)
-                .frame(maxWidth: .infinity, alignment: .leading)
+                .fixedSize(horizontal: true, vertical: false)
+                .padding(.trailing, SharedDesignTokens.Space.sm16)
         }
-        .scrollIndicators(.hidden)
+        .scrollIndicators(.visible)
+        .overlay(alignment: .trailing) {
+            LinearGradient(
+                colors: [.clear, Palette.surface],
+                startPoint: .leading,
+                endPoint: .trailing
+            )
+            .frame(width: 14)
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
+        }
     }
 
     @ViewBuilder
@@ -190,7 +205,7 @@ public struct ParsonsCodeBuilderView: View {
         Text("\(index + 1)")
             .font(SharedTypography.protocolBadge)
             .foregroundStyle(isFilled ? Color.white : Palette.mutedInk)
-            .frame(width: 22, height: 22)
+            .frame(width: slotBadgeSize, height: slotBadgeSize)
             .background { Circle().fill(isFilled ? solidFillColor : Color.white.opacity(0.08)) }
     }
 

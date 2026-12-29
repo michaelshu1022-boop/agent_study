@@ -162,6 +162,12 @@ public struct LearningRecommendationEngine: Sendable {
                     scores.append(min(0.55, (diagScore ?? 0) * 0.45))
                 }
             }
+            let labStates = input.masteryStates.values.filter {
+                $0.pillar == pillar && $0.objectiveID.hasPrefix("obj-lab-") && $0.attemptCount > 0
+            }
+            for labState in labStates {
+                scores.append(min(1.0, max(0.75, labState.masteryScore)))
+            }
             let rawAvg = !scores.isEmpty
                 ? scores.reduce(0, +) / Double(scores.count)
                 : (examPassed ? Double(examScore) / 100.0 : (isSkipped ? 0.75 : (diagScore ?? 0) * 0.45))

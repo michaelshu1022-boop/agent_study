@@ -54,7 +54,7 @@ public struct InterviewDebriefDrillView: View {
                 .presentationDetents([.medium, .large])
                 .presentationDragIndicator(.visible)
         }
-        .sensoryFeedback(.selection, trigger: feedbackPulse)
+        .appSensoryFeedback(.selection, trigger: feedbackPulse)
     }
 
     private var onTerracottaForeground: Color {

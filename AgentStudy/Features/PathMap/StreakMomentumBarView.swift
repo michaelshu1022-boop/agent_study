@@ -64,7 +64,7 @@ internal struct StreakMomentumBarView: View {
             }
         }
         .frame(maxWidth: .infinity, minHeight: SharedDesignTokens.minimumTapTarget)
-        .sensoryFeedback(
+        .appSensoryFeedback(
             .impact(flexibility: .soft),
             trigger: isRulesPopoverPresented,
             condition: { _, isPresented in isPresented }

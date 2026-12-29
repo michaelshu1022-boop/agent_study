@@ -58,7 +58,9 @@ public actor StudioPreferenceSyncService: Sendable {
         forceReload: Bool = true
     ) async -> Bool {
         let updated = Self.makeUpdatedSnapshot(from: base, applying: preference, now: now)
-        return await syncSnapshot(updated, forceReload: forceReload)
+        let synced = await syncSnapshot(updated, forceReload: forceReload)
+        await syncLiveActivityTimerVisibility(preference.showTimerInIsland)
+        return synced
     }
 
     @discardableResult
@@ -155,6 +157,34 @@ public actor StudioPreferenceSyncService: Sendable {
         }
     }
 
+    public nonisolated func endLiveActivities(sessionIDPrefix: String) async {
+        for activity in Activity<StudySessionAttributes>.activities
+        where activity.attributes.payload.sessionID.hasPrefix(sessionIDPrefix) {
+            let finalContent = ActivityContent(state: activity.content.state, staleDate: nil)
+            nonisolated(unsafe) let target = activity
+            await target.end(finalContent, dismissalPolicy: .immediate)
+        }
+    }
+
+    public nonisolated func syncLiveActivityTimerVisibility(_ showTimer: Bool) async {
+        for activity in Activity<StudySessionAttributes>.activities {
+            let current = activity.content.state
+            guard current.showTimer != showTimer else { continue }
+            let updatedState = StudySessionProgressState(
+                currentStep: current.currentStep,
+                totalSteps: current.totalSteps,
+                endDate: current.endDate,
+                isPaused: current.isPaused,
+                statusCaption: current.statusCaption,
+                worldSpaceThemeID: current.worldSpaceThemeID,
+                showTimer: showTimer
+            )
+            let updatedContent = ActivityContent(state: updatedState, staleDate: current.endDate.addingTimeInterval(300))
+            nonisolated(unsafe) let target = activity
+            await target.update(updatedContent)
+        }
+    }
+
     public nonisolated func endAllLiveActivities() async {
         for activity in Activity<StudySessionAttributes>.activities {
             let finalContent = ActivityContent(state: activity.content.state, staleDate: nil)
@@ -175,6 +205,14 @@ public actor StudioPreferenceSyncService: Sendable {
     ) async {
         _ = sessionID
         _ = finalState
+    }
+
+    public nonisolated func endLiveActivities(sessionIDPrefix: String) async {
+        _ = sessionIDPrefix
+    }
+
+    public nonisolated func syncLiveActivityTimerVisibility(_ showTimer: Bool) async {
+        _ = showTimer
     }
 
     public nonisolated func endAllLiveActivities() async {}

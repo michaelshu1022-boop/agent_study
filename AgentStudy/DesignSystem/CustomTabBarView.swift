@@ -36,7 +36,7 @@ public struct CustomTabBarView: View {
         .padding(.top, SharedDesignTokens.Space.xs8)
         .padding(.bottom, SharedDesignTokens.Space.xxs4)
         .animation(tabTransitionAnimation, value: selectedTab)
-        .sensoryFeedback(.selection, trigger: selectedTab)
+        .appSensoryFeedback(.selection, trigger: selectedTab)
     }
 
     private var tabTransitionAnimation: Animation {

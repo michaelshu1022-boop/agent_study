@@ -43,7 +43,8 @@ public struct AIExplainContext: Hashable, Sendable {
     public let pillar: PillarID
     public let humanAnalogy: String?
     public let keyPoints, codeAnnotations, checklist: [String]
-    public let protocolLabel, codeSnippet, oneLineMantra: String
+    public let protocolLabel, codeSnippet, codeLanguage, codeTitle, oneLineMantra: String
+    public let comparisonBadTitle, comparisonBadText, comparisonGoodTitle, comparisonGoodText: String?
     public let quickCheckCorrectOption, quickCheckWrongOption, quickCheckExplanation: String?
     public let coachingWhatHit, coachingProdBlast: String?
     public let evolutionLegacy, evolutionModern, evolutionMigration: String?
@@ -52,16 +53,21 @@ public struct AIExplainContext: Hashable, Sendable {
         let options = lesson.quickCheck.options
         let safeCorrect = options.indices.contains(lesson.quickCheck.correctIndex) ? options[lesson.quickCheck.correctIndex] : nil
         let safeWrong = options.enumerated().first { $0.offset != lesson.quickCheck.correctIndex }?.element
-        let rawPayload = lesson.protocolDrawer.monoPayload.trimmingCharacters(in: .whitespacesAndNewlines)
+        let resolved = lesson.resolvedCodeExample
+        let pair = lesson.conceptBlock.comparisonPair
 
         self.sourceKind = .lesson; self.contextBadge = "第 \(lesson.code) 课"; self.pillar = lesson.pillar
         self.chapterCode = lesson.code; self.title = chapterTitle ?? lesson.title
         self.hookHeadline = lesson.hookBlock.headline; self.plainSummary = lesson.conceptBlock.plainExplanation
         self.humanAnalogy = lesson.conceptBlock.humanViewSummary; self.keyPoints = lesson.conceptBlock.keyPoints
         self.protocolLabel = lesson.protocolDrawer.protocolLabel
-        self.codeSnippet = rawPayload.isEmpty ? lesson.vaultCard.protocolTemplate : lesson.protocolDrawer.monoPayload
+        self.codeSnippet = resolved.code
+        self.codeLanguage = resolved.language
+        self.codeTitle = resolved.title
         self.codeAnnotations = lesson.protocolDrawer.annotations.map { "\($0.label)：\($0.detail)" }
         self.oneLineMantra = lesson.vaultCard.oneLineMantra; self.checklist = lesson.vaultCard.productionChecklist
+        self.comparisonBadTitle = pair?.badTitle; self.comparisonBadText = pair?.badText
+        self.comparisonGoodTitle = pair?.goodTitle; self.comparisonGoodText = pair?.goodText
         self.quickCheckCorrectOption = safeCorrect; self.quickCheckWrongOption = safeWrong
         self.quickCheckExplanation = lesson.quickCheck.explanation
         self.coachingWhatHit = lesson.challenge.coaching.whatHit; self.coachingProdBlast = lesson.challenge.coaching.prodBlast
@@ -74,23 +80,87 @@ public struct AIExplainContext: Hashable, Sendable {
         let options = linkedLesson?.quickCheck.options ?? []
         let correctIdx = linkedLesson?.quickCheck.correctIndex ?? -1
         let tip = card.evolutionTip ?? linkedLesson?.evolutionTip
-        let rawTemplate = card.card.protocolTemplate.trimmingCharacters(in: .whitespacesAndNewlines)
+        let resolved = linkedLesson?.resolvedCodeExample
+        let fallbackTemplate = card.card.protocolTemplate.trimmingCharacters(in: .whitespacesAndNewlines)
+        let protocolText = linkedLesson?.protocolDrawer.protocolLabel ?? "\(card.pillar.shortTitle) · 协议模板"
+        let snippet = resolved?.code ?? fallbackTemplate
+        let language = resolved?.language ?? Self.inferFallbackLanguage(label: protocolText, snippet: snippet)
+        let snippetTitle = resolved?.title ?? "\(card.card.title) · 代码示例"
+        let pair = linkedLesson?.conceptBlock.comparisonPair
 
         self.sourceKind = .vaultCard; self.contextBadge = "\(card.card.formattedNumber) 知识卡"; self.pillar = card.pillar
         self.chapterCode = card.chapterCode; self.title = card.card.title
         self.hookHeadline = linkedLesson?.hookBlock.headline ?? card.card.oneLineMantra
         self.plainSummary = card.card.plainSummary; self.humanAnalogy = linkedLesson?.conceptBlock.humanViewSummary
         self.keyPoints = linkedLesson?.conceptBlock.keyPoints ?? card.card.productionChecklist
-        self.protocolLabel = linkedLesson?.protocolDrawer.protocolLabel ?? "\(card.pillar.shortTitle) · 协议模板"
-        self.codeSnippet = rawTemplate.isEmpty ? (linkedLesson?.protocolDrawer.monoPayload ?? "") : card.card.protocolTemplate
+        self.protocolLabel = protocolText
+        self.codeSnippet = snippet
+        self.codeLanguage = language
+        self.codeTitle = snippetTitle
         self.codeAnnotations = linkedLesson?.protocolDrawer.annotations.map { "\($0.label)：\($0.detail)" } ?? []
         self.oneLineMantra = card.card.oneLineMantra; self.checklist = card.card.productionChecklist
+        self.comparisonBadTitle = pair?.badTitle; self.comparisonBadText = pair?.badText
+        self.comparisonGoodTitle = pair?.goodTitle; self.comparisonGoodText = pair?.goodText
         self.quickCheckCorrectOption = options.indices.contains(correctIdx) ? options[correctIdx] : nil
         self.quickCheckWrongOption = options.enumerated().first { $0.offset != correctIdx }?.element
         self.quickCheckExplanation = linkedLesson?.quickCheck.explanation
         self.coachingWhatHit = linkedLesson?.challenge.coaching.whatHit; self.coachingProdBlast = linkedLesson?.challenge.coaching.prodBlast
         self.evolutionLegacy = tip?.legacyBehavior; self.evolutionModern = tip?.modernStandard
         self.evolutionMigration = tip?.migrationAction
+    }
+
+    internal static func inferFallbackLanguage(label: String, snippet: String) -> String {
+        let lower = label.lowercased()
+        let trimmed = snippet.trimmingCharacters(in: .whitespacesAndNewlines)
+        let lines = trimmed.split(whereSeparator: \.isNewline)
+            .map { $0.trimmingCharacters(in: .whitespaces) }
+            .filter { !$0.isEmpty }
+        let firstLine = lines.first ?? ""
+
+        if ((trimmed.hasPrefix("{") && trimmed.hasSuffix("}"))
+            || (trimmed.hasPrefix("[") && trimmed.hasSuffix("]"))),
+           !trimmed.contains("def "), !trimmed.contains("import ") {
+            return "json"
+        }
+        if firstLine.hasPrefix("POST ") || firstLine.hasPrefix("GET ") || firstLine.hasPrefix("PUT ")
+            || firstLine.hasPrefix("PATCH ") || firstLine.hasPrefix("DELETE ") || firstLine.hasPrefix("HTTP/")
+            || lines.contains(where: { $0.hasPrefix("Mcp-Method:") || $0.hasPrefix("Mcp-Name:") || $0.hasPrefix("Content-Type:") || $0.hasPrefix("Authorization:") }) {
+            return "http"
+        }
+        let upper = trimmed.uppercased()
+        let upperLines = lines.map { $0.uppercased() }
+        let hasSQLQuery = upperLines.contains(where: {
+            $0.hasPrefix("SELECT ") || $0.hasPrefix("WITH ") || $0.hasPrefix("INSERT ")
+                || $0.hasPrefix("UPDATE ") || $0.hasPrefix("DELETE ") || $0.hasPrefix("CREATE TABLE ")
+        }) && (upper.contains("FROM ") || upper.contains("WHERE ") || upper.contains("INTO ") || upper.contains("VALUES "))
+        if lower.contains("sql") || lines.contains(where: { $0.hasPrefix("-- ") }) || hasSQLQuery {
+            return "sql"
+        }
+        if lower.contains("bash") || lower.contains("shell")
+            || firstLine.hasPrefix("$ ") || firstLine.hasPrefix("#!/bin/")
+            || firstLine.hasPrefix("curl ") || firstLine.hasPrefix("git ")
+            || firstLine.hasPrefix("docker ") || firstLine.hasPrefix("pytest ")
+            || firstLine.hasPrefix("uv ") || firstLine.hasPrefix("export ") {
+            return "bash"
+        }
+        let pyPrefixes = ["# ", "def ", "async def ", "import ", "from ", "class ", "while ", "for ", "if ", "elif ", "return ", "assert ", "raise "]
+        let pyTokens = ["def ", "import ", ".append(", "print(", "return ", "assert ", "raise "]
+        if lower.contains("python")
+            || lines.contains(where: { line in pyPrefixes.contains(where: { line.hasPrefix($0) }) || isPythonAssignmentLine(line) })
+            || pyTokens.contains(where: { trimmed.contains($0) }) {
+            return "python"
+        }
+        if lower.contains("yaml") || lower.contains("yml") || firstLine == "---" { return "yaml" }
+        if lower.contains("http") { return "http" }
+        return "text"
+    }
+
+    private static func isPythonAssignmentLine(_ line: String) -> Bool {
+        guard let eqRange = line.range(of: " = "), eqRange.lowerBound > line.startIndex else { return false }
+        if let colonIdx = line.firstIndex(of: ":"), colonIdx < eqRange.lowerBound { return false }
+        let lhs = line[..<eqRange.lowerBound].trimmingCharacters(in: .whitespaces)
+        guard let first = lhs.first, first.isLetter || first == "_" else { return false }
+        return lhs.allSatisfy { $0.isLetter || $0.isNumber || $0 == "_" || $0 == "," || $0 == " " || $0 == "." || $0 == "[" || $0 == "]" }
     }
 }
 
@@ -199,15 +269,16 @@ public struct OfflineAIExplainService: AIExplainServing, Sendable {
     }
 
     private func synthesizeCodeExample(for context: AIExplainContext) -> AIExplainResponse {
-        let language = inferCodeLanguage(label: context.protocolLabel, snippet: context.codeSnippet)
+        let language = displayCodeLanguage(rawLanguage: context.codeLanguage, label: context.protocolLabel, snippet: context.codeSnippet)
+        let title = nonEmpty(context.codeTitle) ?? "\(context.protocolLabel) 代码示例"
         var steps: [String] = !context.codeAnnotations.isEmpty
             ? Array(context.codeAnnotations.prefix(3))
-            : ["协议定位：该片段属于 \(context.protocolLabel)，用于约束 \(context.title) 的输入输出契约。"] + context.checklist.prefix(2).map { "字段校验点：\($0)" }
+            : ["示例定位：该片段对应「\(title)」，用于落地 \(context.title) 的核心约束。"] + context.checklist.prefix(2).map { "关键核对点：\($0)" }
         if let migration = nonEmpty(context.evolutionMigration) { steps.append("现行版本建议：\(migration)") }
-        let code = nonEmpty(context.codeSnippet) ?? "// \(context.protocolLabel)\n// 核心规则：\(context.oneLineMantra)"
-        let note = nonEmpty(context.evolutionModern) ?? "调试建议：对照 \(context.protocolLabel) 检查必填字段与错误码处理。"
+        let code = nonEmpty(context.codeSnippet) ?? fallbackCodeSnippet(language: language, title: title, mantra: context.oneLineMantra)
+        let note = nonEmpty(context.evolutionModern) ?? "调试建议：逐行核对「\(title)」中的关键参数、状态守卫与错误处理。"
         return AIExplainResponse(
-            headline: "\(context.protocolLabel) 代码与协议示例", steps: steps,
+            headline: title, steps: steps,
             codeExample: code, codeLanguage: language, pitfallNote: note, sourceLabel: Self.offlineSourceLabel
         )
     }
@@ -229,28 +300,84 @@ public struct OfflineAIExplainService: AIExplainServing, Sendable {
     }
 
     private func synthesizeCounterexample(for context: AIExplainContext) -> AIExplainResponse {
-        let wrongCase = nonEmpty(context.quickCheckWrongOption) ?? nonEmpty(context.coachingWhatHit) ?? nonEmpty(context.evolutionLegacy) ?? pillarDefaultPitfall(for: context.pillar)
-        let failureChain = nonEmpty(context.coachingProdBlast) ?? nonEmpty(context.quickCheckExplanation) ?? "违背契约后会在协议解析、权限校验或状态流转阶段直接触发运行异常或上下文污染。"
-        let fixAction = nonEmpty(context.quickCheckCorrectOption) ?? nonEmpty(context.evolutionMigration) ?? context.oneLineMantra
-        var steps = ["反例做法：\(wrongCase)", "故障链路：\(failureChain)", "正确修正：\(fixAction)"]
+        var steps = buildCoherentCounterexampleSteps(for: context)
         if let verify = context.checklist.last { steps.append("回归验证：\(verify)") }
 
-        let baselineLines = context.codeSnippet.split(separator: "\n", omittingEmptySubsequences: false).prefix(8).joined(separator: "\n")
-        let comparisonSnippet = nonEmpty(baselineLines).map { "// 正确基线（排查反例时逐行对照）\n\($0)" }
+        let language = displayCodeLanguage(rawLanguage: context.codeLanguage, label: context.protocolLabel, snippet: context.codeSnippet)
+        let fullSnippet = nonEmpty(context.codeSnippet)
+        let comparisonSnippet = fullSnippet.map { snippet in
+            let header = commentHeader(for: language, text: "正确基线（排查反例时逐行对照）")
+            return header.isEmpty ? snippet : "\(header)\(snippet)"
+        }
         return AIExplainResponse(
             headline: "反例拆解：违背规则会触发什么故障？", steps: steps, codeExample: comparisonSnippet,
-            codeLanguage: comparisonSnippet == nil ? nil : inferCodeLanguage(label: context.protocolLabel, snippet: context.codeSnippet),
+            codeLanguage: comparisonSnippet == nil ? nil : language,
             pitfallNote: "排查口诀：\(context.oneLineMantra)", sourceLabel: Self.offlineSourceLabel
         )
     }
 
-    private func inferCodeLanguage(label: String, snippet: String) -> String {
-        let combined = (label + " " + snippet).lowercased()
-        if combined.contains("json-rpc") || combined.contains("\"jsonrpc\"") { return "JSON-RPC 2.0" }
-        if combined.contains("yaml") || snippet.contains("---") { return "YAML" }
-        if combined.contains("def ") || combined.contains("import ") || combined.contains("python") { return "Python" }
-        if snippet.trimmingCharacters(in: .whitespacesAndNewlines).hasPrefix("{") { return "JSON" }
-        return "协议片段"
+    private func buildCoherentCounterexampleSteps(for context: AIExplainContext) -> [String] {
+        if let badText = nonEmpty(context.comparisonBadText), let goodText = nonEmpty(context.comparisonGoodText) {
+            let badLabel = nonEmpty(context.comparisonBadTitle).map { "反例做法（\($0)）：" } ?? "反例做法："
+            let goodLabel = nonEmpty(context.comparisonGoodTitle).map { "正确修正（\($0)）：" } ?? "正确修正："
+            let impact = nonEmpty(context.coachingProdBlast) ?? "违背该边界后，请求链路会在解析、路由或权限校验阶段触发隐性故障。"
+            return ["\(badLabel)\(badText)", "线上后果：\(impact)", "\(goodLabel)\(goodText)"]
+        }
+        if let whatHit = nonEmpty(context.coachingWhatHit), let prodBlast = nonEmpty(context.coachingProdBlast) {
+            return ["反例做法：\(whatHit)", "故障链路：\(prodBlast)", "正确修正：\(context.oneLineMantra)"]
+        }
+        if let wrong = nonEmpty(context.quickCheckWrongOption),
+           let exp = nonEmpty(context.quickCheckExplanation),
+           let correct = nonEmpty(context.quickCheckCorrectOption) {
+            return ["反例做法：\(wrong)", "故障原因：\(exp)", "正确修正：\(correct)"]
+        }
+        return [
+            "反例做法：\(pillarDefaultPitfall(for: context.pillar))",
+            "故障链路：违背工程契约后会在解析、路由或状态流转阶段触发运行异常或成本失控。",
+            "正确修正：\(context.oneLineMantra)"
+        ]
+    }
+
+    private func displayCodeLanguage(rawLanguage: String, label: String, snippet: String) -> String {
+        if let canonical = canonicalDisplayLanguage(rawLanguage) { return canonical }
+        let inferred = AIExplainContext.inferFallbackLanguage(label: label, snippet: snippet)
+        return canonicalDisplayLanguage(inferred) ?? "Text"
+    }
+
+    private func canonicalDisplayLanguage(_ raw: String) -> String? {
+        let lower = raw.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        if lower == "python" || lower == "py" { return "Python" }
+        if lower == "json" || lower.contains("json-rpc") { return "JSON" }
+        if lower == "sql" || lower == "duckdb" || lower == "sqlite" { return "SQL" }
+        if lower == "yaml" || lower == "yml" { return "YAML" }
+        if lower == "http" || lower == "rest" || lower == "sse" { return "HTTP" }
+        if lower == "bash" || lower == "shell" || lower == "sh" { return "Bash" }
+        if lower == "text" || lower == "plain" || lower == "spec" { return "Text" }
+        return nil
+    }
+
+    private func commentHeader(for language: String, text: String) -> String {
+        switch language {
+        case "Python", "YAML", "Bash":
+            "# \(text)\n"
+        case "SQL":
+            "-- \(text)\n"
+        default:
+            ""
+        }
+    }
+
+    private func fallbackCodeSnippet(language: String, title: String, mantra: String) -> String {
+        let header = commentHeader(for: language, text: "\(title) · \(mantra)")
+        if !header.isEmpty {
+            return header.trimmingCharacters(in: .newlines)
+        }
+        if language == "Text" {
+            return "\(title)\n\(mantra)"
+        }
+        let escapedTitle = title.replacingOccurrences(of: "\"", with: "\\\"")
+        let escapedMantra = mantra.replacingOccurrences(of: "\"", with: "\\\"")
+        return "{\n  \"topic\": \"\(escapedTitle)\",\n  \"rule\": \"\(escapedMantra)\"\n}"
     }
 
     private func pillarDefaultPitfall(for pillar: PillarID) -> String {

@@ -155,10 +155,55 @@ public final class ReviewDeskStore {
         isCardFlipped = false
         lastFeedbackMessage = nil
         selectedMode = .todayReview
+    }
 
-        if let first = batch.first {
-            appState.selectPillar(first.pillar)
+    /// Launches a dedicated weak-points extra practice round prioritizing lapsed/remediation FSRS cards
+    /// and low-mastery objectives, bypassing any exhausted daily review quota (`X-P1-6`).
+    public func startWeakPointsPracticeRound(using appState: AppStateStore) {
+        let allCards = appState.reviewableFlashcards
+        guard !allCards.isEmpty else { return }
+
+        let states = appState.fsrsCardStates
+        let masteryStates = appState.skillMasteryStates
+        let chaptersByKey: [String: String] = (appState.manifest?.worlds ?? [])
+            .flatMap(\.chapters)
+            .reduce(into: [:]) { acc, chapter in
+                acc["\(chapter.pillar.rawValue)|\(chapter.code)"] = chapter.id
+            }
+
+        func weaknessProfile(for card: FlashcardItem) -> (isWeak: Bool, needsRemediation: Bool, missWeight: Int, mastery: Double, lastReviewed: Date) {
+            let fsrs = states[card.id]
+            let chapterID = chaptersByKey["\(card.pillar.rawValue)|\(card.chapterCode)"]
+            let skill = chapterID.flatMap { masteryStates[LearningObjectiveCatalogBuilder.objectiveID(forChapterID: $0)] }
+            let needsRem = (skill?.needsRemediation ?? false) || (fsrs?.needsLessonReview ?? false)
+            let missWeight = (skill?.consecutiveMisses ?? 0) + (fsrs?.consecutiveMisses ?? 0) + (fsrs?.lapses ?? 0)
+            let mastery = skill?.masteryScore ?? 1.0
+            let isWeak = needsRem || missWeight > 0 || ((skill?.attemptCount ?? 0) > 0 && mastery < 0.70)
+            return (isWeak, needsRem, missWeight, mastery, fsrs?.lastReviewedAt ?? .distantPast)
         }
+
+        let sorted = allCards.sorted { lhs, rhs in
+            let l = weaknessProfile(for: lhs)
+            let r = weaknessProfile(for: rhs)
+            if l.isWeak != r.isWeak { return l.isWeak }
+            if l.needsRemediation != r.needsRemediation { return l.needsRemediation }
+            if l.missWeight != r.missWeight { return l.missWeight > r.missWeight }
+            if l.mastery != r.mastery { return l.mastery < r.mastery }
+            if l.lastReviewed != r.lastReviewed { return l.lastReviewed < r.lastReviewed }
+            return lhs.id < rhs.id
+        }
+
+        let weakOnly = sorted.filter { weaknessProfile(for: $0).isWeak }
+        let targetPool = weakOnly.isEmpty ? sorted : weakOnly
+        let batch = Array(targetPool.prefix(max(1, dailyFlashcardQuota)))
+
+        extraQueue = batch
+        isExtraPracticeRound = !batch.isEmpty
+        isCardFlipped = false
+        lastFeedbackMessage = weakOnly.isEmpty
+            ? "已为你开启重点闪卡巩固，不受今日配额限制。"
+            : "已优先抽取 \(batch.count) 张薄弱知识点闪卡进行巩固。"
+        selectedMode = .todayReview
     }
 
     public func toggleFlip() {
@@ -214,10 +259,6 @@ public final class ReviewDeskStore {
         isCardFlipped = false
         ratingTriggerCount += 1
         refresh(from: appState, now: now, calendar: calendar)
-
-        if let nextCard = currentCard {
-            appState.selectPillar(nextCard.pillar)
-        }
     }
 
     public func openSettings() {

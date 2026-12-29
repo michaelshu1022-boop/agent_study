@@ -45,7 +45,7 @@ public struct PracticeHubScreenView: View {
             }
         }
         .adaptiveNavigationBarHidden()
-        .sensoryFeedback(.selection, trigger: appState.selectedPracticeSegment)
+        .appSensoryFeedback(.selection, trigger: appState.selectedPracticeSegment)
         .task { await appState.loadInitialDataIfNeeded() }
         .onAppear {
             if appState.pendingPracticeLabID != nil {
@@ -76,10 +76,9 @@ public struct PracticeHubScreenView: View {
 
     private func practiceHubOverview(appState: AppStateStore) -> some View {
         let plan = appState.dailyLearningPlan
-        let ledger = DailyReviewLedger.active(from: appState.dailyReviewLedger, dayKey: AppStateStore.dayKey(for: .now))
+        let ledger = DailyReviewLedger.active(from: appState.dailyReviewLedger, dayKey: appState.currentCalendarDayKey)
         let dueCount = plan.dueReviewCount
         let dailyCap = appState.effectiveDailyReviewCap(overdueCount: dueCount)
-        let todayDrills = ledger.completedDrillCount
         let recommendedLab = PracticeLabKind.recommended(for: appState.activePillar)
 
         return ScrollView {
@@ -91,11 +90,7 @@ public struct PracticeHubScreenView: View {
                     weakPointsBannerCard(appState: appState, weakCount: plan.weakObjectiveCount)
                 }
 
-                playToLearnLabsSection(
-                    appState: appState,
-                    recommendedLab: recommendedLab,
-                    todayDrills: todayDrills
-                )
+                playToLearnLabsSection(appState: appState, recommendedLab: recommendedLab)
 
                 careerArenaBannerCard(appState: appState)
             }
@@ -149,7 +144,8 @@ public struct PracticeHubScreenView: View {
                     RaycastSquircleIconView(symbolName: "rectangle.stack.fill", palette: heroPalette, size: 48)
                     VStack(alignment: .leading, spacing: SharedDesignTokens.Space.xxs4) {
                         HStack(spacing: SharedDesignTokens.Space.xs8) {
-                            Text("每日间隔复习").font(SharedTypography.footnote.weight(.semibold)).foregroundStyle(SharedDesignTokens.accentTerracotta)
+                            Text("每日间隔复习").font(SharedTypography.footnote.weight(.semibold))
+                                .foregroundStyle(SharedDesignTokens.readableTerracotta(for: colorScheme))
                             Spacer(minLength: SharedDesignTokens.Space.xxs4)
                             SemanticStatusBadgeView(
                                 label: dueCount > 0 ? "待复习 \(dueCount) 张" : (isGoalMet ? "今日已达标" : "随时可练"),
@@ -214,7 +210,7 @@ public struct PracticeHubScreenView: View {
         let warnPalette = SharedDesignTokens.WorldSpacePalette(
             bezelStart: SharedDesignTokens.statusWarning, bezelEnd: SharedDesignTokens.statusWarning.opacity(0.8), accent: SharedDesignTokens.statusWarning
         )
-        return Button { enterWorkspace(.flashcardReview, appState: appState) } label: {
+        return Button { appState.openFlashcardReview(focusWeakPoints: true) } label: {
             HStack(spacing: SharedDesignTokens.Space.compact12) {
                 RaycastSquircleIconView(symbolName: "arrow.triangle.2.circlepath", palette: warnPalette, size: 40)
                 VStack(alignment: .leading, spacing: 3) {
@@ -232,58 +228,40 @@ public struct PracticeHubScreenView: View {
         .buttonStyle(TactilePressButtonStyle())
     }
 
-    private func playToLearnLabsSection(
-        appState: AppStateStore,
-        recommendedLab: PracticeLabKind,
-        todayDrills: Int
-    ) -> some View {
-        VStack(alignment: .leading, spacing: SharedDesignTokens.Space.compact12) {
+    private func playToLearnLabsSection(appState: AppStateStore, recommendedLab: PracticeLabKind) -> some View {
+        let completedCount = appState.completedLabIDs.count
+        let totalLabs = PracticeLabKind.allCases.count
+        let progressBadge = SemanticStatusBadgeView(
+            label: "已通关 \(completedCount)/\(totalLabs)",
+            tone: completedCount > 0 ? .verified : .neutral,
+            systemImage: completedCount > 0 ? "checkmark.seal.fill" : "gamecontroller.fill"
+        )
+        return VStack(alignment: .leading, spacing: SharedDesignTokens.Space.compact12) {
             ViewThatFits(in: .horizontal) {
                 HStack(spacing: SharedDesignTokens.Space.xs8) {
-                    Text("边玩边练 · 9 大工程实验")
-                        .font(SharedTypography.cardTitle)
-                        .foregroundStyle(SharedDesignTokens.inkPrimary)
-                        .accessibilityAddTraits(.isHeader)
+                    Text("边玩边练 · 9 大工程实验").font(SharedTypography.cardTitle).foregroundStyle(SharedDesignTokens.inkPrimary).accessibilityAddTraits(.isHeader)
                     Spacer(minLength: SharedDesignTokens.Space.xs8)
-                    SemanticStatusBadgeView(
-                        label: todayDrills > 0 ? "今日通关 \(todayDrills) 次" : "点击即玩",
-                        tone: todayDrills > 0 ? .verified : .neutral,
-                        systemImage: todayDrills > 0 ? "checkmark.circle.fill" : "gamecontroller.fill"
-                    )
+                    progressBadge
                 }
                 VStack(alignment: .leading, spacing: SharedDesignTokens.Space.xxs4) {
-                    Text("边玩边练 · 9 大工程实验")
-                        .font(SharedTypography.cardTitle)
-                        .foregroundStyle(SharedDesignTokens.inkPrimary)
-                        .accessibilityAddTraits(.isHeader)
-                    SemanticStatusBadgeView(
-                        label: todayDrills > 0 ? "今日通关 \(todayDrills) 次" : "点击即玩",
-                        tone: todayDrills > 0 ? .verified : .neutral,
-                        systemImage: todayDrills > 0 ? "checkmark.circle.fill" : "gamecontroller.fill"
-                    )
+                    Text("边玩边练 · 9 大工程实验").font(SharedTypography.cardTitle).foregroundStyle(SharedDesignTokens.inkPrimary).accessibilityAddTraits(.isHeader)
+                    progressBadge
                 }
             }
 
             LazyVGrid(columns: gridColumns, spacing: SharedDesignTokens.Space.compact12) {
                 ForEach(PracticeLabKind.allCases) { lab in
-                    labLaunchCard(
-                        lab: lab,
-                        isRecommended: lab == recommendedLab,
-                        appState: appState
-                    )
+                    labLaunchCard(lab: lab, isRecommended: lab == recommendedLab, appState: appState)
                 }
             }
         }
     }
 
-    private func labLaunchCard(
-        lab: PracticeLabKind,
-        isRecommended: Bool,
-        appState: AppStateStore
-    ) -> some View {
+    private func labLaunchCard(lab: PracticeLabKind, isRecommended: Bool, appState: AppStateStore) -> some View {
         let cardShape = RoundedRectangle(cornerRadius: SharedDesignTokens.Radius.card, style: .continuous)
         let palette = SharedDesignTokens.spacePalette(for: lab.primaryPillar.rawValue)
         let readableAccent = PathUnitVisualPalette.palette(for: lab.primaryPillar).readableForeground(for: colorScheme)
+        let isCompleted = appState.completedLabIDs.contains(lab.rawValue)
 
         return Button { launchLab(lab, appState: appState) } label: {
             VStack(alignment: .leading, spacing: SharedDesignTokens.Space.compact12) {
@@ -291,6 +269,9 @@ public struct PracticeHubScreenView: View {
                     RaycastSquircleIconView(symbolName: lab.symbolName, palette: palette, size: 42)
                     Spacer(minLength: SharedDesignTokens.Space.xs8)
                     HStack(spacing: SharedDesignTokens.Space.xxs4) {
+                        if isCompleted {
+                            SemanticStatusBadgeView(label: "已通关", tone: .verified, systemImage: "checkmark.seal.fill")
+                        }
                         if isRecommended {
                             SemanticStatusBadgeView(label: "推荐", tone: .accent(readableAccent), systemImage: "sparkles")
                         }
@@ -337,7 +318,7 @@ public struct PracticeHubScreenView: View {
         }
         .buttonStyle(TactilePressButtonStyle())
         .accessibilityElement(children: .combine)
-        .accessibilityLabel("\(lab.fullTitle)，玩法：\(lab.gameTag)\(isRecommended ? "，推荐" : "")，\(lab.subtitle)")
+        .accessibilityLabel("\(lab.fullTitle)，玩法：\(lab.gameTag)\(isCompleted ? "，已通关" : "")\(isRecommended ? "，推荐" : "")，\(lab.subtitle)")
     }
 
     private func careerArenaBannerCard(appState: AppStateStore) -> some View {
@@ -429,7 +410,7 @@ public struct PracticeHubScreenView: View {
                     .foregroundStyle(isSelected ? SharedDesignTokens.inkPrimary : SharedDesignTokens.inkSecondary).lineLimit(1)
                 if showsDueDot { Circle().fill(SharedDesignTokens.accentTerracotta).frame(width: 6, height: 6).accessibilityHidden(true) }
             }
-            .frame(maxWidth: .infinity, minHeight: 36).contentShape(.rect)
+            .frame(maxWidth: .infinity, minHeight: SharedDesignTokens.minimumTapTarget).contentShape(.rect)
             .background {
                 if isSelected {
                     let pill = pillShape.fill(SharedDesignTokens.surfaceCard)

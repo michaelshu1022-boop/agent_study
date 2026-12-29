@@ -41,9 +41,9 @@ public struct ReflectionForgeGameView: View {
             }
             bottomActionRow(isSolved: isSolved, accent: palette.accent)
         }
-        .sensoryFeedback(.selection, trigger: selectionHapticCount)
-        .sensoryFeedback(.success, trigger: successHapticCount)
-        .sensoryFeedback(.warning, trigger: warningHapticCount)
+        .appSensoryFeedback(.selection, trigger: selectionHapticCount)
+        .appSensoryFeedback(.success, trigger: successHapticCount)
+        .appSensoryFeedback(.warning, trigger: warningHapticCount)
     }
 
     private var activeCase: ReflectionCase {
@@ -173,7 +173,7 @@ public struct ReflectionForgeGameView: View {
                 .font(SharedTypography.footnote.weight(.semibold))
                 .foregroundStyle(isActive ? activeForeground : SharedDesignTokens.inkPrimary)
                 .padding(.horizontal, SharedDesignTokens.Space.compact12)
-                .frame(minHeight: 34)
+                .frame(minHeight: SharedDesignTokens.minimumTapTarget)
                 .background { shape.fill(isActive ? fillColor : SharedDesignTokens.surfaceInset) }
         }
         .buttonStyle(TactilePressButtonStyle())
@@ -286,13 +286,19 @@ public struct ReflectionForgeGameView: View {
     }
 
     private func strategyPickerCard(scenario: ReflectionCase, accent: Color) -> some View {
-        CraftSurfaceCardView {
+        let strategies = displayedStrategies(for: scenario)
+        return CraftSurfaceCardView {
             VStack(alignment: .leading, spacing: SharedDesignTokens.Space.xs8) {
-                Text("选择外部反馈策略，注入炼丹炉触发 V2 反思")
+                Text("选择外部反馈策略，注入反思环路触发 V2 演进")
                     .font(SharedTypography.footnote.weight(.semibold)).foregroundStyle(SharedDesignTokens.inkSecondary)
-                ForEach(scenario.strategies) { option in strategyChip(option: option, accent: accent) }
+                ForEach(strategies) { option in strategyChip(option: option, accent: accent) }
             }
         }
+    }
+
+    private func displayedStrategies(for scenario: ReflectionCase) -> [FeedbackStrategyOption] {
+        let seed = LessonExerciseRandomizer.sessionSeed(lessonID: "lab-reflection-\(scenario.id)", attemptCount: 2)
+        return LessonExerciseRandomizer.seededShuffle(scenario.strategies, seed: seed)
     }
 
     private func strategyChip(option: FeedbackStrategyOption, accent: Color) -> some View {
@@ -446,10 +452,10 @@ private struct ReflectionCase: Sendable {
             metricLabel: "视觉可读性评分", v1Score: 48, visualKind: .coffeeChart,
             andrewNgTakeaway: "纯文本模型看不见渲染画面——把源码与渲染图一起喂给 VLM 审稿，才是图表反思的杀手锏。",
             strategies: [
-                FeedbackStrategyOption(id: "c1a", title: "只让模型「再想一遍」重写代码", subtitle: "无外部输入，仅纯文本自我反思", isOptimal: false, resultingScore: 52, outcomeHeadline: "可读性停在 52%：模型根本看不见标签遮挡", explanation: "没有视觉输入时模型只能盲猜排版，往往改了配色却保留错误的堆叠柱状图。"),
-                FeedbackStrategyOption(id: "c1b", title: "传入源码 + 渲染图给 VLM 审稿", subtitle: "多模态视觉模型亲眼检视渲染图定位重叠", isOptimal: true, resultingScore: 96, outcomeHeadline: "视觉可读性飙升 48% → 96%！演进为分组并排柱状图", explanation: "VLM 直观发现堆叠对比困难与数字遮挡，指导代码改用分组并排柱状图并补齐清晰图例。"),
-                FeedbackStrategyOption(id: "c1c", title: "用 1–5 分主观打分后再让它重写", subtitle: "请另一文本 LLM 给出模糊分数", isOptimal: false, resultingScore: 60, outcomeHeadline: "可读性仅 60%：1–5 分缺少具体视觉诊断", explanation: "笼统打分无法指出图例缺失还是图表类型选错，改写方向发散。"),
-                FeedbackStrategyOption(id: "c1d", title: "把 Temperature 调高到 0.9 多抽样", subtitle: "靠随机采样赌出一张好看的图", isOptimal: false, resultingScore: 50, outcomeHeadline: "可读性 50%：高温度只会加剧版式漂移", explanation: "随机采样无法替代外部视觉校验闭环。")
+                FeedbackStrategyOption(id: "c1a", title: "将当前源码回传给文本模型自查重写", subtitle: "要求模型复核配色与布局参数并重新生成", isOptimal: false, resultingScore: 52, outcomeHeadline: "可读性停在 52%：模型根本看不见标签遮挡", explanation: "没有视觉输入时模型只能盲猜排版，往往改了配色却保留错误的堆叠柱状图。"),
+                FeedbackStrategyOption(id: "c1b", title: "将源码与渲染图一起交给 VLM 审稿", subtitle: "由多模态视觉模型检视成图并定位遮挡项", isOptimal: true, resultingScore: 96, outcomeHeadline: "视觉可读性飙升 48% → 96%！演进为分组并排柱状图", explanation: "VLM 直观发现堆叠对比困难与数字遮挡，指导代码改用分组并排柱状图并补齐清晰图例。"),
+                FeedbackStrategyOption(id: "c1c", title: "请另一文本模型做 1–5 分代码审阅", subtitle: "汇总可读性评分与文本建议后再触发改写", isOptimal: false, resultingScore: 60, outcomeHeadline: "可读性仅 60%：1–5 分缺少具体视觉诊断", explanation: "笼统打分无法指出图例缺失还是图表类型选错，改写方向发散。"),
+                FeedbackStrategyOption(id: "c1d", title: "提高采样温度生成多组候选再择优", subtitle: "将 Temperature 调至 0.9 生成多版图表对比", isOptimal: false, resultingScore: 50, outcomeHeadline: "可读性 50%：高温度只会加剧版式漂移", explanation: "随机采样无法替代外部视觉校验闭环。")
             ]
         ),
         ReflectionCase(
@@ -458,10 +464,10 @@ private struct ReflectionCase: Sendable {
             metricLabel: "SQL 业务准确率", v1Score: 87, visualKind: .sqlNegativeSales,
             andrewNgTakeaway: "对代码与 SQL 任务，执行环境返回的真实数据（前 5 行 DataFrame）是最高杠杆的外部反馈。",
             strategies: [
-                FeedbackStrategyOption(id: "c2a", title: "只检查 SQL 静态语法是否报错", subtitle: "核对关键字拼写与表字段名", isOptimal: false, resultingScore: 87, outcomeHeadline: "准确率 87% 原地踏步：语法合法但业务出错", explanation: "SUM(amount) 语法零报错，静态检查完全察觉不到账务表负号约定。"),
-                FeedbackStrategyOption(id: "c2b", title: "执行 SQL 并把前 5 行 DataFrame 喂回模型", subtitle: "让模型亲眼看到真实查询返回的负数明细", isOptimal: true, resultingScore: 95, outcomeHeadline: "准确率跃升 87% → 95%！高亮补上 ABS() 修复符号", explanation: "看到真实的 -$190,571.46 与前 5 行明细后，模型立刻发现符号约定并改写为 SUM(ABS(amount))。"),
-                FeedbackStrategyOption(id: "c2c", title: "让模型给自己的 SQL 打 1–5 分", subtitle: "不连接数据库，仅做文本自我评估", isOptimal: false, resultingScore: 87, outcomeHeadline: "准确率仍是 87%：模型自信给自己打了 5 分", explanation: "没有执行数据时，LLM 对工整的 SQL 极易产生幻觉自信。"),
-                FeedbackStrategyOption(id: "c2d", title: "在 Prompt 末尾加「请确保结果准确」", subtitle: "加重语气但不给数据库执行反馈", isOptimal: false, resultingScore: 88, outcomeHeadline: "准确率 88%：口号式提示无法替代真实数据", explanation: "缺少实际查询结果，模型仍无从得知表内金额存的是负值。")
+                FeedbackStrategyOption(id: "c2a", title: "运行 SQL 静态语法与表字段校验器", subtitle: "逐项核对关键字拼写、表名与聚合语法规范", isOptimal: false, resultingScore: 87, outcomeHeadline: "准确率 87% 原地踏步：语法合法但业务出错", explanation: "SUM(amount) 语法零报错，静态检查完全察觉不到账务表负号约定。"),
+                FeedbackStrategyOption(id: "c2b", title: "执行 SQL 并回传前 5 行 DataFrame", subtitle: "将真实查询返回的负数明细喂回模型修正", isOptimal: true, resultingScore: 95, outcomeHeadline: "准确率跃升 87% → 95%！高亮补上 ABS() 修复符号", explanation: "看到真实的 -$190,571.46 与前 5 行明细后，模型立刻发现符号约定并改写为 SUM(ABS(amount))。"),
+                FeedbackStrategyOption(id: "c2c", title: "请模型复读 SQL 并给出 1–5 置信分", subtitle: "在不执行查询的前提下按逻辑自评准确度", isOptimal: false, resultingScore: 87, outcomeHeadline: "准确率仍是 87%：模型自信给自己打了 5 分", explanation: "没有执行数据时，LLM 对工整的 SQL 极易产生幻觉自信。"),
+                FeedbackStrategyOption(id: "c2d", title: "在提示词末尾追加金额核对强调指令", subtitle: "提醒模型重点核验字段含义与聚合口径", isOptimal: false, resultingScore: 88, outcomeHeadline: "准确率 88%：口号式提示无法替代真实数据", explanation: "缺少实际查询结果，模型仍无从得知表内金额存的是负值。")
             ]
         ),
         ReflectionCase(
@@ -470,10 +476,10 @@ private struct ReflectionCase: Sendable {
             metricLabel: "规则合规率", v1Score: 40, visualKind: .competitorCopy,
             andrewNgTakeaway: "凡是能用确定性代码验证的规则（违禁词、字数、Schema），一律用代码外部反馈，别让 LLM 肉眼数词。",
             strategies: [
-                FeedbackStrategyOption(id: "c3a", title: "仅在 Prompt 加粗「禁提竞品且≤10词」", subtitle: "依赖模型单次生成自觉遵守", isOptimal: false, resultingScore: 65, outcomeHeadline: "合规率 65%：Token 分词让 LLM 天生数不准词", explanation: "软约束下仍会频繁超词或漏提竞品，必须接入确定性代码检查。"),
-                FeedbackStrategyOption(id: "c3b", title: "正则敏感词检查 + Python 精确数词", subtitle: "把违规词与超标词数结构化回传重写", isOptimal: true, resultingScore: 100, outcomeHeadline: "合规率直达 40% → 100%！零竞品词且精准 7 词", explanation: "正则抓出 RivalCo、Python 精确算出 12>10 词并回传，V2 一次修订即 100% 合规。"),
-                FeedbackStrategyOption(id: "c3c", title: "请另一个 LLM 用 1–5 分主观打分", subtitle: "靠大模型裁判肉眼数词并查竞品", isOptimal: false, resultingScore: 72, outcomeHeadline: "合规率 72%：LLM 裁判也会数错词且延迟更高", explanation: "确定性规则交给正则和 Python 既零延迟又 100% 精确。"),
-                FeedbackStrategyOption(id: "c3d", title: "直接硬截断前 10 个字符输出", subtitle: "粗暴切片而不触发语义重写", isOptimal: false, resultingScore: 55, outcomeHeadline: "合规率 55%：句子被腰斩，完全不可发布", explanation: "硬截断破坏语义与品牌调性，应将检查报错喂回 Reflection 环路自然重写。")
+                FeedbackStrategyOption(id: "c3a", title: "在提示词顶部加粗禁词与 10 词上限", subtitle: "在系统约束段强化合规要求后重新生成稿件", isOptimal: false, resultingScore: 65, outcomeHeadline: "合规率 65%：Token 分词让 LLM 天生数不准词", explanation: "软约束下仍会频繁超词或漏提竞品，必须接入确定性代码检查。"),
+                FeedbackStrategyOption(id: "c3b", title: "正则敏感词检查叠加 Python 精确数词", subtitle: "把命中的违规词与超标词数回传模型重写", isOptimal: true, resultingScore: 100, outcomeHeadline: "合规率直达 40% → 100%！零竞品词且精准 7 词", explanation: "正则抓出 RivalCo、Python 精确算出 12>10 词并回传，V2 一次修订即 100% 合规。"),
+                FeedbackStrategyOption(id: "c3c", title: "请独立 LLM 裁判按 1–5 分核查文案", subtitle: "由第二模型逐句复查品牌规范并估算词数", isOptimal: false, resultingScore: 72, outcomeHeadline: "合规率 72%：LLM 裁判也会数错词且延迟更高", explanation: "确定性规则交给正则和 Python 既零延迟又 100% 精确。"),
+                FeedbackStrategyOption(id: "c3d", title: "按词数上限直接截断输出确保长度达标", subtitle: "在发布前按固定长度切片再做文本拼接处理", isOptimal: false, resultingScore: 55, outcomeHeadline: "合规率 55%：句子被腰斩，完全不可发布", explanation: "硬截断破坏语义与品牌调性，应将检查报错喂回 Reflection 环路自然重写。")
             ]
         )
     ]

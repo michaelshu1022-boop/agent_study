@@ -86,7 +86,8 @@ public struct ToggleStudyPauseControlIntent: LiveActivityIntent {
                 endDate: refreshedEndDate,
                 isPaused: nextPaused,
                 statusCaption: caption,
-                worldSpaceThemeID: state.worldSpaceThemeID
+                worldSpaceThemeID: state.worldSpaceThemeID,
+                showTimer: state.showTimer
             )
             let content = ActivityContent(state: nextState, staleDate: nil)
             nonisolated(unsafe) let target = activity

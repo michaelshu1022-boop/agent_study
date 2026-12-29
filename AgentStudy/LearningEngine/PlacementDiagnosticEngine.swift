@@ -275,10 +275,14 @@ public enum PlacementDiagnosticEngine: Sendable {
                 skipped.insert(.llmFoundations)
             }
         } else if level == .agentBuilder {
-            for pillar in testedPrefix where (scoreByPillar[pillar] ?? 0.0) >= 1.0 {
-                skipped.insert(pillar)
+            for pillar in testedPrefix {
+                if (scoreByPillar[pillar] ?? 0.0) >= 1.0 {
+                    skipped.insert(pillar)
+                } else {
+                    break
+                }
             }
-            if track == .engineer && correctCount >= totalCount {
+            if firstMissed == nil && track == .engineer && correctCount >= totalCount {
                 skipped.insert(.toolUseMcp)
             }
         }

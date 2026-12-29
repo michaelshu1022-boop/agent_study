@@ -181,6 +181,12 @@
 		C010B0D6E7014A9F8C210006 /* ErrorTriageGameView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C010B0D6E7014A9F8C210005 /* ErrorTriageGameView.swift */; };
 		0653563D850A0E43E77451A0 /* SoundEffectEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = 088FDFDA8C88E5548F92ED89 /* SoundEffectEngine.swift */; };
 		B4E7C1A29D3F4801E56A72C9 /* AppStateStore+RoutingAndLifecycle.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3D6B0918C2E3790D45F61B8 /* AppStateStore+RoutingAndLifecycle.swift */; };
+		D11A0102E2B34C5D6E7F8092 /* UnitMasterySynthesisCatalog.swift in Sources */ = {isa = PBXBuildFile; fileRef = D11A0101E2B34C5D6E7F8091 /* UnitMasterySynthesisCatalog.swift */; };
+		D11A0202E2B34C5D6E7F8092 /* MicroLessonTopHeaderView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D11A0201E2B34C5D6E7F8091 /* MicroLessonTopHeaderView.swift */; };
+		D11A0302E2B34C5D6E7F8092 /* MicroLessonSessionStore+Remediation.swift in Sources */ = {isa = PBXBuildFile; fileRef = D11A0301E2B34C5D6E7F8091 /* MicroLessonSessionStore+Remediation.swift */; };
+		D11A0402E2B34C5D6E7F8092 /* HapticFeedbackPreferences.swift in Sources */ = {isa = PBXBuildFile; fileRef = D11A0401E2B34C5D6E7F8091 /* HapticFeedbackPreferences.swift */; };
+		D11A0502E2B34C5D6E7F8092 /* ProfileSettingsSheetView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D11A0501E2B34C5D6E7F8091 /* ProfileSettingsSheetView.swift */; };
+		D11A0602E2B34C5D6E7F8092 /* VaultCardLockedPlaceholderView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D11A0601E2B34C5D6E7F8091 /* VaultCardLockedPlaceholderView.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -374,6 +380,12 @@
 		C010B0D6E7014A9F8C210005 /* ErrorTriageGameView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ErrorTriageGameView.swift; sourceTree = "<group>"; };
 		088FDFDA8C88E5548F92ED89 /* SoundEffectEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SoundEffectEngine.swift; sourceTree = "<group>"; };
 		A3D6B0918C2E3790D45F61B8 /* AppStateStore+RoutingAndLifecycle.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "AppStateStore+RoutingAndLifecycle.swift"; sourceTree = "<group>"; };
+		D11A0101E2B34C5D6E7F8091 /* UnitMasterySynthesisCatalog.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UnitMasterySynthesisCatalog.swift; sourceTree = "<group>"; };
+		D11A0201E2B34C5D6E7F8091 /* MicroLessonTopHeaderView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MicroLessonTopHeaderView.swift; sourceTree = "<group>"; };
+		D11A0301E2B34C5D6E7F8091 /* MicroLessonSessionStore+Remediation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "MicroLessonSessionStore+Remediation.swift"; sourceTree = "<group>"; };
+		D11A0401E2B34C5D6E7F8091 /* HapticFeedbackPreferences.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HapticFeedbackPreferences.swift; sourceTree = "<group>"; };
+		D11A0501E2B34C5D6E7F8091 /* ProfileSettingsSheetView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProfileSettingsSheetView.swift; sourceTree = "<group>"; };
+		D11A0601E2B34C5D6E7F8091 /* VaultCardLockedPlaceholderView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VaultCardLockedPlaceholderView.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -469,6 +481,7 @@
 				937177BBC27B17DD82587331 /* PersonalNotesPersistenceService.swift */,
 				F267833705047648CFFEE553 /* CurriculumUpdateCheckService.swift */,
 				088FDFDA8C88E5548F92ED89 /* SoundEffectEngine.swift */,
+				D11A0401E2B34C5D6E7F8091 /* HapticFeedbackPreferences.swift */,
 			);
 			path = Services;
 			sourceTree = "<group>";
@@ -537,6 +550,7 @@
 				D594A7B86B7E11B417D3DD95 /* NoteCollectionSheetView.swift */,
 				8EE93FC614195763DF5B593B /* MarkdownTransferSheetView.swift */,
 				A4DAD5936B8618150D1E6698 /* PersonalNoteEditorView.swift */,
+				D11A0601E2B34C5D6E7F8091 /* VaultCardLockedPlaceholderView.swift */,
 			);
 			path = CraftDeck;
 			sourceTree = "<group>";
@@ -693,6 +707,8 @@
 				97BEDA3EEA6656A174578A48 /* PipelineOrderingView.swift */,
 				9B01E2D3C4F5A6B708192A3B /* LessonEditorialHookView.swift */,
 				9B03E2D3C4F5A6B708192A3B /* LessonMiniDiagramCardView.swift */,
+				D11A0201E2B34C5D6E7F8091 /* MicroLessonTopHeaderView.swift */,
+				D11A0301E2B34C5D6E7F8091 /* MicroLessonSessionStore+Remediation.swift */,
 			);
 			path = MicroLesson;
 			sourceTree = "<group>";
@@ -741,6 +757,7 @@
 				FE70D8FC91EB586B76EF6083 /* AIExplainService.swift */,
 				034C757FBA14D79737A02958 /* CapstoneProjectModels.swift */,
 				6657FA6B430843663C99150A /* CapstoneProjectCatalog.swift */,
+				D11A0101E2B34C5D6E7F8091 /* UnitMasterySynthesisCatalog.swift */,
 			);
 			path = LearningEngine;
 			sourceTree = "<group>";
@@ -762,6 +779,7 @@
 				B3B7A4F88D0E3F0ED9068CDC /* BuildProjectDetailView.swift */,
 				3F00CE417D5EAE2F1DE389A6 /* CurriculumUpdateSheetView.swift */,
 				DD9754BD496FF488785713FC /* StudyPacePickerSheetView.swift */,
+				D11A0501E2B34C5D6E7F8091 /* ProfileSettingsSheetView.swift */,
 			);
 			path = Profile;
 			sourceTree = "<group>";
@@ -1024,6 +1042,12 @@
 				C010B0D6E7014A9F8C210006 /* ErrorTriageGameView.swift in Sources */,
 				0653563D850A0E43E77451A0 /* SoundEffectEngine.swift in Sources */,
 				B4E7C1A29D3F4801E56A72C9 /* AppStateStore+RoutingAndLifecycle.swift in Sources */,
+				D11A0102E2B34C5D6E7F8092 /* UnitMasterySynthesisCatalog.swift in Sources */,
+				D11A0202E2B34C5D6E7F8092 /* MicroLessonTopHeaderView.swift in Sources */,
+				D11A0302E2B34C5D6E7F8092 /* MicroLessonSessionStore+Remediation.swift in Sources */,
+				D11A0402E2B34C5D6E7F8092 /* HapticFeedbackPreferences.swift in Sources */,
+				D11A0502E2B34C5D6E7F8092 /* ProfileSettingsSheetView.swift in Sources */,
+				D11A0602E2B34C5D6E7F8092 /* VaultCardLockedPlaceholderView.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

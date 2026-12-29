@@ -66,12 +66,15 @@ public struct ReviewDeskScreenView: View {
             .adaptiveBottomActionBar(isPresented: hasBottomActionDock) { bottomActionDock }
         }
         .adaptiveNavigationBarHidden()
-        .sensoryFeedback(.selection, trigger: store.flipTriggerCount)
-        .sensoryFeedback(.success, trigger: store.ratingTriggerCount)
+        .appSensoryFeedback(.selection, trigger: store.flipTriggerCount)
+        .appSensoryFeedback(.success, trigger: store.ratingTriggerCount)
         .task {
             await appState.loadInitialDataIfNeeded()
             store.refresh(from: appState)
+            startWeakDrillIfRequested()
         }
+        .onAppear { startWeakDrillIfRequested() }
+        .onChange(of: appState.pendingReviewStartsWeakDrill) { _, _ in startWeakDrillIfRequested() }
         .onChange(of: appState.flashcards.count) { _, _ in store.refresh(from: appState) }
         .onChange(of: appState.fsrsCardStates) { _, _ in store.refresh(from: appState) }
         .onChange(of: appState.dailyReviewLedger) { _, _ in store.refresh(from: appState) }
@@ -306,9 +309,10 @@ public struct ReviewDeskScreenView: View {
 
     private func dailyCompleteCard(palette: SharedDesignTokens.WorldSpacePalette) -> some View {
         let heading = store.isFlashcardQuotaComplete ? "今日复习已完成" : "当前暂无到期闪卡"
+        let quota = store.dailyFlashcardQuota
         let detail = store.isDailyGoalComplete
-            ? "今日 5 张核心闪卡与故障排查练习均已完成，可以放心休息或继续巩固。"
-            : "今日 5 张闪卡目标已完成。你可以再练一组闪卡，或继续做一次故障排查与面试备考。"
+            ? "今日 \(quota) 张核心闪卡与故障排查练习均已完成，可以放心休息或继续巩固。"
+            : "今日 \(quota) 张闪卡目标已完成。你可以再练一组闪卡，或继续做一次故障排查与面试备考。"
 
         return CraftSurfaceCardView {
             VStack(alignment: .leading, spacing: SharedDesignTokens.Space.compact12) {
@@ -362,20 +366,20 @@ public struct ReviewDeskScreenView: View {
         .animation(SharedDesignTokens.snappySpring(reduceMotion: reduceMotion), value: store.isCardFlipped)
     }
 
+    private func startWeakDrillIfRequested() {
+        guard !appState.reviewableFlashcards.isEmpty, appState.consumePendingReviewStartsWeakDrill() else { return }
+        store.startWeakPointsPracticeRound(using: appState)
+    }
+
     private func handleRatingTap(_ rating: FSRSReviewRating) {
         guard !store.isSubmittingRating, store.currentCard != nil else { return }
         Task {
             await store.submitRating(rating, using: appState)
-            switch rating {
-            case .again10m:
-                SoundEffectEngine.shared.play(.answerGentleMiss)
-            case .good3d, .easy14d:
-                if store.currentCard == nil {
-                    SoundEffectEngine.shared.play(.lessonComplete)
-                } else {
-                    SoundEffectEngine.shared.play(.answerCorrect)
-                }
+            let cue: StudySoundEffect = switch rating {
+            case .again10m: .answerGentleMiss
+            case .good3d, .easy14d: store.currentCard == nil ? .lessonComplete : .answerCorrect
             }
+            SoundEffectEngine.shared.play(cue)
         }
     }
 
@@ -387,39 +391,34 @@ public struct ReviewDeskScreenView: View {
         case .good3d: SharedDesignTokens.accentTerracotta
         case .easy14d: SharedDesignTokens.statusVerified
         }
-        let shortMeta: (label: String, interval: String) = switch rating {
-        case .again10m: ("重来", "10 分钟")
-        case .good3d: ("记得", "3 天")
-        case .easy14d: ("熟练", "14 天")
+        let shortLabel: String = switch rating {
+        case .again10m: "重来"
+        case .good3d: "记得"
+        case .easy14d: "熟练"
         }
+        let intervalLabel = store.currentCard.map { card in
+            FSRSSchedulerService.previewIntervalLabel(cardID: card.id, current: appState.fsrsCardStates[card.id], rating: rating)
+        } ?? rating.subtitle
 
         return Button { handleRatingTap(rating) } label: {
             VStack(spacing: 3) {
                 HStack(spacing: SharedDesignTokens.Space.xxs4) {
-                    Image(systemName: rating.systemImage)
-                        .font(SharedTypography.footnote.weight(.semibold))
-                        .foregroundStyle(isPrimaryChoice ? onTerracottaForeground : accent)
-                        .accessibilityHidden(true)
-                    Text(shortMeta.label)
-                        .font(SharedTypography.subheadline.weight(.semibold))
-                        .foregroundStyle(isPrimaryChoice ? onTerracottaForeground : SharedDesignTokens.inkPrimary)
-                        .lineLimit(1)
+                    Image(systemName: rating.systemImage).font(SharedTypography.footnote.weight(.semibold))
+                        .foregroundStyle(isPrimaryChoice ? onTerracottaForeground : accent).accessibilityHidden(true)
+                    Text(shortLabel).font(SharedTypography.subheadline.weight(.semibold))
+                        .foregroundStyle(isPrimaryChoice ? onTerracottaForeground : SharedDesignTokens.inkPrimary).lineLimit(1)
                 }
-                Text(shortMeta.interval)
-                    .font(SharedTypography.protocolBadge).monospacedDigit()
-                    .foregroundStyle(isPrimaryChoice ? onTerracottaForeground.opacity(0.84) : SharedDesignTokens.inkSecondary)
-                    .lineLimit(1)
+                Text(intervalLabel).font(SharedTypography.protocolBadge).monospacedDigit()
+                    .foregroundStyle(isPrimaryChoice ? onTerracottaForeground.opacity(0.84) : SharedDesignTokens.inkSecondary).lineLimit(1)
             }
-            .padding(.horizontal, SharedDesignTokens.Space.xs8)
-            .padding(.vertical, SharedDesignTokens.Space.xs8)
+            .padding(.horizontal, SharedDesignTokens.Space.xs8).padding(.vertical, SharedDesignTokens.Space.xs8)
             .frame(maxWidth: .infinity, minHeight: 52)
             .background { shape.fill(isPrimaryChoice ? SharedDesignTokens.accentTerracotta : SharedDesignTokens.surfaceCard) }
             .overlay { shape.strokeBorder(isPrimaryChoice ? Color.clear : accent.opacity(0.45), lineWidth: 1) }
             .contentShape(.rect)
         }
-        .buttonStyle(TactilePressButtonStyle())
-        .disabled(store.isSubmittingRating)
-        .accessibilityLabel("\(rating.title)，\(rating.subtitle)")
+        .buttonStyle(TactilePressButtonStyle()).disabled(store.isSubmittingRating)
+        .accessibilityLabel("\(shortLabel)，\(intervalLabel)后复习")
     }
 
     private func primaryTerracottaButton(title: String, systemImage: String, action: @escaping @MainActor () -> Void) -> some View {
@@ -443,7 +442,7 @@ public struct ReviewDeskScreenView: View {
             if store.selectedMode == .extendedPractice && !appState.flashcards.isEmpty {
                 extendedPracticeRow(
                     title: "再练一组",
-                    subtitle: "按记忆曲线抽取 5 张重点闪卡继续巩固",
+                    subtitle: "按记忆曲线抽取 \(store.dailyFlashcardQuota) 张重点闪卡继续巩固",
                     systemImage: "rectangle.stack.fill"
                 ) {
                     store.startExtraPracticeRound(using: appState)

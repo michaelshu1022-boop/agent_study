@@ -5,13 +5,14 @@ import SwiftUI
 /// navigation, one clear sticky bottom CTA per step, and clean coaching feedback.
 public struct MicroLessonRunnerView: View {
     @Environment(\.colorScheme) private var colorScheme
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.dismiss) private var dismiss
     @State private var store: MicroLessonSessionStore
     @State private var isAIExplainPresented = false
+    @State private var isExitConfirmationPresented = false
     @State private var liveActivitySessionID = UUID().uuidString
     @State private var liveActivityEndDate = Date.now.addingTimeInterval(600)
+    @State private var activeLiveActivityChapterID: String?
 
     private let chapter: ChapterIndexEntry
     private let appState: AppStateStore
@@ -29,19 +30,52 @@ public struct MicroLessonRunnerView: View {
 
         ArcSpaceFrameView(activePillar: chapter.pillar) {
             VStack(spacing: 0) {
-                topProgressHeader(palette: palette)
+                MicroLessonTopHeaderView(
+                    chapter: chapter,
+                    palette: palette,
+                    currentStepNumber: store.currentStepNumber,
+                    totalStepCount: store.totalStepCount,
+                    stepProgressFraction: store.stepProgressFraction,
+                    activeStepTitle: store.activeStep.title,
+                    isSummaryOrPassed: store.activeStep == .summary || store.hasPassedChallenge,
+                    canGoToPreviousStep: store.canGoToPreviousStep,
+                    hasLoadedLesson: store.currentLesson != nil,
+                    isCurrentCardFavorited: store.isCurrentCardFavorited,
+                    onTapClose: { handleCloseButtonTap() },
+                    onTapPreviousStep: {
+                        withAnimation(SharedDesignTokens.snappySpring(reduceMotion: reduceMotion)) {
+                            store.goToPreviousStep()
+                        }
+                    },
+                    onTapAIExplain: { isAIExplainPresented = true },
+                    onToggleFavorite: { Task { await store.toggleCurrentCardFavorite() } }
+                )
                 lessonContentCanvas(palette: palette)
             }
         }
         .adaptiveNavigationBarHidden()
         .task(id: chapter.id) {
+            await rotateLiveActivitySessionIfChapterChanged()
             await store.load(for: chapter)
             syncLiveActivity()
         }
         .onChange(of: store.currentLesson?.id) { _, _ in syncLiveActivity() }
         .onChange(of: store.activeStep) { _, _ in syncLiveActivity() }
         .onChange(of: store.activeFeedbackBanner?.id) { _, _ in playActiveBannerSound() }
-        .onDisappear { endActiveLiveActivity() }
+        .onDisappear {
+            store.flushPendingMissedReviewsToFSRS()
+            endActiveLiveActivity()
+        }
+        .alert("退出当前微课？", isPresented: $isExitConfirmationPresented) {
+            Button("继续学习", role: .cancel) {}
+            Button("退出本课", role: .destructive) {
+                store.flushPendingMissedReviewsToFSRS()
+                endActiveLiveActivity()
+                dismiss()
+            }
+        } message: {
+            Text(exitConfirmationMessage)
+        }
         .sheet(isPresented: $bindableStore.isShowingRemediationSheet, onDismiss: { store.handleRemediationSheetDismissed() }) {
             if let remediationCase = store.activeRemediationCase {
                 remediationSheet(remediationCase: remediationCase)
@@ -76,127 +110,20 @@ public struct MicroLessonRunnerView: View {
         )
     }
 
-    private func topProgressHeader(palette: SharedDesignTokens.WorldSpacePalette) -> some View {
-        VStack(spacing: 2) {
-            HStack(spacing: SharedDesignTokens.Space.xxs4) {
-                Button { dismiss() } label: {
-                    Label("退出本课", systemImage: "xmark").labelStyle(.iconOnly)
-                        .font(SharedTypography.cardTitle).foregroundStyle(SharedDesignTokens.inkSecondary)
-                        .frame(minWidth: SharedDesignTokens.minimumTapTarget, minHeight: SharedDesignTokens.minimumTapTarget)
-                        .contentShape(Rectangle())
-                }
-                .buttonStyle(TactilePressButtonStyle())
-                if store.canGoToPreviousStep { previousStepButton }
-                linearProgressBar(palette: palette)
-                Text("\(store.currentStepNumber)/\(store.totalStepCount)")
-                    .font(SharedTypography.protocolBadge).monospacedDigit().foregroundStyle(SharedDesignTokens.inkSecondary)
-                    .lineLimit(1).fixedSize(horizontal: true, vertical: false)
-                if store.currentLesson != nil { aiExplainTriggerButton }
-                bookmarkButton
-            }
-            stepSubheaderRow(palette: palette)
-        }
-        .padding(.horizontal, SharedDesignTokens.Space.compact12)
-        .padding(.top, SharedDesignTokens.Space.xxs4)
-        .padding(.bottom, 6)
-        .frame(maxWidth: 720)
-        .frame(maxWidth: .infinity)
-        .background(SharedDesignTokens.canvasPrimary)
-        .overlay(alignment: .bottom) {
-            Rectangle().fill(SharedDesignTokens.borderHairline.opacity(0.65)).frame(height: 0.5)
+    private func handleCloseButtonTap() {
+        if store.hasInProgressLessonWork {
+            isExitConfirmationPresented = true
+        } else {
+            store.flushPendingMissedReviewsToFSRS()
+            endActiveLiveActivity()
+            dismiss()
         }
     }
 
-    private func linearProgressBar(palette: SharedDesignTokens.WorldSpacePalette) -> some View {
-        let fillTint = (store.activeStep == .summary || store.hasPassedChallenge) ? SharedDesignTokens.statusVerified : palette.accent
-        let fraction = max(0.08, min(1.0, store.stepProgressFraction))
-        return GeometryReader { proxy in
-            ZStack(alignment: .leading) {
-                Capsule().fill(SharedDesignTokens.surfaceInset)
-                Capsule().fill(fillTint).frame(width: max(12, proxy.size.width * fraction))
-                    .overlay(alignment: .top) {
-                        Capsule().fill(Color.white.opacity(0.24)).frame(height: 3).padding(.horizontal, 6).padding(.top, 2)
-                    }
-                    .animation(SharedDesignTokens.standardSpring(reduceMotion: reduceMotion), value: store.activeStep)
-            }
-        }
-        .frame(height: 10)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel("课程进度")
-        .accessibilityValue("第 \(store.currentStepNumber) 步，共 \(store.totalStepCount) 步，\(store.activeStep.title)")
-    }
-
-    private var bookmarkButton: some View {
-        Button { Task { await store.toggleCurrentCardFavorite() } } label: {
-            Label(store.isCurrentCardFavorited ? "取消收藏知识卡" : "收藏知识卡", systemImage: store.isCurrentCardFavorited ? "bookmark.fill" : "bookmark")
-                .labelStyle(.iconOnly)
-                .font(SharedTypography.cardTitle)
-                .foregroundStyle(store.isCurrentCardFavorited ? SharedDesignTokens.accentTerracotta : SharedDesignTokens.inkSecondary)
-                .frame(minWidth: SharedDesignTokens.minimumTapTarget, minHeight: SharedDesignTokens.minimumTapTarget)
-                .contentShape(Rectangle())
-        }
-        .buttonStyle(TactilePressButtonStyle())
-        .sensoryFeedback(.selection, trigger: store.isCurrentCardFavorited)
-    }
-
-    private func stepSubheaderRow(palette: SharedDesignTokens.WorldSpacePalette) -> some View {
-        HStack(spacing: 6) {
-            Circle().fill(palette.accent).frame(width: 5, height: 5).accessibilityHidden(true)
-            Text("\(chapter.pillar.learningUnitLabel) · \(chapter.code) ·")
-                .font(SharedTypography.footnote)
-                .foregroundStyle(SharedDesignTokens.inkSecondary)
-                .lineLimit(1)
-            Text(store.activeStep.title)
-                .font(SharedTypography.footnote.weight(.semibold))
-                .foregroundStyle(SharedDesignTokens.inkPrimary)
-                .lineLimit(1)
-            Spacer(minLength: 0)
-        }
-        .padding(.horizontal, SharedDesignTokens.Space.xs8)
-    }
-
-    private var aiExplainTriggerButton: some View {
-        let unitAccent = PathUnitVisualPalette.palette(for: chapter.pillar).readableForeground(for: colorScheme)
-        let shape = RoundedRectangle(cornerRadius: SharedDesignTokens.Radius.pill, style: .continuous)
-        let isCompactIconOnly = dynamicTypeSize.isAccessibilitySize
-        return Button { isAIExplainPresented = true } label: {
-            HStack(spacing: 4) {
-                Image(systemName: "sparkles")
-                    .font(SharedTypography.footnote.weight(.semibold))
-                    .accessibilityHidden(true)
-                if !isCompactIconOnly {
-                    Text("AI 解析")
-                        .font(SharedTypography.footnote.weight(.semibold))
-                }
-            }
-            .foregroundStyle(unitAccent)
-            .lineLimit(1)
-            .fixedSize(horizontal: true, vertical: false)
-            .padding(.horizontal, isCompactIconOnly ? 7 : 9)
-            .padding(.vertical, 5)
-            .background { shape.fill(SharedDesignTokens.surfaceCard) }
-            .overlay { shape.strokeBorder(SharedDesignTokens.borderHairline, lineWidth: 1) }
-            .frame(minWidth: SharedDesignTokens.minimumTapTarget, minHeight: SharedDesignTokens.minimumTapTarget)
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(TactilePressButtonStyle())
-        .accessibilityLabel("打开 AI 解析")
-        .accessibilityHint("查看本课的分步拆解、代码示例与常见误区")
-    }
-
-    private var previousStepButton: some View {
-        Button {
-            withAnimation(SharedDesignTokens.snappySpring(reduceMotion: reduceMotion)) { store.goToPreviousStep() }
-        } label: {
-            Label("上一步", systemImage: "chevron.left")
-                .labelStyle(.iconOnly)
-                .font(SharedTypography.cardTitle.weight(.semibold))
-                .foregroundStyle(SharedDesignTokens.inkSecondary)
-                .frame(minWidth: SharedDesignTokens.minimumTapTarget, minHeight: SharedDesignTokens.minimumTapTarget)
-                .contentShape(Rectangle())
-        }
-        .buttonStyle(TactilePressButtonStyle())
-        .accessibilityLabel("返回上一步")
+    private var exitConfirmationMessage: String {
+        store.hasPendingMissedReview
+            ? "本课未完成的练习不会保存，但已答错的知识点会自动加入 FSRS 间隔复习计划。"
+            : "当前步骤尚未完成，退出后再次进入需要重新开始本课练习。"
     }
 
     @ViewBuilder
@@ -277,9 +204,9 @@ public struct MicroLessonRunnerView: View {
             }
         }
         .animation(SharedDesignTokens.standardSpring(reduceMotion: reduceMotion), value: store.activeFeedbackBanner?.id)
-        .sensoryFeedback(trigger: store.activeFeedbackBanner?.id) { _, _ in
-            guard let banner = store.activeFeedbackBanner else { return nil }
-            return banner.isPassed ? .success : .warning
+        .appSensoryFeedback(trigger: store.activeFeedbackBanner) { _, newBanner in
+            guard let newBanner else { return nil }
+            return newBanner.isPassed ? .success : .warning
         }
     }
 
@@ -456,17 +383,42 @@ public struct MicroLessonRunnerView: View {
         withAnimation(SharedDesignTokens.standardSpring(reduceMotion: reduceMotion)) { store.advanceStep() }
     }
 
+    private func rotateLiveActivitySessionIfChapterChanged() async {
+        guard let previousChapterID = activeLiveActivityChapterID, previousChapterID != chapter.id else { return }
+        let previousSessionID = liveActivitySessionID
+        liveActivitySessionID = UUID().uuidString
+        liveActivityEndDate = Date.now.addingTimeInterval(600)
+        activeLiveActivityChapterID = chapter.id
+        await liveActivityService.endLiveActivity(sessionID: previousSessionID, finalState: nil)
+    }
+
     private func syncLiveActivity() {
         guard let lesson = store.currentLesson,
+              lesson.id == chapter.id,
               UserDefaults.standard.object(forKey: "agentstudy.liveActivityAutoStart") as? Bool ?? true else { return }
+        let service = liveActivityService
+        var sessionIDToEnd: String?
+        if let previousChapterID = activeLiveActivityChapterID, previousChapterID != chapter.id {
+            sessionIDToEnd = liveActivitySessionID
+            liveActivitySessionID = UUID().uuidString
+            liveActivityEndDate = Date.now.addingTimeInterval(600)
+        }
+        activeLiveActivityChapterID = chapter.id
+        let showTimer = SharedWidgetSnapshotStore.load().studioPreference.showTimerInIsland
         let session = FloatingStudyCapsuleSession(
             sessionID: liveActivitySessionID, pillar: chapter.pillar, workflow: .microLessonPomodoro,
             chapterCode: chapter.code, conciseTitle: lesson.title, currentStep: store.currentStepNumber,
             totalSteps: store.totalStepCount, endDate: liveActivityEndDate,
-            isPaused: store.activeStep == .summary, statusCaption: store.activeStep.title
+            isPaused: store.activeStep == .summary, statusCaption: store.activeStep.title,
+            showTimer: showTimer
         )
-        let service = liveActivityService
-        Task { await service.startOrUpdateLiveActivity(for: session) }
+        let pendingSessionIDToEnd = sessionIDToEnd
+        Task {
+            if let pendingSessionIDToEnd {
+                await service.endLiveActivity(sessionID: pendingSessionIDToEnd, finalState: nil)
+            }
+            await service.startOrUpdateLiveActivity(for: session)
+        }
     }
 
     private func endActiveLiveActivity() {
@@ -475,7 +427,8 @@ public struct MicroLessonRunnerView: View {
         let finalState: StudySessionProgressState? = store.activeStep == .summary
             ? StudySessionProgressState(
                 currentStep: store.totalStepCount, totalSteps: store.totalStepCount, endDate: .now,
-                isPaused: true, statusCaption: store.activeStep.title, worldSpaceThemeID: chapter.pillar.rawValue
+                isPaused: true, statusCaption: store.activeStep.title, worldSpaceThemeID: chapter.pillar.rawValue,
+                showTimer: SharedWidgetSnapshotStore.load().studioPreference.showTimerInIsland
             ) : nil
         Task { await service.endLiveActivity(sessionID: sessionID, finalState: finalState) }
     }

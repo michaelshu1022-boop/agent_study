@@ -49,7 +49,7 @@ public struct FrameworkDecisionTreeView: View {
         }
         .animation(SharedDesignTokens.standardSpring(reduceMotion: reduceMotion), value: stepIndex)
         .animation(SharedDesignTokens.standardSpring(reduceMotion: reduceMotion), value: isComplete)
-        .sensoryFeedback(.selection, trigger: feedbackPulse)
+        .appSensoryFeedback(.selection, trigger: feedbackPulse)
     }
 
     private var onTerracottaForeground: Color {

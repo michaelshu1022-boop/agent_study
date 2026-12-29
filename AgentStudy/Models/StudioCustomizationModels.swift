@@ -82,6 +82,7 @@ public struct FloatingStudyCapsuleSession: Codable, Equatable, Hashable, Sendabl
     public let endDate: Date
     public let isPaused: Bool
     public let statusCaption: String
+    public var showTimer: Bool
 
     public init(
         sessionID: String,
@@ -93,7 +94,8 @@ public struct FloatingStudyCapsuleSession: Codable, Equatable, Hashable, Sendabl
         totalSteps: Int,
         endDate: Date,
         isPaused: Bool,
-        statusCaption: String
+        statusCaption: String,
+        showTimer: Bool = true
     ) {
         let clampedTotal = max(1, totalSteps)
         let clampedStep = min(max(1, currentStep), clampedTotal)
@@ -107,6 +109,29 @@ public struct FloatingStudyCapsuleSession: Codable, Equatable, Hashable, Sendabl
         self.endDate = endDate
         self.isPaused = isPaused
         self.statusCaption = statusCaption
+        self.showTimer = showTimer
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case sessionID, pillar, workflow, chapterCode, conciseTitle
+        case currentStep, totalSteps, endDate, isPaused, statusCaption, showTimer
+    }
+
+    public init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        self.init(
+            sessionID: try container.decode(String.self, forKey: .sessionID),
+            pillar: try container.decode(PillarID.self, forKey: .pillar),
+            workflow: try container.decode(StudyActivityWorkflow.self, forKey: .workflow),
+            chapterCode: try container.decode(String.self, forKey: .chapterCode),
+            conciseTitle: try container.decode(String.self, forKey: .conciseTitle),
+            currentStep: try container.decode(Int.self, forKey: .currentStep),
+            totalSteps: try container.decode(Int.self, forKey: .totalSteps),
+            endDate: try container.decode(Date.self, forKey: .endDate),
+            isPaused: try container.decode(Bool.self, forKey: .isPaused),
+            statusCaption: try container.decode(String.self, forKey: .statusCaption),
+            showTimer: try container.decodeIfPresent(Bool.self, forKey: .showTimer) ?? true
+        )
     }
 
     public var progressFraction: Double {
@@ -134,7 +159,8 @@ public struct FloatingStudyCapsuleSession: Codable, Equatable, Hashable, Sendabl
             totalSteps: totalSteps,
             endDate: nextEndDate,
             isPaused: isPaused,
-            statusCaption: updatedCaption
+            statusCaption: updatedCaption,
+            showTimer: showTimer
         )
     }
 
@@ -154,7 +180,8 @@ public struct FloatingStudyCapsuleSession: Codable, Equatable, Hashable, Sendabl
             totalSteps: totalSteps,
             endDate: nextEndDate,
             isPaused: nextPaused,
-            statusCaption: nextCaption
+            statusCaption: nextCaption,
+            showTimer: showTimer
         )
     }
 
@@ -175,7 +202,8 @@ public struct FloatingStudyCapsuleSession: Codable, Equatable, Hashable, Sendabl
             endDate: endDate,
             isPaused: isPaused,
             statusCaption: statusCaption,
-            worldSpaceThemeID: pillar.rawValue
+            worldSpaceThemeID: pillar.rawValue,
+            showTimer: showTimer
         )
     }
 

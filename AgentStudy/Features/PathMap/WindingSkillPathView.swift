@@ -94,7 +94,7 @@ internal struct WindingSkillPathView: View {
                 .padding(.top, SharedDesignTokens.Space.compact12)
         }
         .frame(maxWidth: .infinity)
-        .sensoryFeedback(.selection, trigger: effectiveSelectedID)
+        .appSensoryFeedback(.selection, trigger: effectiveSelectedID)
     }
 
     private func unitPathContent(completedInUnit: Int, isUnitCompleted: Bool, effectiveSelectedID: String?) -> some View {

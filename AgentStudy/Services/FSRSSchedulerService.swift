@@ -32,6 +32,28 @@ public struct FSRSSchedulerService: Sendable {
         schedule(cardID: current.cardID, current: current, rating: rating, now: now)
     }
 
+    /// Computes the live interval label displayed on FSRS rating buttons so previews always match
+    /// the actual next-review interval scheduled by `FSRSCardState.evolved(...)`.
+    public static func previewIntervalLabel(
+        cardID: String,
+        current: FSRSCardState?,
+        rating: FSRSReviewRating,
+        now: Date = .now
+    ) -> String {
+        switch rating {
+        case .again10m:
+            return "10 分钟"
+        case .good3d, .easy14d:
+            let evolved = FSRSCardState.evolved(
+                cardID: cardID,
+                current: current,
+                rating: rating,
+                now: now
+            )
+            return "\(max(1, evolved.intervalDays)) 天"
+        }
+    }
+
     /// Computes a pace-scaled daily review cap that prevents overwhelm after long absences.
     /// - 5 min pace: gentle cap (`3` cards max)
     /// - 15 min pace: standard cap (`baseCap`, gently buffered by at most `+1` under heavy backlog)

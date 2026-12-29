@@ -154,18 +154,22 @@ public struct NoteCollection: Identifiable, Codable, Hashable, Sendable {
 public struct PersonalNotesSnapshot: Codable, Equatable, Sendable {
     public static let currentSchemaVersion = 4
     public var schemaVersion: Int; public var notes: [PersonalNote]; public var collections: [NoteCollection]
-    public var savedCardCollections: [Int: Set<UUID>]; public var updatedAt: Date
+    public var savedCardCollections: [Int: Set<UUID>]; public var cardChecklistProgress: [Int: Set<Int>]; public var updatedAt: Date
     public static var empty: PersonalNotesSnapshot { PersonalNotesSnapshot() }
 
     public init(
         schemaVersion: Int = Self.currentSchemaVersion, notes: [PersonalNote] = [],
-        collections: [NoteCollection] = [], savedCardCollections: [Int: Set<UUID>] = [:], updatedAt: Date = .now
+        collections: [NoteCollection] = [], savedCardCollections: [Int: Set<UUID>] = [:],
+        cardChecklistProgress: [Int: Set<Int>] = [:], updatedAt: Date = .now
     ) {
         self.schemaVersion = max(1, schemaVersion); self.notes = notes
-        self.collections = collections; self.savedCardCollections = savedCardCollections; self.updatedAt = updatedAt
+        self.collections = collections; self.savedCardCollections = savedCardCollections
+        self.cardChecklistProgress = cardChecklistProgress; self.updatedAt = updatedAt
     }
 
-    private enum CodingKeys: String, CodingKey { case schemaVersion, notes, collections, savedCardCollections, updatedAt }
+    private enum CodingKeys: String, CodingKey {
+        case schemaVersion, notes, collections, savedCardCollections, cardChecklistProgress, updatedAt
+    }
 
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
@@ -178,11 +182,24 @@ public struct PersonalNotesSnapshot: Codable, Equatable, Sendable {
         } else if let direct = try? c.decodeIfPresent([Int: Set<UUID>].self, forKey: .savedCardCollections) {
             cardCollections = direct.filter { !$0.value.isEmpty }
         } else { cardCollections = [:] }
+        let checklistProgress: [Int: Set<Int>]
+        if let rawChecks = try? c.decodeIfPresent([String: Set<Int>].self, forKey: .cardChecklistProgress) {
+            checklistProgress = rawChecks.reduce(into: [:]) { acc, pair in
+                let valid = pair.value.filter { $0 >= 0 }
+                if let num = Int(pair.key), num > 0, !valid.isEmpty { acc[num] = valid }
+            }
+        } else if let directChecks = try? c.decodeIfPresent([Int: Set<Int>].self, forKey: .cardChecklistProgress) {
+            checklistProgress = directChecks.reduce(into: [:]) { acc, pair in
+                let valid = pair.value.filter { $0 >= 0 }
+                if pair.key > 0, !valid.isEmpty { acc[pair.key] = valid }
+            }
+        } else { checklistProgress = [:] }
         let decoded = PersonalNotesSnapshot(
             schemaVersion: decodedSchema,
             notes: try c.decodeIfPresent([PersonalNote].self, forKey: .notes) ?? [],
             collections: try c.decodeIfPresent([NoteCollection].self, forKey: .collections) ?? [],
             savedCardCollections: cardCollections,
+            cardChecklistProgress: checklistProgress,
             updatedAt: try c.decodeIfPresent(Date.self, forKey: .updatedAt) ?? .now
         )
         if decodedSchema < 2 {
@@ -202,6 +219,8 @@ public struct PersonalNotesSnapshot: Codable, Equatable, Sendable {
         try c.encode(collections, forKey: .collections); try c.encode(updatedAt, forKey: .updatedAt)
         let rawMap = Dictionary(uniqueKeysWithValues: savedCardCollections.filter { !$0.value.isEmpty }.map { (String($0.key), $0.value) })
         try c.encode(rawMap, forKey: .savedCardCollections)
+        let rawChecklists = Dictionary(uniqueKeysWithValues: cardChecklistProgress.filter { $0.key > 0 && !$0.value.isEmpty }.map { (String($0.key), $0.value) })
+        try c.encode(rawChecklists, forKey: .cardChecklistProgress)
     }
 }
 
@@ -283,6 +302,7 @@ public enum MarkdownNoteCodec: Sendable {
         _ lines: [String], linkedPillar: PillarID?, linkedChapterID: String?, linkedCardNumber: Int?, now: Date
     ) -> PersonalNote? {
         var title: String?; var blocks: [NoteBlock] = []; var tags: [String] = []
+        var metaPillar: PillarID?; var metaChapterRef: String?; var metaCardNumber: Int?
         var paraBuf: [String] = []; var quoteBuf: [String] = []
         var fence: (char: Character, len: Int, lang: String?, lines: [String])?
 
@@ -316,7 +336,14 @@ public enum MarkdownNoteCodec: Sendable {
                 continue
             }
             if let heading = parseSubheading(trimmed) { flushAll(); if !heading.isEmpty { blocks.append(NoteBlock(kind: .heading, text: heading)) }; continue }
-            if let metaTags = parseMetadataLineTags(trimmed) { flushAll(); addTags(metaTags); continue }
+            if let meta = parseMetadataLine(trimmed) {
+                flushAll()
+                if let p = meta.pillar { metaPillar = p }
+                if let ch = meta.chapterRef { metaChapterRef = ch }
+                if let card = meta.cardNumber { metaCardNumber = card }
+                addTags(meta.tags)
+                continue
+            }
             if let todo = parseTodo(trimmed) { flushAll(); blocks.append(NoteBlock(kind: .todo, text: todo.0, isCompleted: todo.1)); continue }
             if trimmed.hasPrefix(">") {
                 flush(&paraBuf, kind: .paragraph)
@@ -331,7 +358,9 @@ public enum MarkdownNoteCodec: Sendable {
         guard !resolvedTitle.isEmpty || !blocks.isEmpty else { return nil }
         return PersonalNote(
             title: resolvedTitle, blocks: blocks.isEmpty ? [NoteBlock(kind: .paragraph)] : blocks,
-            linkedPillar: linkedPillar, linkedChapterID: linkedChapterID, linkedCardNumber: linkedCardNumber,
+            linkedPillar: metaPillar ?? linkedPillar,
+            linkedChapterID: metaChapterRef ?? linkedChapterID,
+            linkedCardNumber: metaCardNumber ?? linkedCardNumber,
             collectionIDs: [], tags: tags, createdAt: now, updatedAt: now
         )
     }
@@ -361,19 +390,38 @@ public enum MarkdownNoteCodec: Sendable {
         return nil
     }
 
-    private static func parseMetadataLineTags(_ trimmed: String) -> [String]? {
+    private static func parseMetadataLine(_ trimmed: String) -> (pillar: PillarID?, chapterRef: String?, cardNumber: Int?, tags: [String])? {
         let segments = trimmed.components(separatedBy: "|").map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }
         let recognized = ["单元:", "单元：", "课时:", "课时：", "卡片:", "卡片：", "标签:", "标签：", "Tags:", "tags:"]
         guard !segments.isEmpty, segments.allSatisfy({ s in recognized.contains { s.hasPrefix($0) } }) else { return nil }
         let sep = CharacterSet(charactersIn: ",，、;；")
-        return segments.flatMap { segment -> [String] in
-            for prefix in ["标签:", "标签：", "Tags:", "tags:"] where segment.hasPrefix(prefix) {
-                return String(segment.dropFirst(prefix.count)).components(separatedBy: sep)
+        var pillar: PillarID?; var chapterRef: String?; var cardNumber: Int?; var tags: [String] = []
+        for segment in segments {
+            if let val = valueAfterPrefix(segment, prefixes: ["单元:", "单元："]) {
+                pillar = PillarID.allCases.first {
+                    $0.shortTitle == val || $0.rawValue == val || $0.worldCode == val || $0.learningUnitLabel == val
+                } ?? PillarID.migrating(rawValue: val)
+            } else if let val = valueAfterPrefix(segment, prefixes: ["课时:", "课时："]) {
+                chapterRef = val
+            } else if let val = valueAfterPrefix(segment, prefixes: ["卡片:", "卡片："]) {
+                let stripped = val.hasPrefix("#") ? String(val.dropFirst()) : val
+                let digits = stripped.prefix(while: \.isNumber)
+                if let parsed = Int(digits), parsed > 0 { cardNumber = parsed }
+            } else if let val = valueAfterPrefix(segment, prefixes: ["标签:", "标签：", "Tags:", "tags:"]) {
+                tags.append(contentsOf: val.components(separatedBy: sep)
                     .map { $0.trimmingCharacters(in: .whitespacesAndNewlines).trimmingCharacters(in: CharacterSet(charactersIn: "#")) }
-                    .filter { !$0.isEmpty }
+                    .filter { !$0.isEmpty })
             }
-            return []
         }
+        return (pillar, chapterRef, cardNumber, tags)
+    }
+
+    private static func valueAfterPrefix(_ segment: String, prefixes: [String]) -> String? {
+        for prefix in prefixes where segment.hasPrefix(prefix) {
+            let value = String(segment.dropFirst(prefix.count)).trimmingCharacters(in: .whitespacesAndNewlines)
+            return value.isEmpty ? nil : value
+        }
+        return nil
     }
 
     private static func extractInlineTags(from line: String) -> [String] {

@@ -51,6 +51,7 @@ public struct StudyProgressSnapshot: Codable, Hashable, Sendable {
     public var skippedUnitPillars: Set<PillarID>
     public var unitExamScores: [PillarID: Int]
     public var completedCapstoneChecks: [String: Set<String>]
+    public var completedLabIDs: Set<String>
 
     public static var initial: StudyProgressSnapshot {
         StudyProgressSnapshot()
@@ -79,7 +80,8 @@ public struct StudyProgressSnapshot: Codable, Hashable, Sendable {
         attemptRecords: [LearningAttemptRecord] = [],
         skippedUnitPillars: Set<PillarID> = [],
         unitExamScores: [PillarID: Int] = [:],
-        completedCapstoneChecks: [String: Set<String>] = [:]
+        completedCapstoneChecks: [String: Set<String>] = [:],
+        completedLabIDs: Set<String> = []
     ) {
         self.schemaVersion = max(1, schemaVersion)
         self.completedChapterIDs = completedChapterIDs
@@ -104,6 +106,11 @@ public struct StudyProgressSnapshot: Codable, Hashable, Sendable {
         self.skippedUnitPillars = skippedUnitPillars
         self.unitExamScores = Self.sanitizedExamScores(unitExamScores)
         self.completedCapstoneChecks = Self.sanitizedCapstoneChecks(completedCapstoneChecks)
+        self.completedLabIDs = Set(
+            completedLabIDs
+                .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
+                .filter { !$0.isEmpty }
+        )
     }
 
     private enum CodingKeys: String, CodingKey {
@@ -130,6 +137,7 @@ public struct StudyProgressSnapshot: Codable, Hashable, Sendable {
         case skippedUnitPillars
         case unitExamScores
         case completedCapstoneChecks
+        case completedLabIDs
     }
 
     private struct DiagnosticScoreProbe: Decodable {
@@ -163,6 +171,10 @@ public struct StudyProgressSnapshot: Codable, Hashable, Sendable {
             [String: Set<String>].self,
             forKey: .completedCapstoneChecks
         ) ?? [:]
+        let decodedCompletedLabs = try container.decodeIfPresent(
+            Set<String>.self,
+            forKey: .completedLabIDs
+        ) ?? []
 
         let decodedExamScores: [PillarID: Int]
         if let rawExamMap = try? container.decodeIfPresent([String: Int].self, forKey: .unitExamScores) {
@@ -216,7 +228,8 @@ public struct StudyProgressSnapshot: Codable, Hashable, Sendable {
             attemptRecords: attempts,
             skippedUnitPillars: decodedSkipped,
             unitExamScores: decodedExamScores,
-            completedCapstoneChecks: capstoneChecks
+            completedCapstoneChecks: capstoneChecks,
+            completedLabIDs: decodedCompletedLabs
         )
 
         if decodedSchema == 3 {
@@ -257,6 +270,7 @@ public struct StudyProgressSnapshot: Codable, Hashable, Sendable {
         )
         try container.encode(rawExamScores, forKey: .unitExamScores)
         try container.encode(completedCapstoneChecks, forKey: .completedCapstoneChecks)
+        try container.encode(completedLabIDs, forKey: .completedLabIDs)
     }
 
     public func masteryLevel(for cardNumber: Int) -> CardMasteryLevel {

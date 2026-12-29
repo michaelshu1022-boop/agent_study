@@ -109,64 +109,67 @@ public enum MistakeRemediationEngine: Sendable {
     private static func buildVerificationPrompt(
         lesson: MicroLesson,
         evaluation: AttemptEvaluationResult,
-        bundledFlashcards: [FlashcardItem]
+        bundledFlashcards _: [FlashcardItem]
     ) -> RemediationVerificationPrompt {
         let seedKey = "\(lesson.id)|\(evaluation.id)|\(lesson.fsrsSeed.cardId)"
-        let quickCheck = lesson.quickCheck
+        let promptText = "围绕「\(lesson.vaultCard.title)」，以下哪项工程落地做法最可靠？"
+        let checklistFirst = lesson.vaultCard.productionChecklist.first?
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+        let correctAnswer: String = if let checklistFirst, !checklistFirst.isEmpty {
+            checklistFirst
+        } else {
+            lesson.vaultCard.oneLineMantra.trimmingCharacters(in: .whitespacesAndNewlines)
+        }
+        let coachingMantra = lesson.challenge.coaching.mantra.trimmingCharacters(in: .whitespacesAndNewlines)
+        let explanation = coachingMantra.isEmpty ? lesson.vaultCard.oneLineMantra : coachingMantra
 
-        if quickCheck.options.count >= 3,
-           quickCheck.correctIndex >= 0,
-           quickCheck.correctIndex < quickCheck.options.count {
-            let correctOption = quickCheck.options[quickCheck.correctIndex]
-            let others = quickCheck.options.enumerated()
-                .filter { $0.offset != quickCheck.correctIndex }
-                .map(\.element)
-            let (arranged, correctIdx) = arrangeThreeOptions(
-                correct: correctOption, distractorA: others[0], distractorB: others[1], seedKey: seedKey
-            )
-            return RemediationVerificationPrompt(
-                id: "verify-\(lesson.id)-qc", prompt: quickCheck.prompt,
-                options: arranged, correctIndex: correctIdx, explanation: quickCheck.explanation
-            )
+        let authoredDistractors = normalizedUniqueDistractors(
+            from: lesson.challenge.remediationDistractors,
+            excluding: correctAnswer
+        )
+        let distractors: (String, String) = if authoredDistractors.count >= 2 {
+            (authoredDistractors[0], authoredDistractors[1])
+        } else {
+            fallbackDistractors(existing: authoredDistractors, excluding: correctAnswer)
         }
 
-        let promptText = lesson.fsrsSeed.frontPrompt.isEmpty
-            ? "围绕「\(lesson.vaultCard.title)」，以下哪项工程做法最可靠？"
-            : lesson.fsrsSeed.frontPrompt
-        let correctAnswer = lesson.vaultCard.productionChecklist.first
-            ?? (lesson.fsrsSeed.backAnswer.isEmpty ? lesson.vaultCard.oneLineMantra : lesson.fsrsSeed.backAnswer)
-        let distractors = synthesizeDistractors(
-            lesson: lesson, correctAnswer: correctAnswer, bundledFlashcards: bundledFlashcards
-        )
         let (arranged, correctIdx) = arrangeThreeOptions(
             correct: correctAnswer, distractorA: distractors.0, distractorB: distractors.1, seedKey: seedKey
         )
         return RemediationVerificationPrompt(
-            id: "verify-\(lesson.id)-seed", prompt: promptText,
-            options: arranged, correctIndex: correctIdx, explanation: lesson.challenge.coaching.mantra
+            id: "verify-\(lesson.id)-transfer", prompt: promptText,
+            options: arranged, correctIndex: correctIdx, explanation: explanation
         )
     }
 
-    private static func synthesizeDistractors(
-        lesson: MicroLesson, correctAnswer: String, bundledFlashcards: [FlashcardItem]
+    private static func normalizedUniqueDistractors(
+        from raw: [String]?,
+        excluding correctAnswer: String
+    ) -> [String] {
+        guard let raw else { return [] }
+        var result: [String] = []
+        for entry in raw {
+            let trimmed = entry.trimmingCharacters(in: .whitespacesAndNewlines)
+            guard !trimmed.isEmpty, trimmed != correctAnswer, !result.contains(trimmed) else { continue }
+            result.append(trimmed)
+        }
+        return result
+    }
+
+    private static func fallbackDistractors(
+        existing: [String],
+        excluding correctAnswer: String
     ) -> (String, String) {
-        var pool: [String] = []
-        let correctSet = Set(lesson.challenge.correctItemIDs)
-        for item in lesson.challenge.items where !correctSet.contains(item.id) {
-            let text = item.label.trimmingCharacters(in: .whitespacesAndNewlines)
-            if !text.isEmpty && text != correctAnswer && !pool.contains(text) { pool.append(text) }
-        }
-        let siblings = bundledFlashcards.filter { $0.pillar == lesson.pillar && $0.chapterCode != lesson.code }
-        for card in siblings where pool.count < 2 {
-            let text = card.takeaway.trimmingCharacters(in: .whitespacesAndNewlines)
-            if !text.isEmpty && text != correctAnswer && !pool.contains(text) { pool.append(text) }
-        }
+        var pool = existing
         let fallbacks = [
-            "跳过协议字段与边界校验，直接依赖模型在对话中自行纠正",
+            "跳过契约字段与边界校验，直接依赖模型在多轮对话中自行纠正",
             "仅在系统提示词末尾补充口头提醒，不做程序级隔离与状态检查"
         ]
         for fallback in fallbacks where pool.count < 2 && fallback != correctAnswer && !pool.contains(fallback) {
             pool.append(fallback)
+        }
+        while pool.count < 2 {
+            pool.append("沿用默认宽松配置直接放行，留待线上出现异常后再手工介入")
         }
         return (pool[0], pool[1])
     }

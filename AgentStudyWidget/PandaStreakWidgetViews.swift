@@ -25,7 +25,9 @@ struct PandaStreakWidgetEntryView: View {
             PandaStreakBackdropView(
                 mood: entry.mood,
                 phase: entry.animationPhase,
-                isMediumLayout: family == .systemMedium
+                isMediumLayout: family == .systemMedium,
+                surfaceFinish: entry.snapshot.studioPreference.surfaceFinish,
+                themeKey: entry.snapshot.effectiveThemeKey
             )
         }
     }
@@ -39,11 +41,21 @@ struct PandaStreakBackdropView: View {
     private let mood: PandaStreakMood
     private let phase: Int
     private let isMediumLayout: Bool
+    private let surfaceFinish: WidgetStudySnapshot.SurfaceFinish
+    private let themeKey: String?
 
-    init(mood: PandaStreakMood, phase: Int, isMediumLayout: Bool = false) {
+    init(
+        mood: PandaStreakMood,
+        phase: Int,
+        isMediumLayout: Bool = false,
+        surfaceFinish: WidgetStudySnapshot.SurfaceFinish = .atelierPaper,
+        themeKey: String? = nil
+    ) {
         self.mood = mood
         self.phase = ((phase % 4) + 4) % 4
         self.isMediumLayout = isMediumLayout
+        self.surfaceFinish = surfaceFinish
+        self.themeKey = themeKey
     }
 
     var body: some View {
@@ -51,27 +63,37 @@ struct PandaStreakBackdropView: View {
         if renderingMode == .fullColor {
             GeometryReader { proxy in
                 ZStack {
-                    LinearGradient(
-                        colors: theme.gradientColors,
-                        startPoint: .topLeading,
-                        endPoint: .bottomTrailing
-                    )
+                    LinearGradient(colors: theme.gradientColors, startPoint: .topLeading, endPoint: .bottomTrailing)
                     RadialGradient(
-                        colors: [
-                            theme.glowColor.opacity(glowOpacity),
-                            theme.glowColor.opacity(0.12),
-                            .clear
-                        ],
+                        colors: [theme.glowColor.opacity(glowOpacity), theme.glowColor.opacity(0.12), .clear],
                         center: UnitPoint(x: glowCenterX, y: isMediumLayout ? 0.54 : 0.62),
                         startRadius: 6,
                         endRadius: max(proxy.size.width, proxy.size.height) * 0.68
                     )
+                    if surfaceFinish == .worldTinted, let themeKey {
+                        let worldAccent = SharedDesignTokens.spacePalette(for: themeKey).accent
+                        RadialGradient(
+                            colors: [worldAccent.opacity(0.30), worldAccent.opacity(0.08), .clear],
+                            center: .topLeading,
+                            startRadius: 4,
+                            endRadius: max(proxy.size.width, proxy.size.height) * 0.72
+                        )
+                    }
                     PandaStreakAmbientParticlesLayer(
                         mood: mood,
                         sparkColor: theme.sparkColor,
                         phase: phase,
                         isMediumLayout: isMediumLayout
                     )
+                    if surfaceFinish == .liquidGlass {
+                        LinearGradient(
+                            colors: [Color.white.opacity(0.20), Color.white.opacity(0.04), .clear],
+                            startPoint: .top,
+                            endPoint: .center
+                        )
+                        ContainerRelativeShape()
+                            .strokeBorder(Color.white.opacity(0.24), lineWidth: 1)
+                    }
                 }
             }
         } else {
@@ -111,16 +133,30 @@ struct PandaStreakSmallView: View {
             streakDays: entry.effectiveStreakDays,
             missedDays: entry.effectiveMissedDays
         )
+        let focusCaption = widgetFocusCaption(for: entry.snapshot)
+        let badgeRingAccent: Color? = (isFullColor && entry.snapshot.studioPreference.surfaceFinish == .worldTinted)
+            ? SharedDesignTokens.spacePalette(for: entry.snapshot.effectiveThemeKey).accent
+            : nil
 
         GeometryReader { proxy in
             ZStack {
                 PandaStreakMascotView(mood: entry.mood, phase: entry.animationPhase)
-                    .frame(
-                        width: proxy.size.width * 0.86,
-                        height: proxy.size.height * 0.74,
-                        alignment: .bottom
-                    )
+                    .frame(width: proxy.size.width * 0.86, height: proxy.size.height * 0.74, alignment: .bottom)
                     .position(x: proxy.size.width * 0.52, y: proxy.size.height * 0.54)
+
+                if isFullColor {
+                    VStack(spacing: 0) {
+                        Spacer(minLength: 0)
+                        LinearGradient(
+                            colors: [.clear, theme.bottomColor.opacity(0.45), theme.bottomColor.opacity(0.78)],
+                            startPoint: .top,
+                            endPoint: .bottom
+                        )
+                        .frame(height: proxy.size.height * 0.36)
+                    }
+                    .allowsHitTesting(false)
+                    .accessibilityHidden(true)
+                }
 
                 VStack(alignment: .leading, spacing: 0) {
                     HStack(alignment: .center, spacing: 5) {
@@ -128,7 +164,8 @@ struct PandaStreakSmallView: View {
                             mood: entry.mood,
                             tint: isFullColor ? theme.badgeTint : .primary,
                             size: 20,
-                            phase: entry.animationPhase
+                            phase: entry.animationPhase,
+                            ringAccent: badgeRingAccent
                         )
                         Text(counterText)
                             .font(.system(size: 26, weight: .black, design: .rounded))
@@ -145,21 +182,28 @@ struct PandaStreakSmallView: View {
 
                     Spacer(minLength: 0)
 
-                    smallBottomCaption(isFullColor: isFullColor)
+                    smallBottomCaption(isFullColor: isFullColor, focusCaption: focusCaption)
                         .padding(.horizontal, 11)
                         .padding(.bottom, 10)
                 }
                 .frame(width: proxy.size.width, height: proxy.size.height, alignment: .topLeading)
             }
         }
-        .widgetURL(Self.resumeURL)
+        .widgetURL(entry.snapshot.primaryDeepLinkURL ?? Self.resumeURL)
         .accessibilityElement(children: .combine)
-        .accessibilityLabel("\(entry.mood.displayName)，\(counterText)，\(entry.mood.smallBottomCaption)")
+        .accessibilityLabel("\(entry.mood.displayName)，\(counterText)，\(focusCaption ?? entry.mood.smallBottomCaption)")
     }
 
     @ViewBuilder
-    private func smallBottomCaption(isFullColor: Bool) -> some View {
-        if entry.mood == .eveningHurry {
+    private func smallBottomCaption(isFullColor: Bool, focusCaption: String?) -> some View {
+        if let focusCaption {
+            Text(focusCaption)
+                .font(.system(size: 12.5, weight: .heavy, design: .rounded))
+                .foregroundStyle(isFullColor ? Color.white : .primary)
+                .lineLimit(1)
+                .minimumScaleFactor(0.72)
+                .shadow(color: isFullColor ? Color.black.opacity(0.32) : .clear, radius: 3, y: 1)
+        } else if entry.mood == .eveningHurry {
             HStack(spacing: 4) {
                 Text("今晚冲刺")
                 Text(timerInterval: entry.date...entry.midnightDeadline, countsDown: true)
@@ -200,11 +244,15 @@ struct PandaStreakMediumView: View {
             streakDays: entry.effectiveStreakDays,
             missedDays: entry.effectiveMissedDays
         )
-        let subtitle = entry.mood.mediumWarmSubtitle(
+        let focusCaption = widgetFocusCaption(for: entry.snapshot)
+        let subtitle = focusCaption ?? entry.mood.mediumWarmSubtitle(
             streakDays: entry.effectiveStreakDays,
             missedDays: entry.effectiveMissedDays,
             previousStreak: entry.snapshot.previousStreakBeforeBreak
         )
+        let badgeRingAccent: Color? = (isFullColor && entry.snapshot.studioPreference.surfaceFinish == .worldTinted)
+            ? SharedDesignTokens.spacePalette(for: entry.snapshot.effectiveThemeKey).accent
+            : nil
 
         GeometryReader { proxy in
             let leftWidth = proxy.size.width * 0.56
@@ -227,13 +275,15 @@ struct PandaStreakMediumView: View {
                                 mood: entry.mood,
                                 tint: isFullColor ? theme.badgeTint : .primary,
                                 size: 28,
-                                phase: entry.animationPhase
+                                phase: entry.animationPhase,
+                                ringAccent: badgeRingAccent
                             )
                         }
                     }
 
                     mediumSubtitleView(
                         subtitle: subtitle,
+                        showsEveningCountdown: focusCaption == nil && entry.mood == .eveningHurry,
                         color: isFullColor ? Color.white.opacity(0.92) : .secondary
                     )
                 }
@@ -243,11 +293,7 @@ struct PandaStreakMediumView: View {
 
                 ZStack(alignment: .bottom) {
                     PandaStreakMascotView(mood: entry.mood, phase: entry.animationPhase)
-                        .frame(
-                            width: rightWidth * 0.98,
-                            height: proxy.size.height * 0.92,
-                            alignment: .bottom
-                        )
+                        .frame(width: rightWidth * 0.98, height: proxy.size.height * 0.92, alignment: .bottom)
                         .padding(.trailing, 6)
                         .padding(.bottom, entry.mood == .missed7PlusGhost ? 4 : 0)
                 }
@@ -255,14 +301,14 @@ struct PandaStreakMediumView: View {
             }
             .frame(width: proxy.size.width, height: proxy.size.height)
         }
-        .widgetURL(Self.resumeURL)
+        .widgetURL(entry.snapshot.primaryDeepLinkURL ?? Self.resumeURL)
         .accessibilityElement(children: .combine)
         .accessibilityLabel("\(headline)，\(subtitle)")
     }
 
     @ViewBuilder
-    private func mediumSubtitleView(subtitle: String, color: Color) -> some View {
-        if entry.mood == .eveningHurry {
+    private func mediumSubtitleView(subtitle: String, showsEveningCountdown: Bool, color: Color) -> some View {
+        if showsEveningCountdown {
             HStack(spacing: 4) {
                 Text("距断签还剩")
                 Text(timerInterval: entry.date...entry.midnightDeadline, countsDown: true)
@@ -282,21 +328,44 @@ struct PandaStreakMediumView: View {
     }
 }
 
+private func widgetFocusCaption(for snapshot: WidgetStudySnapshot) -> String? {
+    switch snapshot.studioPreference.focusMode {
+    case .streakCompanion:
+        return nil
+    case .quickReview30s:
+        return snapshot.dueReviewCount > 0
+            ? "待复习 \(snapshot.dueReviewCount) 张 · 轻点速练"
+            : "快速复习 · 轻点巩固"
+    case .nextLesson:
+        return "第 \(snapshot.nextChapterCode) 课 · \(snapshot.nextChapterTitle)"
+    }
+}
+
 private struct PandaStreakBadgeIcon: View {
     let mood: PandaStreakMood
     let tint: Color
     let size: CGFloat
     let phase: Int
+    var ringAccent: Color? = nil
 
     var body: some View {
         let motionStyle: WidgetSymbolMotionStyle = mood.isUrgent ? .urgent : (mood.isInactive ? .ambient : .bounce)
-        Image(systemName: mood.symbolName)
+        let icon = Image(systemName: mood.symbolName)
             .font(.system(size: size, weight: .bold, design: .rounded))
             .foregroundStyle(tint)
             .shadow(color: tint.opacity(0.45), radius: 4, y: 1)
             .widgetAccentable()
             .widgetGuardedSymbolEffect(style: motionStyle, trigger: phase)
             .accessibilityHidden(true)
+
+        if let ringAccent {
+            icon
+                .padding(4)
+                .background(Circle().fill(Color.black.opacity(0.18)))
+                .overlay(Circle().strokeBorder(ringAccent.opacity(0.85), lineWidth: 1.5))
+        } else {
+            icon
+        }
     }
 }
 
@@ -367,47 +436,26 @@ private struct PandaStreakAmbientParticlesLayer: View {
     }
 
     private func sparkleLayer(w: CGFloat, h: CGFloat, dx: CGFloat, dy: CGFloat) -> some View {
-        let xA: CGFloat = isMediumLayout ? 0.62 : 0.86
-        let xB: CGFloat = isMediumLayout ? 0.93 : 0.16
-        let xC: CGFloat = isMediumLayout ? 0.90 : 0.88
-        let yB: CGFloat = isMediumLayout ? 0.24 : 0.68
         let alpha: Double = mood.isInactive ? 0.42 : 0.72
         return ZStack {
-            PandaSparkDiamondShape()
-                .fill(sparkColor.opacity(alpha))
-                .frame(width: 9, height: 9)
-                .position(x: w * xA + dx, y: h * 0.20 + dy)
-            PandaSparkDiamondShape()
-                .fill(sparkColor.opacity(alpha * 0.75))
-                .frame(width: 7, height: 7)
-                .position(x: w * xB - dx, y: h * yB - dy)
-            Circle()
-                .fill(sparkColor.opacity(alpha * 0.60))
-                .frame(width: 4, height: 4)
-                .position(x: w * xC + dx, y: h * 0.64 + dy)
+            PandaSparkDiamondShape().fill(sparkColor.opacity(alpha))
+                .frame(width: 9, height: 9).position(x: w * (isMediumLayout ? 0.62 : 0.86) + dx, y: h * 0.20 + dy)
+            PandaSparkDiamondShape().fill(sparkColor.opacity(alpha * 0.75))
+                .frame(width: 7, height: 7).position(x: w * (isMediumLayout ? 0.93 : 0.16) - dx, y: h * (isMediumLayout ? 0.24 : 0.68) - dy)
+            Circle().fill(sparkColor.opacity(alpha * 0.60))
+                .frame(width: 4, height: 4).position(x: w * (isMediumLayout ? 0.90 : 0.88) + dx, y: h * 0.64 + dy)
         }
     }
 
     private func snowLayer(w: CGFloat, h: CGFloat, dx: CGFloat, dy: CGFloat) -> some View {
-        let x1: CGFloat = isMediumLayout ? 0.64 : 0.84
-        let x2: CGFloat = isMediumLayout ? 0.92 : 0.18
-        let x3: CGFloat = isMediumLayout ? 0.78 : 0.72
-        return ZStack {
-            Image(systemName: "snowflake")
-                .font(.system(size: 13, weight: .semibold))
-                .foregroundStyle(Color.white.opacity(0.42))
-                .position(x: w * x1 + dx, y: h * 0.20 + dy)
-            Image(systemName: "snowflake")
-                .font(.system(size: 10, weight: .semibold))
-                .foregroundStyle(Color.white.opacity(0.32))
-                .position(x: w * x2 - dx, y: h * 0.54 - dy)
-            Circle()
-                .fill(Color.white.opacity(0.45))
-                .frame(width: 4.5, height: 4.5)
-                .position(x: w * x3 + dx, y: h * 0.14 - dy)
-            Circle()
-                .fill(Color.white.opacity(0.32))
-                .frame(width: 3.5, height: 3.5)
+        ZStack {
+            Image(systemName: "snowflake").font(.system(size: 13, weight: .semibold)).foregroundStyle(Color.white.opacity(0.42))
+                .position(x: w * (isMediumLayout ? 0.64 : 0.84) + dx, y: h * 0.20 + dy)
+            Image(systemName: "snowflake").font(.system(size: 10, weight: .semibold)).foregroundStyle(Color.white.opacity(0.32))
+                .position(x: w * (isMediumLayout ? 0.92 : 0.18) - dx, y: h * 0.54 - dy)
+            Circle().fill(Color.white.opacity(0.45)).frame(width: 4.5, height: 4.5)
+                .position(x: w * (isMediumLayout ? 0.78 : 0.72) + dx, y: h * 0.14 - dy)
+            Circle().fill(Color.white.opacity(0.32)).frame(width: 3.5, height: 3.5)
                 .position(x: w * 0.92 - dx, y: h * 0.72 + dy)
         }
     }
@@ -418,29 +466,18 @@ private struct PandaStreakAmbientParticlesLayer: View {
             : [(0.22, 0.34, 18), (0.48, 0.16, 16), (0.82, 0.22, 22), (0.88, 0.58, 16)]
         return ZStack {
             ForEach(Array(offsets.enumerated()), id: \.offset) { _, drop in
-                Capsule()
-                    .fill(Color.white.opacity(0.18))
-                    .frame(width: 1.5, height: drop.2)
-                    .rotationEffect(.degrees(18))
-                    .position(x: w * drop.0, y: h * drop.1 + dy)
+                Capsule().fill(Color.white.opacity(0.18)).frame(width: 1.5, height: drop.2)
+                    .rotationEffect(.degrees(18)).position(x: w * drop.0, y: h * drop.1 + dy)
             }
         }
     }
 
     private func ghostWispsLayer(w: CGFloat, h: CGFloat, dx: CGFloat, dy: CGFloat) -> some View {
-        let x1: CGFloat = isMediumLayout ? 0.64 : 0.84
-        let x2: CGFloat = isMediumLayout ? 0.93 : 0.18
-        return ZStack {
-            Circle()
-                .fill(sparkColor.opacity(0.22))
-                .frame(width: 12, height: 12)
-                .blur(radius: 2)
-                .position(x: w * x1 + dx, y: h * 0.24 + dy)
-            Circle()
-                .fill(sparkColor.opacity(0.18))
-                .frame(width: 9, height: 9)
-                .blur(radius: 1.5)
-                .position(x: w * x2 - dx, y: h * 0.64 - dy)
+        ZStack {
+            Circle().fill(sparkColor.opacity(0.22)).frame(width: 12, height: 12).blur(radius: 2)
+                .position(x: w * (isMediumLayout ? 0.64 : 0.84) + dx, y: h * 0.24 + dy)
+            Circle().fill(sparkColor.opacity(0.18)).frame(width: 9, height: 9).blur(radius: 1.5)
+                .position(x: w * (isMediumLayout ? 0.93 : 0.18) - dx, y: h * 0.64 - dy)
         }
     }
 }

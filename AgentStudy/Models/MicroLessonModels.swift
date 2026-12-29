@@ -339,10 +339,11 @@ public struct LessonChallenge: Codable, Hashable, Sendable {
     public let coaching: CoachingFeedback
     public let template: ExerciseTemplateKind?
     public let exercisePayload: ExerciseTemplatePayload?
+    public let remediationDistractors: [String]?
 
     private enum CodingKeys: String, CodingKey {
         case archetype, instruction, items, correctItemIDs, requiresExactOrder
-        case successCelebration, coaching, template, exercisePayload
+        case successCelebration, coaching, template, exercisePayload, remediationDistractors
     }
 
     public init(
@@ -350,12 +351,13 @@ public struct LessonChallenge: Codable, Hashable, Sendable {
         correctItemIDs: [String], requiresExactOrder: Bool,
         successCelebration: String, coaching: CoachingFeedback,
         template: ExerciseTemplateKind? = nil,
-        exercisePayload: ExerciseTemplatePayload? = nil
+        exercisePayload: ExerciseTemplatePayload? = nil,
+        remediationDistractors: [String]? = nil
     ) {
         self.archetype = archetype; self.instruction = instruction; self.items = items
         self.correctItemIDs = correctItemIDs; self.requiresExactOrder = requiresExactOrder
         self.successCelebration = successCelebration; self.coaching = coaching
-        self.template = template; self.exercisePayload = exercisePayload
+        self.template = template; self.exercisePayload = exercisePayload; self.remediationDistractors = remediationDistractors
     }
 
     public init(from decoder: Decoder) throws {
@@ -369,6 +371,7 @@ public struct LessonChallenge: Codable, Hashable, Sendable {
         coaching = try c.decode(CoachingFeedback.self, forKey: .coaching)
         template = try c.decodeIfPresent(ExerciseTemplateKind.self, forKey: .template)
         exercisePayload = try c.decodeIfPresent(ExerciseTemplatePayload.self, forKey: .exercisePayload)
+        remediationDistractors = try c.decodeIfPresent([String].self, forKey: .remediationDistractors)
     }
 
     /// Returns explicit `template` when authored, or deterministically maps from legacy `archetype`.

@@ -31,10 +31,12 @@ public struct KnowledgeLinkGraph: Sendable {
         allChapters: [ChapterIndexEntry],
         allCards: [VaultCardCatalogEntry],
         notes: [PersonalNote],
-        limitPerKind: Int = 5
+        limitPerKind: Int = 5,
+        allowedCardNumbers: Set<Int>? = nil
     ) -> KnowledgeLinkBundle {
         let limit = max(0, limitPerKind)
         guard limit > 0 else { return .empty }
+        let eligibleCards = allowedCardNumbers.map { allowed in allCards.filter { allowed.contains($0.cardNumber) } } ?? allCards
         let sourceTags = normalizedTokens(card.card.tags + [card.card.title, card.chapterTitle])
 
         let chapters = rankedChapters(allChapters, limit: limit, excludingID: nil) { chapter in
@@ -46,7 +48,7 @@ public struct KnowledgeLinkGraph: Sendable {
             return score + tokenOverlapScore(sourceTags, normalizedTokens(chapter.keywords + [chapter.title, chapter.vaultCardTitle]))
         }
 
-        let cards = rankedCards(allCards, limit: limit, excludingNumber: card.cardNumber) { candidate in
+        let cards = rankedCards(eligibleCards, limit: limit, excludingNumber: card.cardNumber) { candidate in
             var score = 0
             if candidate.pillar == card.pillar {
                 score += 30 + (abs(candidate.cardNumber - card.cardNumber) == 1 ? 15 : 0)
@@ -69,10 +71,12 @@ public struct KnowledgeLinkGraph: Sendable {
         allChapters: [ChapterIndexEntry],
         allCards: [VaultCardCatalogEntry],
         notes: [PersonalNote],
-        limitPerKind: Int = 5
+        limitPerKind: Int = 5,
+        allowedCardNumbers: Set<Int>? = nil
     ) -> KnowledgeLinkBundle {
         let limit = max(0, limitPerKind)
         guard limit > 0 else { return .empty }
+        let eligibleCards = allowedCardNumbers.map { allowed in allCards.filter { allowed.contains($0.cardNumber) } } ?? allCards
         let noteTokens = normalizedTokens(note.tags + [note.title])
         let noteSearchable = note.searchableText
 
@@ -85,7 +89,7 @@ public struct KnowledgeLinkGraph: Sendable {
             return score + tokenOverlapScore(noteTokens, chapterTokens) + mentionBonus(in: noteSearchable, keywords: normalizedTokens(chapter.keywords))
         }
 
-        let cards = rankedCards(allCards, limit: limit, excludingNumber: nil) { card in
+        let cards = rankedCards(eligibleCards, limit: limit, excludingNumber: nil) { card in
             var score = 0
             if note.linkedCardNumber == card.cardNumber { score += 100 }
             if note.linkedChapterID == card.chapterID { score += 90 }
@@ -111,10 +115,12 @@ public struct KnowledgeLinkGraph: Sendable {
         allChapters: [ChapterIndexEntry],
         allCards: [VaultCardCatalogEntry],
         notes: [PersonalNote],
-        limitPerKind: Int = 5
+        limitPerKind: Int = 5,
+        allowedCardNumbers: Set<Int>? = nil
     ) -> KnowledgeLinkBundle {
         let limit = max(0, limitPerKind)
         guard limit > 0 else { return .empty }
+        let eligibleCards = allowedCardNumbers.map { allowed in allCards.filter { allowed.contains($0.cardNumber) } } ?? allCards
         let chapterTokens = normalizedTokens(chapter.keywords + [chapter.title, chapter.vaultCardTitle])
 
         let peerChapters = rankedChapters(allChapters, limit: limit, excludingID: chapter.id) { candidate in
@@ -125,7 +131,7 @@ public struct KnowledgeLinkGraph: Sendable {
             return score + tokenOverlapScore(chapterTokens, normalizedTokens(candidate.keywords + [candidate.title]))
         }
 
-        let cards = rankedCards(allCards, limit: limit, excludingNumber: nil) { card in
+        let cards = rankedCards(eligibleCards, limit: limit, excludingNumber: nil) { card in
             var score = 0
             if card.chapterID == chapter.id || card.cardNumber == chapter.vaultCardNumber { score += 100 }
             if card.pillar == chapter.pillar { score += 30 }

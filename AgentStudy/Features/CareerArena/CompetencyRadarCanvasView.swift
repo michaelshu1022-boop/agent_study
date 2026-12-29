@@ -10,6 +10,7 @@ public struct CompetencyRadarCanvasView: View {
     private let onJumpToWeakestPillar: @MainActor (PillarID) -> Void
 
     @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.accessibilityDifferentiateWithoutColor) private var differentiateWithoutColor
     @State private var isSelfAuditSheetPresented = false
@@ -38,7 +39,7 @@ public struct CompetencyRadarCanvasView: View {
                 .presentationDetents([.medium, .large])
                 .presentationDragIndicator(.visible)
         }
-        .sensoryFeedback(.selection, trigger: primaryTriggerCount)
+        .appSensoryFeedback(.selection, trigger: primaryTriggerCount)
     }
 
     private var onTerracottaForeground: Color {
@@ -136,16 +137,20 @@ public struct CompetencyRadarCanvasView: View {
                     }
                 }
 
-                radarCanvas
-                    .frame(maxWidth: .infinity)
-                    .frame(height: 288)
-                    .accessibilityElement(children: .ignore)
-                    .accessibilityLabel("能力维度评估图，当前等级 \(report.level.code) \(report.level.chineseTitle)")
-                    .accessibilityValue(radarAccessibilitySummary)
+                if dynamicTypeSize >= .xxLarge {
+                    accessibleBreakdownList
+                } else {
+                    radarCanvas
+                        .frame(maxWidth: .infinity)
+                        .frame(height: 288)
+                        .accessibilityElement(children: .ignore)
+                        .accessibilityLabel("能力维度评估图，当前等级 \(report.level.code) \(report.level.chineseTitle)")
+                        .accessibilityValue(radarAccessibilitySummary)
+                }
 
                 highlightStrip
 
-                if differentiateWithoutColor {
+                if differentiateWithoutColor && dynamicTypeSize < .xxLarge {
                     numericReadoutGrid
                 }
             }
@@ -166,7 +171,9 @@ public struct CompetencyRadarCanvasView: View {
             guard count >= 3, size.width > 40, size.height > 40 else { return }
 
             let center = CGPoint(x: size.width * 0.5, y: size.height * 0.5)
-            let radius = max(24, min(size.width, size.height) * 0.31)
+            let radius = size.width < 320
+                ? max(24, min(size.width * 0.24, size.height * 0.30))
+                : max(24, min(size.width, size.height) * 0.31)
             let stepAngle = (Double.pi * 2.0) / Double(count)
 
             func point(at index: Int, fraction: Double) -> CGPoint {
@@ -216,10 +223,53 @@ public struct CompetencyRadarCanvasView: View {
                 let tagText = Text("\(shortRadarLabel(for: axis.pillar)) \(axis.percentage)%")
                     .font(SharedTypography.footnote.weight(.medium))
                     .foregroundStyle(axis.pillar == weakest ? labelPrimary : labelSecondary)
-                context.draw(context.resolve(tagText), at: point(at: idx, fraction: 1.28), anchor: .center)
+                let resolved = context.resolve(tagText)
+                let textSize = resolved.measure(in: size)
+                let rawPoint = point(at: idx, fraction: 1.28)
+                let minX = textSize.width * 0.5 + 4
+                let maxX = max(minX, size.width - textSize.width * 0.5 - 4)
+                let minY = textSize.height * 0.5 + 4
+                let maxY = max(minY, size.height - textSize.height * 0.5 - 4)
+                let drawPoint = CGPoint(
+                    x: min(max(rawPoint.x, minX), maxX),
+                    y: min(max(rawPoint.y, minY), maxY)
+                )
+                context.draw(resolved, at: drawPoint, anchor: .center)
             }
         }
         .animation(SharedDesignTokens.standardSpring(reduceMotion: reduceMotion), value: report)
+    }
+
+    private var accessibleBreakdownList: some View {
+        let weakest = report.weakestPillar
+        return VStack(alignment: .leading, spacing: SharedDesignTokens.Space.xs8) {
+            ForEach(report.axes) { axis in
+                let barColor = axis.pillar == weakest ? SharedDesignTokens.statusWarning : SharedDesignTokens.accentTerracotta
+                VStack(alignment: .leading, spacing: SharedDesignTokens.Space.xxs4) {
+                    HStack(spacing: SharedDesignTokens.Space.xs8) {
+                        Text(shortRadarLabel(for: axis.pillar))
+                            .font(.system(.subheadline, design: .rounded).weight(.semibold))
+                            .foregroundStyle(SharedDesignTokens.inkPrimary)
+                            .fixedSize(horizontal: false, vertical: true)
+                        Spacer(minLength: SharedDesignTokens.Space.xs8)
+                        Text("\(axis.percentage)% · \(axis.completedLessons)/\(axis.totalLessons)")
+                            .font(SharedTypography.protocolBadge)
+                            .monospacedDigit()
+                            .foregroundStyle(SharedDesignTokens.inkPrimary)
+                    }
+                    ZStack(alignment: .leading) {
+                        Capsule().fill(SharedDesignTokens.surfaceInset)
+                        Rectangle()
+                            .fill(barColor)
+                            .scaleEffect(x: max(axis.normalizedScore > 0 ? 0.04 : 0, axis.normalizedScore), y: 1, anchor: .leading)
+                            .clipShape(Capsule())
+                    }
+                    .frame(height: 6)
+                }
+                .accessibilityElement(children: .combine)
+                .accessibilityLabel("\(axis.pillar.shortTitle)，掌握度 \(axis.percentage)%，已完成 \(axis.completedLessons) 节，共 \(axis.totalLessons) 节")
+            }
+        }
     }
 
     private var highlightStrip: some View {

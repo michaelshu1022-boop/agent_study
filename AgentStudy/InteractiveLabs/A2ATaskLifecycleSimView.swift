@@ -38,9 +38,9 @@ public struct A2ATaskLifecycleSimView: View {
             wireHistoryDisclosure(accent: palette.accent)
             agentCardDisclosure(accent: palette.accent)
         }
-        .sensoryFeedback(.selection, trigger: selectionHapticCount)
-        .sensoryFeedback(.success, trigger: successHapticCount)
-        .sensoryFeedback(.warning, trigger: warningHapticCount)
+        .appSensoryFeedback(.selection, trigger: selectionHapticCount)
+        .appSensoryFeedback(.success, trigger: successHapticCount)
+        .appSensoryFeedback(.warning, trigger: warningHapticCount)
         .onDisappear { cancelBounceAnimation() }
     }
 

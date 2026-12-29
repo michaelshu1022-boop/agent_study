@@ -44,8 +44,8 @@ public struct ToxicSchemaAuditorLabView: View {
             primarySubmitButton
             hintDisclosure(scenario: scenario, accent: palette.accent)
         }
-        .sensoryFeedback(.selection, trigger: selectedScenarioID)
-        .sensoryFeedback(.selection, trigger: selectedLineIDs)
+        .appSensoryFeedback(.selection, trigger: selectedScenarioID)
+        .appSensoryFeedback(.selection, trigger: selectedLineIDs)
         .sheet(item: $evaluationResult) { result in
             CoachingFeedbackSheetView(
                 result: result,

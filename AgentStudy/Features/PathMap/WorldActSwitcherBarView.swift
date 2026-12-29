@@ -86,7 +86,7 @@ internal struct WorldActSwitcherBarView: View {
         }
         .presentationDetents([.large])
         .presentationDragIndicator(.visible)
-        .sensoryFeedback(.selection, trigger: activePillar)
+        .appSensoryFeedback(.selection, trigger: activePillar)
     }
 
     private var roadmapDirectoryHeader: some View {

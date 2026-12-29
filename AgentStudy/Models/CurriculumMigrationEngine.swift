@@ -307,7 +307,8 @@ public enum CurriculumMigrationEngine: Sendable {
             weekendShieldSnooze: snapshot.weekendShieldSnooze, careerSelfAuditIDs: snapshot.careerSelfAuditIDs,
             learnerProfile: snapshot.learnerProfile, skillMasteryStates: snapshot.skillMasteryStates,
             attemptRecords: snapshot.attemptRecords, skippedUnitPillars: snapshot.skippedUnitPillars,
-            unitExamScores: snapshot.unitExamScores, completedCapstoneChecks: snapshot.completedCapstoneChecks
+            unitExamScores: snapshot.unitExamScores, completedCapstoneChecks: snapshot.completedCapstoneChecks,
+            completedLabIDs: snapshot.completedLabIDs
         )
     }
 
@@ -331,7 +332,8 @@ public enum CurriculumMigrationEngine: Sendable {
             skillMasteryStates: migrateV4SkillMasteryStatesToV5(snapshot.skillMasteryStates),
             attemptRecords: migrateV4AttemptRecordsToV5(snapshot.attemptRecords),
             skippedUnitPillars: snapshot.skippedUnitPillars, unitExamScores: snapshot.unitExamScores,
-            completedCapstoneChecks: migrateCapstoneChecks(snapshot.completedCapstoneChecks)
+            completedCapstoneChecks: migrateCapstoneChecks(snapshot.completedCapstoneChecks),
+            completedLabIDs: snapshot.completedLabIDs
         )
     }
 
@@ -357,10 +359,15 @@ public enum CurriculumMigrationEngine: Sendable {
         for (cardNumber, collectionIDs) in snapshot.savedCardCollections where cardNumber > 0 && !collectionIDs.isEmpty {
             migratedCollections[cardTransform(cardNumber), default: []].formUnion(collectionIDs)
         }
+        var migratedChecklists: [Int: Set<Int>] = [:]
+        for (cardNumber, indices) in snapshot.cardChecklistProgress where cardNumber > 0 && !indices.isEmpty {
+            migratedChecklists[cardTransform(cardNumber), default: []].formUnion(indices)
+        }
         return PersonalNotesSnapshot(
             schemaVersion: PersonalNotesSnapshot.currentSchemaVersion,
             notes: migratedNotes, collections: snapshot.collections,
-            savedCardCollections: migratedCollections, updatedAt: snapshot.updatedAt
+            savedCardCollections: migratedCollections,
+            cardChecklistProgress: migratedChecklists, updatedAt: snapshot.updatedAt
         )
     }
 

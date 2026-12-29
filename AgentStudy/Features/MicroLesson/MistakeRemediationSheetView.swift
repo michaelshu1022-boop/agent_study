@@ -37,6 +37,7 @@ public struct MistakeRemediationSheetView: View {
     }
 
     public var body: some View {
+        let expectedCorrectIndex = remediationCase.verificationPrompt.correctIndex
         ScrollViewReader { proxy in
             ScrollView {
                 VStack(alignment: .leading, spacing: SharedDesignTokens.Space.sm16) {
@@ -54,10 +55,10 @@ public struct MistakeRemediationSheetView: View {
             .presentationDragIndicator(.visible)
             .presentationCornerRadius(SharedDesignTokens.Radius.card)
             .presentationBackground(SharedDesignTokens.canvasPrimary)
-            .sensoryFeedback(.selection, trigger: hapticToken)
-            .sensoryFeedback(trigger: selectedOptionIndex) { _, newIndex in
+            .appSensoryFeedback(.selection, trigger: hapticToken)
+            .appSensoryFeedback(trigger: selectedOptionIndex) { _, newIndex in
                 guard let newIndex else { return nil }
-                return newIndex == remediationCase.verificationPrompt.correctIndex ? .success : .warning
+                return newIndex == expectedCorrectIndex ? .success : .warning
             }
             .onChange(of: remediationCase.id) { _, newID in
                 selectedOptionIndex = nil
@@ -404,11 +405,15 @@ internal enum LessonMissedReviewBuilder: Sendable {
         let matched = bundledFlashcards.first { $0.pillar == lesson.pillar && $0.chapterCode == lesson.code }
         let cardID = matched?.id ?? lesson.fsrsSeed.cardId
         let qc = lesson.quickCheck
+        let retrySeed = LessonExerciseRandomizer.sessionSeed(lessonID: lesson.id, attemptCount: 1) &+ 73
+        let displayOrder = LessonExerciseRandomizer.seededShuffle(Array(qc.options.indices), seed: retrySeed)
+        let shuffledOptions = displayOrder.map { qc.options[$0] }
+        let remappedCorrect = displayOrder.firstIndex(of: qc.correctIndex) ?? 0
         let verification = RemediationVerificationPrompt(
             id: "retry-qc-\(lesson.id)",
             prompt: qc.prompt,
-            options: qc.options,
-            correctIndex: qc.correctIndex,
+            options: shuffledOptions,
+            correctIndex: remappedCorrect,
             explanation: qc.explanation
         )
         return MistakeRemediationCase(
@@ -433,42 +438,11 @@ internal enum LessonMissedReviewBuilder: Sendable {
         bundledFlashcards: [FlashcardItem],
         avoidQuickCheckPrompt: Bool
     ) -> MistakeRemediationCase {
-        let base = MistakeRemediationEngine.buildCase(
-            lesson: lesson, evaluation: evaluation, bundledFlashcards: bundledFlashcards
-        )
-        guard avoidQuickCheckPrompt, base.verificationPrompt.prompt == lesson.quickCheck.prompt else {
-            return base
-        }
-        let promptText = lesson.fsrsSeed.frontPrompt.isEmpty
-            ? "关于「\(lesson.vaultCard.title)」，下面哪项工程做法最稳妥？" : lesson.fsrsSeed.frontPrompt
-        let correctText = lesson.vaultCard.productionChecklist.first
-            ?? (lesson.fsrsSeed.backAnswer.isEmpty ? lesson.challenge.coaching.mantra : lesson.fsrsSeed.backAnswer)
-        let correctIDs = Set(lesson.challenge.correctItemIDs)
-        var distractors = lesson.challenge.items
-            .filter { !correctIDs.contains($0.id) }
-            .map { $0.label.trimmingCharacters(in: .whitespacesAndNewlines) }
-            .filter { !$0.isEmpty && $0 != correctText }
-        let fallbacks = [
-            "不做边界校验与状态隔离，完全寄希望于模型在多轮对话中自行纠错",
-            "只在系统提示词末尾补充口头提醒，省略程序级的结构校验与护栏"
-        ]
-        for fallback in fallbacks where distractors.count < 2 && fallback != correctText {
-            distractors.append(fallback)
-        }
-        let options = [distractors[0], correctText, distractors[1]]
-        let verification = RemediationVerificationPrompt(
-            id: "retry-ch-\(lesson.id)",
-            prompt: promptText,
-            options: options,
-            correctIndex: 1,
-            explanation: lesson.challenge.coaching.mantra
-        )
-        return MistakeRemediationCase(
-            id: base.id, pillar: base.pillar, chapterID: base.chapterID, chapterCode: base.chapterCode,
-            lessonTitle: base.lessonTitle, knowledgePointTitle: base.knowledgePointTitle,
-            errorReason: base.errorReason, engineeringImpact: base.engineeringImpact,
-            coreTakeaway: base.coreTakeaway, verificationPrompt: verification,
-            fsrsCardID: base.fsrsCardID, vaultCardNumber: base.vaultCardNumber
+        _ = avoidQuickCheckPrompt
+        return MistakeRemediationEngine.buildCase(
+            lesson: lesson,
+            evaluation: evaluation,
+            bundledFlashcards: bundledFlashcards
         )
     }
 }

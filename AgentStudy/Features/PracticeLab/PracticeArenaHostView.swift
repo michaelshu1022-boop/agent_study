@@ -45,7 +45,7 @@ public struct PracticeArenaHostView: View {
             .scrollIndicators(.hidden)
         }
         .adaptiveNavigationBarHidden()
-        .sensoryFeedback(.selection, trigger: selectedLab)
+        .appSensoryFeedback(.selection, trigger: selectedLab)
         .onAppear {
             applyPendingLabRequestIfNeeded()
             applyInitialRecommendationIfNeeded()
@@ -58,6 +58,7 @@ public struct PracticeArenaHostView: View {
                 selectedLab: selectedLab,
                 recommendedLab: PracticeLabKind.recommended(for: pillar),
                 activePillar: pillar,
+                completedLabIDs: appState.completedLabIDs,
                 onSelect: { selectLab($0) }
             )
         }
@@ -151,48 +152,49 @@ public struct PracticeArenaHostView: View {
     @ViewBuilder
     private var activeLabStage: some View {
         let store = appState
-        switch selectedLab {
+        let lab = selectedLab
+        switch lab {
         case .contextBudgetGame:
             ContextBudgetGameView(
-                onDrillPassed: { Task { @MainActor in await store.recordFaultDrillCompletion() } }
+                onDrillPassed: { Task { @MainActor in await store.recordInteractiveLabCompletion(labID: lab.rawValue, pillar: lab.primaryPillar) } }
             )
         case .reflectionForgeGame:
             ReflectionForgeGameView(
-                onDrillPassed: { Task { @MainActor in await store.recordFaultDrillCompletion() } }
+                onDrillPassed: { Task { @MainActor in await store.recordInteractiveLabCompletion(labID: lab.rawValue, pillar: lab.primaryPillar) } }
             )
         case .errorTriageGame:
             ErrorTriageGameView(
-                onDrillPassed: { Task { @MainActor in await store.recordFaultDrillCompletion() } }
+                onDrillPassed: { Task { @MainActor in await store.recordInteractiveLabCompletion(labID: lab.rawValue, pillar: lab.primaryPillar) } }
             )
         case .toxicSchemaAuditor:
             ToxicSchemaAuditorLabView(
                 scenarios: InteractiveLabFixtures.toxicScenarios
                     + ProductionFrameworkGuardEngine.frameworkToxicScenarios,
-                onDrillPassed: { Task { @MainActor in await store.recordFaultDrillCompletion() } }
+                onDrillPassed: { Task { @MainActor in await store.recordInteractiveLabCompletion(labID: lab.rawValue, pillar: lab.primaryPillar) } }
             )
         case .packetCapsuleAssembler:
             PacketCapsuleAssemblerView(
                 scenarios: InteractiveLabFixtures.capsuleScenarios
                     + ProductionFrameworkGuardEngine.frameworkCapsuleScenarios,
-                onDrillPassed: { Task { @MainActor in await store.recordFaultDrillCompletion() } }
+                onDrillPassed: { Task { @MainActor in await store.recordInteractiveLabCompletion(labID: lab.rawValue, pillar: lab.primaryPillar) } }
             )
         case .a2aTaskLifecycle:
             A2ATaskLifecycleSimView(
-                onDrillPassed: { Task { @MainActor in await store.recordFaultDrillCompletion() } }
+                onDrillPassed: { Task { @MainActor in await store.recordInteractiveLabCompletion(labID: lab.rawValue, pillar: lab.primaryPillar) } }
             )
         case .harnessTraceScrubber:
             HarnessTraceScrubberLabView(
-                onDrillPassed: { Task { @MainActor in await store.recordFaultDrillCompletion() } }
+                onDrillPassed: { Task { @MainActor in await store.recordInteractiveLabCompletion(labID: lab.rawValue, pillar: lab.primaryPillar) } }
             )
         case .agentParadigmLab:
             AgentParadigmLabView(
-                onDrillPassed: { Task { @MainActor in await store.recordFaultDrillCompletion() } }
+                onDrillPassed: { Task { @MainActor in await store.recordInteractiveLabCompletion(labID: lab.rawValue, pillar: lab.primaryPillar) } }
             )
         case .incidentReplayDesk:
             IncidentReplayLabView(
                 initialUntimedMode: store.untimedFaultDrillMode,
                 onUntimedModeChanged: { store.setUntimedFaultDrillMode($0) },
-                onDrillPassed: { Task { @MainActor in await store.recordFaultDrillCompletion() } }
+                onDrillPassed: { Task { @MainActor in await store.recordInteractiveLabCompletion(labID: lab.rawValue, pillar: lab.primaryPillar) } }
             )
         }
     }

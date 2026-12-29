@@ -215,7 +215,7 @@ public struct BuildProjectDetailView: View {
             .overlay { rowShape.strokeBorder(borderColor, lineWidth: isChecked ? 1.5 : 1) }
             .contentShape(.rect)
         }
-        .buttonStyle(TactilePressButtonStyle()).sensoryFeedback(.selection, trigger: isChecked)
+        .buttonStyle(TactilePressButtonStyle()).appSensoryFeedback(.selection, trigger: isChecked)
         .accessibilityLabel("\(item.title)，\(roleTag)项，\(item.verificationHint)")
         .accessibilityValue(isChecked ? "已通过" : "未完成")
         .accessibilityHint("轻点切换该验收项的完成状态")

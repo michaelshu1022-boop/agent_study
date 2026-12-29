@@ -41,8 +41,8 @@ public struct PacketCapsuleAssemblerView: View {
             primarySubmitButton(expectedCount: scenario.correctCapsuleIDs.count)
             hintDisclosure(scenario: scenario, accent: palette.accent)
         }
-        .sensoryFeedback(.selection, trigger: selectedScenarioID)
-        .sensoryFeedback(.selection, trigger: assembledIDs)
+        .appSensoryFeedback(.selection, trigger: selectedScenarioID)
+        .appSensoryFeedback(.selection, trigger: assembledIDs)
         .sheet(item: $evaluationResult) { result in
             CoachingFeedbackSheetView(
                 result: result,

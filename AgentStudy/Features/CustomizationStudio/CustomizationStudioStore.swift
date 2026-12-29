@@ -126,25 +126,29 @@ public final class CustomizationStudioStore {
     }
 
     public var activePreviewMood: PandaStreakMood {
-        isAutoFollowMood ? resolvedAutoMood : selectedPreviewMood
+        selectedPreviewMood
+    }
+
+    private var isPreviewingLiveAutoMood: Bool {
+        isAutoFollowMood && selectedPreviewMood == resolvedAutoMood
     }
 
     public var previewStreakDays: Int {
-        if isAutoFollowMood {
+        if isPreviewingLiveAutoMood {
             return previewSnapshot.streakDays
         }
         return selectedPreviewMood.sampleStreakDays
     }
 
     public var previewMissedDays: Int {
-        if isAutoFollowMood {
+        if isPreviewingLiveAutoMood {
             return PandaStreakMood.missedDays(from: previewSnapshot.lastStudyDayKey, at: .now)
         }
         return selectedPreviewMood.sampleMissedDays
     }
 
     public var previewPreviousStreak: Int {
-        if isAutoFollowMood {
+        if isPreviewingLiveAutoMood {
             return previewSnapshot.previousStreakBeforeBreak
         }
         if selectedPreviewMood == .streakBroken {
@@ -206,13 +210,15 @@ public final class CustomizationStudioStore {
 
     public func selectPreviewMood(_ mood: PandaStreakMood) {
         selectedPreviewMood = mood
-        isAutoFollowMood = false
-        draftPreference.previewMoodOverride = mood
         selectedMotionAsset = Self.motionAsset(for: mood)
         motionReplayTick += 1
         moodPulseTick += 1
         selectionFeedbackTick += 1
-        saveStatusCaption = "已固定小组件表情为「\(mood.displayName)」，待同步"
+        if isAutoFollowMood {
+            saveStatusCaption = "正在预览「\(mood.displayName)」（桌面仍自动跟随真实连胜）"
+        } else {
+            saveStatusCaption = "已选定固定表情「\(mood.displayName)」，待同步"
+        }
     }
 
     public func cyclePreviewMood() {
@@ -264,7 +270,7 @@ public final class CustomizationStudioStore {
         selectionFeedbackTick += 1
         saveStatusCaption = "已切换灵动岛场景为「\(FloatingStudyCapsuleSession.workflowDisplayTitle(for: workflow))」，待同步"
         if let active = activeCapsuleSession {
-            activeCapsuleSession = FloatingStudyCapsuleSession(
+            let updatedSession = FloatingStudyCapsuleSession(
                 sessionID: active.sessionID,
                 pillar: effectivePillar,
                 workflow: workflow,
@@ -274,8 +280,14 @@ public final class CustomizationStudioStore {
                 totalSteps: active.totalSteps,
                 endDate: active.endDate,
                 isPaused: active.isPaused,
-                statusCaption: active.statusCaption
+                statusCaption: active.statusCaption,
+                showTimer: draftPreference.showTimerInIsland
             )
+            activeCapsuleSession = updatedSession
+            let service = syncService
+            Task {
+                _ = await service.startOrUpdateLiveActivity(for: updatedSession)
+            }
         }
     }
 
@@ -288,6 +300,15 @@ public final class CustomizationStudioStore {
     public func markPreferenceEdited() {
         selectionFeedbackTick += 1
         saveStatusCaption = "设置已更新，点击底部按钮同步生效"
+        if var active = activeCapsuleSession, active.showTimer != draftPreference.showTimerInIsland {
+            active.showTimer = draftPreference.showTimerInIsland
+            activeCapsuleSession = active
+            let updatedSession = active
+            let service = syncService
+            Task {
+                _ = await service.startOrUpdateLiveActivity(for: updatedSession)
+            }
+        }
     }
 
     @discardableResult
@@ -304,7 +325,9 @@ public final class CustomizationStudioStore {
             forceReload: true
         )
 
-        if let session = activeCapsuleSession {
+        if var session = activeCapsuleSession {
+            session.showTimer = draftPreference.showTimerInIsland
+            activeCapsuleSession = session
             _ = await syncService.startOrUpdateLiveActivity(for: session)
         }
 
@@ -317,7 +340,7 @@ public final class CustomizationStudioStore {
                 saveStatusCaption = "已同步到小组件（固定：\(selectedPreviewMood.displayName)）"
             }
         } else {
-            saveStatusCaption = "当前暂无法同步到小组件，设置已在应用内保存"
+            saveStatusCaption = "同步到小组件失败，未写入共享容器，请检查权限或稍后重试"
         }
         return synced
     }
@@ -326,7 +349,7 @@ public final class CustomizationStudioStore {
         let session = makeSampleCapsuleSession(now: now)
         activeCapsuleSession = session
         selectionFeedbackTick += 1
-        saveStatusCaption = "已开启学习悬浮窗预览"
+        saveStatusCaption = topLevelMode == .dynamicIsland ? "已启动灵动岛预览" : "已开启学习悬浮窗预览"
         let service = syncService
         Task {
             _ = await service.startOrUpdateLiveActivity(for: session)
@@ -358,9 +381,20 @@ public final class CustomizationStudioStore {
     public func dismissCapsuleSession() {
         activeCapsuleSession = nil
         selectionFeedbackTick += 1
+        saveStatusCaption = "已关闭实时预览"
         let service = syncService
         Task {
-            await service.endAllLiveActivities()
+            await service.endLiveActivities(sessionIDPrefix: "studio-capsule-")
+        }
+    }
+
+    public func dismissStudioPreviewSessionIfNeeded() {
+        if activeCapsuleSession?.sessionID.hasPrefix("studio-capsule-") == true {
+            activeCapsuleSession = nil
+        }
+        let service = syncService
+        Task {
+            await service.endLiveActivities(sessionIDPrefix: "studio-capsule-")
         }
     }
 
@@ -381,7 +415,8 @@ public final class CustomizationStudioStore {
             totalSteps: 5,
             endDate: now.addingTimeInterval(240),
             isPaused: false,
-            statusCaption: "学习进行中"
+            statusCaption: "学习进行中",
+            showTimer: draftPreference.showTimerInIsland
         )
     }
 }

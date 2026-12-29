@@ -12,6 +12,7 @@ public struct ParamGuardSimulatorView: View {
     private let enabledToggles: Set<String>
     private let accentColor: Color
     private let isLocked: Bool
+    private let hasSubmitted: Bool
     private let onUpdateSlider: @MainActor (String, Double) -> Void
     private let onToggleGuard: @MainActor (String) -> Void
 
@@ -22,6 +23,7 @@ public struct ParamGuardSimulatorView: View {
         enabledToggles: Set<String>,
         accentColor: Color,
         isLocked: Bool,
+        hasSubmitted: Bool = false,
         onUpdateSlider: @escaping @MainActor (String, Double) -> Void,
         onToggleGuard: @escaping @MainActor (String) -> Void
     ) {
@@ -31,6 +33,7 @@ public struct ParamGuardSimulatorView: View {
         self.enabledToggles = enabledToggles
         self.accentColor = accentColor
         self.isLocked = isLocked
+        self.hasSubmitted = hasSubmitted
         self.onUpdateSlider = onUpdateSlider
         self.onToggleGuard = onToggleGuard
     }
@@ -42,8 +45,7 @@ public struct ParamGuardSimulatorView: View {
             if !payload.sliders.isEmpty { slidersSection }
             if !payload.toggles.isEmpty { togglesSection }
         }
-        .sensoryFeedback(.success, trigger: allRulesPass) { _, newValue in newValue }
-        .sensoryFeedback(.selection, trigger: enabledToggles)
+        .appSensoryFeedback(.selection, trigger: enabledToggles)
     }
 
     private var totalRuleCount: Int { payload.sliders.count + payload.toggles.count }
@@ -54,9 +56,20 @@ public struct ParamGuardSimulatorView: View {
         return passedSliders + passedToggles
     }
 
+    private var adjustedCount: Int {
+        let adjustedSliders = payload.sliders.filter {
+            abs(currentValue(for: $0) - $0.initialValue) > max($0.step * 0.25, 1e-6)
+        }.count
+        let adjustedToggles = payload.toggles.filter {
+            enabledToggles.contains($0.id) != $0.initialOn
+        }.count
+        return adjustedSliders + adjustedToggles
+    }
+
     private var remainingRuleCount: Int { max(0, totalRuleCount - passedRuleCount) }
     private var allRulesPass: Bool { totalRuleCount > 0 && remainingRuleCount == 0 }
     private var readinessFraction: Double { totalRuleCount > 0 ? Double(passedRuleCount) / Double(totalRuleCount) : 0 }
+    private var adjustedFraction: Double { totalRuleCount > 0 ? Double(adjustedCount) / Double(totalRuleCount) : 0 }
 
     private var headerSection: some View {
         VStack(alignment: .leading, spacing: SharedDesignTokens.Space.xs8) {
@@ -83,11 +96,26 @@ public struct ParamGuardSimulatorView: View {
 
     private var liveStatusReadoutCard: some View {
         let shape = RoundedRectangle(cornerRadius: SharedDesignTokens.Radius.card, style: .continuous)
-        let statusColor = allRulesPass ? SharedDesignTokens.statusVerified : SharedDesignTokens.statusWarning
-        let headline = allRulesPass ? "已达到安全通过阈值" : "待调优：还差 \(remainingRuleCount) 项指标"
-        let readoutCopy = allRulesPass ? payload.passReadout : payload.failReadout
-        let symbolName = allRulesPass ? "checkmark.shield.fill" : "gauge.with.dots.needle.33percent"
+        let statusColor: Color = hasSubmitted
+            ? (allRulesPass ? SharedDesignTokens.statusVerified : SharedDesignTokens.statusWarning)
+            : accentColor
+        let headline: String = hasSubmitted
+            ? (allRulesPass ? "已达到安全通过阈值" : "待调优：还差 \(remainingRuleCount) 项指标")
+            : "实时参数遥测"
+        let counterLabel: String = hasSubmitted
+            ? "\(passedRuleCount)/\(totalRuleCount)"
+            : "已调优 \(adjustedCount)/\(totalRuleCount) 项"
+        let readoutCopy: String = hasSubmitted
+            ? (allRulesPass ? payload.passReadout : payload.failReadout)
+            : "根据场景权衡调节参数与护栏开关，完成后点击底部按钮提交验证。"
+        let symbolName: String = hasSubmitted
+            ? (allRulesPass ? "checkmark.shield.fill" : "exclamationmark.triangle.fill")
+            : "gauge.with.dots.needle.33percent"
+        let meterFraction = hasSubmitted ? readinessFraction : adjustedFraction
         let strokeWidth: CGFloat = differentiateWithoutColor ? 2 : 1.5
+        let a11ySummary = hasSubmitted
+            ? "\(headline)，已完成 \(passedRuleCount) 项，共 \(totalRuleCount) 项。\(readoutCopy)"
+            : "\(headline)，\(counterLabel)。\(readoutCopy)"
 
         return VStack(alignment: .leading, spacing: SharedDesignTokens.Space.compact12) {
             HStack(alignment: .center, spacing: SharedDesignTokens.Space.xs8) {
@@ -100,9 +128,9 @@ public struct ParamGuardSimulatorView: View {
                     .foregroundStyle(SharedDesignTokens.inkPrimary)
                     .fixedSize(horizontal: false, vertical: true)
                 Spacer(minLength: SharedDesignTokens.Space.xs8)
-                Text("\(passedRuleCount)/\(totalRuleCount)")
+                Text(counterLabel)
                     .font(SharedTypography.protocolBadge.monospacedDigit())
-                    .foregroundStyle(statusColor)
+                    .foregroundStyle(hasSubmitted ? statusColor : SharedDesignTokens.inkSecondary)
                     .contentTransition(.numericText())
             }
 
@@ -114,7 +142,7 @@ public struct ParamGuardSimulatorView: View {
                     .fixedSize(horizontal: false, vertical: true)
             }
 
-            progressMeterBar(tint: statusColor)
+            progressMeterBar(fraction: meterFraction, tint: statusColor)
         }
         .padding(SharedDesignTokens.Space.sm16)
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -125,20 +153,20 @@ public struct ParamGuardSimulatorView: View {
             }
         }
         .overlay { shape.strokeBorder(statusColor.opacity(0.55), lineWidth: strokeWidth) }
-        .animation(SharedDesignTokens.snappySpring(reduceMotion: reduceMotion), value: passedRuleCount)
+        .animation(SharedDesignTokens.snappySpring(reduceMotion: reduceMotion), value: hasSubmitted ? passedRuleCount : adjustedCount)
         .accessibilityElement(children: .combine)
-        .accessibilityLabel("\(headline)，已完成 \(passedRuleCount) 项，共 \(totalRuleCount) 项。\(readoutCopy)")
+        .accessibilityLabel(a11ySummary)
     }
 
-    private func progressMeterBar(tint: Color) -> some View {
+    private func progressMeterBar(fraction: Double, tint: Color) -> some View {
         GeometryReader { proxy in
-            let fillWidth = max(0, proxy.size.width * readinessFraction)
+            let fillWidth = max(0, proxy.size.width * min(max(fraction, 0), 1))
             ZStack(alignment: .leading) {
                 Capsule().fill(SharedDesignTokens.surfaceInset)
                 Capsule()
                     .fill(tint)
                     .frame(width: fillWidth)
-                    .animation(SharedDesignTokens.standardSpring(reduceMotion: reduceMotion), value: readinessFraction)
+                    .animation(SharedDesignTokens.standardSpring(reduceMotion: reduceMotion), value: fraction)
             }
         }
         .frame(height: 10)
@@ -162,9 +190,15 @@ public struct ParamGuardSimulatorView: View {
         let safeStep = max(rule.step, 0.001)
         let safeUpper = max(rule.maxValue, rule.minValue + safeStep)
         let formattedCurrent = formatValue(current, step: safeStep, unit: rule.unit)
-        let zoneLabel = safeZoneLabel(for: rule, current: current)
-        let zoneTone: SemanticStatusTone = inTarget ? .verified : .warning
-        let zoneSymbol = inTarget ? "checkmark.circle.fill" : "exclamationmark.circle.fill"
+        let levelLabel = relativeLevelLabel(for: rule, current: current)
+        let badgeLabel = hasSubmitted ? safeZoneLabel(for: rule, current: current) : levelLabel
+        let badgeTone: SemanticStatusTone = hasSubmitted ? (inTarget ? .verified : .warning) : .neutral
+        let badgeSymbol = hasSubmitted
+            ? (inTarget ? "checkmark.circle.fill" : "exclamationmark.circle.fill")
+            : "dial.medium.fill"
+        let valueTint: Color = hasSubmitted
+            ? (inTarget ? SharedDesignTokens.statusVerified : SharedDesignTokens.statusWarning)
+            : accentColor
 
         return CraftSurfaceCardView(isInset: false) {
             VStack(alignment: .leading, spacing: SharedDesignTokens.Space.xs8) {
@@ -174,18 +208,20 @@ public struct ParamGuardSimulatorView: View {
                         .foregroundStyle(SharedDesignTokens.inkPrimary)
                         .fixedSize(horizontal: false, vertical: true)
                     Spacer(minLength: SharedDesignTokens.Space.xs8)
-                    SemanticStatusBadgeView(label: zoneLabel, tone: zoneTone, systemImage: zoneSymbol)
+                    SemanticStatusBadgeView(label: badgeLabel, tone: badgeTone, systemImage: badgeSymbol)
                 }
 
                 HStack(alignment: .firstTextBaseline, spacing: SharedDesignTokens.Space.xs8) {
                     Text(formattedCurrent)
                         .font(SharedTypography.protocolCode.weight(.semibold).monospacedDigit())
-                        .foregroundStyle(inTarget ? SharedDesignTokens.statusVerified : accentColor)
+                        .foregroundStyle(valueTint)
                         .contentTransition(.numericText())
                     Spacer(minLength: SharedDesignTokens.Space.xs8)
-                    Text("安全区间 \(formatValue(rule.targetMin, step: safeStep, unit: ""))–\(formatValue(rule.targetMax, step: safeStep, unit: rule.unit))")
-                        .font(SharedTypography.footnote.monospacedDigit())
-                        .foregroundStyle(SharedDesignTokens.inkSecondary)
+                    if hasSubmitted {
+                        Text("目标区间 \(formatValue(rule.targetMin, step: safeStep, unit: ""))–\(formatValue(rule.targetMax, step: safeStep, unit: rule.unit))")
+                            .font(SharedTypography.footnote.monospacedDigit())
+                            .foregroundStyle(SharedDesignTokens.inkSecondary)
+                    }
                 }
 
                 Slider(
@@ -193,10 +229,10 @@ public struct ParamGuardSimulatorView: View {
                     in: rule.minValue...safeUpper,
                     step: safeStep
                 )
-                .tint(inTarget ? SharedDesignTokens.statusVerified : accentColor)
+                .tint(hasSubmitted ? valueTint : accentColor)
                 .disabled(isLocked)
                 .accessibilityLabel(rule.label)
-                .accessibilityValue("\(formattedCurrent)，\(zoneLabel)")
+                .accessibilityValue("\(formattedCurrent)，\(badgeLabel)")
 
                 HStack {
                     Text(formatValue(rule.minValue, step: safeStep, unit: rule.unit))
@@ -224,15 +260,26 @@ public struct ParamGuardSimulatorView: View {
 
     private func toggleRuleRow(_ rule: SimToggleRule) -> some View {
         let isOn = enabledToggles.contains(rule.id)
+        let isSatisfied = rule.isSatisfied(by: isOn)
         let shape = RoundedRectangle(cornerRadius: SharedDesignTokens.Radius.inset, style: .continuous)
-        let strokeColor = isOn ? accentColor.opacity(0.6) : SharedDesignTokens.borderHairline
+        let strokeColor: Color = hasSubmitted
+            ? (isSatisfied ? SharedDesignTokens.statusVerified.opacity(0.65) : SharedDesignTokens.statusWarning.opacity(0.65))
+            : (isOn ? accentColor.opacity(0.6) : SharedDesignTokens.borderHairline)
 
         return HStack(alignment: .center, spacing: SharedDesignTokens.Space.compact12) {
             VStack(alignment: .leading, spacing: SharedDesignTokens.Space.xxs4) {
-                Text(rule.label)
-                    .font(SharedTypography.subheadline.weight(.semibold))
-                    .foregroundStyle(SharedDesignTokens.inkPrimary)
-                    .fixedSize(horizontal: false, vertical: true)
+                HStack(spacing: SharedDesignTokens.Space.xxs4) {
+                    Text(rule.label)
+                        .font(SharedTypography.subheadline.weight(.semibold))
+                        .foregroundStyle(SharedDesignTokens.inkPrimary)
+                        .fixedSize(horizontal: false, vertical: true)
+                    if hasSubmitted {
+                        Image(systemName: isSatisfied ? "checkmark.circle.fill" : "exclamationmark.circle.fill")
+                            .font(SharedTypography.footnote.weight(.semibold))
+                            .foregroundStyle(isSatisfied ? SharedDesignTokens.statusVerified : SharedDesignTokens.statusWarning)
+                            .accessibilityHidden(true)
+                    }
+                }
                 if !rule.detail.isEmpty {
                     Text(rule.detail)
                         .font(SharedTypography.footnote)
@@ -256,7 +303,7 @@ public struct ParamGuardSimulatorView: View {
                 if isOn { shape.fill(accentColor.opacity(0.06)) }
             }
         }
-        .overlay { shape.strokeBorder(strokeColor, lineWidth: isOn ? 1.5 : 1) }
+        .overlay { shape.strokeBorder(strokeColor, lineWidth: isOn || hasSubmitted ? 1.5 : 1) }
         .accessibilityElement(children: .combine)
         .accessibilityLabel("\(rule.label)，\(rule.detail)")
         .accessibilityValue(isOn ? "已开启" : "已关闭")
@@ -264,6 +311,14 @@ public struct ParamGuardSimulatorView: View {
 
     private func currentValue(for rule: SimSliderRule) -> Double {
         sliderValues[rule.id] ?? rule.initialValue
+    }
+
+    private func relativeLevelLabel(for rule: SimSliderRule, current: Double) -> String {
+        let span = max(rule.maxValue - rule.minValue, 0.001)
+        let ratio = min(max((current - rule.minValue) / span, 0), 1)
+        if ratio < 0.34 { return "低档" }
+        if ratio > 0.66 { return "高档" }
+        return "中档"
     }
 
     private func safeZoneLabel(for rule: SimSliderRule, current: Double) -> String {

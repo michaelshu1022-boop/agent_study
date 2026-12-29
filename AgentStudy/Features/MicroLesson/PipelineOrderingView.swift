@@ -3,8 +3,10 @@ import SwiftUI
 /// Template 6: Connected vertical Agent execution pipeline diagram with numbered stage slots
 /// (`01` -> `02` -> `03` ...) and a tactile unplaced stage capsule bank below.
 public struct PipelineOrderingView: View {
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.accessibilityDifferentiateWithoutColor) private var differentiateWithoutColor
+    @ScaledMetric(relativeTo: .footnote) private var slotBadgeSize: CGFloat = 32
 
     private let challenge: LessonChallenge
     private let orderedItems: [ChallengeItem]
@@ -38,7 +40,7 @@ public struct PipelineOrderingView: View {
             pipelineDiagramCard
             stageCapsuleBankSection
         }
-        .sensoryFeedback(.selection, trigger: selectedIDs)
+        .appSensoryFeedback(.selection, trigger: selectedIDs)
     }
 
     private var itemLookup: [String: ChallengeItem] {
@@ -112,7 +114,7 @@ public struct PipelineOrderingView: View {
                 Text(slotCode)
                     .font(SharedTypography.protocolBadge.monospacedDigit())
                     .foregroundStyle(Color.white)
-                    .frame(width: 32, height: 32)
+                    .frame(width: slotBadgeSize, height: slotBadgeSize)
                     .background { Circle().fill(solidFillColor) }
 
                 stageTextColumn(item: item)
@@ -150,7 +152,7 @@ public struct PipelineOrderingView: View {
             Text(slotCode)
                 .font(SharedTypography.protocolBadge.monospacedDigit())
                 .foregroundStyle(isNext ? accentColor : SharedDesignTokens.inkSecondary)
-                .frame(width: 32, height: 32)
+                .frame(width: slotBadgeSize, height: slotBadgeSize)
                 .background { Circle().fill(SharedDesignTokens.surfaceInset) }
                 .overlay { Circle().strokeBorder(borderColor, lineWidth: 1) }
 
@@ -178,7 +180,7 @@ public struct PipelineOrderingView: View {
                     .font(.caption2.weight(.bold))
                     .foregroundStyle(tint)
             }
-            .frame(width: 32)
+            .frame(width: slotBadgeSize)
             .padding(.leading, SharedDesignTokens.Space.compact12)
             Spacer(minLength: 0)
         }
@@ -241,7 +243,7 @@ public struct PipelineOrderingView: View {
                 Text(detail)
                     .font(SharedTypography.footnote)
                     .foregroundStyle(SharedDesignTokens.inkSecondary)
-                    .lineLimit(2)
+                    .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 3)
                     .multilineTextAlignment(.leading)
                     .fixedSize(horizontal: false, vertical: true)
             }

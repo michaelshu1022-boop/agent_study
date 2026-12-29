@@ -50,8 +50,8 @@ public struct TraceStepPredictView: View {
             predictionSection
         }
         .onChange(of: payload.headerTitle) { _, _ in activeStepIndex = 0 }
-        .sensoryFeedback(.selection, trigger: activeStepIndex)
-        .sensoryFeedback(.selection, trigger: selectedIDs)
+        .appSensoryFeedback(.selection, trigger: activeStepIndex)
+        .appSensoryFeedback(.selection, trigger: selectedIDs)
     }
 
     private var frames: [TraceStepFrame] { payload.frames }

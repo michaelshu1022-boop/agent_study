@@ -9,6 +9,7 @@ public struct CraftHookAndConceptView: View {
         case quickCheckOnly
     }
 
+    @Environment(\.colorScheme) private var colorScheme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.accessibilityDifferentiateWithoutColor) private var differentiateWithoutColor
     @ScaledMetric(relativeTo: .footnote) private var optionBadgeSize: CGFloat = 28
@@ -39,13 +40,17 @@ public struct CraftHookAndConceptView: View {
         self.onRunCodePreview = onRunCodePreview
     }
 
+    private var unitReadableAccent: Color {
+        PathUnitVisualPalette.palette(for: lesson.pillar).readableForeground(for: colorScheme)
+    }
+
     public var body: some View {
         VStack(alignment: .leading, spacing: SharedDesignTokens.Space.sm16) {
             if displayMode == .all || displayMode == .conceptOnly {
-                LessonEditorialHookView(lesson: lesson, accentColor: palette.accent)
-                FocusedConceptCardView(lesson: lesson, accentColor: palette.accent, scope: .principlesOnly)
-                LessonMiniDiagramCardView(lesson: lesson, accentColor: palette.accent)
-                FocusedConceptCardView(lesson: lesson, accentColor: palette.accent, scope: .takeawaysOnly)
+                LessonEditorialHookView(lesson: lesson, accentColor: unitReadableAccent)
+                FocusedConceptCardView(lesson: lesson, accentColor: unitReadableAccent, scope: .principlesOnly)
+                LessonMiniDiagramCardView(lesson: lesson, accentColor: unitReadableAccent)
+                FocusedConceptCardView(lesson: lesson, accentColor: unitReadableAccent, scope: .takeawaysOnly)
                 InteractiveDarkCodeCardView(
                     example: lesson.resolvedCodeExample,
                     accentColor: palette.accent,
@@ -64,6 +69,7 @@ public struct CraftHookAndConceptView: View {
 
     private var quickCheckSection: some View {
         let quickCheck = lesson.quickCheck
+        let expectedCorrectIndex = quickCheck.correctIndex
         let displayOrder = quickCheckDisplayOrder
         return VStack(alignment: .leading, spacing: SharedDesignTokens.Space.sm16) {
             quickCheckHeader
@@ -89,9 +95,9 @@ public struct CraftHookAndConceptView: View {
                     .transition(.opacity)
             }
         }
-        .sensoryFeedback(trigger: selectedQuickCheckIndex) { _, newValue in
+        .appSensoryFeedback(trigger: selectedQuickCheckIndex) { _, newValue in
             guard let newValue else { return nil }
-            return newValue == quickCheck.correctIndex ? .success : .warning
+            return newValue == expectedCorrectIndex ? .success : .warning
         }
     }
 
@@ -218,7 +224,7 @@ public struct CraftHookAndConceptView: View {
                     } label: {
                         HStack(spacing: SharedDesignTokens.Space.xxs4) {
                             Image(systemName: "arrow.counterclockwise")
-                                .font(SharedTypography.footnote.weight(.semibold)).foregroundStyle(palette.accent).accessibilityHidden(true)
+                                .font(SharedTypography.footnote.weight(.semibold)).foregroundStyle(unitReadableAccent).accessibilityHidden(true)
                             Text("重选").font(SharedTypography.footnote.weight(.semibold)).foregroundStyle(SharedDesignTokens.inkPrimary)
                         }
                         .padding(.horizontal, SharedDesignTokens.Space.xs8)
@@ -228,7 +234,7 @@ public struct CraftHookAndConceptView: View {
                     .buttonStyle(TactilePressButtonStyle())
                 }
             }
-            Text(FocusedConceptCardView.parseEditorialInlineSpans(lesson.quickCheck.explanation, accentColor: palette.accent))
+            Text(FocusedConceptCardView.parseEditorialInlineSpans(lesson.quickCheck.explanation, accentColor: unitReadableAccent))
                 .font(SharedTypography.subheadline).foregroundStyle(SharedDesignTokens.inkPrimary)
                 .lineSpacing(5).fixedSize(horizontal: false, vertical: true)
             if !isCorrect {
@@ -355,7 +361,7 @@ internal enum EditorialSpanHighlighter: Sendable {
         var run = AttributedString(" \(text) ")
         run.inlinePresentationIntent = bold ? [.stronglyEmphasized, .code] : .code
         run.foregroundColor = accentColor
-        run.backgroundColor = accentColor.opacity(0.11)
+        run.backgroundColor = SharedDesignTokens.canvasPrimary
         return run
     }
 

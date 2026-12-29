@@ -23,7 +23,7 @@ public struct LessonEditorialHookView: View {
 
     private var editorialHookCard: some View {
         let shape = RoundedRectangle(cornerRadius: SharedDesignTokens.Radius.card, style: .continuous)
-        let washOpacity = colorScheme == .dark ? 0.14 : 0.06
+        let washOpacity = colorScheme == .dark ? 0.12 : 0.04
         let borderOpacity = differentiateWithoutColor ? 0.55 : (colorScheme == .dark ? 0.32 : 0.22)
         let setup = splitHookBody
 
@@ -84,8 +84,8 @@ public struct LessonEditorialHookView: View {
         }
         .padding(.horizontal, 10)
         .padding(.vertical, 4)
-        .background { pillShape.fill(accentColor.opacity(colorScheme == .dark ? 0.18 : 0.11)) }
-        .overlay { pillShape.strokeBorder(accentColor.opacity(0.24), lineWidth: 1) }
+        .background { pillShape.fill(SharedDesignTokens.canvasPrimary) }
+        .overlay { pillShape.strokeBorder(accentColor.opacity(colorScheme == .dark ? 0.38 : 0.30), lineWidth: 1) }
     }
 
     private func hookSubCallout(_ text: String) -> some View {
@@ -108,10 +108,10 @@ public struct LessonEditorialHookView: View {
         .padding(.vertical, 10)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background {
-            stripShape.fill(SharedDesignTokens.surfaceCard.opacity(colorScheme == .dark ? 0.62 : 0.86))
+            stripShape.fill(SharedDesignTokens.surfaceCard.opacity(colorScheme == .dark ? 0.72 : 0.94))
         }
         .overlay {
-            stripShape.strokeBorder(accentColor.opacity(0.20), lineWidth: 1)
+            stripShape.strokeBorder(accentColor.opacity(0.22), lineWidth: 1)
         }
     }
 

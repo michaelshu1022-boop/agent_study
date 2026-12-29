@@ -36,9 +36,9 @@ public struct ContextBudgetGameView: View {
             }
             bottomActionRow(accent: palette.accent)
         }
-        .sensoryFeedback(.selection, trigger: selectionHapticCount)
-        .sensoryFeedback(.success, trigger: successHapticCount)
-        .sensoryFeedback(.warning, trigger: warningHapticCount)
+        .appSensoryFeedback(.selection, trigger: selectionHapticCount)
+        .appSensoryFeedback(.success, trigger: successHapticCount)
+        .appSensoryFeedback(.warning, trigger: warningHapticCount)
     }
 
     private var activeRound: ContextBudgetRound {
@@ -226,7 +226,7 @@ public struct ContextBudgetGameView: View {
     private func topKButton(value: Int, accent: Color) -> some View {
         let isSelected = config.ragTopK == value
         let shape = RoundedRectangle(cornerRadius: SharedDesignTokens.Radius.inset, style: .continuous)
-        let caption = value == 3 ? "省 Token" : (value == 8 ? "均衡推荐" : "易噪声")
+        let caption = value == 3 ? "精简召回" : (value == 8 ? "中档召回" : "宽口径召回")
 
         return Button(action: { selectTopK(value) }) {
             VStack(spacing: 2) {
@@ -385,35 +385,20 @@ private struct BudgetTestVerdict: Sendable {
 }
 
 private struct ContextBudgetRound: Sendable {
-    let id: String
-    let title: String
-    let brief: String
-    let systemPromptToggleTitle: String
-    let maxTokens: Int
-    let maxCostUSD: Double
-    let minAccuracy: Int
-    let baseTokens: Int
-    let baseAccuracy: Int
-    let fullMcpTokens: Int
-    let lazyMcpTokens: Int
-    let fullMcpAccDelta: Int
-    let lazyMcpAccDelta: Int
-    let prettyJsonTokens: Int
-    let compactJsonTokens: Int
-    let fullHistoryTokens: Int
-    let summaryHistoryTokens: Int
-    let ratePer1KUSD: Double
-    let cacheDiscountFactor: Double
-    let maxCacheHitPercent: Int
+    let id, title, brief, systemPromptToggleTitle, successTakeaway: String
+    let maxTokens, minAccuracy, baseTokens, baseAccuracy: Int
+    let fullMcpTokens, lazyMcpTokens, fullMcpAccDelta, lazyMcpAccDelta: Int
+    let prettyJsonTokens, compactJsonTokens, fullHistoryTokens, summaryHistoryTokens: Int
+    let summarizeHistoryAccDelta, top3AccDelta, top8AccDelta, maxCacheHitPercent: Int
+    let maxCostUSD, ratePer1KUSD, cacheDiscountFactor: Double
     let initialConfig: ContextTuningConfig
-    let successTakeaway: String
 
     func evaluate(_ cfg: ContextTuningConfig) -> BudgetMetrics {
         let totalTokens = baseTokens + (cfg.systemPromptAtHead ? 0 : 250) + (cfg.lazyMcpTools ? lazyMcpTokens : fullMcpTokens)
             + (cfg.compactJson ? compactJsonTokens : prettyJsonTokens) + (cfg.summarizeHistory ? summaryHistoryTokens : fullHistoryTokens)
             + (cfg.ragTopK == 3 ? 1_000 : (cfg.ragTopK == 8 ? 2_000 : 3_900))
         let accuracy = min(99, max(55, baseAccuracy + (cfg.systemPromptAtHead ? 2 : -3) + (cfg.lazyMcpTools ? lazyMcpAccDelta : fullMcpAccDelta)
-            + (cfg.summarizeHistory ? 0 : 1) + (cfg.ragTopK == 3 ? -6 : (cfg.ragTopK == 8 ? 5 : -1))))
+            + (cfg.summarizeHistory ? summarizeHistoryAccDelta : 1) + (cfg.ragTopK == 3 ? top3AccDelta : (cfg.ragTopK == 8 ? top8AccDelta : -1))))
         let cacheHit = cfg.systemPromptAtHead ? maxCacheHitPercent : 0
         let cost = (Double(totalTokens) / 1000.0) * ratePer1KUSD * (1.0 - cacheDiscountFactor * (Double(cacheHit) / 100.0))
         return BudgetMetrics(tokens: totalTokens, costUSD: cost, accuracyPercent: accuracy, cacheHitPercent: cacheHit,
@@ -431,54 +416,62 @@ private struct ContextBudgetRound: Sendable {
                                      detail: "把动态时间戳放进 System Prompt 开头会破坏前缀哈希，导致每轮重新预填充，费用飙升至 \(String(format: "$%.3f", m.costUSD))。",
                                      takeaway: "永远把稳定不变的 System 指令固定在 Prompt 头部，动态变量放到尾部。")
         }
+        if !m.accuracyPass && cfg.summarizeHistory && summarizeHistoryAccDelta < 0 {
+            return BudgetTestVerdict(passed: false, headline: "历史摘要丢失原句细节，准确度跌至 \(m.accuracyPercent)%",
+                                     detail: "合规逐条核对依赖原始对话条款，强行压缩历史会丢失关键限定词导致准确度低于 \(minAccuracy)%。",
+                                     takeaway: "涉及合同与合规原句核对时应关闭历史摘要，改靠固定前缀缓存与紧凑 JSON 控成本。")
+        }
         if !m.accuracyPass && cfg.ragTopK == 3 {
             return BudgetTestVerdict(passed: false, headline: "过度裁剪 RAG（Top-3）导致准确度跌至 \(m.accuracyPercent)%",
                                      detail: "虽然 Token 水位很低，但召回文档过少导致关键政策条款缺失，模型开始猜答案。",
-                                     takeaway: "优先清理冗余 Schema 与历史噪音，再选均衡 Top-8 守住召回底线。")
+                                     takeaway: "优先清理冗余 Schema 与历史噪音，再提高 RAG 召回档位守住准确度底线。")
         }
         if !cfg.lazyMcpTools {
             return BudgetTestVerdict(passed: false, headline: "15 个 MCP 工具全量注入撑爆上下文（\(m.tokens) Tokens）",
                                      detail: "全量注入工具 Schema 既浪费数千 Token，又会分散模型注意力、降低工具选择准确度。",
                                      takeaway: "采用按需延迟加载 MCP 工具（Progressive Disclosure），只在需要时展开目标定义。")
         }
-        return BudgetTestVerdict(passed: false, headline: "上下文仍超预算（\(m.tokens) / \(maxTokens) Tokens）",
-                                 detail: "美化缩进 JSON、未压缩多轮历史或过高 Top-15 仍在吞噬窗口与账单。",
-                                 takeaway: "同时启用历史摘要、紧凑 JSON 并将 RAG 调回 Top-8，即可兼顾预算与准确度。")
+        return BudgetTestVerdict(passed: false, headline: "当前组合未达标（\(m.tokens) / \(maxTokens) Tokens · \(String(format: "$%.3f", m.costUSD))）",
+                                 detail: "请结合本关窗口、费用与准确度红线，重新权衡 Top-K 召回、紧凑 JSON 与历史摘要开关。",
+                                 takeaway: "不同业务场景不存在万能配置，需按预算与保真要求动态取舍上下文策略。")
     }
 
     static let rounds: [ContextBudgetRound] = [
         ContextBudgetRound(
             id: "r1", title: "8K 客服窗口防爆仓",
-            brief: "18 轮客服对话加上全量知识片段把 8,000 Token 窗口挤爆了！请在不跌破 85% 准确度的前提下把水位压回 8K、单次费用控在 $0.050 以内。",
+            brief: "18 轮客服对话加上全量知识片段把 8,000 Token 窗口挤爆了！请在不跌破 88% 准确度的前提下把水位压回 8K、单次费用控在 $0.035 以内。",
             systemPromptToggleTitle: "System Prompt 放头部（固定前缀）",
-            maxTokens: 8_000, maxCostUSD: 0.050, minAccuracy: 85, baseTokens: 1_000, baseAccuracy: 83,
-            fullMcpTokens: 2_600, lazyMcpTokens: 450, fullMcpAccDelta: 0, lazyMcpAccDelta: 2,
-            prettyJsonTokens: 1_400, compactJsonTokens: 700, fullHistoryTokens: 3_500, summaryHistoryTokens: 1_100,
-            ratePer1KUSD: 0.0075, cacheDiscountFactor: 0.45, maxCacheHitPercent: 78,
-            initialConfig: ContextTuningConfig(systemPromptAtHead: true, lazyMcpTools: false, compactJson: false, summarizeHistory: false, ragTopK: 15),
-            successTakeaway: "先砍冗余工具 Schema 与历史噪音，再用均衡 RAG Top-8 守住召回底线。"
+            successTakeaway: "先砍冗余工具 Schema 与长历史噪音，再用中档 RAG 召回守住政策条款覆盖。",
+            maxTokens: 8_000, minAccuracy: 88, baseTokens: 1_000, baseAccuracy: 83,
+            fullMcpTokens: 3_600, lazyMcpTokens: 450, fullMcpAccDelta: 0, lazyMcpAccDelta: 2,
+            prettyJsonTokens: 1_400, compactJsonTokens: 700, fullHistoryTokens: 4_500, summaryHistoryTokens: 1_100,
+            summarizeHistoryAccDelta: 0, top3AccDelta: -6, top8AccDelta: 5, maxCacheHitPercent: 78,
+            maxCostUSD: 0.035, ratePer1KUSD: 0.0075, cacheDiscountFactor: 0.45,
+            initialConfig: ContextTuningConfig(systemPromptAtHead: true, lazyMcpTools: false, compactJson: false, summarizeHistory: false, ragTopK: 15)
         ),
         ContextBudgetRound(
-            id: "r2", title: "MCP 15 工具 Schema 瘦身 + 压缩 JSON",
-            brief: "研发 Agent 挂载了 15 个 MCP 工具与美化 JSON 返回体，既超 6K 预算又诱发模型选错工具。请把工具与载荷瘦身，并将准确度拉到 88% 以上。",
+            id: "r2", title: "极致低预算高频 FAQ",
+            brief: "高频单意图 FAQ 机器人预算收紧至 3,800 Token、单次不超过 $0.018，同时保持 ≥88% 准确度。请收窄召回档位并压缩载荷。",
             systemPromptToggleTitle: "System Prompt 放头部（固定前缀）",
-            maxTokens: 6_000, maxCostUSD: 0.036, minAccuracy: 88, baseTokens: 900, baseAccuracy: 80,
-            fullMcpTokens: 3_700, lazyMcpTokens: 550, fullMcpAccDelta: -5, lazyMcpAccDelta: 5,
-            prettyJsonTokens: 1_800, compactJsonTokens: 650, fullHistoryTokens: 2_400, summaryHistoryTokens: 950,
-            ratePer1KUSD: 0.0085, cacheDiscountFactor: 0.45, maxCacheHitPercent: 82,
-            initialConfig: ContextTuningConfig(systemPromptAtHead: true, lazyMcpTools: false, compactJson: false, summarizeHistory: true, ragTopK: 8),
-            successTakeaway: "MCP 按需加载不仅省下 80%+ 工具 Token，还能消除工具混淆、反升准确率。"
+            successTakeaway: "单意图高频问答只需 Top-3 精准召回，叠加按需工具与紧凑 JSON 才能压进极低单次预算。",
+            maxTokens: 3_800, minAccuracy: 88, baseTokens: 700, baseAccuracy: 80,
+            fullMcpTokens: 2_400, lazyMcpTokens: 400, fullMcpAccDelta: -4, lazyMcpAccDelta: 4,
+            prettyJsonTokens: 1_450, compactJsonTokens: 500, fullHistoryTokens: 2_200, summaryHistoryTokens: 850,
+            summarizeHistoryAccDelta: 0, top3AccDelta: 3, top8AccDelta: 4, maxCacheHitPercent: 82,
+            maxCostUSD: 0.018, ratePer1KUSD: 0.0080, cacheDiscountFactor: 0.45,
+            initialConfig: ContextTuningConfig(systemPromptAtHead: true, lazyMcpTools: false, compactJson: false, summarizeHistory: true, ragTopK: 8)
         ),
         ContextBudgetRound(
-            id: "r3", title: "KV-Cache 前缀命中省 75% 账单",
-            brief: "高频代码审查 Agent 把动态时间戳拼在了 System Prompt 开头，导致 KV-Cache 命中率归零、单次费用超标！请修复前缀缓存并将账单压到 $0.025 以内。",
+            id: "r3", title: "合规原句逐条核对",
+            brief: "法务合同逐条核对 Agent 要求 ≥90% 准确度且单次费用 ≤$0.024（7,200 Token 内）；摘要压缩会抹掉关键免责措辞，请权衡保真与 KV-Cache 省费。",
             systemPromptToggleTitle: "固定 System 放头部（移除开头动态时间戳）",
-            maxTokens: 7_000, maxCostUSD: 0.025, minAccuracy: 88, baseTokens: 1_100, baseAccuracy: 82,
+            successTakeaway: "高精度合规场景应关闭历史摘要保留原句，改靠固定静态前缀实现 92% KV-Cache 命中降本。",
+            maxTokens: 7_200, minAccuracy: 90, baseTokens: 1_000, baseAccuracy: 81,
             fullMcpTokens: 2_800, lazyMcpTokens: 500, fullMcpAccDelta: -2, lazyMcpAccDelta: 3,
             prettyJsonTokens: 1_500, compactJsonTokens: 650, fullHistoryTokens: 2_600, summaryHistoryTokens: 1_000,
-            ratePer1KUSD: 0.0095, cacheDiscountFactor: 0.75, maxCacheHitPercent: 92,
-            initialConfig: ContextTuningConfig(systemPromptAtHead: false, lazyMcpTools: true, compactJson: false, summarizeHistory: true, ragTopK: 8),
-            successTakeaway: "保持 Prompt 前缀严格静态不变，可让 KV-Cache 命中率突破 90%，账单直降 ~75%。"
+            summarizeHistoryAccDelta: -7, top3AccDelta: -6, top8AccDelta: 4, maxCacheHitPercent: 92,
+            maxCostUSD: 0.024, ratePer1KUSD: 0.0095, cacheDiscountFactor: 0.75,
+            initialConfig: ContextTuningConfig(systemPromptAtHead: false, lazyMcpTools: true, compactJson: false, summarizeHistory: true, ragTopK: 8)
         )
     ]
 }

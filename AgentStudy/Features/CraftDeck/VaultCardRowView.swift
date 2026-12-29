@@ -210,7 +210,7 @@ public struct VaultCardRowView: View {
                 .foregroundStyle(isFavorited ? SharedDesignTokens.accentTerracotta : SharedDesignTokens.inkSecondary)
                 .frame(minWidth: SharedDesignTokens.minimumTapTarget, minHeight: SharedDesignTokens.minimumTapTarget).contentShape(.rect)
         }
-        .buttonStyle(TactilePressButtonStyle()).sensoryFeedback(.selection, trigger: isFavorited)
+        .buttonStyle(TactilePressButtonStyle()).appSensoryFeedback(.selection, trigger: isFavorited)
     }
 
     private func cardBorderColor(unitReadable: Color) -> Color {

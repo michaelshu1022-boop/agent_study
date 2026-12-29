@@ -360,7 +360,7 @@ public struct FocusedConceptCardView: View {
 
     private func companionTipFooter(text: String) -> some View {
         let shape = RoundedRectangle(cornerRadius: SharedDesignTokens.Radius.inset, style: .continuous)
-        let tint = SharedDesignTokens.accentTerracotta
+        let tint = SharedDesignTokens.readableTerracotta(for: colorScheme)
         let title = hasAuthoredPandaTip ? "实践小贴士" : "工程避坑"
 
         return HStack(alignment: .top, spacing: SharedDesignTokens.Space.compact12) {

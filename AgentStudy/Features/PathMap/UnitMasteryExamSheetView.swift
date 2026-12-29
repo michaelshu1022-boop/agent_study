@@ -18,6 +18,8 @@ internal struct UnitMasteryExamSheetView: View {
     @State private var recordedAnswers: [String: Int] = [:]
     @State private var outcome: UnitExamOutcome?
     @State private var isSubmitting = false
+    @State private var hasPersistedOutcome = false
+    @State private var isExitConfirmationPresented = false
 
     @Environment(\.dismiss) private var dismiss
     @Environment(\.colorScheme) private var colorScheme
@@ -49,9 +51,15 @@ internal struct UnitMasteryExamSheetView: View {
         .adaptiveBottomActionBar(isPresented: shouldShowBottomCTA) {
             bottomActionButton.frame(maxWidth: 640).frame(maxWidth: .infinity)
         }
-        .interactiveDismissDisabled(isSubmitting)
+        .interactiveDismissDisabled(isSubmitting || hasUnsavedExamProgress)
         .presentationDragIndicator(.visible)
         .task(id: loadAttemptID) { await loadExamSpec() }
+        .alert("退出当前测验？", isPresented: $isExitConfirmationPresented) {
+            Button("继续答题", role: .cancel) {}
+            Button("退出测验", role: .destructive) { dismiss() }
+        } message: {
+            Text("当前测验尚未完成，退出后本次已作答的题目不会被保存。")
+        }
     }
 
     @ViewBuilder
@@ -239,6 +247,18 @@ internal struct UnitMasteryExamSheetView: View {
                     }
                 }
             }
+            if let nextPillar = nextUnitAfterSkipPass {
+                Button { dismiss() } label: {
+                    Text("留在本单元（随时可回看本单元课程）")
+                        .font(SharedTypography.subheadline.weight(.semibold))
+                        .foregroundStyle(SharedDesignTokens.inkSecondary)
+                        .frame(maxWidth: .infinity, minHeight: SharedDesignTokens.minimumTapTarget)
+                        .contentShape(.rect)
+                }
+                .buttonStyle(TactilePressButtonStyle())
+                .disabled(isSubmitting)
+                .accessibilityLabel("留在本单元，暂不前往\(nextPillar.learningUnitLabel)")
+            }
         }
     }
 
@@ -290,8 +310,20 @@ internal struct UnitMasteryExamSheetView: View {
 
     private var shouldShowBottomCTA: Bool { outcome != nil || (examSpec != nil && !(examSpec?.questions.isEmpty ?? true)) }
 
+    private var hasUnsavedExamProgress: Bool {
+        outcome == nil && (!recordedAnswers.isEmpty || selectedOptionIndex != nil)
+    }
+
+    private var nextUnitAfterSkipPass: PillarID? {
+        guard mode == .skipPlacement, outcome?.passed == true else { return nil }
+        return appState.nextUnlockedPillar(after: pillar)
+    }
+
     private var bottomActionTitle: String {
-        if outcome != nil { return "确认并更新进度" }
+        if outcome != nil {
+            if isSubmitting { return "正在保存成绩…" }
+            return nextUnitAfterSkipPass != nil ? "前往下一单元" : "完成"
+        }
         guard let spec = examSpec else { return "确认答案" }
         if !hasConfirmedCurrent { return "确认答案" }
         return currentIndex + 1 < spec.questions.count ? "下一题" : "查看成绩"
@@ -328,10 +360,12 @@ internal struct UnitMasteryExamSheetView: View {
     }
 
     private func handlePrimaryAction() {
-        if let evaluated = outcome {
+        if outcome != nil {
             guard !isSubmitting else { return }
-            isSubmitting = true
-            Task { await appState.recordUnitExamOutcome(evaluated); onComplete(evaluated); dismiss() }
+            if let nextPillar = nextUnitAfterSkipPass {
+                appState.selectPillar(nextPillar)
+            }
+            dismiss()
             return
         }
         guard let spec = examSpec, currentIndex < spec.questions.count else { return }
@@ -347,9 +381,24 @@ internal struct UnitMasteryExamSheetView: View {
         } else {
             let evaluated = UnitMasteryExamEngine.evaluate(spec: spec, answers: recordedAnswers)
             withAnimation(SharedDesignTokens.standardSpring(reduceMotion: reduceMotion)) { outcome = evaluated }
+            if !hasPersistedOutcome {
+                hasPersistedOutcome = true
+                isSubmitting = true
+                Task {
+                    await appState.recordUnitExamOutcome(evaluated)
+                    onComplete(evaluated)
+                    isSubmitting = false
+                }
+            }
         }
     }
 
     private func retryLoad() { examSpec = nil; loadErrorMessage = nil; loadAttemptID += 1 }
-    private func closeSheet() { dismiss() }
+    private func closeSheet() {
+        if hasUnsavedExamProgress {
+            isExitConfirmationPresented = true
+        } else {
+            dismiss()
+        }
+    }
 }

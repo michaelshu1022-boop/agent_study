@@ -42,6 +42,22 @@ public struct StudySessionPayload: Codable, Hashable, Sendable {
         self.chapterCode = chapterCode
         self.conciseTitle = conciseTitle
     }
+
+    public var deepLinkURL: URL? {
+        switch workflow {
+        case .emergencyClinic30s:
+            return URL(string: "agentstudy://review/drill")
+        case .traceDebugRunner:
+            return URL(string: "agentstudy://lab/harnessTraceScrubber")
+        case .microLessonPomodoro, .dailyStreakRescue:
+            if !chapterCode.isEmpty,
+               !chapterCode.contains("/"),
+               let lessonURL = URL(string: "agentstudy://lesson/\(chapterCode)") {
+                return lessonURL
+            }
+            return URL(string: "agentstudy://resume")
+        }
+    }
 }
 
 /// Dynamic content state updated during an active study session.
@@ -52,6 +68,7 @@ public struct StudySessionProgressState: Codable, Hashable, Sendable {
     public let isPaused: Bool
     public let statusCaption: String
     public let worldSpaceThemeID: String
+    public let showTimer: Bool
 
     public init(
         currentStep: Int,
@@ -59,7 +76,8 @@ public struct StudySessionProgressState: Codable, Hashable, Sendable {
         endDate: Date,
         isPaused: Bool,
         statusCaption: String,
-        worldSpaceThemeID: String
+        worldSpaceThemeID: String,
+        showTimer: Bool = true
     ) {
         self.currentStep = currentStep
         self.totalSteps = max(1, totalSteps)
@@ -67,6 +85,37 @@ public struct StudySessionProgressState: Codable, Hashable, Sendable {
         self.isPaused = isPaused
         self.statusCaption = statusCaption
         self.worldSpaceThemeID = worldSpaceThemeID
+        self.showTimer = showTimer
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case currentStep
+        case totalSteps
+        case endDate
+        case isPaused
+        case statusCaption
+        case worldSpaceThemeID
+        case showTimer
+    }
+
+    public init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        let currentStep = try container.decode(Int.self, forKey: .currentStep)
+        let totalSteps = try container.decode(Int.self, forKey: .totalSteps)
+        let endDate = try container.decode(Date.self, forKey: .endDate)
+        let isPaused = try container.decode(Bool.self, forKey: .isPaused)
+        let statusCaption = try container.decode(String.self, forKey: .statusCaption)
+        let worldSpaceThemeID = try container.decode(String.self, forKey: .worldSpaceThemeID)
+        let showTimer = try container.decodeIfPresent(Bool.self, forKey: .showTimer) ?? true
+        self.init(
+            currentStep: currentStep,
+            totalSteps: totalSteps,
+            endDate: endDate,
+            isPaused: isPaused,
+            statusCaption: statusCaption,
+            worldSpaceThemeID: worldSpaceThemeID,
+            showTimer: showTimer
+        )
     }
 
     public var progressFraction: Double {

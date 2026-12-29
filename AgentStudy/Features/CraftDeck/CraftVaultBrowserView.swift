@@ -139,9 +139,9 @@ public struct CraftVaultBrowserView: View {
 
     private var headerSection: some View {
         let shape = RoundedRectangle(cornerRadius: SharedDesignTokens.Radius.inset, style: .continuous)
-        return HStack(spacing: SharedDesignTokens.Space.xs8) {
-            Text("知识点笔记").font(SharedTypography.displayTitle).foregroundStyle(SharedDesignTokens.inkPrimary).accessibilityAddTraits(.isHeader)
-            Spacer(minLength: SharedDesignTokens.Space.xs8)
+        let title = Text("知识点笔记").font(SharedTypography.displayTitle).foregroundStyle(SharedDesignTokens.inkPrimary)
+            .fixedSize(horizontal: true, vertical: false).accessibilityAddTraits(.isHeader)
+        let actions = HStack(spacing: SharedDesignTokens.Space.xs8) {
             Button { createNewPersonalNote() } label: {
                 Label("记笔记", systemImage: "plus")
                     .font(SharedTypography.footnote.weight(.semibold)).foregroundStyle(onTerracottaForeground)
@@ -161,6 +161,11 @@ public struct CraftVaultBrowserView: View {
                     .overlay { shape.strokeBorder(SharedDesignTokens.borderHairline, lineWidth: 1) }.contentShape(.rect)
             }
             .accessibilityLabel("更多知识笔记操作")
+        }
+
+        return ViewThatFits(in: .horizontal) {
+            HStack(spacing: SharedDesignTokens.Space.xs8) { title; Spacer(minLength: SharedDesignTokens.Space.xs8); actions }
+            VStack(alignment: .leading, spacing: SharedDesignTokens.Space.xs8) { title; actions }
         }
     }
 
@@ -182,7 +187,7 @@ public struct CraftVaultBrowserView: View {
                 }
             }
         }
-        .scrollIndicators(.hidden).sensoryFeedback(.selection, trigger: selectedTab)
+        .scrollIndicators(.hidden).appSensoryFeedback(.selection, trigger: selectedTab)
     }
 
     private func badgeCount(for pill: PrimaryFilterPill) -> Int {
@@ -478,7 +483,7 @@ public struct CraftVaultBrowserView: View {
     }
 
     private func reloadCurriculum() { Task { await appState.loadInitialDataIfNeeded(); vaultStore.sync(with: appState); hasAttemptedInitialLoad = true } }
-    private func handleOpenDetail(for entry: VaultCardCatalogEntry) { appState.selectPillar(entry.pillar); appState.push(.vaultCardDetail(entry.cardNumber), on: .craftVault) }
+    private func handleOpenDetail(for entry: VaultCardCatalogEntry) { appState.push(.vaultCardDetail(entry.cardNumber), on: .craftVault) }
     private func handleToggleFavorite(cardNumber: Int) { Task { await appState.toggleFavorite(cardNumber: cardNumber); vaultStore.sync(with: appState) } }
     private func handleOpenLesson(for entry: VaultCardCatalogEntry) { appState.openChapterRespectingLock(CraftVaultStore.resolveChapterEntry(for: entry, in: appState.manifest)) }
 

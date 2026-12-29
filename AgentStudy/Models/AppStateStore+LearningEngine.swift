@@ -98,7 +98,7 @@ extension AppStateStore {
         learnerProfile.diagnosticScoreByPillar = outcome.scoreByPillar
         learnerProfile.preferredFocusPillar = outcome.recommendedPillar
         learnerProfile.updatedAt = now
-        skippedUnitPillars.formUnion(outcome.suggestedSkippedPillars)
+        skippedUnitPillars = outcome.suggestedSkippedPillars
         selectPillar(outcome.recommendedPillar)
         setPath([], for: .pathMap)
         selectTab(.pathMap)
@@ -226,10 +226,6 @@ extension AppStateStore {
 
         if outcome.mode == .skipPlacement && outcome.passed {
             skippedUnitPillars.insert(outcome.pillar)
-            if activePillar == outcome.pillar,
-               let nextPillar = nextUnlockedPillar(after: outcome.pillar) {
-                selectPillar(nextPillar)
-            }
         }
         if outcome.passed { advanceStreak(completedAt: now, calendar: .current) }
         await persistAndSync(now: now, forceWidgetReload: true)
@@ -246,7 +242,7 @@ extension AppStateStore {
         selectTab(.practiceLab)
     }
 
-    private func nextUnlockedPillar(after pillar: PillarID) -> PillarID? {
+    public func nextUnlockedPillar(after pillar: PillarID) -> PillarID? {
         let nextIndex = pillar.learningOrderIndex + 1
         guard nextIndex < PillarID.learningOrder.count else { return nil }
         for index in nextIndex..<PillarID.learningOrder.count {

@@ -55,10 +55,13 @@ public struct CustomizationStudioScreenView: View {
         }
         .navigationTitle("组件工坊")
         .navigationBarTitleDisplayMode(.inline)
-        .sensoryFeedback(.selection, trigger: store.selectionFeedbackTick)
-        .sensoryFeedback(.success, trigger: store.syncFeedbackTick)
+        .appSensoryFeedback(.selection, trigger: store.selectionFeedbackTick)
+        .appSensoryFeedback(.success, trigger: store.syncFeedbackTick)
         .task {
             await appState.loadInitialDataIfNeeded()
+        }
+        .onDisappear {
+            store.dismissStudioPreviewSessionIfNeeded()
         }
         .sheet(isPresented: $bindableStore.isAdvancedSheetPresented) {
             StudioAdvancedConfigSheetView(store: store)

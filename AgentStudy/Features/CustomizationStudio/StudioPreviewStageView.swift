@@ -5,15 +5,15 @@ import SwiftUI
 /// Panda mood selector badges (`5 × 2` grid) below with spring & breathing motion.
 public struct StudioPreviewStageView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.colorScheme) private var colorScheme
     @Namespace private var pillNamespace
 
     private let store: CustomizationStudioStore
     private let onOpenCapsuleDestination: @MainActor () -> Void
 
-    private static let moodGridColumns: [GridItem] = Array(
-        repeating: GridItem(.flexible(), spacing: 8),
-        count: 5
-    )
+    private static let moodGridColumns: [GridItem] = [
+        GridItem(.adaptive(minimum: 58), spacing: 8)
+    ]
 
     public init(
         store: CustomizationStudioStore,
@@ -59,7 +59,7 @@ public struct StudioPreviewStageView: View {
             if store.topLevelMode == .widget {
                 SemanticStatusBadgeView(
                     label: store.activePreviewMood.displayName,
-                    tone: .accent(activeMoodTheme.topColor),
+                    tone: .accent(colorScheme == .dark ? activeMoodTheme.glowColor : activeMoodTheme.topColor),
                     systemImage: store.activePreviewMood.symbolName
                 )
             } else {
@@ -90,17 +90,32 @@ public struct StudioPreviewStageView: View {
                 }
             }
         case .dynamicIsland:
-            HStack(spacing: SharedDesignTokens.Space.xs8) {
-                ForEach(DynamicIslandPreviewState.allCases) { state in
-                    stagePillButton(
-                        title: state.displayTitle,
-                        accessibilityTitle: "预览灵动岛\(state.displayTitle)",
-                        isSelected: store.selectedIslandState == state
-                    ) {
-                        withAnimation(SharedDesignTokens.snappySpring(reduceMotion: reduceMotion)) {
-                            store.selectIslandState(state)
+            VStack(alignment: .leading, spacing: SharedDesignTokens.Space.xs8) {
+                HStack(spacing: SharedDesignTokens.Space.xs8) {
+                    ForEach(DynamicIslandPreviewState.allCases) { state in
+                        stagePillButton(
+                            title: state.displayTitle,
+                            accessibilityTitle: "预览灵动岛\(state.displayTitle)",
+                            isSelected: store.selectedIslandState == state
+                        ) {
+                            withAnimation(SharedDesignTokens.snappySpring(reduceMotion: reduceMotion)) {
+                                store.selectIslandState(state)
+                            }
                         }
                     }
+                }
+
+                HStack(spacing: SharedDesignTokens.Space.xs8) {
+                    Text(store.activeCapsuleSession == nil ? "在真实灵动岛体验实时学习进度" : "灵动岛预览运行中，可随时关闭")
+                        .font(SharedTypography.footnote)
+                        .foregroundStyle(SharedDesignTokens.inkSecondary)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.85)
+                    Spacer(minLength: SharedDesignTokens.Space.xs8)
+                    livePreviewToggleButton(
+                        startTitle: "启动灵动岛预览",
+                        stopTitle: "关闭灵动岛预览"
+                    )
                 }
             }
         case .floatingCapsule:
@@ -109,30 +124,37 @@ public struct StudioPreviewStageView: View {
                     .font(SharedTypography.footnote)
                     .foregroundStyle(SharedDesignTokens.inkSecondary)
                 Spacer(minLength: SharedDesignTokens.Space.xs8)
-                Button {
-                    if store.activeCapsuleSession == nil {
-                        store.startSampleCapsuleSession()
-                    } else {
-                        store.dismissCapsuleSession()
-                    }
-                } label: {
-                    Text(store.activeCapsuleSession == nil ? "实时预览" : "关闭预览")
-                        .font(SharedTypography.protocolBadge)
-                        .foregroundStyle(SharedDesignTokens.inkPrimary)
-                        .padding(.horizontal, SharedDesignTokens.Space.compact12)
-                        .frame(minHeight: SharedDesignTokens.minimumTapTarget)
-                        .background(
-                            RoundedRectangle(cornerRadius: SharedDesignTokens.Radius.inset, style: .continuous)
-                                .fill(SharedDesignTokens.surfaceInset)
-                        )
-                        .overlay(
-                            RoundedRectangle(cornerRadius: SharedDesignTokens.Radius.inset, style: .continuous)
-                                .strokeBorder(palette.accent.opacity(0.45), lineWidth: 1)
-                        )
-                }
-                .buttonStyle(TactilePressButtonStyle())
+                livePreviewToggleButton(
+                    startTitle: "实时预览",
+                    stopTitle: "关闭预览"
+                )
             }
         }
+    }
+
+    private func livePreviewToggleButton(startTitle: String, stopTitle: String) -> some View {
+        Button {
+            if store.activeCapsuleSession == nil {
+                store.startSampleCapsuleSession()
+            } else {
+                store.dismissCapsuleSession()
+            }
+        } label: {
+            Text(store.activeCapsuleSession == nil ? startTitle : stopTitle)
+                .font(SharedTypography.protocolBadge)
+                .foregroundStyle(SharedDesignTokens.inkPrimary)
+                .padding(.horizontal, SharedDesignTokens.Space.compact12)
+                .frame(minHeight: SharedDesignTokens.minimumTapTarget)
+                .background(
+                    RoundedRectangle(cornerRadius: SharedDesignTokens.Radius.inset, style: .continuous)
+                        .fill(SharedDesignTokens.surfaceInset)
+                )
+                .overlay(
+                    RoundedRectangle(cornerRadius: SharedDesignTokens.Radius.inset, style: .continuous)
+                        .strokeBorder(palette.accent.opacity(0.45), lineWidth: 1)
+                )
+        }
+        .buttonStyle(TactilePressButtonStyle())
     }
 
     private var liveStageCanvas: some View {
@@ -198,11 +220,11 @@ public struct StudioPreviewStageView: View {
                         Text("今日心情状态")
                             .font(SharedTypography.cardTitle)
                             .foregroundStyle(SharedDesignTokens.inkPrimary)
-                        Text(store.isAutoFollowMood ? "自动跟随你的真实学习连胜" : "已固定试看，轻点底部同步到桌面")
+                        Text(moodGridSubtitle)
                             .font(SharedTypography.footnote)
                             .foregroundStyle(SharedDesignTokens.inkSecondary)
                             .lineLimit(1)
-                            .minimumScaleFactor(0.85)
+                            .minimumScaleFactor(0.82)
                     }
 
                     Spacer(minLength: SharedDesignTokens.Space.xs8)
@@ -277,12 +299,12 @@ public struct StudioPreviewStageView: View {
                                 endPoint: .bottomTrailing
                             )
                         )
-                        .frame(width: 52, height: 52)
+                        .frame(width: 50, height: 50)
 
                     Image(mood.assetName)
                         .resizable()
                         .scaledToFit()
-                        .frame(width: 44, height: 44)
+                        .frame(width: 42, height: 42)
                         .accessibilityHidden(true)
                 }
                 .overlay(
@@ -297,7 +319,7 @@ public struct StudioPreviewStageView: View {
                     radius: 6,
                     y: 2
                 )
-                .scaleEffect(isSelected ? 1.07 : 1.0)
+                .scaleEffect(isSelected ? 1.05 : 1.0)
 
                 Text(mood.shortBadgeLabel)
                     .font(.system(size: 11, weight: isSelected ? .bold : .medium, design: .rounded))
@@ -311,6 +333,15 @@ public struct StudioPreviewStageView: View {
         .buttonStyle(TactilePressButtonStyle())
         .accessibilityLabel("预览熊猫表情：\(mood.displayName)")
         .accessibilityAddTraits(isSelected ? .isSelected : [])
+    }
+
+    private var moodGridSubtitle: String {
+        if store.isAutoFollowMood {
+            return store.selectedPreviewMood == store.resolvedAutoMood
+                ? "自动跟随你的真实学习连胜"
+                : "正在试看「\(store.activePreviewMood.displayName)」，桌面仍自动跟随"
+        }
+        return "已固定试看，轻点底部同步到桌面"
     }
 
     private func stagePillButton(

@@ -5,6 +5,7 @@ import SwiftUI
 public struct RootAdaptiveShellView: View {
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.scenePhase) private var scenePhase
     private let appState: AppStateStore
     @State private var studioStore: CustomizationStudioStore
 
@@ -61,6 +62,11 @@ public struct RootAdaptiveShellView: View {
         .onReceive(NotificationCenter.default.publisher(for: .agentStudyPendingDeepLink)) { _ in
             if let pendingURL = SharedWidgetSnapshotStore.consumePendingDeepLink() {
                 _ = appState.handleDeepLink(pendingURL)
+            }
+        }
+        .onChange(of: scenePhase) { _, newPhase in
+            if newPhase == .active {
+                Task { await appState.handleSceneDidBecomeActive() }
             }
         }
         .tint(SharedDesignTokens.spacePalette(for: appState.activePillar.rawValue).accent)

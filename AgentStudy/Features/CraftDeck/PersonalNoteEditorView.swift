@@ -3,6 +3,13 @@ import SwiftUI
 /// Craft-inspired structured personal note editor supporting all 5 block types,
 /// tag & collection assignment, bidirectional knowledge links, and Markdown export.
 public struct PersonalNoteEditorView: View {
+    private enum PendingDiscardAction {
+        case dismissEditor
+        case switchNote(PersonalNote)
+        case openCard(VaultCardCatalogEntry)
+        case openChapter(ChapterIndexEntry)
+    }
+
     private let appState: AppStateStore
     private let onOpenCard: (@MainActor (VaultCardCatalogEntry) -> Void)?
     private let onOpenNote: (@MainActor (PersonalNote) -> Void)?
@@ -11,10 +18,12 @@ public struct PersonalNoteEditorView: View {
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var draft: PersonalNote
+    @State private var baselineDraft: PersonalNote
     @State private var newTagText = ""
     @State private var isCollectionSheetPresented = false
     @State private var isExportSheetPresented = false
     @State private var isDeleteAlertPresented = false
+    @State private var pendingDiscardAction: PendingDiscardAction?
 
     public init(
         note: PersonalNote, appState: AppStateStore,
@@ -27,6 +36,7 @@ public struct PersonalNoteEditorView: View {
         var normalized = note
         if normalized.blocks.isEmpty { normalized.blocks = [NoteBlock(kind: .paragraph)] }
         _draft = State(initialValue: normalized)
+        _baselineDraft = State(initialValue: normalized)
     }
 
     public var body: some View {
@@ -58,10 +68,32 @@ public struct PersonalNoteEditorView: View {
             } message: {
                 Text("删除后无法恢复，关联的知识卡与课程不受影响。")
             }
+            .alert("放弃未保存的修改？", isPresented: isDiscardAlertPresented) {
+                Button("继续编辑", role: .cancel) { pendingDiscardAction = nil }
+                Button("放弃修改", role: .destructive) { executePendingDiscardAction() }
+            } message: {
+                Text("当前笔记有尚未保存的更改，离开后这些修改将不会保留。")
+            }
         }
+        .interactiveDismissDisabled(hasUnsavedChanges)
     }
 
     private var isExistingPersistedNote: Bool { appState.personalNotes.contains { $0.id == draft.id } }
+
+    private var hasUnsavedChanges: Bool {
+        draft.title != baselineDraft.title
+            || draft.blocks != baselineDraft.blocks
+            || draft.tags != baselineDraft.tags
+            || draft.collectionIDs != baselineDraft.collectionIDs
+            || !newTagText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+    }
+
+    private var isDiscardAlertPresented: Binding<Bool> {
+        Binding(
+            get: { pendingDiscardAction != nil },
+            set: { if !$0 { pendingDiscardAction = nil } }
+        )
+    }
 
     private var activeAccent: Color {
         draft.linkedPillar.map { SharedDesignTokens.spacePalette(for: $0.rawValue).accent }
@@ -75,7 +107,7 @@ public struct PersonalNoteEditorView: View {
     @ToolbarContentBuilder
     private var editorToolbar: some ToolbarContent {
         ToolbarItem(placement: .cancellationAction) {
-            Button("取消") { dismiss() }.foregroundStyle(SharedDesignTokens.inkSecondary)
+            Button("取消") { requestOrPerform(.dismissEditor) }.foregroundStyle(SharedDesignTokens.inkSecondary)
         }
         ToolbarItemGroup(placement: .topBarTrailing) {
             Button { isExportSheetPresented = true } label: {
@@ -293,7 +325,7 @@ public struct PersonalNoteEditorView: View {
                 .frame(minWidth: SharedDesignTokens.minimumTapTarget, minHeight: SharedDesignTokens.minimumTapTarget)
                 .contentShape(.rect)
             }
-            .buttonStyle(TactilePressButtonStyle()).sensoryFeedback(.selection, trigger: block.isCompleted)
+            .buttonStyle(TactilePressButtonStyle()).appSensoryFeedback(.selection, trigger: block.isCompleted)
 
             TextField(block.kind.placeholder, text: textBinding, axis: .vertical)
                 .font(SharedTypography.body)
@@ -342,27 +374,55 @@ public struct PersonalNoteEditorView: View {
     private var linksSection: some View {
         KnowledgeLinksStripView(
             bundle: appState.knowledgeLinks(forNote: draft), appState: appState,
-            onSelectCard: { entry in
-                dismiss()
-                if let onOpenCard { onOpenCard(entry) } else {
-                    appState.selectPillar(entry.pillar)
-                    appState.push(.vaultCardDetail(entry.cardNumber), on: appState.selectedTab)
-                }
-            },
-            onSelectNote: { relatedNote in
-                if let onOpenNote { dismiss(); onOpenNote(relatedNote) } else { loadDraft(relatedNote) }
-            },
-            onSelectChapter: { chapter in
-                dismiss()
-                appState.openChapterRespectingLock(chapter)
-            }
+            onSelectCard: { entry in requestOrPerform(.openCard(entry)) },
+            onSelectNote: { relatedNote in requestOrPerform(.switchNote(relatedNote)) },
+            onSelectChapter: { chapter in requestOrPerform(.openChapter(chapter)) }
         )
+    }
+
+    private func requestOrPerform(_ action: PendingDiscardAction) {
+        if hasUnsavedChanges {
+            pendingDiscardAction = action
+        } else {
+            performDiscardAction(action)
+        }
+    }
+
+    private func executePendingDiscardAction() {
+        guard let action = pendingDiscardAction else { return }
+        pendingDiscardAction = nil
+        performDiscardAction(action)
+    }
+
+    private func performDiscardAction(_ action: PendingDiscardAction) {
+        switch action {
+        case .dismissEditor:
+            dismiss()
+        case .switchNote(let relatedNote):
+            if let onOpenNote {
+                dismiss()
+                onOpenNote(relatedNote)
+            } else {
+                loadDraft(relatedNote)
+            }
+        case .openCard(let entry):
+            dismiss()
+            if let onOpenCard {
+                onOpenCard(entry)
+            } else {
+                appState.push(.vaultCardDetail(entry.cardNumber), on: appState.selectedTab)
+            }
+        case .openChapter(let chapter):
+            dismiss()
+            appState.openChapterRespectingLock(chapter)
+        }
     }
 
     private func loadDraft(_ incoming: PersonalNote) {
         var normalized = incoming
         if normalized.blocks.isEmpty { normalized.blocks = [NoteBlock(kind: .paragraph)] }
         draft = normalized
+        baselineDraft = normalized
         newTagText = ""
     }
 

@@ -104,6 +104,22 @@ struct QuickFocusLockScreenView: View {
         entry.mood
     }
 
+    private var focusMode: WidgetStudySnapshot.FocusActionMode {
+        entry.snapshot.studioPreference.focusMode
+    }
+
+    private var surfaceFinish: WidgetStudySnapshot.SurfaceFinish {
+        entry.snapshot.studioPreference.surfaceFinish
+    }
+
+    private var worldAccent: Color {
+        SharedDesignTokens.spacePalette(for: entry.snapshot.effectiveThemeKey).accent
+    }
+
+    private var primaryURL: URL? {
+        entry.snapshot.primaryDeepLinkURL ?? Self.resumeURL
+    }
+
     private var counterText: String {
         activeMood.formattedCounterText(
             streakDays: entry.effectiveStreakDays,
@@ -120,6 +136,56 @@ struct QuickFocusLockScreenView: View {
         )
     }
 
+    private var rectangularTitle: String {
+        switch focusMode {
+        case .streakCompanion:
+            "\(activeMood.shortBadgeLabel) · \(counterText)"
+        case .nextLesson:
+            "继续学习 · \(counterText)"
+        case .quickReview30s:
+            "快速复习 · \(counterText)"
+        }
+    }
+
+    private var rectangularSymbolName: String {
+        focusMode == .streakCompanion ? activeMood.symbolName : focusMode.symbolName
+    }
+
+    private var rectangularPrimaryLine: String {
+        switch focusMode {
+        case .streakCompanion:
+            headlineText
+        case .nextLesson:
+            "第 \(entry.snapshot.nextChapterCode) 课 · \(entry.snapshot.nextChapterTitle)"
+        case .quickReview30s:
+            entry.snapshot.dueReviewCount > 0
+                ? "待复习 \(entry.snapshot.dueReviewCount) 张 · 轻点速练"
+                : "快速复习 · 轻点巩固"
+        }
+    }
+
+    private var rectangularSecondaryLine: String {
+        switch focusMode {
+        case .streakCompanion:
+            "第 \(entry.snapshot.nextChapterCode) 课 · \(entry.snapshot.nextChapterTitle)"
+        case .nextLesson, .quickReview30s:
+            headlineText
+        }
+    }
+
+    private var inlineText: String {
+        switch focusMode {
+        case .streakCompanion:
+            "\(counterText) · \(activeMood.shortBadgeLabel)"
+        case .nextLesson:
+            "第 \(entry.snapshot.nextChapterCode) 课 · \(counterText)"
+        case .quickReview30s:
+            entry.snapshot.dueReviewCount > 0
+                ? "待复习 \(entry.snapshot.dueReviewCount) 张 · \(counterText)"
+                : "快速复习 · \(counterText)"
+        }
+    }
+
     private var completionFraction: Double {
         let total = max(1, entry.snapshot.totalChapters)
         let ratio = Double(entry.snapshot.completedChapters) / Double(total)
@@ -128,7 +194,7 @@ struct QuickFocusLockScreenView: View {
 
     private var circularAccessory: some View {
         Gauge(value: completionFraction) {
-            Image(systemName: activeMood.symbolName)
+            Image(systemName: rectangularSymbolName)
                 .widgetAccentable()
         } currentValueLabel: {
             Text(counterText)
@@ -139,38 +205,66 @@ struct QuickFocusLockScreenView: View {
                 .minimumScaleFactor(0.55)
         }
         .gaugeStyle(.accessoryCircular)
+        .tint(surfaceFinish == .worldTinted ? worldAccent : Color.primary)
         .widgetAccentable()
-        .widgetURL(Self.resumeURL)
-        .accessibilityLabel("\(activeMood.displayName)，\(counterText)，\(headlineText)")
+        .widgetURL(primaryURL)
+        .accessibilityLabel("\(focusMode.displayTitle)，\(activeMood.displayName)，\(counterText)，\(rectangularPrimaryLine)")
     }
 
     private var rectangularAccessory: some View {
-        VStack(alignment: .leading, spacing: SharedDesignTokens.Space.xxs4) {
-            Label("\(activeMood.shortBadgeLabel) · \(counterText)", systemImage: activeMood.symbolName)
+        let content = VStack(alignment: .leading, spacing: SharedDesignTokens.Space.xxs4) {
+            Label(rectangularTitle, systemImage: rectangularSymbolName)
                 .font(SharedTypography.footnote.weight(.semibold))
                 .monospacedDigit()
                 .lineLimit(1)
                 .minimumScaleFactor(0.82)
+                .foregroundStyle(surfaceFinish == .worldTinted ? worldAccent : Color.primary)
                 .widgetAccentable()
 
-            Text(headlineText)
+            Text(rectangularPrimaryLine)
                 .font(SharedTypography.footnote)
                 .lineLimit(1)
                 .minimumScaleFactor(0.84)
 
-            Text("第 \(entry.snapshot.nextChapterCode) 课 · \(entry.snapshot.nextChapterTitle)")
+            Text(rectangularSecondaryLine)
                 .font(SharedTypography.footnote)
                 .foregroundStyle(.secondary)
                 .lineLimit(1)
                 .minimumScaleFactor(0.84)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .widgetURL(Self.resumeURL)
+
+        return Group {
+            if surfaceFinish == .liquidGlass {
+                ZStack {
+                    AccessoryWidgetBackground()
+                        .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+                    content
+                        .padding(.horizontal, 8)
+                        .padding(.vertical, 6)
+                }
+                .overlay(
+                    RoundedRectangle(cornerRadius: 12, style: .continuous)
+                        .strokeBorder(Color.white.opacity(0.24), lineWidth: 1)
+                )
+            } else if surfaceFinish == .worldTinted {
+                HStack(spacing: 6) {
+                    Capsule()
+                        .fill(worldAccent)
+                        .frame(width: 3)
+                        .widgetAccentable()
+                    content
+                }
+            } else {
+                content
+            }
+        }
+        .widgetURL(primaryURL)
     }
 
     private var inlineAccessory: some View {
-        Label("\(counterText) · \(activeMood.shortBadgeLabel)", systemImage: activeMood.symbolName)
-            .widgetURL(Self.resumeURL)
+        Label(inlineText, systemImage: rectangularSymbolName)
+            .widgetURL(primaryURL)
     }
 }
 

@@ -137,7 +137,7 @@ public struct MicroLessonChallengeView: View {
                 ParamGuardSimulatorView(
                     challenge: challenge, payload: paramPayload, sliderValues: simSliderValues,
                     enabledToggles: simEnabledToggles, accentColor: palette.accent, isLocked: isPassed,
-                    onUpdateSlider: onUpdateSimSlider, onToggleGuard: onToggleSimGuard
+                    hasSubmitted: hasSubmitted || isPassed, onUpdateSlider: onUpdateSimSlider, onToggleGuard: onToggleSimGuard
                 )
             } else { parsonsFallbackView(items: displayItems) }
         case .pipelineOrdering:

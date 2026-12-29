@@ -52,7 +52,7 @@ public struct CareerArenaScreenView: View {
         .onChange(of: appState.masteredCardNumbers) { arenaStore.sync(with: appState) }
         .onChange(of: appState.vaultCards.count) { arenaStore.sync(with: appState) }
         .onChange(of: appState.careerSelfAuditIDs) { arenaStore.sync(with: appState) }
-        .sensoryFeedback(.selection, trigger: modeFeedbackCount)
+        .appSensoryFeedback(.selection, trigger: modeFeedbackCount)
     }
 
     private var headerSection: some View {

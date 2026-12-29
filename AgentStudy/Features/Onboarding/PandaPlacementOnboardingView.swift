@@ -138,7 +138,7 @@ public struct PandaPlacementOnboardingView: View {
             VStack(spacing: SharedDesignTokens.Space.compact12) {
                 ForEach(OnboardingExperienceTrack.allCases) { trackOptionCard(track: $0) }
             }
-            .sensoryFeedback(.selection, trigger: selectedTrack)
+            .appSensoryFeedback(.selection, trigger: selectedTrack)
         }
     }
 
@@ -217,7 +217,7 @@ public struct PandaPlacementOnboardingView: View {
                     }
                 }
             }
-            .sensoryFeedback(.selection, trigger: selectedText)
+            .appSensoryFeedback(.selection, trigger: selectedText)
             secondaryTextButton(title: "不熟悉，跳过本题") {
                 answers.removeValue(forKey: question.id); advanceFromQuiz(index: index)
             }

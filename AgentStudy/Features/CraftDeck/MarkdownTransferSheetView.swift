@@ -31,6 +31,7 @@ public struct MarkdownTransferSheetView: View {
     @State private var isImporting = false
     @State private var importStatusMessage: String?
     @State private var importStatusIsError = false
+    @State private var importSuccessCount = 0
 
     public init(
         appState: AppStateStore, singleNote: PersonalNote? = nil, initialMode: TransferMode = .exportMarkdown,
@@ -65,6 +66,7 @@ public struct MarkdownTransferSheetView: View {
                 }
             }
         }
+        .appSensoryFeedback(.success, trigger: importSuccessCount)
         .presentationDetents([.large]).presentationDragIndicator(.visible)
     }
 
@@ -145,7 +147,7 @@ public struct MarkdownTransferSheetView: View {
                     .frame(maxWidth: .infinity, minHeight: SharedDesignTokens.minimumTapTarget)
                     .background { shape.fill(SharedDesignTokens.accentTerracotta) }.contentShape(.rect)
             }
-            .buttonStyle(TactilePressButtonStyle()).sensoryFeedback(.success, trigger: didCopyMarkdown)
+            .buttonStyle(TactilePressButtonStyle()).appSensoryFeedback(.success, trigger: didCopyMarkdown)
 
             ShareLink(item: exportMarkdownText, subject: Text(exportShareTitle), preview: SharePreview(exportShareTitle)) {
                 Label("分享", systemImage: "square.and.arrow.up")
@@ -242,6 +244,9 @@ public struct MarkdownTransferSheetView: View {
                 importStatusIsError = false
                 importStatusMessage = "已成功导入 \(count) 篇笔记"
                 importText = ""
+                importSuccessCount += 1
+                try? await Task.sleep(for: .milliseconds(900))
+                guard !Task.isCancelled else { return }
                 dismiss()
             } else {
                 importStatusIsError = true

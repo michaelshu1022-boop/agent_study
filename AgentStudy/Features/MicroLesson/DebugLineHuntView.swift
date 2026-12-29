@@ -16,6 +16,7 @@ public struct DebugLineHuntView: View {
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.accessibilityDifferentiateWithoutColor) private var differentiateWithoutColor
+    @ScaledMetric(relativeTo: .footnote) private var gutterWidth: CGFloat = 44
 
     private let challenge: LessonChallenge
     private let payload: DebugHuntPayload
@@ -48,7 +49,7 @@ public struct DebugLineHuntView: View {
                     .transition(reduceMotion ? .opacity : .opacity.combined(with: .move(edge: .top)))
             }
         }
-        .sensoryFeedback(.selection, trigger: selectedIDs)
+        .appSensoryFeedback(.selection, trigger: selectedIDs)
     }
 
     private var selectedSet: Set<String> { Set(selectedIDs) }
@@ -101,9 +102,12 @@ public struct DebugLineHuntView: View {
         return HStack(spacing: SharedDesignTokens.Space.xs8) {
             Text(payload.language.uppercased())
                 .font(SharedTypography.protocolBadge)
-                .foregroundStyle(accentColor)
+                .foregroundStyle(Palette.titleInk)
+                .lineLimit(1)
+                .fixedSize(horizontal: true, vertical: false)
                 .padding(.horizontal, 7).padding(.vertical, 3)
-                .background { pill.fill(accentColor.opacity(0.16)) }
+                .background { pill.fill(accentColor.opacity(0.22)) }
+                .overlay { pill.strokeBorder(accentColor.opacity(0.55), lineWidth: 1) }
             Text(payload.headerTitle)
                 .font(SharedTypography.footnote.weight(.semibold))
                 .foregroundStyle(Palette.titleInk)
@@ -155,6 +159,7 @@ public struct DebugLineHuntView: View {
         return HStack(spacing: 4) {
             Text(String(format: "%02d", lineNumber))
                 .font(SharedTypography.protocolBadge)
+                .monospacedDigit()
                 .foregroundStyle(tint)
             if showArrow {
                 Image(systemName: "arrow.right")
@@ -163,7 +168,7 @@ public struct DebugLineHuntView: View {
                     .accessibilityHidden(true)
             }
         }
-        .frame(width: 44, alignment: .leading)
+        .frame(width: gutterWidth, alignment: .leading)
     }
 
     @ViewBuilder

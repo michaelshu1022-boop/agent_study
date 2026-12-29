@@ -40,10 +40,10 @@ public struct HarnessTraceScrubberLabView: View {
         .onChange(of: config) { _, newValue in
             handleConfigChange(newValue)
         }
-        .sensoryFeedback(.selection, trigger: cursorHapticCount)
-        .sensoryFeedback(.selection, trigger: switchHapticCount)
-        .sensoryFeedback(.success, trigger: verdictSuccessCount)
-        .sensoryFeedback(.warning, trigger: verdictFaultCount)
+        .appSensoryFeedback(.selection, trigger: cursorHapticCount)
+        .appSensoryFeedback(.selection, trigger: switchHapticCount)
+        .appSensoryFeedback(.success, trigger: verdictSuccessCount)
+        .appSensoryFeedback(.warning, trigger: verdictFaultCount)
     }
 
     private var onTerracottaForeground: Color {

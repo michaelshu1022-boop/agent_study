@@ -61,8 +61,8 @@ public struct InteractiveDarkCodeCardView: View {
         .clipShape(shape)
         .overlay { shape.strokeBorder(DarkPalette.border, lineWidth: borderWidth) }
         .shadow(color: Color.black.opacity(0.14), radius: 12, x: 0, y: 6)
-        .sensoryFeedback(.selection, trigger: isOutputExpanded)
-        .sensoryFeedback(.selection, trigger: isSoftWrapEnabled)
+        .appSensoryFeedback(.selection, trigger: isOutputExpanded)
+        .appSensoryFeedback(.selection, trigger: isSoftWrapEnabled)
     }
 
     private var codeLines: [String] {

@@ -154,7 +154,7 @@ internal struct FogOfWarOverlayView: View {
         let buttonShape = RoundedRectangle(cornerRadius: 14, style: .continuous)
 
         return Button(action: onStartSkipExam) {
-            Label("跳级测验解锁", systemImage: "bolt.shield.fill")
+            Label("跳级测验", systemImage: "bolt.shield.fill")
                 .font(.system(.headline, design: .rounded).weight(.bold))
                 .foregroundStyle(Color.white)
                 .frame(maxWidth: .infinity, minHeight: 50)
@@ -171,14 +171,14 @@ internal struct FogOfWarOverlayView: View {
                 .contentShape(.rect)
         }
         .buttonStyle(TactilePressButtonStyle(pressedScale: 0.985))
-        .accessibilityLabel("参加跳级测验解锁\(pillar.learningUnitLabel)")
-        .accessibilityHint("通过测验即可立即解锁本单元全部课程")
+        .accessibilityLabel("参加\(pillar.learningUnitLabel)跳级测验")
+        .accessibilityHint("通过本单元跳级测验即可标记通过并解锁下一单元，本单元课程随时可回看")
     }
 
     private var prerequisiteHintText: String {
         if let prerequisitePillar {
-            return "完成「\(prerequisitePillar.learningUnitLabel) · \(prerequisitePillar.shortTitle)」即可自动解锁，或直接参加跳级测验开启本单元。"
+            return "完成「\(prerequisitePillar.learningUnitLabel) · \(prerequisitePillar.shortTitle)」即可自动解锁；通过本单元跳级测验即可标记通过并解锁下一单元，本单元课程随时可回看。"
         }
-        return "如果你已经熟悉这部分工程内容，通过跳级测验即可立即解锁本单元。"
+        return "通过本单元跳级测验即可标记通过并解锁下一单元，本单元课程随时可回看。"
     }
 }

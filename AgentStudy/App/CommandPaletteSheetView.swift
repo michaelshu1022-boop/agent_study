@@ -57,7 +57,7 @@ public struct CommandPaletteSheetView: View {
             .padding(.top, SharedDesignTokens.Space.sm16)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
             .background { SharedDesignTokens.canvasPrimary.ignoresSafeArea() }
-            .sensoryFeedback(.selection, trigger: quickQueryTrigger)
+            .appSensoryFeedback(.selection, trigger: quickQueryTrigger)
             .navigationTitle("全局搜索")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -326,9 +326,9 @@ public struct CommandPaletteSheetView: View {
     }
 
     private func handleSelection(_ item: CommandSearchResult) {
-        appState.selectPillar(item.pillar)
         switch item.kind {
         case .world:
+            appState.selectPillar(item.pillar)
             appState.selectTab(.pathMap)
             appState.setPath([], for: .pathMap)
         case .chapter:
@@ -342,8 +342,15 @@ public struct CommandPaletteSheetView: View {
                 }
             }
         case .vaultCard(let cardNumber):
-            appState.selectTab(.craftVault)
-            appState.push(.vaultCardDetail(cardNumber), on: .craftVault)
+            if appState.isCardAccessibleInNotes(cardNumber) {
+                appState.selectTab(.craftVault)
+                appState.push(.vaultCardDetail(cardNumber), on: .craftVault)
+            } else if let chapter = appState.manifest?.worlds.flatMap(\.chapters).first(where: { $0.vaultCardNumber == cardNumber }) ?? resolveChapter(for: item) {
+                appState.openChapterRespectingLock(chapter)
+            } else {
+                appState.selectTab(.craftVault)
+                appState.setPath([], for: .craftVault)
+            }
         case .flashcard:
             appState.openFlashcardReview()
         }

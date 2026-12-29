@@ -56,7 +56,7 @@ public struct AIExplainDrawerView: View {
         .presentationDragIndicator(.visible)
         .presentationCornerRadius(SharedDesignTokens.Radius.card)
         .presentationBackground(SharedDesignTokens.canvasPrimary)
-        .sensoryFeedback(.selection, trigger: selectedMode)
+        .appSensoryFeedback(.selection, trigger: selectedMode)
         .task(id: selectedMode) { await refreshRemoteIfEnabled(for: selectedMode) }
     }
 
@@ -239,7 +239,8 @@ public struct AIExplainDrawerView: View {
     private func resolvedHighlightLanguage(from label: String) -> String {
         let lower = label.lowercased()
         if lower.contains("python") || lower == "py" { return "python" }
-        if lower.contains("yaml") || lower.contains("yml") { return "yaml" }
+        if lower.contains("sql") { return "sql" }
+        if lower.contains("yaml") || lower.contains("yml") || lower == "text" || lower == "plain" || lower == "spec" { return "yaml" }
         if lower.contains("http") || lower.contains("rest") || lower.contains("sse") { return "http" }
         if lower.contains("bash") || lower.contains("shell") || lower.contains("cli") { return "bash" }
         return "json"

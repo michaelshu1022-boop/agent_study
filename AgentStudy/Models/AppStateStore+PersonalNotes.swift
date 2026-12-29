@@ -31,6 +31,50 @@ extension AppStateStore {
         savedCardCollections[cardNumber] ?? []
     }
 
+    /// Single-source accessibility predicate matching `CraftVaultStore.isEligibleForNotes`:
+    /// cards are accessible in Notes ONLY if learned/unlocked/mastered/attempted, favorited, or linked by a personal note.
+    public var accessibleNoteCardNumbers: Set<Int> {
+        var accessible = unlockedCardNumbers.union(masteredCardNumbers).union(favoriteCardNumbers)
+        for note in personalNotes {
+            if let num = note.linkedCardNumber, num > 0 {
+                accessible.insert(num)
+            }
+        }
+        for entry in vaultCards {
+            let objID = LearningObjectiveCatalogBuilder.objectiveID(forChapterID: entry.chapterID)
+            let skill = skillMasteryStates[objID]
+            if completedChapterIDs.contains(entry.chapterID)
+                || (skill?.attemptCount ?? 0) > 0
+                || skill?.band == .mastered {
+                accessible.insert(entry.cardNumber)
+            }
+        }
+        return accessible
+    }
+
+    public func isCardAccessibleInNotes(_ cardNumber: Int) -> Bool {
+        guard cardNumber > 0 else { return false }
+        return accessibleNoteCardNumbers.contains(cardNumber)
+    }
+
+    public func checkedChecklistIndices(forCardNumber cardNumber: Int) -> Set<Int> {
+        cardChecklistProgress[cardNumber] ?? []
+    }
+
+    public func toggleChecklistItem(cardNumber: Int, index: Int, now: Date = .now) async {
+        guard cardNumber > 0, index >= 0 else { return }
+        var indices = cardChecklistProgress[cardNumber] ?? []
+        if !indices.insert(index).inserted {
+            indices.remove(index)
+        }
+        if indices.isEmpty {
+            cardChecklistProgress.removeValue(forKey: cardNumber)
+        } else {
+            cardChecklistProgress[cardNumber] = indices
+        }
+        await persistPersonalNotes(now: now)
+    }
+
     public func searchPersonalNotes(
         query: String, collectionID: UUID? = nil, pillar: PillarID? = nil
     ) -> [PersonalNote] {
@@ -159,8 +203,23 @@ extension AppStateStore {
             linkedCardNumber: linkedCardNumber, now: now
         )
         guard !imported.isEmpty else { return 0 }
-        if let collectionID {
-            for index in imported.indices { imported[index].collectionIDs.insert(collectionID) }
+        let chapters = allIndexedChapters
+        for index in imported.indices {
+            if let rawRef = imported[index].linkedChapterID?.trimmingCharacters(in: .whitespacesAndNewlines), !rawRef.isEmpty {
+                if let matchedChapter = chapters.first(where: { $0.id == rawRef || $0.code == rawRef }) {
+                    imported[index].linkedChapterID = matchedChapter.id
+                    if imported[index].linkedPillar == nil { imported[index].linkedPillar = matchedChapter.pillar }
+                    if imported[index].linkedCardNumber == nil { imported[index].linkedCardNumber = matchedChapter.vaultCardNumber }
+                }
+            }
+            if let cardNum = imported[index].linkedCardNumber,
+               let matchedCard = vaultCards.first(where: { $0.cardNumber == cardNum }) {
+                if imported[index].linkedPillar == nil { imported[index].linkedPillar = matchedCard.pillar }
+                if imported[index].linkedChapterID == nil { imported[index].linkedChapterID = matchedCard.chapterID }
+            }
+            if let collectionID {
+                imported[index].collectionIDs.insert(collectionID)
+            }
         }
         personalNotes = sortedNotes(imported + personalNotes)
         await persistPersonalNotes(now: now)
@@ -186,15 +245,30 @@ extension AppStateStore {
     }
 
     public func knowledgeLinks(forCard card: VaultCardCatalogEntry) -> KnowledgeLinkBundle {
-        KnowledgeLinkGraph().links(forCard: card, allChapters: allIndexedChapters, allCards: vaultCards, notes: personalNotes)
+        let accessible = accessibleNoteCardNumbers
+        let accessibleCards = vaultCards.filter { accessible.contains($0.cardNumber) }
+        return KnowledgeLinkGraph().links(
+            forCard: card, allChapters: allIndexedChapters, allCards: accessibleCards,
+            notes: personalNotes, allowedCardNumbers: accessible
+        )
     }
 
     public func knowledgeLinks(forNote note: PersonalNote) -> KnowledgeLinkBundle {
-        KnowledgeLinkGraph().links(forNote: note, allChapters: allIndexedChapters, allCards: vaultCards, notes: personalNotes)
+        let accessible = accessibleNoteCardNumbers
+        let accessibleCards = vaultCards.filter { accessible.contains($0.cardNumber) }
+        return KnowledgeLinkGraph().links(
+            forNote: note, allChapters: allIndexedChapters, allCards: accessibleCards,
+            notes: personalNotes, allowedCardNumbers: accessible
+        )
     }
 
     public func knowledgeLinks(forChapter chapter: ChapterIndexEntry) -> KnowledgeLinkBundle {
-        KnowledgeLinkGraph().links(forChapter: chapter, allChapters: allIndexedChapters, allCards: vaultCards, notes: personalNotes)
+        let accessible = accessibleNoteCardNumbers
+        let accessibleCards = vaultCards.filter { accessible.contains($0.cardNumber) }
+        return KnowledgeLinkGraph().links(
+            forChapter: chapter, allChapters: allIndexedChapters, allCards: accessibleCards,
+            notes: personalNotes, allowedCardNumbers: accessible
+        )
     }
 
     public func openChapterRespectingLock(_ chapter: ChapterIndexEntry) {
@@ -236,6 +310,7 @@ extension AppStateStore {
             notes: personalNotes,
             collections: noteCollections,
             savedCardCollections: savedCardCollections,
+            cardChecklistProgress: cardChecklistProgress,
             updatedAt: now
         )
         do {

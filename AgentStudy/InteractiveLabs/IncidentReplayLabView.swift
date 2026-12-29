@@ -46,8 +46,8 @@ public struct IncidentReplayLabView: View {
             primarySubmitButton
             rootCauseHintDisclosure(ticket: ticket, accent: palette.accent)
         }
-        .sensoryFeedback(.selection, trigger: selectedTicketID)
-        .sensoryFeedback(.selection, trigger: selectedOptionID)
+        .appSensoryFeedback(.selection, trigger: selectedTicketID)
+        .appSensoryFeedback(.selection, trigger: selectedOptionID)
         .onChange(of: initialUntimedMode) { _, newValue in
             if isUntimedMode != newValue { isUntimedMode = newValue }
         }
@@ -216,15 +216,21 @@ public struct IncidentReplayLabView: View {
     }
 
     private func optionsListSection(ticket: IncidentTicket, accent: Color) -> some View {
-        VStack(alignment: .leading, spacing: SharedDesignTokens.Space.xs8) {
+        let options = displayedOptions(for: ticket)
+        return VStack(alignment: .leading, spacing: SharedDesignTokens.Space.xs8) {
             Text("选择最稳妥的修复方案")
                 .font(SharedTypography.footnote.weight(.semibold))
                 .foregroundStyle(SharedDesignTokens.inkSecondary)
 
-            ForEach(ticket.options) { option in
+            ForEach(options) { option in
                 optionRow(option: option, accent: accent)
             }
         }
+    }
+
+    private func displayedOptions(for ticket: IncidentTicket) -> [IncidentOption] {
+        let seed = LessonExerciseRandomizer.sessionSeed(lessonID: ticket.id, attemptCount: 1)
+        return LessonExerciseRandomizer.seededShuffle(ticket.options, seed: seed)
     }
 
     private func optionRow(option: IncidentOption, accent: Color) -> some View {

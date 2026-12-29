@@ -16,26 +16,28 @@ public final class AppStateStore {
     public var isImmersivePracticeActive: Bool = false
     public var isCommandPalettePresented = false
 
-    public private(set) var streakDays: Int = 0
-    public private(set) var freezeShields: Int = 1
-    public private(set) var completedChapterIDs: Set<String> = []
-    public private(set) var unlockedCardNumbers: Set<Int> = []
-    public private(set) var favoriteCardNumbers: Set<Int> = []
-    public private(set) var masteredCardNumbers: Set<Int> = []
-    public private(set) var lastStudiedChapterID: String?
-    public private(set) var lastStudyDayKey: String?
-    public private(set) var lastShieldConsumedDayKey: String?
-    public private(set) var previousStreakBeforeBreak: Int = 0
+    public internal(set) var streakDays: Int = 0
+    public internal(set) var freezeShields: Int = 1
+    public internal(set) var completedChapterIDs: Set<String> = []
+    public internal(set) var unlockedCardNumbers: Set<Int> = []
+    public internal(set) var favoriteCardNumbers: Set<Int> = []
+    public internal(set) var masteredCardNumbers: Set<Int> = []
+    public internal(set) var lastStudiedChapterID: String?
+    public internal(set) var lastStudyDayKey: String?
+    public internal(set) var lastShieldConsumedDayKey: String?
+    public internal(set) var previousStreakBeforeBreak: Int = 0
     public internal(set) var fsrsCardStates: [String: FSRSCardState] = [:]
     public internal(set) var dailyReviewLedger: DailyReviewLedger?
-    public private(set) var weekendShieldSnooze = false
-    public private(set) var careerSelfAuditIDs: Set<String> = []
+    public internal(set) var weekendShieldSnooze = false
+    public internal(set) var careerSelfAuditIDs: Set<String> = []
     public internal(set) var learnerProfile: LearnerProfile = .default
     public internal(set) var skillMasteryStates: [String: SkillMasteryState] = [:]
     public internal(set) var attemptRecords: [LearningAttemptRecord] = []
     public internal(set) var skippedUnitPillars: Set<PillarID> = []
     public internal(set) var unitExamScores: [PillarID: Int] = [:]
     public var completedCapstoneChecks: [String: Set<String>] = [:]
+    public internal(set) var completedLabIDs: Set<String> = []
+    public internal(set) var currentCalendarDayKey: String = AppStateStore.dayKey(for: .now)
     public internal(set) var pendingDeepLinkURL: URL?
     public internal(set) var pendingPracticeLabID: String?
     public internal(set) var pendingPracticeWorkspaceSegment: PracticeHubSegment?
@@ -46,6 +48,7 @@ public final class AppStateStore {
     public var personalNotes: [PersonalNote] = []
     public var noteCollections: [NoteCollection] = []
     public var savedCardCollections: [Int: Set<UUID>] = [:]
+    public var cardChecklistProgress: [Int: Set<Int>] = [:]
 
     public internal(set) var persistenceSaveError: String?
     public internal(set) var hasPendingUnsavedChanges: Bool = false
@@ -63,7 +66,7 @@ public final class AppStateStore {
 
     internal let dataService: any CurriculumDataServing
     private let progressService: (any ProgressPersistenceServing)?
-    private let snapshotBridge: (any WidgetSnapshotPublishing)?
+    internal let snapshotBridge: (any WidgetSnapshotPublishing)?
     internal let personalNotesService: any PersonalNotesPersisting
     @ObservationIgnored private var hasLoadedPersistedProgress = false
     @ObservationIgnored private var activeLoadTask: Task<Void, Never>?
@@ -132,6 +135,7 @@ public final class AppStateStore {
                     personalNotes = loadedNotes.snapshot.notes
                     noteCollections = loadedNotes.snapshot.collections
                     savedCardCollections = loadedNotes.snapshot.savedCardCollections
+                    cardChecklistProgress = loadedNotes.snapshot.cardChecklistProgress
                     didMigratePersonalNotes = loadedNotes.didMigrate
                 }
             } catch {
@@ -363,7 +367,8 @@ public final class AppStateStore {
             weekendShieldSnooze: weekendShieldSnooze, careerSelfAuditIDs: careerSelfAuditIDs,
             learnerProfile: learnerProfile, skillMasteryStates: skillMasteryStates,
             attemptRecords: attemptRecords, skippedUnitPillars: skippedUnitPillars,
-            unitExamScores: unitExamScores, completedCapstoneChecks: completedCapstoneChecks
+            unitExamScores: unitExamScores, completedCapstoneChecks: completedCapstoneChecks,
+            completedLabIDs: completedLabIDs
         )
     }
 
@@ -379,6 +384,7 @@ public final class AppStateStore {
             && snapshot.lastStudiedChapterID == nil && snapshot.attemptRecords.isEmpty
             && snapshot.fsrsCardStates.isEmpty && snapshot.skippedUnitPillars.isEmpty
             && snapshot.unitExamScores.isEmpty && snapshot.completedCapstoneChecks.isEmpty
+            && snapshot.completedLabIDs.isEmpty
             && snapshot.learnerProfile.diagnosticScoreByPillar.isEmpty
             && !snapshot.learnerProfile.hasCompletedOnboardingDiagnostic
             && snapshot.learnerProfile.preferredFocusPillar == nil
@@ -397,6 +403,8 @@ public final class AppStateStore {
         skippedUnitPillars = snapshot.skippedUnitPillars
         unitExamScores = snapshot.unitExamScores
         completedCapstoneChecks = snapshot.completedCapstoneChecks
+        completedLabIDs = snapshot.completedLabIDs
+        currentCalendarDayKey = Self.dayKey(for: .now)
     }
 
     internal func advanceStreak(completedAt: Date, calendar: Calendar) {

@@ -267,7 +267,7 @@ public struct MicroLessonTakeawaySheetView: View {
             .contentShape(.rect)
         }
         .buttonStyle(TactilePressButtonStyle())
-        .sensoryFeedback(.selection, trigger: isFavorited)
+        .appSensoryFeedback(.selection, trigger: isFavorited)
     }
 
     private func evolutionTipBlock(tip: EvolutionTip) -> some View {

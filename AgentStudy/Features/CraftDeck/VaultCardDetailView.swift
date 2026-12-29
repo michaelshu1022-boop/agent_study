@@ -11,11 +11,11 @@ public struct VaultCardDetailView: View {
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.accessibilityDifferentiateWithoutColor) private var differentiateWithoutColor
-    @State private var checkedChecklistIndices: Set<Int> = []
     @State private var hasAttemptedInitialLoad = false
     @State private var isCollectionSheetPresented = false
     @State private var editingNote: PersonalNote?
     @State private var isAIExplainPresented = false
+    @State private var linkedLesson: MicroLesson?
 
     public init(cardNumber: Int, appState: AppStateStore) {
         self.cardNumber = cardNumber
@@ -24,14 +24,15 @@ public struct VaultCardDetailView: View {
 
     public var body: some View {
         let entry = appState.vaultCards.first { $0.cardNumber == cardNumber }
+        let isAccessible = entry.map { appState.isCardAccessibleInNotes($0.cardNumber) } ?? false
         let pillar = entry?.pillar ?? appState.activePillar
         let palette = SharedDesignTokens.spacePalette(for: pillar.rawValue)
 
-        ArcSpaceFrameView(activePillar: pillar) { detailCanvas(entry: entry, palette: palette) }
+        ArcSpaceFrameView(activePillar: pillar) { detailCanvas(entry: entry, isAccessible: isAccessible, palette: palette) }
             .navigationTitle(detailNavigationTitle(for: entry))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                if let entry {
+                if let entry, isAccessible {
                     ToolbarItemGroup(placement: .topBarTrailing) {
                         aiExplainToolbarButton(for: entry)
                         favoriteToolbarButton(for: entry)
@@ -39,17 +40,21 @@ public struct VaultCardDetailView: View {
                     }
                 }
             }
-            .sheet(isPresented: $isAIExplainPresented) { if let entry { AIExplainDrawerView(context: AIExplainContext(card: entry)) } }
+            .sheet(isPresented: $isAIExplainPresented) { if let entry, isAccessible { AIExplainDrawerView(context: AIExplainContext(card: entry, linkedLesson: linkedLesson)).id(linkedLesson?.id ?? "") } }
             .sheet(isPresented: $isCollectionSheetPresented) { NoteCollectionSheetView(appState: appState, cardNumber: cardNumber) }
             .sheet(item: $editingNote) { note in
                 PersonalNoteEditorView(note: note, appState: appState, onOpenCard: { target in
-                    appState.selectPillar(target.pillar)
                     appState.push(.vaultCardDetail(target.cardNumber), on: appState.selectedTab)
                 })
             }
-            .task {
+            .task(id: "\(cardNumber)-\(isAccessible)") {
                 if appState.vaultCards.isEmpty { await appState.loadInitialDataIfNeeded() }
                 hasAttemptedInitialLoad = true
+                guard let resolved = appState.vaultCards.first(where: { $0.cardNumber == cardNumber }),
+                      appState.isCardAccessibleInNotes(resolved.cardNumber) else { linkedLesson = nil; return }
+                guard linkedLesson?.id != resolved.chapterID else { return }
+                let loaded = try? await appState.loadLesson(for: CraftVaultStore.resolveChapterEntry(for: resolved, in: appState.manifest))
+                if !Task.isCancelled { linkedLesson = loaded }
             }
     }
 
@@ -97,7 +102,7 @@ public struct VaultCardDetailView: View {
                 .foregroundStyle(isFav ? SharedDesignTokens.accentTerracotta : SharedDesignTokens.inkSecondary)
                 .frame(minWidth: SharedDesignTokens.minimumTapTarget, minHeight: SharedDesignTokens.minimumTapTarget).contentShape(.rect)
         }
-        .buttonStyle(TactilePressButtonStyle()).sensoryFeedback(.selection, trigger: isFav)
+        .buttonStyle(TactilePressButtonStyle()).appSensoryFeedback(.selection, trigger: isFav)
     }
 
     private func markdownShareButton(for entry: VaultCardCatalogEntry) -> some View {
@@ -115,9 +120,13 @@ public struct VaultCardDetailView: View {
     // MARK: - Detail Canvas
 
     @ViewBuilder
-    private func detailCanvas(entry: VaultCardCatalogEntry?, palette: SharedDesignTokens.WorldSpacePalette) -> some View {
+    private func detailCanvas(entry: VaultCardCatalogEntry?, isAccessible: Bool, palette: SharedDesignTokens.WorldSpacePalette) -> some View {
         let isAwaiting = appState.isLoadingCurriculum || (appState.vaultCards.isEmpty && appState.curriculumLoadMessage == nil && !hasAttemptedInitialLoad)
-        if let entry {
+        if let entry, !isAccessible {
+            VaultCardLockedPlaceholderView(entry: entry) {
+                appState.openChapterRespectingLock(CraftVaultStore.resolveChapterEntry(for: entry, in: appState.manifest))
+            }
+        } else if let entry {
             let unitReadable = PathUnitVisualPalette.palette(for: entry.pillar).readableForeground(for: colorScheme)
             ScrollView {
                 VStack(alignment: .leading, spacing: SharedDesignTokens.Space.sm16) {
@@ -128,7 +137,6 @@ public struct VaultCardDetailView: View {
                     KnowledgeLinksStripView(
                         bundle: appState.knowledgeLinks(forCard: entry), appState: appState,
                         onSelectCard: { target in
-                            appState.selectPillar(target.pillar)
                             appState.push(.vaultCardDetail(target.cardNumber), on: appState.selectedTab)
                         },
                         onSelectNote: { editingNote = $0 }
@@ -279,7 +287,7 @@ public struct VaultCardDetailView: View {
                     .padding(.horizontal, SharedDesignTokens.Space.xs8).padding(.vertical, 5)
                     .background { chipShape.fill(colCount > 0 ? unitReadable.opacity(0.10) : SharedDesignTokens.surfaceInset) }
                     .overlay { chipShape.strokeBorder(colCount > 0 ? unitReadable.opacity(0.45) : SharedDesignTokens.borderHairline, lineWidth: 1) }
-                    .contentShape(.rect)
+                    .frame(minHeight: SharedDesignTokens.minimumTapTarget).contentShape(.rect)
                 }
                 .buttonStyle(TactilePressButtonStyle())
 
@@ -384,7 +392,8 @@ public struct VaultCardDetailView: View {
     // MARK: - Section 3: Production Checklist
 
     private func productionChecklistCard(for entry: VaultCardCatalogEntry, unitReadable: Color) -> some View {
-        let total = entry.card.productionChecklist.count, done = checkedChecklistIndices.count
+        let checkedIndices = appState.checkedChecklistIndices(forCardNumber: entry.cardNumber)
+        let total = entry.card.productionChecklist.count, done = checkedIndices.count
         let allDone = total > 0 && done >= total, rowShape = roundedShape(SharedDesignTokens.Radius.inset)
 
         return CraftSurfaceCardView(isInset: false) {
@@ -398,10 +407,10 @@ public struct VaultCardDetailView: View {
 
                 VStack(alignment: .leading, spacing: SharedDesignTokens.Space.xs8) {
                     ForEach(Array(entry.card.productionChecklist.enumerated()), id: \.offset) { index, item in
-                        let isChecked = checkedChecklistIndices.contains(index)
+                        let isChecked = checkedIndices.contains(index)
                         Button {
                             withAnimation(SharedDesignTokens.snappySpring(reduceMotion: reduceMotion)) {
-                                if !checkedChecklistIndices.insert(index).inserted { checkedChecklistIndices.remove(index) }
+                                Task { await appState.toggleChecklistItem(cardNumber: entry.cardNumber, index: index) }
                             }
                         } label: {
                             HStack(alignment: .top, spacing: SharedDesignTokens.Space.compact12) {
@@ -424,7 +433,7 @@ public struct VaultCardDetailView: View {
                 }
             }
         }
-        .sensoryFeedback(.selection, trigger: done)
+        .appSensoryFeedback(.selection, trigger: done)
     }
 
     // MARK: - Concise Bottom Mastery Action Bar
@@ -437,11 +446,10 @@ public struct VaultCardDetailView: View {
 
         return HStack(spacing: SharedDesignTokens.Space.xs8) {
             Button {
-                appState.selectPillar(entry.pillar)
                 if appState.isPillarUnlocked(entry.pillar) {
                     appState.push(.microLesson(CraftVaultStore.resolveChapterEntry(for: entry, in: appState.manifest)), on: appState.selectedTab)
                 } else {
-                    appState.setPath([], for: .pathMap); appState.selectTab(.pathMap)
+                    appState.selectPillar(entry.pillar); appState.setPath([], for: .pathMap); appState.selectTab(.pathMap)
                 }
             } label: {
                 Label(lessonTitle, systemImage: isUnlocked ? "book.fill" : "lock.fill")
@@ -461,7 +469,7 @@ public struct VaultCardDetailView: View {
             ) {
                 Task { await appState.toggleMastery(cardNumber: entry.cardNumber) }
             }
-            .sensoryFeedback(.success, trigger: isMastered)
+            .appSensoryFeedback(.success, trigger: isMastered)
         }
         .frame(maxWidth: 720).frame(maxWidth: .infinity)
     }

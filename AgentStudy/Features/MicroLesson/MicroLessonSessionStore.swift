@@ -59,10 +59,10 @@ public final class MicroLessonSessionStore {
     }
 
     public private(set) var chapter: ChapterIndexEntry
-    private let appState: AppStateStore
+    internal let appState: AppStateStore
     public private(set) var loadState: LoadState = .loading
     @ObservationIgnored private var loadGeneration: Int = 0
-    public private(set) var activeStep: LessonStep = .concept
+    public internal(set) var activeStep: LessonStep = .concept
     public private(set) var highestReachedSegment: LessonSegment = .readHook
     public private(set) var selectedQuickCheckIndex: Int?
     public private(set) var quickCheckAttemptCount: Int = 0
@@ -75,6 +75,7 @@ public final class MicroLessonSessionStore {
     public private(set) var inlineBlankSelections: [String: String] = [:]
     public private(set) var simSliderValues: [String: Double] = [:]
     public private(set) var simEnabledToggles: Set<String> = []
+    public private(set) var hasInteractedWithParamSim: Bool = false
     public private(set) var hasSubmittedChallenge: Bool = false
     public private(set) var hasCompletedChallengeAttempt: Bool = false
     public private(set) var challengeAttemptCount: Int = 0
@@ -82,21 +83,21 @@ public final class MicroLessonSessionStore {
     public private(set) var correctStreakCount: Int = 0
     public var activeFeedbackBanner: LessonFeedbackBannerPayload?
     public var coachingResult: AttemptEvaluationResult?
-    public private(set) var missedReviewQueue: [MissedReviewItem] = []
-    public private(set) var activeMissedReviewItem: MissedReviewItem?
-    public private(set) var activeRemediationCase: MistakeRemediationCase?
-    public private(set) var completedMissedReviewCount: Int = 0
-    public private(set) var totalMissedReviewCount: Int = 0
+    public internal(set) var missedReviewQueue: [MissedReviewItem] = []
+    public internal(set) var activeMissedReviewItem: MissedReviewItem?
+    public internal(set) var activeRemediationCase: MistakeRemediationCase?
+    public internal(set) var completedMissedReviewCount: Int = 0
+    public internal(set) var totalMissedReviewCount: Int = 0
     public var isShowingRemediationSheet: Bool = false
-    public private(set) var takeawayCard: VaultCardPayload?
+    public internal(set) var takeawayCard: VaultCardPayload?
     public var isTakeawaySheetPresented: Bool = false
     public private(set) var persistedChapterIDs: Set<String> = []
     public private(set) var completingChapterIDs: Set<String> = []
     @ObservationIgnored private var pendingTakeawayAfterCoachingDismiss: Bool = false
     @ObservationIgnored private var pendingMissedReviewAfterCoachingDismiss: Bool = false
-    @ObservationIgnored private var pendingSummaryAfterRemediationDismiss: Bool = false
-    @ObservationIgnored private var enqueuedMissedSources: Set<MissedReviewSource> = []
-    @ObservationIgnored private var resolvedMissedItemIDs: Set<String> = []
+    @ObservationIgnored internal var pendingSummaryAfterRemediationDismiss: Bool = false
+    @ObservationIgnored internal var enqueuedMissedSources: Set<MissedReviewSource> = []
+    @ObservationIgnored internal var resolvedMissedItemIDs: Set<String> = []
 
     public init(chapter: ChapterIndexEntry, appState: AppStateStore) {
         self.chapter = chapter
@@ -130,11 +131,20 @@ public final class MicroLessonSessionStore {
         if coachingResult?.isPassed == false { return "继续" }
         return hasPendingMissedReview ? "继续 · 错题回炉" : "保存知识卡 \(currentFormattedCardNumber)"
     }
+    public var hasInProgressLessonWork: Bool {
+        activeStep != .summary && (
+            activeStep != .concept ||
+            selectedQuickCheckIndex != nil ||
+            hasActiveChallengeInput ||
+            hasSubmittedChallenge ||
+            !missedReviewQueue.isEmpty
+        )
+    }
     public var hasActiveChallengeInput: Bool {
         guard let challenge = currentLesson?.challenge else { return false }
         switch challenge.resolvedTemplate {
         case .inlineCodeBlank where challenge.exercisePayload?.inlineBlank != nil: return !inlineBlankSelections.isEmpty
-        case .paramGuardSimulator where challenge.exercisePayload?.paramSim != nil: return true
+        case .paramGuardSimulator where challenge.exercisePayload?.paramSim != nil: return hasInteractedWithParamSim
         default: return !selectedChallengeItemIDs.isEmpty
         }
     }
@@ -147,7 +157,7 @@ public final class MicroLessonSessionStore {
             }
             return !selectedChallengeItemIDs.isEmpty
         case .paramGuardSimulator:
-            return challenge.exercisePayload?.paramSim != nil ? true : !selectedChallengeItemIDs.isEmpty
+            return challenge.exercisePayload?.paramSim != nil ? hasInteractedWithParamSim : !selectedChallengeItemIDs.isEmpty
         case .parsonsCodeBuilder, .debugLineHunt, .traceStepPredict, .pipelineOrdering:
             return !selectedChallengeItemIDs.isEmpty
         }
@@ -164,7 +174,7 @@ public final class MicroLessonSessionStore {
             case .inlineCodeBlank: return challenge.exercisePayload?.inlineBlank != nil ? "请填满全部代码空位" : "请先选择选项"
             case .debugLineHunt: return "请点选问题代码行"
             case .traceStepPredict: return "请选择预测结果"
-            case .paramGuardSimulator: return "验证参数配置"
+            case .paramGuardSimulator: return "请先调整参数或护栏"
             case .pipelineOrdering: return "请按序排列步骤"
             }
         }
@@ -282,6 +292,7 @@ public final class MicroLessonSessionStore {
     public func updateSimSlider(id: String, value: Double) {
         guard let rule = currentLesson?.challenge.exercisePayload?.paramSim?.sliders.first(where: { $0.id == id }) else { return }
         markSegmentReached(.challenge); simSliderValues[id] = min(max(value, rule.minValue), rule.maxValue)
+        hasInteractedWithParamSim = true
         hasPassedChallenge = false; hasSubmittedChallenge = false; activeFeedbackBanner = nil
     }
 
@@ -290,18 +301,19 @@ public final class MicroLessonSessionStore {
               toggles.contains(where: { $0.id == id }) else { return }
         markSegmentReached(.challenge)
         if simEnabledToggles.contains(id) { simEnabledToggles.remove(id) } else { simEnabledToggles.insert(id) }
+        hasInteractedWithParamSim = true
         hasPassedChallenge = false; hasSubmittedChallenge = false; activeFeedbackBanner = nil
     }
 
     public func resetChallengeSelection() {
-        selectedChallengeItemIDs = []; inlineBlankSelections = [:]; hasSubmittedChallenge = false
-        hasPassedChallenge = false; activeFeedbackBanner = nil
+        selectedChallengeItemIDs = []; inlineBlankSelections = [:]; hasInteractedWithParamSim = false
+        hasSubmittedChallenge = false; hasPassedChallenge = false; activeFeedbackBanner = nil
         initializeSimulatorDefaults(from: currentLesson?.challenge.exercisePayload?.paramSim)
     }
 
     public func retryChallenge() {
-        selectedChallengeItemIDs = []; inlineBlankSelections = [:]; hasSubmittedChallenge = false
-        hasPassedChallenge = false; activeFeedbackBanner = nil
+        selectedChallengeItemIDs = []; inlineBlankSelections = [:]; hasInteractedWithParamSim = false
+        hasSubmittedChallenge = false; hasPassedChallenge = false; activeFeedbackBanner = nil
         if let lesson = currentLesson { configureExerciseState(for: lesson, reshuffle: true) }
     }
 
@@ -366,21 +378,6 @@ public final class MicroLessonSessionStore {
         activeFeedbackBanner = nil
         if hasPendingMissedReview { beginMissedReviewQueueIfNeeded() } else { await completeLessonAndPresentTakeaway() }
     }
-    public func beginMissedReviewQueueIfNeeded() {
-        guard let next = missedReviewQueue.first else { finishLessonIntoSummary(); return }
-        totalMissedReviewCount = max(totalMissedReviewCount, completedMissedReviewCount + missedReviewQueue.count)
-        activeMissedReviewItem = next; activeRemediationCase = next.remediationCase; isShowingRemediationSheet = true
-    }
-    public func completeRemediationLoop(passedVerification: Bool) { resolveActiveMissedReview(passedVerification: passedVerification) }
-    public func skipActiveMissedReview() { resolveActiveMissedReview(passedVerification: false) }
-    public func handleRemediationSheetDismissed() {
-        guard !isShowingRemediationSheet else { return }
-        if !missedReviewQueue.isEmpty {
-            for item in missedReviewQueue { enqueueFSRSWeaknessIfNeeded(for: item, passedVerification: false) }
-            missedReviewQueue = []; activeMissedReviewItem = nil; activeRemediationCase = nil; pendingSummaryAfterRemediationDismiss = true
-        }
-        if pendingSummaryAfterRemediationDismiss { pendingSummaryAfterRemediationDismiss = false; finishLessonIntoSummary() }
-    }
     public func persistLessonCompletionIfNeeded() async {
         guard let lesson = currentLesson else { return }
         let lessonID = lesson.id
@@ -406,27 +403,6 @@ public final class MicroLessonSessionStore {
         let tab = appState.selectedTab; var path = appState.path(for: tab)
         if path.last == .microLesson(chapter) { path[path.count - 1] = .microLesson(next); appState.setPath(path, for: tab) }
         else { appState.push(.microLesson(next), on: tab) }
-    }
-    private func resolveActiveMissedReview(passedVerification: Bool) {
-        if let active = activeMissedReviewItem ?? missedReviewQueue.first {
-            enqueueFSRSWeaknessIfNeeded(for: active, passedVerification: passedVerification)
-            missedReviewQueue.removeAll { $0.id == active.id }; completedMissedReviewCount += 1
-        }
-        if let next = missedReviewQueue.first { activeMissedReviewItem = next; activeRemediationCase = next.remediationCase }
-        else { activeMissedReviewItem = nil; activeRemediationCase = nil; pendingSummaryAfterRemediationDismiss = true; isShowingRemediationSheet = false }
-    }
-    private func enqueueFSRSWeaknessIfNeeded(for item: MissedReviewItem, passedVerification: Bool) {
-        guard resolvedMissedItemIDs.insert(item.id).inserted else { return }
-        let remediationCase = item.remediationCase
-        Task { await appState.enqueueMistakeRemediation(for: remediationCase, passedVerification: passedVerification) }
-    }
-    private func finishLessonIntoSummary() {
-        guard let lesson = currentLesson else { return }
-        takeawayCard = lesson.vaultCard; markSegmentReached(.vaultCard); activeStep = .summary
-        Task { await persistLessonCompletionIfNeeded() }
-    }
-    private func removeMissedReviewItem(for source: MissedReviewSource) {
-        missedReviewQueue.removeAll { $0.source == source }; enqueuedMissedSources.remove(source)
     }
     private func evaluateCurrentChallenge(_ challenge: LessonChallenge) -> AttemptEvaluationResult {
         switch challenge.resolvedTemplate {
@@ -483,7 +459,8 @@ public final class MicroLessonSessionStore {
         selectedQuickCheckIndex = nil; quickCheckAttemptCount = 0; isProtocolDrawerExpanded = false
         sessionSeed = 0; orderedChallengeItems = []; shuffledInlineTokens = []
         selectedChallengeItemIDs = []; inlineBlankSelections = [:]; simSliderValues = [:]; simEnabledToggles = []
-        hasSubmittedChallenge = false; hasCompletedChallengeAttempt = false; challengeAttemptCount = 0; hasPassedChallenge = false
+        hasInteractedWithParamSim = false; hasSubmittedChallenge = false; hasCompletedChallengeAttempt = false
+        challengeAttemptCount = 0; hasPassedChallenge = false
         correctStreakCount = 0; activeFeedbackBanner = nil; coachingResult = nil
         missedReviewQueue = []; activeMissedReviewItem = nil; activeRemediationCase = nil
         completedMissedReviewCount = 0; totalMissedReviewCount = 0; isShowingRemediationSheet = false

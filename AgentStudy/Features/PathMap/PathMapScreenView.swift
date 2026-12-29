@@ -91,10 +91,13 @@ public struct PathMapScreenView: View {
                 stickyHeaderStack
                 scrollablePathStage(scrollProxy: scrollProxy)
             }
-            .overlay(alignment: .bottomTrailing) {
+            .overlay(alignment: horizontalSizeClass == .regular ? .bottomLeading : .bottomTrailing) {
                 if shouldShowQuickJumpButton, let targetID = activeFocusChapterID {
                     quickJumpButton(targetID: targetID, scrollProxy: scrollProxy)
-                        .padding(.trailing, SharedDesignTokens.Space.sm16)
+                        .padding(
+                            horizontalSizeClass == .regular ? .leading : .trailing,
+                            SharedDesignTokens.Space.sm16
+                        )
                         .padding(.bottom, SharedDesignTokens.Space.sm16)
                 }
             }
@@ -273,7 +276,7 @@ public struct PathMapScreenView: View {
     }
 
     private var isStudiedToday: Bool {
-        appState.lastStudyDayKey == AppStateStore.dayKey(for: .now)
+        appState.lastStudyDayKey == appState.currentCalendarDayKey
     }
 
     private var activeFocusChapterID: String? {

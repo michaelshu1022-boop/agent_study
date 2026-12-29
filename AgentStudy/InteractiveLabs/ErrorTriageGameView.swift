@@ -51,9 +51,9 @@ public struct ErrorTriageGameView: View {
 
             bottomActionRow(isPhase2: isPhase2, isSolved: isSprintSolved, accent: palette.accent)
         }
-        .sensoryFeedback(.selection, trigger: selectionHapticCount)
-        .sensoryFeedback(.success, trigger: successHapticCount)
-        .sensoryFeedback(.warning, trigger: warningHapticCount)
+        .appSensoryFeedback(.selection, trigger: selectionHapticCount)
+        .appSensoryFeedback(.success, trigger: successHapticCount)
+        .appSensoryFeedback(.warning, trigger: warningHapticCount)
     }
 
     private var activeScenario: TriageScenario {
@@ -107,29 +107,31 @@ public struct ErrorTriageGameView: View {
     private func liveBreakdownChartCard(scenario: TriageScenario, isPhase2: Bool, accent: Color) -> some View {
         let barShape = RoundedRectangle(cornerRadius: SharedDesignTokens.Radius.pill, style: .continuous)
         let totalTagged = max(1, triagedTags.count)
+        let components = displayedComponents(for: scenario)
+        let hasSubmittedSprint = submittedSprintComponentID != nil
 
         return CraftSurfaceCardView {
             VStack(alignment: .leading, spacing: SharedDesignTokens.Space.compact12) {
                 Text(isPhase2 ? "完整误差归因表（100 条生产样本统计）" : "实时误差分布图（已标记 \(triagedTags.count)/\(scenario.traces.count) 条 Trace）")
                     .font(SharedTypography.footnote.weight(.semibold)).foregroundStyle(SharedDesignTokens.inkSecondary).fixedSize(horizontal: false, vertical: true)
 
-                ForEach(scenario.components) { comp in
+                ForEach(components) { comp in
                     let sampleCount = triagedTags.values.filter { $0 == comp.id }.count
                     let displayRatio: Double = isPhase2
                         ? Double(comp.fullDatasetPercent) / 100.0
                         : (triagedTags.isEmpty ? 0.04 : max(0.04, Double(sampleCount) / Double(totalTagged)))
                     let valueText = isPhase2 ? "\(comp.fullDatasetPercent)%（样本 \(sampleCount)/\(scenario.traces.count)）" : "\(sampleCount) 条"
-                    let isTop = comp.id == scenario.optimalComponentID
-                    let barColor: Color = (isPhase2 && isTop)
+                    let revealOptimal = hasSubmittedSprint && comp.id == scenario.optimalComponentID
+                    let barColor: Color = revealOptimal
                         ? SharedDesignTokens.statusFault
-                        : ((sampleCount > 0 || (isPhase2 && comp.fullDatasetPercent >= 15)) ? accent : SharedDesignTokens.inkSecondary.opacity(0.35))
+                        : ((sampleCount > 0 || isPhase2) ? accent : SharedDesignTokens.inkSecondary.opacity(0.35))
 
                     VStack(alignment: .leading, spacing: SharedDesignTokens.Space.xxs4) {
                         HStack(spacing: SharedDesignTokens.Space.xs8) {
                             Text(comp.name).font(SharedTypography.footnote.weight(.semibold)).foregroundStyle(SharedDesignTokens.inkPrimary)
                             Spacer(minLength: SharedDesignTokens.Space.xs8)
                             Text(valueText).font(SharedTypography.protocolBadge).monospacedDigit()
-                                .foregroundStyle(isPhase2 && isTop ? SharedDesignTokens.statusFault : SharedDesignTokens.inkSecondary)
+                                .foregroundStyle(revealOptimal ? SharedDesignTokens.statusFault : SharedDesignTokens.inkSecondary)
                         }
                         ZStack(alignment: .leading) {
                             barShape.fill(SharedDesignTokens.surfaceInset).overlay { barShape.strokeBorder(SharedDesignTokens.borderHairline, lineWidth: 1) }
@@ -208,20 +210,27 @@ public struct ErrorTriageGameView: View {
     }
 
     private func sprintDecisionCard(scenario: TriageScenario, accent: Color) -> some View {
-        CraftSurfaceCardView {
+        let components = displayedComponents(for: scenario)
+        return CraftSurfaceCardView {
             VStack(alignment: .leading, spacing: SharedDesignTokens.Space.xs8) {
                 SemanticStatusBadgeView(label: "5 条 Trace 全部归因完毕 · 排期决策", tone: .verified, systemImage: "calendar.badge.checkmark")
                 Text("下周团队只有 1 个工程 Sprint 名额，优先优化哪个模块 ROI 最高？")
                     .font(SharedTypography.cardTitle).foregroundStyle(SharedDesignTokens.inkPrimary).fixedSize(horizontal: false, vertical: true)
-                ForEach(scenario.components) { comp in sprintOptionRow(component: comp, scenario: scenario, accent: accent) }
+                ForEach(components) { comp in sprintOptionRow(component: comp, scenario: scenario, accent: accent) }
             }
         }
+    }
+
+    private func displayedComponents(for scenario: TriageScenario) -> [PipelineComponent] {
+        let seed = LessonExerciseRandomizer.sessionSeed(lessonID: "lab-triage-\(scenario.id)", attemptCount: 3)
+        return LessonExerciseRandomizer.seededShuffle(scenario.components, seed: seed)
     }
 
     private func sprintOptionRow(component: PipelineComponent, scenario: TriageScenario, accent: Color) -> some View {
         let isSelected = selectedSprintComponentID == component.id
         let isSubmitted = submittedSprintComponentID == component.id
         let isOptimal = component.id == scenario.optimalComponentID
+        let sampleCount = triagedTags.values.filter { $0 == component.id }.count
         let shape = RoundedRectangle(cornerRadius: SharedDesignTokens.Radius.inset, style: .continuous)
         let borderColor: Color = isSubmitted
             ? (isOptimal ? SharedDesignTokens.statusVerified : SharedDesignTokens.statusFault)
@@ -233,7 +242,7 @@ public struct ErrorTriageGameView: View {
                     .font(SharedTypography.cardTitle).foregroundStyle(isSelected ? borderColor : SharedDesignTokens.inkSecondary).accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(component.name).font(SharedTypography.subheadline.weight(.semibold)).foregroundStyle(SharedDesignTokens.inkPrimary)
-                    Text("全量错误占比 \(component.fullDatasetPercent)% · 预计修完通过率提升 \(component.projectedGainLabel)")
+                    Text("\(component.roleCaption) · 样本归因 \(sampleCount)/\(scenario.traces.count) 条")
                         .font(SharedTypography.footnote).foregroundStyle(SharedDesignTokens.inkSecondary).fixedSize(horizontal: false, vertical: true)
                 }
                 Spacer(minLength: 0)
@@ -283,8 +292,13 @@ public struct ErrorTriageGameView: View {
     private func bottomActionRow(isPhase2: Bool, isSolved: Bool, accent: Color) -> some View {
         let shape = RoundedRectangle(cornerRadius: SharedDesignTokens.Radius.inset, style: .continuous)
         let isLast = scenarioIndex >= TriageScenario.scenarios.count - 1
-        let primaryLabel = !isPhase2 ? "一键自动归因剩余 Trace" : (isSolved ? (isLast ? "2 大场景全通关 · 重玩" : "进入下一场景") : "锁定下周 Sprint 排期")
+        let totalTraces = activeScenario.traces.count
+        let primaryLabel = !isPhase2
+            ? "请先完成 \(totalTraces) 条 Trace 归因（\(triagedTags.count)/\(totalTraces)）"
+            : (isSolved ? (isLast ? "2 大场景全通关 · 重玩" : "进入下一场景") : "锁定下周 Sprint 排期")
         let buttonFace = PathUnitVisualPalette.palette(for: .evalsErrorAnalysis).face
+        let primaryFill: Color = !isPhase2 ? SharedDesignTokens.surfaceInset : (isSolved ? SharedDesignTokens.statusVerified : buttonFace)
+        let primaryForeground: Color = !isPhase2 ? SharedDesignTokens.inkSecondary : (isSolved ? SharedDesignTokens.onStatusForeground(for: colorScheme) : Color.white)
 
         return HStack(spacing: SharedDesignTokens.Space.xs8) {
             Button(action: resetCurrentScenario) {
@@ -297,14 +311,20 @@ public struct ErrorTriageGameView: View {
 
             Button(action: handlePrimaryAction) {
                 HStack(spacing: SharedDesignTokens.Space.xs8) {
-                    Image(systemName: isSolved ? "arrow.right.circle.fill" : (isPhase2 ? "checkmark.seal.fill" : "bolt.fill"))
+                    Image(systemName: !isPhase2 ? "waveform.path.ecg" : (isSolved ? "arrow.right.circle.fill" : "checkmark.seal.fill"))
                     Text(primaryLabel).font(SharedTypography.subheadline.weight(.bold))
+                        .multilineTextAlignment(.center)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
-                .foregroundStyle(isSolved ? SharedDesignTokens.onStatusForeground(for: colorScheme) : Color.white)
+                .foregroundStyle(primaryForeground)
                 .frame(maxWidth: .infinity, minHeight: SharedDesignTokens.minimumTapTarget)
                 .padding(.horizontal, SharedDesignTokens.Space.sm16)
-                .background { shape.fill(isSolved ? SharedDesignTokens.statusVerified : buttonFace) }
+                .background { shape.fill(primaryFill) }
+                .overlay {
+                    if !isPhase2 { shape.strokeBorder(SharedDesignTokens.borderHairline, lineWidth: 1) }
+                }
             }
+            .disabled(!isPhase2)
             .buttonStyle(TactilePressButtonStyle())
         }
     }
@@ -337,14 +357,7 @@ public struct ErrorTriageGameView: View {
 
     private func handlePrimaryAction() {
         let scenario = activeScenario
-        if triagedTags.count < scenario.traces.count {
-            withAnimation(SharedDesignTokens.standardSpring(reduceMotion: reduceMotion)) {
-                for trace in scenario.traces { triagedTags[trace.id] = trace.rootCauseID }
-                wrongTagHint = nil
-            }
-            selectionHapticCount += 1
-            return
-        }
+        guard triagedTags.count >= scenario.traces.count else { return }
         if submittedSprintComponentID == scenario.optimalComponentID {
             if scenarioIndex < TriageScenario.scenarios.count - 1 { switchScenario(to: scenarioIndex + 1) } else { passedScenarios.removeAll(); switchScenario(to: 0) }
             return

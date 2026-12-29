@@ -6,6 +6,7 @@ public struct PracticeLabPickerSheetView: View {
     private let selectedLab: PracticeLabKind
     private let recommendedLab: PracticeLabKind
     private let activePillar: PillarID
+    private let completedLabIDs: Set<String>
     private let onSelect: @MainActor (PracticeLabKind) -> Void
 
     @Environment(\.dismiss) private var dismiss
@@ -34,11 +35,13 @@ public struct PracticeLabPickerSheetView: View {
         selectedLab: PracticeLabKind,
         recommendedLab: PracticeLabKind,
         activePillar: PillarID,
+        completedLabIDs: Set<String> = [],
         onSelect: @escaping @MainActor (PracticeLabKind) -> Void
     ) {
         self.selectedLab = selectedLab
         self.recommendedLab = recommendedLab
         self.activePillar = activePillar
+        self.completedLabIDs = completedLabIDs
         self.onSelect = onSelect
     }
 
@@ -81,8 +84,9 @@ public struct PracticeLabPickerSheetView: View {
                 Text("切换互动实验（共 9 个）")
                     .font(SharedTypography.sectionTitle)
                     .foregroundStyle(SharedDesignTokens.inkPrimary)
-                Text("当前单元：\(activePillar.learningUnitLabel) · \(activePillar.shortTitle)")
+                Text("当前单元：\(activePillar.learningUnitLabel) · \(activePillar.shortTitle) · 已通关 \(completedLabIDs.count)/\(PracticeLabKind.allCases.count)")
                     .font(SharedTypography.footnote)
+                    .monospacedDigit()
                     .foregroundStyle(SharedDesignTokens.inkSecondary)
             }
             Spacer(minLength: SharedDesignTokens.Space.xs8)
@@ -122,6 +126,7 @@ public struct PracticeLabPickerSheetView: View {
     private func labOptionRow(lab: PracticeLabKind, accent: Color) -> some View {
         let isSelected = lab == selectedLab
         let isRecommended = lab == recommendedLab
+        let isCompleted = completedLabIDs.contains(lab.rawValue)
         let labPalette = SharedDesignTokens.spacePalette(for: lab.primaryPillar.rawValue)
         let shape = RoundedRectangle(cornerRadius: SharedDesignTokens.Radius.card, style: .continuous)
 
@@ -135,6 +140,9 @@ public struct PracticeLabPickerSheetView: View {
                             Text(lab.fullTitle)
                                 .font(SharedTypography.cardTitle)
                                 .foregroundStyle(SharedDesignTokens.inkPrimary)
+                            if isCompleted {
+                                completedBadge
+                            }
                             gameTagBadge(lab: lab, labAccent: labPalette.accent)
                             if isRecommended {
                                 recommendedBadge(accent: accent)
@@ -145,6 +153,9 @@ public struct PracticeLabPickerSheetView: View {
                                 .font(SharedTypography.cardTitle)
                                 .foregroundStyle(SharedDesignTokens.inkPrimary)
                             HStack(spacing: SharedDesignTokens.Space.xs8) {
+                                if isCompleted {
+                                    completedBadge
+                                }
                                 gameTagBadge(lab: lab, labAccent: labPalette.accent)
                                 if isRecommended {
                                     recommendedBadge(accent: accent)
@@ -185,8 +196,16 @@ public struct PracticeLabPickerSheetView: View {
             .contentShape(.rect)
         }
         .buttonStyle(TactilePressButtonStyle())
-        .accessibilityLabel("\(lab.fullTitle)，玩法：\(lab.gameTag)，\(lab.subtitle)\(isRecommended ? "，本单元推荐" : "")")
+        .accessibilityLabel("\(lab.fullTitle)，玩法：\(lab.gameTag)\(isCompleted ? "，已通关" : "")，\(lab.subtitle)\(isRecommended ? "，本单元推荐" : "")")
         .accessibilityAddTraits(isSelected ? .isSelected : [])
+    }
+
+    private var completedBadge: some View {
+        SemanticStatusBadgeView(
+            label: "已通关",
+            tone: .verified,
+            systemImage: "checkmark.seal.fill"
+        )
     }
 
     private func gameTagBadge(lab: PracticeLabKind, labAccent: Color) -> some View {

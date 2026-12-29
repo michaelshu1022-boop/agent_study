@@ -174,68 +174,47 @@ public enum UnitMasteryExamEngine: Sendable {
             )
         }
 
-        return buildLessonSynthesisQuestion(
-            pillar: pillar, lesson: lesson, allLessons: allLessons, flashcards: flashcards, questionID: questionID
-        )
+        return buildLessonFallbackQuestion(lesson: lesson, questionID: questionID)
     }
 
     private static func buildSynthesisQuestions(
-        pillar: PillarID, lessons: [MicroLesson], flashcards: [FlashcardItem]
+        pillar: PillarID, lessons: [MicroLesson], flashcards _: [FlashcardItem]
     ) -> [UnitExamQuestion] {
-        let unitFlashcards = flashcards.filter { $0.pillar == pillar }
-        let lessonsByCode = Dictionary(uniqueKeysWithValues: lessons.map { ($0.code, $0) })
-        var results: [UnitExamQuestion] = []
-        var coveredCodes: Set<String> = []
-
-        for card in unitFlashcards.prefix(maxSynthesisQuestions) {
-            let matched = lessonsByCode[card.chapterCode]
-            let chapterID = matched?.id ?? lessons.first?.id ?? "ch-0\(pillar.worldNumber)-01"
-            let knowledgeTitle = matched?.vaultCard.title ?? (card.protocolHint.isEmpty ? pillar.shortTitle : card.protocolHint)
-            let correctAnswer = cleaned(card.takeaway)
-            let questionID = "exam-\(pillar.rawValue)-syn-fc-\(card.id)"
-            let seedKey = "\(questionID)|\(card.chapterCode)"
-            let distractors = selectDistractors(
-                excluding: correctAnswer, pillar: pillar, excludedChapterCode: card.chapterCode,
-                lessons: lessons, flashcards: flashcards, seedKey: seedKey
+        let handcrafted = UnitMasterySynthesisCatalog.questions(for: pillar)
+        if !handcrafted.isEmpty {
+            return Array(handcrafted.prefix(maxSynthesisQuestions))
+        }
+        return lessons.prefix(maxSynthesisQuestions).map { lesson in
+            buildLessonFallbackQuestion(
+                lesson: lesson,
+                questionID: "exam-\(pillar.rawValue)-syn-lesson-\(lesson.id)"
             )
-            let (options, correctIndex) = shuffleOptions([correctAnswer] + distractors, correctIndex: 0, seedKey: seedKey)
-            let explanation = card.protocolHint.isEmpty ? correctAnswer : "\(correctAnswer)（要点：\(card.protocolHint)）"
-
-            results.append(UnitExamQuestion(
-                id: questionID, chapterID: chapterID, chapterCode: card.chapterCode,
-                prompt: cleaned(card.prompt), options: options, correctIndex: correctIndex,
-                explanation: explanation, knowledgePointTitle: knowledgeTitle
-            ))
-            coveredCodes.insert(card.chapterCode)
         }
-
-        if results.count < maxSynthesisQuestions {
-            let uncovered = lessons.filter { !coveredCodes.contains($0.code) }
-            let candidates = uncovered.isEmpty ? lessons : uncovered
-            for lesson in candidates.prefix(maxSynthesisQuestions - results.count) {
-                let questionID = "exam-\(pillar.rawValue)-syn-lesson-\(lesson.id)"
-                results.append(buildLessonSynthesisQuestion(
-                    pillar: pillar, lesson: lesson, allLessons: lessons, flashcards: flashcards, questionID: questionID
-                ))
-            }
-        }
-        return results
     }
 
-    private static func buildLessonSynthesisQuestion(
-        pillar: PillarID, lesson: MicroLesson, allLessons: [MicroLesson],
-        flashcards: [FlashcardItem], questionID: String
+    private static func buildLessonFallbackQuestion(
+        lesson: MicroLesson,
+        questionID: String
     ) -> UnitExamQuestion {
         let seedKey = "\(questionID)|\(lesson.fsrsSeed.cardId)"
-        let seedPrompt = cleaned(lesson.fsrsSeed.frontPrompt)
-        let prompt = seedPrompt.isEmpty ? "围绕「\(lesson.vaultCard.title)」，以下哪项工程实践表述最准确？" : seedPrompt
-        let seedAnswer = cleaned(lesson.fsrsSeed.backAnswer)
-        let correctAnswer = seedAnswer.isEmpty ? cleaned(lesson.vaultCard.oneLineMantra) : seedAnswer
-        let distractors = selectDistractors(
-            excluding: correctAnswer, pillar: pillar, excludedChapterCode: lesson.code,
-            lessons: allLessons, flashcards: flashcards, seedKey: seedKey
+        let prompt = "围绕「\(lesson.vaultCard.title)」，以下哪项工程落地做法最可靠？"
+        let checklistFirst = cleaned(lesson.vaultCard.productionChecklist.first ?? "")
+        let correctAnswer = checklistFirst.isEmpty ? cleaned(lesson.vaultCard.oneLineMantra) : checklistFirst
+        var distractors = (lesson.challenge.remediationDistractors ?? [])
+            .map(cleaned)
+            .filter { !$0.isEmpty && $0 != correctAnswer }
+        let defaults = [
+            "跳过协议校验与边界检查，直接依赖模型在多轮对话中自行纠正",
+            "仅在系统提示词末尾补充口头提醒，不做程序级隔离与状态守卫"
+        ]
+        for fallback in defaults where distractors.count < 2 && fallback != correctAnswer {
+            distractors.append(fallback)
+        }
+        let (options, correctIndex) = shuffleOptions(
+            [correctAnswer, distractors[0], distractors[1]],
+            correctIndex: 0,
+            seedKey: seedKey
         )
-        let (options, correctIndex) = shuffleOptions([correctAnswer] + distractors, correctIndex: 0, seedKey: seedKey)
         let mantra = cleaned(lesson.vaultCard.oneLineMantra)
 
         return UnitExamQuestion(
@@ -243,38 +222,6 @@ public enum UnitMasteryExamEngine: Sendable {
             prompt: prompt, options: options, correctIndex: correctIndex,
             explanation: mantra.isEmpty ? correctAnswer : mantra, knowledgePointTitle: lesson.vaultCard.title
         )
-    }
-
-    private static func selectDistractors(
-        excluding correctAnswer: String, pillar: PillarID, excludedChapterCode: String,
-        lessons: [MicroLesson], flashcards: [FlashcardItem], seedKey: String
-    ) -> [String] {
-        var pool: [String] = []
-        var seen: Set<String> = [correctAnswer]
-        func appendCandidate(_ raw: String) {
-            let candidate = cleaned(raw)
-            guard !candidate.isEmpty, seen.insert(candidate).inserted else { return }
-            pool.append(candidate)
-        }
-
-        for card in flashcards where card.pillar == pillar && card.chapterCode != excludedChapterCode {
-            appendCandidate(card.takeaway)
-        }
-        for lesson in lessons where lesson.code != excludedChapterCode {
-            appendCandidate(lesson.vaultCard.oneLineMantra)
-            appendCandidate(lesson.fsrsSeed.backAnswer)
-        }
-        for card in flashcards where card.pillar != pillar {
-            appendCandidate(card.takeaway)
-        }
-        if pool.count < 2 {
-            appendCandidate("跳过协议校验与权限边界控制，直接由模型自行判断并执行操作")
-            appendCandidate("仅靠延长系统提示词做口头约束，不做程序级状态检查与隔离")
-        }
-
-        guard pool.count > 2 else { return Array(pool.prefix(2)) }
-        let start = Int(fnv1a64(seedKey) % UInt64(pool.count))
-        return [pool[start], pool[(start + 1) % pool.count]]
     }
 
     private static func shuffleOptions(_ options: [String], correctIndex: Int, seedKey: String) -> ([String], Int) {
