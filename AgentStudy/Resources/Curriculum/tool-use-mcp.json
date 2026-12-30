@@ -521,25 +521,40 @@
         "instruction": "点击下方代码中的 3 处空槽，补全基于 aisuite 的多厂商时钟转换 Agent 调用与步数护栏：",
         "items": [
           {
-            "id": "i-model",
-            "label": "model 使用 \"provider:model\" 统一前缀格式",
-            "detail": "如 \"openai:gpt-4o\""
+            "id": "tok-model",
+            "label": "\"openai:gpt-4o\"",
+            "detail": "provider:model 统一多厂商格式"
           },
           {
-            "id": "i-tools",
-            "label": "tools 直接传入带 Docstring 的 Python 函数列表",
-            "detail": "自动反射生成 JSON Schema"
+            "id": "tok-bare-model",
+            "label": "\"gpt-4o\"",
+            "detail": "仅包含模型名称的字符串标识"
           },
           {
-            "id": "i-turns",
-            "label": "设置合理的 max_turns 上限防止无限循环",
-            "detail": "开启自动闭环并锁死最大往返轮数"
+            "id": "tok-fns",
+            "label": "[get_current_time]",
+            "detail": "直接传 Python 函数对象列表"
+          },
+          {
+            "id": "tok-strs",
+            "label": "[\"get_current_time\"]",
+            "detail": "传入包含函数名称的字符串列表"
+          },
+          {
+            "id": "tok-turns",
+            "label": "max_turns",
+            "detail": "驱动自动工具闭环并防死循环"
+          },
+          {
+            "id": "tok-temp",
+            "label": "temperature",
+            "detail": "配置模型生成随机性的采样温度参数"
           }
         ],
         "correctItemIDs": [
-          "i-model",
-          "i-tools",
-          "i-turns"
+          "tok-model",
+          "tok-fns",
+          "tok-turns"
         ],
         "requiresExactOrder": false,
         "successCelebration": "精准补全！统一 provider:model 标识、直接传入函数对象列表并锁死 max_turns=5，既高效又安全。",
@@ -742,7 +757,7 @@
       },
       "challenge": {
         "archetype": "packet_assembly",
-        "instruction": "按邮件助手处理“查 Alice 合同邮件 → 读全文确认条款 → 回信确认 → 记录 Trace 审计”的真实执行链路，将 4 个阶段排成正确顺序：",
+        "instruction": "从以下 5 个候选阶段中选出 4 个，按邮件助手“查 Alice 合同 → 读全文确认条款 → 回信确认 → 记录 Trace 审计”的真实链路依次排列：",
         "items": [
           {
             "id": "em-3",
@@ -763,6 +778,11 @@
             "id": "em-2",
             "label": "拿着真实 email_id 调用 get_email(email_id) 读取合同正文核实到期日",
             "detail": "基于精确 ID 读取单封全文，杜绝凭空编造条款"
+          },
+          {
+            "id": "em-5",
+            "label": "首次调用即批量拉取收件箱全部邮件正文，跳过摘要筛选直接自动回信",
+            "detail": "一步获取完整邮件历史并即时发出确认，减少工具往返次数"
           }
         ],
         "correctItemIDs": [
@@ -1360,25 +1380,35 @@
         "instruction": "点击下方代码中的 3 处空槽，补全遵循 MCP 2026-07-28 与 SEP-2243 规范的无状态网关核验器：",
         "items": [
           {
-            "id": "m-hdr-method",
-            "label": "读取请求头 Mcp-Method 核对方法名",
-            "detail": "SEP-2243 标准路由头之一"
+            "id": "tok-meth",
+            "label": "\"Mcp-Method\"",
+            "detail": "SEP-2243 声明 JSON-RPC 方法名的请求头"
           },
           {
-            "id": "m-hdr-name",
-            "label": "读取请求头 Mcp-Name 核对工具名",
-            "detail": "核对请求头与请求体中的目标工具名一致"
+            "id": "tok-sess",
+            "label": "\"Mcp-Session-Id\"",
+            "detail": "传递服务端会话标识的 HTTP 请求头"
           },
           {
-            "id": "m-mrtr",
-            "label": "敏感写入操作返回 input_required 与加密 requestState",
-            "detail": "无状态 MRTR 承接人工审批，无需粘性连接"
+            "id": "tok-name",
+            "label": "\"Mcp-Name\"",
+            "detail": "SEP-2243 声明目标工具名的请求头"
+          },
+          {
+            "id": "tok-input",
+            "label": "\"input_required\"",
+            "detail": "无状态 MRTR 请求人类确认时的状态取值"
+          },
+          {
+            "id": "tok-done",
+            "label": "\"completed\"",
+            "detail": "表示任务已执行完毕的状态取值"
           }
         ],
         "correctItemIDs": [
-          "m-hdr-method",
-          "m-hdr-name",
-          "m-mrtr"
+          "tok-meth",
+          "tok-name",
+          "tok-input"
         ],
         "requiresExactOrder": false,
         "successCelebration": "无状态 MCP 核验器一次写对！头体一致性防走私 + 无状态 MRTR 审批，完全符合 2026-07-28 生产标准。",
@@ -1612,7 +1642,7 @@
       },
       "challenge": {
         "archetype": "clinic_triage",
-        "instruction": "按“Agent Skills 渐进加载 + Module 3 学术研究助手”的端到端工程流水线，将以下 4 个执行阶段按正确先后顺序排列：",
+        "instruction": "从以下 5 个候选阶段中选出 4 个，按“Agent Skills 渐进加载 + Module 3 学术研究助手”的端到端流水线依次排列：",
         "items": [
           {
             "id": "rs-3",
@@ -1633,6 +1663,11 @@
             "id": "rs-2",
             "label": "在 max_turns 上限内运行手写工具循环，交替调用 arxiv_search 与 web_search 收集证据",
             "detail": "记录每步 Trace 并防止检索陷入死循环"
+          },
+          {
+            "id": "rs-5",
+            "label": "启动时把全部技能手册正文与外部网页原始 HTML 一次性拼入 System Prompt",
+            "detail": "首轮提供全量规则与原始网页标签，省去按需读取步骤"
           }
         ],
         "correctItemIDs": [

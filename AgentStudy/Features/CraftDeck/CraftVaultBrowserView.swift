@@ -74,7 +74,7 @@ public struct CraftVaultBrowserView: View {
         .sheet(isPresented: $isFilterSheetPresented) {
             VaultFilterSheetView(
                 vaultStore: vaultStore, activeAccent: activePalette.accent,
-                onReset: { animateFilter { vaultStore.resetFilters(); selectedTab = .allLearned } },
+                onReset: { animateFilter { vaultStore.resetFilters(); selectedTab = .allLearned; selectedCollectionID = nil } },
                 onDismiss: { isFilterSheetPresented = false }
             )
         }
@@ -461,7 +461,7 @@ public struct CraftVaultBrowserView: View {
 
     private func selectPrimaryPill(_ pill: PrimaryFilterPill) {
         animateFilter {
-            selectedTab = pill
+            selectedTab = pill; if pill != .personalNotes { selectedCollectionID = nil }
             switch pill {
             case .allLearned: vaultStore.selectStatus(.allLearned)
             case .mastered: vaultStore.selectStatus(.mastered)

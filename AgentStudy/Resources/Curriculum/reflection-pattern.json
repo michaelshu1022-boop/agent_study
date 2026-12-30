@@ -102,7 +102,7 @@
       },
       "challenge": {
         "archetype": "clinic_triage",
-        "instruction": "按跨模型 Reflection 反思工作流的标准执行顺序，依次排列以下 4 个环节：",
+        "instruction": "从以下 5 个候选环节中选出 4 个，按跨模型 Reflection 反思工作流的标准执行顺序依次排列：",
         "items": [
           {
             "id": "rf-3",
@@ -123,6 +123,11 @@
             "id": "rf-2",
             "label": "将原始需求与 V1 初稿送入强推理模型，按维度列出具体缺陷清单",
             "detail": "独立审稿挑刺，打破生成惯性"
+          },
+          {
+            "id": "rf-5",
+            "label": "在同一上下文内调高温度重新采样五份草稿并随机挑一份交付",
+            "detail": "依靠多采样多样性替代独立审稿，缩短单次等待链路"
           }
         ],
         "correctItemIDs": [
@@ -661,17 +666,27 @@
           {
             "id": "rb-sum",
             "label": "sum(1 for v in checks.values() if v)",
-            "detail": "将每条 Yes/No 布尔检查项按 1/0 累加"
+            "detail": "逐条布尔项转 0/1 求和"
+          },
+          {
+            "id": "rb-avg",
+            "label": "ask_llm_1_to_5(checks)",
+            "detail": "调用模型为检查项输出 1–5 综合评分"
           },
           {
             "id": "rb-delta",
             "label": "score_v2 - score_v1",
-            "detail": "独立计分后求净增量，彻底规避位置偏差"
+            "detail": "对 V2 与 V1 的独立得分作差"
+          },
+          {
+            "id": "rb-ab",
+            "label": "ask_llm_pick_a_or_b(v1, v2)",
+            "detail": "将 V1 与 V2 并列交给模型二选一"
           },
           {
             "id": "rb-ok",
             "label": "delta > 0",
-            "detail": "确认 V2 在二元清单总分上严格优于 V1"
+            "detail": "验证 V2 总分高于 V1"
           }
         ],
         "correctItemIDs": [

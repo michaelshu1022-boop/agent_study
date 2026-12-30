@@ -145,6 +145,7 @@ public struct PandaPlacementOnboardingView: View {
     private func trackOptionCard(track: OnboardingExperienceTrack) -> some View {
         let isSelected = selectedTrack == track
         return selectableCardButton(isSelected: isSelected, minHeight: 72, elevated: true) {
+            SoundEffectEngine.shared.play(.buttonTap)
             withAnimation(SharedDesignTokens.snappySpring(reduceMotion: reduceMotion)) { selectedTrack = track }
         } content: {
             HStack(spacing: SharedDesignTokens.Space.compact12) {
@@ -200,6 +201,7 @@ public struct PandaPlacementOnboardingView: View {
                     let marker = offset < markers.count ? markers[offset] : "\(offset + 1)"
                     let isSelected = selectedText == optionText
                     selectableCardButton(isSelected: isSelected, minHeight: 58, elevated: false) {
+                        SoundEffectEngine.shared.play(.buttonTap)
                         withAnimation(SharedDesignTokens.snappySpring(reduceMotion: reduceMotion)) { answers[question.id] = optionText }
                     } content: {
                         HStack(alignment: .top, spacing: SharedDesignTokens.Space.compact12) {
@@ -363,6 +365,7 @@ public struct PandaPlacementOnboardingView: View {
                 stage = .quiz(index + 1)
             } else {
                 evaluatedOutcome = PlacementDiagnosticEngine.evaluateQuickPlacement(track: selectedTrack, answers: answers)
+                SoundEffectEngine.shared.play(.lessonComplete)
                 stage = .result
             }
         }

@@ -11,12 +11,12 @@
 
 ## 工程结构
 
-- `AgentStudy/`：主应用源码与离线资源（3 个阶段、7 个课程单元共 56 节课程 JSON、42 张复习闪卡 JSON、5 套 Lottie 矢量动画 JSON、15 套熊猫角色与连胜表情图片资产、38 套 Display P3 色彩资产）
+- `AgentStudy/`：主应用源码与离线资源（3 个阶段、7 个课程单元共 56 节课程 JSON、56 张复习闪卡 JSON、5 套 Lottie 矢量动画 JSON、15 套熊猫角色与连胜表情图片资产、38 套 Display P3 色彩资产）
 - `AgentStudyWidget/`：纯 SwiftUI 10 态熊猫连胜桌面小组件、锁屏组件、控制中心快捷组件与灵动岛 Live Activity 扩展（零 UIKit / 零 Lottie）
 - `AgentStudy.xcodeproj/`：可直接用 Xcode 打开的工程文件（含 `Package.resolved` 与共享 Scheme）
 - `project.yml`：XcodeGen 工程配置源文件
 
-## 课程路线（7 单元 · 56 节微课 · 42 张闪卡）
+## 课程路线（7 单元 · 56 节微课 · 56 张闪卡）
 
 以 DeepLearning.AI / Andrew Ng *Agentic AI* 五大核心模块为主干，前置第 1 单元 LLM 与 API 基础入门，收尾第 7 单元 2026 生产工程、记忆与安全补完，按 **3 + 3 + 1 三阶段**递进：
 

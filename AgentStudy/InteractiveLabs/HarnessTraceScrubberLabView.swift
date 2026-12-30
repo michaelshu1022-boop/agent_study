@@ -370,9 +370,11 @@ public struct HarnessTraceScrubberLabView: View {
             activeStepIndex = report.interceptedStepIndex ?? max(0, report.steps.count - 1)
             if report.verdictCode == .verifiedProductionPass {
                 verdictSuccessCount += 1
+                SoundEffectEngine.shared.play(.answerCorrect)
                 onDrillPassed?()
             } else {
                 verdictFaultCount += 1
+                SoundEffectEngine.shared.play(.answerGentleMiss)
             }
         }
     }

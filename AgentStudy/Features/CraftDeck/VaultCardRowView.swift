@@ -4,9 +4,6 @@ import SwiftUI
 /// Displays a topic-specific unit emblem, mastery status badge, tailored core insight,
 /// syntax-highlighted engineering template preview, personal note indicator, and 1-tap source lesson link.
 public struct VaultCardRowView: View {
-    private static let codeSurface = Color(red: 0.078, green: 0.098, blue: 0.137)
-    private static let codeBadgeText = Color(red: 0.675, green: 0.745, blue: 0.847)
-
     private let entry: VaultCardCatalogEntry
     private let masteryStage: CraftVaultStore.KnowledgeMasteryStage
     private let masteryScorePercent: Int?
@@ -136,10 +133,10 @@ public struct VaultCardRowView: View {
             let wellShape = RoundedRectangle(cornerRadius: SharedDesignTokens.Radius.inset, style: .continuous)
             VStack(alignment: .leading, spacing: SharedDesignTokens.Space.xxs4) {
                 HStack(spacing: SharedDesignTokens.Space.xs8) {
-                    Text(lang.badge).font(SharedTypography.protocolBadge).foregroundStyle(Self.codeBadgeText)
+                    Text(lang.badge).font(SharedTypography.protocolBadge).foregroundStyle(SharedDesignTokens.CodeEditor.badgeInk)
                     Spacer(minLength: SharedDesignTokens.Space.xs8)
                     Text("核对清单 \(entry.card.productionChecklist.count) 项")
-                        .font(SharedTypography.footnote).monospacedDigit().foregroundStyle(Self.codeBadgeText)
+                        .font(SharedTypography.footnote).monospacedDigit().foregroundStyle(SharedDesignTokens.CodeEditor.badgeInk)
                 }
                 Text(SyntaxHighlightFormatter.highlight(preview, language: lang.id))
                     .font(SharedTypography.codeBlock).lineSpacing(3)
@@ -147,7 +144,7 @@ public struct VaultCardRowView: View {
                     .multilineTextAlignment(.leading).frame(maxWidth: .infinity, alignment: .leading)
             }
             .padding(.horizontal, SharedDesignTokens.Space.compact12).padding(.vertical, SharedDesignTokens.Space.xs8)
-            .background { wellShape.fill(Self.codeSurface) }
+            .background { wellShape.fill(SharedDesignTokens.CodeEditor.canvas) }
             .overlay { wellShape.strokeBorder(Color.white.opacity(0.08), lineWidth: 1) }
         }
     }

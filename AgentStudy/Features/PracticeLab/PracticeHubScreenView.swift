@@ -202,7 +202,7 @@ public struct PracticeHubScreenView: View {
         }
         .buttonStyle(TactilePressButtonStyle())
         .accessibilityElement(children: .combine)
-        .accessibilityLabel("闪卡间隔复习，今日进度 \(todayCompleted) 除以 \(dailyCap) 张，待复习 \(dueCount) 张")
+        .accessibilityLabel("闪卡间隔复习，今日已完成 \(todayCompleted) 张，共 \(dailyCap) 张，待复习 \(dueCount) 张")
     }
 
     private func weakPointsBannerCard(appState: AppStateStore, weakCount: Int) -> some View {

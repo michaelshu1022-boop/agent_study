@@ -75,7 +75,7 @@ public struct CurriculumUpdateSheetView: View {
                     VStack(alignment: .leading, spacing: SharedDesignTokens.Space.xs8) { titleView; statusBadge }
                 }
                 VStack(alignment: .leading, spacing: SharedDesignTokens.Space.xs8) {
-                    metadataRow(label: "课程包版本", value: "v\(localPackInfo.packVersion)", isMonospaced: true)
+                    metadataRow(label: "课程包版本", value: formattedPackVersion(localPackInfo.packVersion), isMonospaced: true)
                     metadataRow(label: "清单格式", value: "Schema v\(localPackInfo.schemaVersion)", isMonospaced: true)
                     metadataRow(label: "课程规模", value: "\(localPackInfo.unitCount) 单元 · \(localPackInfo.chapterCount) 课", isMonospaced: false)
                     metadataRow(label: "知识基线", value: localPackInfo.knowledgeBaseline, isMonospaced: false)
@@ -93,9 +93,19 @@ public struct CurriculumUpdateSheetView: View {
         }
         switch checkResult {
         case .upToDate: return SemanticStatusBadgeView(label: "已是最新", tone: .verified)
-        case .updateAvailable(_, let remote, _): return SemanticStatusBadgeView(label: "可更新 v\(remote.packVersion)", tone: .warning)
+        case .updateAvailable(_, let remote, _): return SemanticStatusBadgeView(label: "可更新 \(formattedPackVersion(remote.packVersion))", tone: .warning)
         case .offlineMode: return SemanticStatusBadgeView(label: "离线模式", tone: .neutral, systemImage: "wifi.slash")
         }
+    }
+
+    private func formattedPackVersion(_ version: String) -> String {
+        let trimmed = version.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return version }
+        let lower = trimmed.lowercased()
+        if lower.hasPrefix("v") || lower.contains(" v") {
+            return trimmed
+        }
+        return "v\(trimmed)"
     }
 
     private func metadataRow(label: String, value: String, isMonospaced: Bool) -> some View {
@@ -122,11 +132,11 @@ public struct CurriculumUpdateSheetView: View {
             VStack(alignment: .leading, spacing: SharedDesignTokens.Space.xs8) {
                 switch result {
                 case .upToDate(let local, _):
-                    Text("本地课程包 v\(local.packVersion) 已与远端基线保持一致。")
+                    Text("本地课程包 \(formattedPackVersion(local.packVersion)) 已与远端基线保持一致。")
                         .font(SharedTypography.subheadline.weight(.semibold))
                         .foregroundStyle(SharedDesignTokens.inkPrimary).fixedSize(horizontal: false, vertical: true)
                 case .updateAvailable(_, let remote, _):
-                    Text("检测到远端新版本 v\(remote.packVersion)（\(remote.unitCount) 单元 · \(remote.chapterCount) 课）。")
+                    Text("检测到远端新版本 \(formattedPackVersion(remote.packVersion))（\(remote.unitCount) 单元 · \(remote.chapterCount) 课）。")
                         .font(SharedTypography.subheadline.weight(.semibold))
                         .foregroundStyle(SharedDesignTokens.inkPrimary).fixedSize(horizontal: false, vertical: true)
                     Text(remote.releaseSummary)

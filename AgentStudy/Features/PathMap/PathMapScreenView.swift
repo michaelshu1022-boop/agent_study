@@ -146,10 +146,23 @@ public struct PathMapScreenView: View {
                 .frame(maxWidth: .infinity)
         }
         .scrollIndicators(.hidden)
-        .onChange(of: appState.activePillar) { _, _ in
-            if appState.isPillarUnlocked(appState.activePillar), let targetID = activeFocusChapterID {
-                scrollToChapter(targetID, using: scrollProxy)
+        .onAppear {
+            Task { @MainActor in
+                await Task.yield()
+                scrollToActiveChapterIfUnlocked(using: scrollProxy)
             }
+        }
+        .onChange(of: appState.activePillar) { _, _ in
+            scrollToActiveChapterIfUnlocked(using: scrollProxy)
+        }
+        .onChange(of: appState.completedChapterIDs.count) { _, _ in
+            scrollToActiveChapterIfUnlocked(using: scrollProxy)
+        }
+    }
+
+    private func scrollToActiveChapterIfUnlocked(using scrollProxy: ScrollViewProxy) {
+        if appState.isPillarUnlocked(appState.activePillar), let targetID = activeFocusChapterID {
+            scrollToChapter(targetID, using: scrollProxy)
         }
     }
 

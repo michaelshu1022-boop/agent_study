@@ -322,10 +322,10 @@ public struct StudioPreviewStageView: View {
                 .scaleEffect(isSelected ? 1.05 : 1.0)
 
                 Text(mood.shortBadgeLabel)
-                    .font(.system(size: 11, weight: isSelected ? .bold : .medium, design: .rounded))
+                    .font(.caption2.weight(.semibold))
                     .foregroundStyle(isSelected ? SharedDesignTokens.inkPrimary : SharedDesignTokens.inkSecondary)
                     .lineLimit(1)
-                    .minimumScaleFactor(0.72)
+                    .minimumScaleFactor(0.85)
             }
             .frame(maxWidth: .infinity, minHeight: 74)
             .contentShape(Rectangle())

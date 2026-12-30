@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Interactive Reflection Iteration Forge ("Reflection 迭代炼丹炉") teaching Andrew Ng's
+/// Interactive Reflection Iteration Forge ("Reflection 反思工坊") teaching Andrew Ng's
 /// Module 2 principle: external ground-truth feedback drives real V1 -> V2 quality leaps.
 public struct ReflectionForgeGameView: View {
     private let onDrillPassed: (@MainActor () -> Void)?
@@ -55,7 +55,7 @@ public struct ReflectionForgeGameView: View {
         let total = ReflectionCase.allCasesData.count
         let cleared = passedCases.contains(caseIndex)
         let badge = SemanticStatusBadgeView(
-            label: cleared ? "案例 \(caseIndex + 1)/\(total) · 已炼成 V2" : "案例 \(caseIndex + 1)/\(total)",
+            label: cleared ? "案例 \(caseIndex + 1)/\(total) · 已升级 V2" : "案例 \(caseIndex + 1)/\(total)",
             tone: cleared ? .verified : .accent(accent),
             systemImage: cleared ? "checkmark.seal.fill" : "flame.fill"
         )

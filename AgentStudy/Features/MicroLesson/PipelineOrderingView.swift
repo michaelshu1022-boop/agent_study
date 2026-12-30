@@ -50,9 +50,17 @@ public struct PipelineOrderingView: View {
         return lookup
     }
 
+    private var maxSlots: Int {
+        let targetCount = challenge.correctItemIDs.isEmpty ? orderedItems.count : challenge.correctItemIDs.count
+        return max(1, targetCount)
+    }
+
     private var expectedSlotCount: Int {
-        let base = challenge.correctItemIDs.isEmpty ? orderedItems.count : challenge.correctItemIDs.count
-        return max(1, max(base, selectedIDs.count))
+        max(maxSlots, selectedIDs.count)
+    }
+
+    private var isAtSlotCapacity: Bool {
+        selectedIDs.count >= maxSlots
     }
 
     private var unplacedItems: [ChallengeItem] {
@@ -60,11 +68,11 @@ public struct PipelineOrderingView: View {
     }
 
     private var nextOpenSlotIndex: Int? {
-        selectedIDs.count < expectedSlotCount ? selectedIDs.count : nil
+        selectedIDs.count < maxSlots ? selectedIDs.count : nil
     }
 
     private var headerSection: some View {
-        let isComplete = selectedIDs.count == expectedSlotCount
+        let isComplete = selectedIDs.count == maxSlots
         return VStack(alignment: .leading, spacing: SharedDesignTokens.Space.xs8) {
             HStack(alignment: .center, spacing: SharedDesignTokens.Space.xs8) {
                 SemanticStatusBadgeView(
@@ -74,7 +82,7 @@ public struct PipelineOrderingView: View {
                 )
                 Spacer(minLength: SharedDesignTokens.Space.xs8)
                 SemanticStatusBadgeView(
-                    label: "\(selectedIDs.count)/\(expectedSlotCount) 阶段",
+                    label: "已排 \(selectedIDs.count) / \(maxSlots) 步",
                     tone: isComplete ? .verified : .neutral,
                     systemImage: isComplete ? "checkmark.circle.fill" : "list.number"
                 )
@@ -189,9 +197,13 @@ public struct PipelineOrderingView: View {
     }
 
     private var stageCapsuleBankSection: some View {
-        let bankHint = unplacedItems.isEmpty
-            ? "所有阶段已放入流水线，轻点上方槽位可撤回调序"
-            : "按执行顺序轻点阶段卡片加入流水线"
+        let bankHint: String = if unplacedItems.isEmpty {
+            "所有阶段已放入流水线，轻点上方槽位可撤回调序"
+        } else if isAtSlotCapacity {
+            "已排满 \(maxSlots) 步（含干扰项无需全选），轻点上方槽位可撤回调整"
+        } else {
+            "按执行顺序轻点阶段卡片加入流水线（已排 \(selectedIDs.count) / \(maxSlots) 步）"
+        }
 
         return VStack(alignment: .leading, spacing: SharedDesignTokens.Space.compact12) {
             VStack(alignment: .leading, spacing: SharedDesignTokens.Space.xxs4) {
@@ -213,11 +225,15 @@ public struct PipelineOrderingView: View {
 
     private func stageCapsuleCard(_ item: ChallengeItem) -> some View {
         let shape = RoundedRectangle(cornerRadius: SharedDesignTokens.Radius.inset, style: .continuous)
-        return Button { toggleStageAnimated(item.id) } label: {
+        let isChipDisabled = isLocked || isAtSlotCapacity
+        return Button {
+            guard !isAtSlotCapacity else { return }
+            toggleStageAnimated(item.id)
+        } label: {
             HStack(alignment: .center, spacing: SharedDesignTokens.Space.compact12) {
                 Image(systemName: "plus.circle.fill")
                     .font(SharedTypography.cardTitle)
-                    .foregroundStyle(isLocked ? SharedDesignTokens.inkSecondary : accentColor)
+                    .foregroundStyle(isChipDisabled ? SharedDesignTokens.inkSecondary : accentColor)
                     .accessibilityHidden(true)
                 stageTextColumn(item: item)
             }
@@ -225,11 +241,13 @@ public struct PipelineOrderingView: View {
             .frame(maxWidth: .infinity, minHeight: SharedDesignTokens.minimumTapTarget, alignment: .leading)
             .background { shape.fill(SharedDesignTokens.surfaceCard) }
             .overlay { shape.strokeBorder(SharedDesignTokens.borderHairline, lineWidth: 1) }
+            .opacity(isAtSlotCapacity && !isLocked ? 0.48 : 1)
             .contentShape(.rect)
         }
         .buttonStyle(TactilePressButtonStyle())
-        .disabled(isLocked)
+        .disabled(isChipDisabled)
         .accessibilityLabel("加入流水线：\(item.label)")
+        .accessibilityHint(isAtSlotCapacity ? "已排满 \(maxSlots) 步，先轻点上方槽位撤回再替换" : "轻点加入流水线下一步")
     }
 
     private func stageTextColumn(item: ChallengeItem) -> some View {
@@ -257,6 +275,7 @@ public struct PipelineOrderingView: View {
     }
 
     private func toggleStageAnimated(_ id: String) {
+        if !selectedIDs.contains(id) && selectedIDs.count >= maxSlots { return }
         withAnimation(SharedDesignTokens.snappySpring(reduceMotion: reduceMotion)) { onToggleStage(id) }
     }
 }

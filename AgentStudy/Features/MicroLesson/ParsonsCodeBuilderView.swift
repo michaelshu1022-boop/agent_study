@@ -3,16 +3,6 @@ import SwiftUI
 /// Template 1 (Parsons Code Builder): dark syntax-highlighted code frame with numbered
 /// drop slots and a warm inset bank of 3D tactile code token blocks.
 public struct ParsonsCodeBuilderView: View {
-    private enum Palette {
-        static let surface = Color(red: 0.078, green: 0.098, blue: 0.137)
-        static let header = Color(red: 0.106, green: 0.129, blue: 0.176)
-        static let filledSlot = Color(red: 0.129, green: 0.161, blue: 0.224)
-        static let border = Color(red: 0.165, green: 0.196, blue: 0.255)
-        static let mutedBorder = Color(red: 0.302, green: 0.365, blue: 0.459)
-        static let titleInk = Color(red: 0.918, green: 0.941, blue: 0.976)
-        static let mutedInk = Color(red: 0.580, green: 0.639, blue: 0.722)
-    }
-
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.accessibilityDifferentiateWithoutColor) private var differentiateWithoutColor
     @ScaledMetric(relativeTo: .footnote) private var slotBadgeSize: CGFloat = 24
@@ -74,7 +64,7 @@ public struct ParsonsCodeBuilderView: View {
         let shape = RoundedRectangle(cornerRadius: 18, style: .continuous)
         return VStack(alignment: .leading, spacing: 0) {
             editorHeaderBar
-            Rectangle().fill(Palette.border).frame(height: 1)
+            Rectangle().fill(SharedDesignTokens.CodeEditor.borderHairline).frame(height: 1)
             VStack(alignment: .leading, spacing: SharedDesignTokens.Space.xs8) {
                 ForEach(Array((payload?.prefixLines ?? []).enumerated()), id: \.offset) { _, line in fixedCodeLine(line) }
                 ForEach(0..<slotCount, id: \.self) { index in dropSlotRow(at: index) }
@@ -82,9 +72,9 @@ public struct ParsonsCodeBuilderView: View {
             }
             .padding(SharedDesignTokens.Space.sm16)
         }
-        .background { shape.fill(Palette.surface) }
+        .background { shape.fill(SharedDesignTokens.CodeEditor.canvas) }
         .clipShape(shape)
-        .overlay { shape.strokeBorder(Palette.border, lineWidth: 1) }
+        .overlay { shape.strokeBorder(SharedDesignTokens.CodeEditor.borderHairline, lineWidth: 1) }
         .shadow(color: Color.black.opacity(0.14), radius: 12, x: 0, y: 6)
     }
 
@@ -94,7 +84,7 @@ public struct ParsonsCodeBuilderView: View {
         return HStack(spacing: SharedDesignTokens.Space.xs8) {
             Text(language.uppercased())
                 .font(SharedTypography.protocolBadge)
-                .foregroundStyle(Palette.titleInk)
+                .foregroundStyle(SharedDesignTokens.CodeEditor.titleInk)
                 .lineLimit(1)
                 .fixedSize(horizontal: true, vertical: false)
                 .padding(.horizontal, 7).padding(.vertical, 3)
@@ -102,16 +92,16 @@ public struct ParsonsCodeBuilderView: View {
                 .overlay { pill.strokeBorder(accentColor.opacity(0.55), lineWidth: 1) }
             Text(headerTitle)
                 .font(SharedTypography.footnote.weight(.semibold))
-                .foregroundStyle(Palette.titleInk)
+                .foregroundStyle(SharedDesignTokens.CodeEditor.titleInk)
                 .lineLimit(1)
             Spacer(minLength: SharedDesignTokens.Space.xs8)
             Text("\(min(selectedIDs.count, slotCount))/\(slotCount)")
                 .font(SharedTypography.protocolBadge)
-                .foregroundStyle(isComplete ? SharedDesignTokens.statusVerified : Palette.mutedInk)
+                .foregroundStyle(isComplete ? SharedDesignTokens.statusVerified : SharedDesignTokens.CodeEditor.mutedInk)
         }
         .padding(.horizontal, SharedDesignTokens.Space.compact12)
         .padding(.vertical, SharedDesignTokens.Space.compact12)
-        .background(Palette.header)
+        .background(SharedDesignTokens.CodeEditor.headerSurface)
     }
 
     private func fixedCodeLine(_ line: String) -> some View {
@@ -124,7 +114,7 @@ public struct ParsonsCodeBuilderView: View {
         .scrollIndicators(.visible)
         .overlay(alignment: .trailing) {
             LinearGradient(
-                colors: [.clear, Palette.surface],
+                colors: [.clear, SharedDesignTokens.CodeEditor.canvas],
                 startPoint: .leading,
                 endPoint: .trailing
             )
@@ -158,7 +148,7 @@ public struct ParsonsCodeBuilderView: View {
                 if !isLocked {
                     Image(systemName: "xmark.circle.fill")
                         .font(SharedTypography.footnote)
-                        .foregroundStyle(Palette.mutedInk)
+                        .foregroundStyle(SharedDesignTokens.CodeEditor.mutedInk)
                         .accessibilityHidden(true)
                 }
             }
@@ -167,7 +157,7 @@ public struct ParsonsCodeBuilderView: View {
             .background {
                 ZStack {
                     shape.fill(accentColor.opacity(0.28)).offset(y: 2)
-                    shape.fill(Palette.filledSlot)
+                    shape.fill(SharedDesignTokens.CodeEditor.surfaceInset)
                 }
             }
             .overlay { shape.strokeBorder(accentColor, lineWidth: differentiateWithoutColor ? 2 : 1.5) }
@@ -185,7 +175,7 @@ public struct ParsonsCodeBuilderView: View {
             slotBadge(index: index, isFilled: false)
             Text(promptText)
                 .font(SharedTypography.footnote.weight(isNextSlot ? .semibold : .regular))
-                .foregroundStyle(isNextSlot ? Palette.titleInk : Palette.mutedInk)
+                .foregroundStyle(isNextSlot ? SharedDesignTokens.CodeEditor.titleInk : SharedDesignTokens.CodeEditor.mutedInk)
             Spacer(minLength: 0)
         }
         .padding(.horizontal, SharedDesignTokens.Space.compact12).padding(.vertical, 10)
@@ -193,7 +183,7 @@ public struct ParsonsCodeBuilderView: View {
         .background { shape.fill(isNextSlot ? accentColor.opacity(0.10) : Color.white.opacity(0.03)) }
         .overlay {
             shape.stroke(
-                isNextSlot ? accentColor.opacity(0.85) : Palette.mutedBorder,
+                isNextSlot ? accentColor.opacity(0.85) : SharedDesignTokens.CodeEditor.mutedBorder,
                 style: StrokeStyle(lineWidth: 1.5, dash: [6, 4])
             )
         }
@@ -204,7 +194,7 @@ public struct ParsonsCodeBuilderView: View {
     private func slotBadge(index: Int, isFilled: Bool) -> some View {
         Text("\(index + 1)")
             .font(SharedTypography.protocolBadge)
-            .foregroundStyle(isFilled ? Color.white : Palette.mutedInk)
+            .foregroundStyle(isFilled ? Color.white : SharedDesignTokens.CodeEditor.mutedInk)
             .frame(width: slotBadgeSize, height: slotBadgeSize)
             .background { Circle().fill(isFilled ? solidFillColor : Color.white.opacity(0.08)) }
     }

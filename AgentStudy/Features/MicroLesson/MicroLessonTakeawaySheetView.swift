@@ -15,9 +15,12 @@ public struct MicroLessonTakeawaySheetView: View {
     private let nextChapter: ChapterIndexEntry?
     private let isFavorited: Bool
     private let isEmbedded: Bool
+    private let nextUnitPillar: PillarID?
     private let onToggleFavorite: @MainActor () -> Void
     private let onContinueNext: (@MainActor (ChapterIndexEntry) -> Void)?
     private let onReturnToMap: @MainActor () -> Void
+    private let onStartNextUnit: (@MainActor (PillarID) -> Void)?
+    private let onOpenMasteryProfile: (@MainActor () -> Void)?
 
     public init(
         lesson: MicroLesson,
@@ -26,15 +29,21 @@ public struct MicroLessonTakeawaySheetView: View {
         isEmbedded: Bool = false,
         onToggleFavorite: @escaping @MainActor () -> Void,
         onContinueNext: (@MainActor (ChapterIndexEntry) -> Void)? = nil,
-        onReturnToMap: @escaping @MainActor () -> Void
+        onReturnToMap: @escaping @MainActor () -> Void,
+        nextUnitPillar: PillarID? = nil,
+        onStartNextUnit: (@MainActor (PillarID) -> Void)? = nil,
+        onOpenMasteryProfile: (@MainActor () -> Void)? = nil
     ) {
         self.lesson = lesson
         self.nextChapter = nextChapter
         self.isFavorited = isFavorited
         self.isEmbedded = isEmbedded
+        self.nextUnitPillar = nextUnitPillar
         self.onToggleFavorite = onToggleFavorite
         self.onContinueNext = onContinueNext
         self.onReturnToMap = onReturnToMap
+        self.onStartNextUnit = onStartNextUnit
+        self.onOpenMasteryProfile = onOpenMasteryProfile
     }
 
     public var body: some View {
@@ -120,7 +129,7 @@ public struct MicroLessonTakeawaySheetView: View {
             .opacity(visibleOpacity)
             .accessibilityHidden(true)
 
-            Text("本课完成！")
+            Text(completionHeadingTitle)
                 .font(SharedTypography.displayTitle)
                 .foregroundStyle(SharedDesignTokens.inkPrimary)
                 .multilineTextAlignment(.center)
@@ -131,10 +140,16 @@ public struct MicroLessonTakeawaySheetView: View {
         .padding(.top, SharedDesignTokens.Space.xs8)
     }
 
+    private var completionHeadingTitle: String {
+        guard nextChapter == nil else { return "本课完成！" }
+        return (nextUnitPillar != nil || PillarID.learningOrder.last != lesson.pillar) ? "本单元圆满收官！" : "全系列课程通关！"
+    }
+
     private func metadataPill(palette: SharedDesignTokens.WorldSpacePalette) -> some View {
-        HStack(spacing: 6) {
+        let unitLabel = nextChapter == nil ? "\(lesson.pillar.learningUnitLabel)收官" : lesson.pillar.learningUnitLabel
+        return HStack(spacing: 6) {
             Circle().fill(SharedDesignTokens.statusVerified).frame(width: 6, height: 6).accessibilityHidden(true)
-            Text("\(lesson.pillar.learningUnitLabel) · \(lesson.code) · 已存入笔记")
+            Text("\(unitLabel) · \(lesson.code) · 已存入笔记")
                 .font(SharedTypography.footnote.weight(.medium))
                 .foregroundStyle(SharedDesignTokens.inkSecondary)
                 .fixedSize(horizontal: false, vertical: true)
@@ -307,15 +322,16 @@ public struct MicroLessonTakeawaySheetView: View {
         let buttonShape = RoundedRectangle(cornerRadius: SharedDesignTokens.Radius.inset, style: .continuous)
         return Group {
             if let next = nextChapter, let onContinueNext {
-                ViewThatFits(in: .horizontal) {
-                    HStack(spacing: SharedDesignTokens.Space.compact12) {
-                        returnCourseButton(shape: buttonShape)
-                        continueNextButton(next: next, shape: buttonShape, action: onContinueNext)
-                    }
-                    VStack(spacing: SharedDesignTokens.Space.xs8) {
-                        continueNextButton(next: next, shape: buttonShape, action: onContinueNext)
-                        returnCourseButton(shape: buttonShape)
-                    }
+                dualBottomActionLayout(shape: buttonShape, primaryTitle: "继续下一课 · \(next.code)") { onContinueNext(next) }
+            } else if let nextUnit = nextUnitPillar, let onStartNextUnit {
+                dualBottomActionLayout(shape: buttonShape, primaryTitle: "开启下一单元 · \(nextUnit.shortTitle)") {
+                    dismiss()
+                    onStartNextUnit(nextUnit)
+                }
+            } else if let onOpenMasteryProfile {
+                dualBottomActionLayout(shape: buttonShape, primaryTitle: "查看我的能力画像") {
+                    dismiss()
+                    onOpenMasteryProfile()
                 }
             } else {
                 Button {
@@ -336,6 +352,24 @@ public struct MicroLessonTakeawaySheetView: View {
         .frame(maxWidth: .infinity)
     }
 
+    private func dualBottomActionLayout(
+        shape: RoundedRectangle,
+        primaryTitle: String,
+        primaryAction: @escaping @MainActor () -> Void
+    ) -> some View {
+        let primaryButton = primarySheetActionButton(title: primaryTitle, shape: shape, action: primaryAction)
+        return ViewThatFits(in: .horizontal) {
+            HStack(spacing: SharedDesignTokens.Space.compact12) {
+                returnCourseButton(shape: shape)
+                primaryButton
+            }
+            VStack(spacing: SharedDesignTokens.Space.xs8) {
+                primaryButton
+                returnCourseButton(shape: shape)
+            }
+        }
+    }
+
     private func returnCourseButton(shape: RoundedRectangle) -> some View {
         Button {
             dismiss()
@@ -352,15 +386,19 @@ public struct MicroLessonTakeawaySheetView: View {
         .buttonStyle(TactilePressButtonStyle())
     }
 
-    private func continueNextButton(
-        next: ChapterIndexEntry,
+    private func primarySheetActionButton(
+        title: String,
         shape: RoundedRectangle,
-        action: @escaping @MainActor (ChapterIndexEntry) -> Void
+        action: @escaping @MainActor () -> Void
     ) -> some View {
-        Button { action(next) } label: {
-            Text("继续下一课 · \(next.code)")
+        Button(action: action) {
+            Text(title)
                 .font(SharedTypography.cardTitle)
                 .foregroundStyle(primaryButtonForeground)
+                .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.horizontal, SharedDesignTokens.Space.compact12)
+                .padding(.vertical, SharedDesignTokens.Space.xs8)
                 .frame(maxWidth: .infinity, minHeight: SharedDesignTokens.minimumTapTarget)
                 .contentShape(.rect)
                 .background { shape.fill(SharedDesignTokens.statusVerified) }

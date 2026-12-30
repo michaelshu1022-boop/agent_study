@@ -148,6 +148,7 @@ internal struct UnitMasteryExamSheetView: View {
         return Button {
             guard !hasConfirmedCurrent else { return }
             selectedOptionIndex = index
+            SoundEffectEngine.shared.play(.buttonTap)
         } label: {
             HStack(alignment: .top, spacing: SharedDesignTokens.Space.compact12) {
                 optionBadge(marker: marker, isSelected: isSelected, isCorrect: isCorrect, accent: accent)
@@ -373,6 +374,7 @@ internal struct UnitMasteryExamSheetView: View {
         if !hasConfirmedCurrent {
             guard let chosen = selectedOptionIndex else { return }
             recordedAnswers[question.id] = chosen
+            SoundEffectEngine.shared.play(chosen == question.correctIndex ? .answerCorrect : .answerGentleMiss)
             withAnimation(SharedDesignTokens.snappySpring(reduceMotion: reduceMotion)) { hasConfirmedCurrent = true }
         } else if currentIndex + 1 < spec.questions.count {
             withAnimation(SharedDesignTokens.snappySpring(reduceMotion: reduceMotion)) {
@@ -380,6 +382,7 @@ internal struct UnitMasteryExamSheetView: View {
             }
         } else {
             let evaluated = UnitMasteryExamEngine.evaluate(spec: spec, answers: recordedAnswers)
+            SoundEffectEngine.shared.play(evaluated.passed ? .lessonComplete : .answerGentleMiss)
             withAnimation(SharedDesignTokens.standardSpring(reduceMotion: reduceMotion)) { outcome = evaluated }
             if !hasPersistedOutcome {
                 hasPersistedOutcome = true

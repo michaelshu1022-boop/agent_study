@@ -22,12 +22,12 @@ public struct CurriculumPackVersionInfo: Codable, Equatable, Sendable {
 
     /// Safe baseline matching the bundled 7-unit, 56-chapter Plan A offline curriculum pack.
     public static let bundledFallback = CurriculumPackVersionInfo(
-        schemaVersion: 5,
+        schemaVersion: 1,
         packVersion: "Agentic AI · Plan A v5.0",
         unitCount: 7,
         chapterCount: 56,
         knowledgeBaseline: "DeepLearning.AI Agentic AI 五大模块 + LLM 入门 + 2026 生产工程（MCP · CodeAct · 2×2 Eval · LangGraph · OWASP ASI）",
-        releaseSummary: "已内置完整 7 单元 56 课、42 张复习闪卡与互动实验（Agentic AI · Plan A v5.0），离线环境下可完整使用。",
+        releaseSummary: "已内置完整 7 单元 56 课、56 张复习闪卡与互动实验（Agentic AI · Plan A v5.0），离线环境下可完整使用。",
         sourceDescription: "应用内置离线课程包"
     )
 }

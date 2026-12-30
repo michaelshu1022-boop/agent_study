@@ -18,6 +18,7 @@ public struct CraftHookAndConceptView: View {
     private let palette: SharedDesignTokens.WorldSpacePalette
     private let selectedQuickCheckIndex: Int?
     private let displayMode: DisplayMode
+    private let isQuickCheckLocked: Bool
     private let onSelectQuickCheck: @MainActor (Int) -> Void
     private let onResetQuickCheck: @MainActor () -> Void
     private let onRunCodePreview: (@MainActor () -> Void)?
@@ -27,6 +28,7 @@ public struct CraftHookAndConceptView: View {
         palette: SharedDesignTokens.WorldSpacePalette,
         selectedQuickCheckIndex: Int?,
         displayMode: DisplayMode = .all,
+        isQuickCheckLocked: Bool = false,
         onSelectQuickCheck: @escaping @MainActor (Int) -> Void,
         onResetQuickCheck: @escaping @MainActor () -> Void = {},
         onRunCodePreview: (@MainActor () -> Void)? = nil
@@ -35,6 +37,7 @@ public struct CraftHookAndConceptView: View {
         self.palette = palette
         self.selectedQuickCheckIndex = selectedQuickCheckIndex
         self.displayMode = displayMode
+        self.isQuickCheckLocked = isQuickCheckLocked
         self.onSelectQuickCheck = onSelectQuickCheck
         self.onResetQuickCheck = onResetQuickCheck
         self.onRunCodePreview = onRunCodePreview
@@ -142,6 +145,7 @@ public struct CraftHookAndConceptView: View {
             : 1.5
 
         return Button {
+            guard !isQuickCheckLocked else { return }
             withAnimation(SharedDesignTokens.snappySpring(reduceMotion: reduceMotion)) {
                 onSelectQuickCheck(originalIndex)
             }
@@ -168,6 +172,7 @@ public struct CraftHookAndConceptView: View {
             .overlay { shape.strokeBorder(strokeColor, lineWidth: strokeWidth) }
         }
         .buttonStyle(TactilePressButtonStyle())
+        .disabled(isQuickCheckLocked)
         .accessibilityLabel("选项 \(optionLetter(for: displayIndex))：\(text)")
         .accessibilityValue(optionAccessibilityValue(isSelected: isSelected, isAnswered: isAnswered, isCorrectOption: isCorrectOption))
         .accessibilityAddTraits(isSelected ? .isSelected : [])
@@ -220,6 +225,7 @@ public struct CraftHookAndConceptView: View {
                 Spacer(minLength: SharedDesignTokens.Space.xs8)
                 if !isCorrect {
                     Button {
+                        guard !isQuickCheckLocked else { return }
                         withAnimation(SharedDesignTokens.snappySpring(reduceMotion: reduceMotion)) { onResetQuickCheck() }
                     } label: {
                         HStack(spacing: SharedDesignTokens.Space.xxs4) {
@@ -232,6 +238,7 @@ public struct CraftHookAndConceptView: View {
                         .contentShape(.rect)
                     }
                     .buttonStyle(TactilePressButtonStyle())
+                    .disabled(isQuickCheckLocked)
                 }
             }
             Text(FocusedConceptCardView.parseEditorialInlineSpans(lesson.quickCheck.explanation, accentColor: unitReadableAccent))

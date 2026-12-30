@@ -6,6 +6,7 @@ public struct RegularSplitShellView: View {
     @Environment(\.accessibilityDifferentiateWithoutColor) private var differentiateWithoutColor
     private let appState: AppStateStore
     private let studioStore: CustomizationStudioStore?
+    @State private var visitedTabs: Set<PrimaryTab> = [.pathMap]
 
     public init(appState: AppStateStore, studioStore: CustomizationStudioStore? = nil) {
         self.appState = appState
@@ -13,26 +14,45 @@ public struct RegularSplitShellView: View {
     }
 
     public var body: some View {
-        @Bindable var bindableState = appState
-        let activeTab = appState.selectedTab
-
         NavigationSplitView {
             sidebarContent
                 .navigationTitle("AgentStudy")
         } detail: {
-            NavigationStack(path: $bindableState[dynamicMember: \AppStateStore.[pathFor: activeTab]]) {
-                tabRootView(for: activeTab)
-                    .adaptiveNavigationBarHidden()
-                    .navigationDestination(for: AppDestination.self) { destination in
-                        AppDestinationRouterView(
-                            destination: destination,
-                            appState: appState,
-                            showsCompactWorldStrip: false,
-                            studioStore: studioStore
-                        )
+            ZStack {
+                ForEach(PrimaryTab.allCases) { tab in
+                    if visitedTabs.contains(tab) || appState.selectedTab == tab {
+                        let isSelected = appState.selectedTab == tab
+                        tabNavigationCanvas(for: tab)
+                            .opacity(isSelected ? 1 : 0)
+                            .allowsHitTesting(isSelected)
+                            .accessibilityHidden(!isSelected)
+                            .zIndex(isSelected ? 1 : 0)
                     }
+                }
             }
-            .id(activeTab)
+            .onAppear {
+                visitedTabs.insert(appState.selectedTab)
+            }
+            .onChange(of: appState.selectedTab) { _, newTab in
+                visitedTabs.insert(newTab)
+            }
+        }
+    }
+
+    private func tabNavigationCanvas(for tab: PrimaryTab) -> some View {
+        @Bindable var bindableState = appState
+
+        return NavigationStack(path: $bindableState[dynamicMember: \AppStateStore.[pathFor: tab]]) {
+            tabRootView(for: tab)
+                .adaptiveNavigationBarHidden()
+                .navigationDestination(for: AppDestination.self) { destination in
+                    AppDestinationRouterView(
+                        destination: destination,
+                        appState: appState,
+                        showsCompactWorldStrip: false,
+                        studioStore: studioStore
+                    )
+                }
         }
     }
 
@@ -235,13 +255,12 @@ public struct RegularSplitShellView: View {
         let statusAccessibility = isSkipped ? "已跳级" : (!isUnlocked ? "待解锁" : "已完成 \(completed) / \(total) 课")
 
         return Button {
-            if appState.selectedTab == .pathMap,
-               appState.activePillar != pillar,
+            if appState.activePillar != pillar,
                !appState.path(for: .pathMap).isEmpty {
                 appState.setPath([], for: .pathMap)
             }
             appState.selectPillar(pillar)
-            if appState.selectedTab == .profile {
+            if appState.selectedTab != .pathMap {
                 appState.selectTab(.pathMap)
             }
         } label: {

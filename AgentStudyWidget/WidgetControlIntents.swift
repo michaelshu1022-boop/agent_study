@@ -23,45 +23,9 @@ public struct LaunchQuickReviewIntent: AppIntent {
     }
 }
 
-/// Cycles the widget focus mode across Panda streak companion, next lesson, and quick review,
-/// persisting atomically to the App Group snapshot and refreshing widget timelines.
-public struct AdvanceWidgetFocusIntent: AppIntent {
-    public static let title: LocalizedStringResource = "切换小组件显示内容"
-    public static let description = IntentDescription("在熊猫连胜、继续学习与快速复习之间切换小组件显示内容。")
-
-    public init() {}
-
-    public func perform() async throws -> some IntentResult {
-        let current = SharedWidgetSnapshotStore.load()
-        let allModes = WidgetStudySnapshot.FocusActionMode.allCases
-        let nextMode: WidgetStudySnapshot.FocusActionMode = if let currentIndex = allModes.firstIndex(of: current.studioPreference.focusMode), !allModes.isEmpty {
-            allModes[(currentIndex + 1) % allModes.count]
-        } else {
-            .streakCompanion
-        }
-
-        let updatedPreference = WidgetStudySnapshot.StudioPreference(
-            focusMode: nextMode,
-            surfaceFinish: current.studioPreference.surfaceFinish,
-            accentWorldKey: current.studioPreference.accentWorldKey,
-            preferredWorkflow: current.studioPreference.preferredWorkflow,
-            showFloatingCapsuleOnPad: current.studioPreference.showFloatingCapsuleOnPad,
-            showTimerInIsland: current.studioPreference.showTimerInIsland,
-            previewMoodOverride: current.studioPreference.previewMoodOverride
-        )
-        let updated = WidgetControlSnapshotHelper.rebuilding(
-            current,
-            isFlashcardFlipped: false,
-            studioPreference: updatedPreference
-        )
-        SharedWidgetSnapshotStore.save(updated)
-        WidgetControlSnapshotHelper.reloadStreakWidgets()
-        return .result()
-    }
-}
-
 #if canImport(ActivityKit)
-/// Interactive Dynamic Island control toggling pause/resume on the active study Live Activity.
+/// Interactive Dynamic Island control toggling pause/resume on the active study Live Activity
+/// while preserving exact remaining countdown seconds across pause intervals.
 public struct ToggleStudyPauseControlIntent: LiveActivityIntent {
     public static let title: LocalizedStringResource = "暂停或继续学习"
     public static let description = IntentDescription("在灵动岛直接暂停或继续当前学习计时。")
@@ -72,22 +36,29 @@ public struct ToggleStudyPauseControlIntent: LiveActivityIntent {
         let activities = Activity<StudySessionAttributes>.activities
         let now = Date.now
         for activity in activities {
-            let state = activity.content.state
-            let nextPaused = !state.isPaused
-            let refreshedEndDate: Date = if !nextPaused && state.endDate <= now {
-                now.addingTimeInterval(300)
+            let current = activity.content.state
+            let nextPaused = !current.isPaused
+            let refreshedEndDate: Date
+            let nextPausedRemaining: TimeInterval?
+            if nextPaused {
+                let remaining = max(30, current.endDate.timeIntervalSince(now))
+                refreshedEndDate = current.endDate
+                nextPausedRemaining = remaining
             } else {
-                state.endDate
+                let remaining = max(30, current.pausedRemainingSeconds ?? current.endDate.timeIntervalSince(now))
+                refreshedEndDate = now.addingTimeInterval(remaining)
+                nextPausedRemaining = nil
             }
             let caption = nextPaused ? "已暂停计时，轻点即可恢复" : "学习进行中"
             let nextState = StudySessionProgressState(
-                currentStep: state.currentStep,
-                totalSteps: state.totalSteps,
+                currentStep: current.currentStep,
+                totalSteps: current.totalSteps,
                 endDate: refreshedEndDate,
                 isPaused: nextPaused,
                 statusCaption: caption,
-                worldSpaceThemeID: state.worldSpaceThemeID,
-                showTimer: state.showTimer
+                worldSpaceThemeID: current.worldSpaceThemeID,
+                showTimer: current.showTimer,
+                pausedRemainingSeconds: nextPausedRemaining
             )
             let content = ActivityContent(state: nextState, staleDate: nil)
             nonisolated(unsafe) let target = activity

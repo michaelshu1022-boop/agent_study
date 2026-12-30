@@ -40,12 +40,28 @@
     "protocolHint": "Sampling · Temperature & finish_reason"
   },
   {
+    "id": "fc-llm-api-stateless-loop",
+    "pillar": "llm-foundations",
+    "chapterCode": "1.6",
+    "prompt": "为什么 LLM API 是完全无状态的？每次收到模型回包后，客户端最先要核查哪两个关键字段？",
+    "takeaway": "服务端不保存历史对话，客户端必须每轮主动维护并回传完整的 messages 列表。收到响应后第一时间检查 finish_reason（区分 stop 正常结束、length 撞上限截断、tool_calls 请求调工具）与 usage 账单，防止静默截断或死循环。",
+    "protocolHint": "LLM API · Stateless Messages & finish_reason"
+  },
+  {
     "id": "fc-multimodal-pdf-embedding",
     "pillar": "llm-foundations",
     "chapterCode": "1.7",
     "prompt": "让多模态模型直接看高分辨率财报截图或复杂 PDF 表格时，怎么避免把 Vision Token 烧穿或把表格列读串行？",
     "takeaway": "原始纯文本抽取会打乱多栏排版与合并单元格，而盲目上传整本超清图片会瞬间烧光图片 Token 预算。正确做法是先用版面解析还原成结构化 Markdown/HTML 表格，仅对关键图表页按适中分辨率按需裁剪送入视觉模型。",
     "protocolHint": "Multimodal · Vision Token & Layout Parse"
+  },
+  {
+    "id": "fc-llm-billing-prefix-cache",
+    "pillar": "llm-foundations",
+    "chapterCode": "1.8",
+    "prompt": "为什么多轮 Agent 的 Token 账单容易呈平方级增长？生产上最立竿见影的两个降本抓手是什么？",
+    "takeaway": "无状态 API 每轮都要重传历史消息，长循环下总输入 Token 随轮次平方级膨胀，且输出 Decode 阶段单价远高于输入 Prefill。最有效的两个抓手是锁死 System Prompt 静态前缀吃满 cached_tokens 折扣，并截断或外置大体积工具返回值。",
+    "protocolHint": "LLM · Token Billing & Prompt Caching"
   },
   {
     "id": "fc-dlai-no-backspace",
@@ -88,12 +104,28 @@
     "protocolHint": "DLAI M1 · Decomposition & 5 Building Blocks"
   },
   {
+    "id": "fc-dlai-disciplined-evals-trace",
+    "pillar": "agentic-workflows",
+    "chapterCode": "2.6",
+    "prompt": "吴恩达认为预测 Agent 团队成败的第一指标是什么？RivalCo 竞品案例给出了哪条评测铁律？",
+    "takeaway": "第一指标是能否坚持有纪律的评测（Disciplined Evals）并精读全链路 Trace。RivalCo 案例说明许多线上故障无法提前空想，要先跑出 V1 观察真实输出，再对客观规则（如竞品词、字数）直接写确定性正则或代码断言，避免靠不稳定的 1–5 分主观打分。",
+    "protocolHint": "DLAI M1 · Disciplined Evals & Trace Review"
+  },
+  {
     "id": "fc-dlai-four-patterns-trace",
     "pillar": "agentic-workflows",
     "chapterCode": "2.7",
     "prompt": "四大核心 Agentic 设计模式分别是什么？为什么客服上线后出现的 RivalCo 竞品提及事故提醒我们必须读 Trace？",
     "takeaway": "四大模式是 Reflection（反思）、Tool Use（工具调用）、Planning（规划）与 Multi-Agent（多智能体，如 ChatDev 与多智能体辩论提升传记 73.8% vs 66.0%）。很多翻车点上线前根本猜不到，必须养成逐条读中间 Trace 的习惯，一旦发现竞品提及就立刻写正则客观评测堵漏。",
     "protocolHint": "DLAI M1 · 4 Patterns & Disciplined Evals"
+  },
+  {
+    "id": "fc-dlai-research-agent-pitfalls",
+    "pillar": "agentic-workflows",
+    "chapterCode": "2.8",
+    "prompt": "把 Module 1 端到端研究助手从教学 Demo 升级到生产环境，必须立刻修掉哪三大工程隐患？",
+    "takeaway": "① 删除服务启动时的 drop_all() 建表清库逻辑，改用正式数据库迁移；② 用 JSON Schema 强类型枚举字段替代脆弱的字符串子串路由；③ 所有渲染到网页的外部检索文本必须做 HTML 转义与消毒，防止 XSS 注入。",
+    "protocolHint": "DLAI M1 · Production Pitfalls & XSS Guard"
   },
   {
     "id": "fc-dlai-reflection-loop",
@@ -136,12 +168,28 @@
     "protocolHint": "DLAI M2 · External Feedback 3 Curves"
   },
   {
+    "id": "fc-dlai-four-external-signals",
+    "pillar": "reflection-pattern",
+    "chapterCode": "3.6",
+    "prompt": "反思工作流最常用的四大外部反馈信号是什么？泰姬陵案例演示了哪种信号如何纠偏？",
+    "takeaway": "四大外部信号为：① 代码/测试执行报错 stderr；② 正则规则检查（如禁提竞品）；③ 联网事实核查；④ Python 确定性字数/词数统计。泰姬陵案例正是用联网事实核查作为外部证据，把“建于 1648 年”纠偏为“1631 年动工、1648 年完工”。",
+    "protocolHint": "DLAI M2 · stderr, Regex, Web Check & Word Count"
+  },
+  {
     "id": "fc-dlai-sql-abs-reflection",
     "pillar": "reflection-pattern",
     "chapterCode": "3.7",
     "prompt": "SQL 反思实战里，V1 查询跑出总销售额 -190,571.46，为什么只让模型审 SQL 源码会放行，喂入执行结果 DataFrame 却一秒修好？",
     "takeaway": "数据库用 qty_delta < 0 表示售出，V1 的 SQL 语法和表连接完全正确，模型只看代码根本想不到符号约定问题；一旦把实际跑出来的负数销售额 DataFrame 喂给反思步骤，外部客观信号立刻暴露业务异常，模型马上加上 ABS() 修正，测试集准确率也从 87% 跃升到 95%。",
     "protocolHint": "DLAI M2 · SQL -190,571.46 -> ABS() (87%->95%)"
+  },
+  {
+    "id": "fc-dlai-prod-reflection-reflexion",
+    "pillar": "reflection-pattern",
+    "chapterCode": "3.8",
+    "prompt": "生产级 Reflection 循环必须配齐哪四道护栏？Reflexion 相比单次反思多了什么能力？",
+    "takeaway": "四道护栏：① 校验 V2 >= V1 防止改坏退化；② 设置 max_rounds 与达标早停防死循环；③ 代码验证必须在隔离沙盒运行绝不裸 exec；④ 监控额外延迟与 Token 收益。Reflexion 进一步把失败教训沉淀到外部记忆中，实现跨任务经验复用。",
+    "protocolHint": "DLAI M2 · Verify V2>=V1, Stop Rule & Reflexion"
   },
   {
     "id": "fc-dlai-tool-execution-law",
@@ -152,12 +200,28 @@
     "protocolHint": "DLAI M3 · Model Requests, Your Code Executes"
   },
   {
+    "id": "fc-dlai-function-calling-schema",
+    "pillar": "tool-use-mcp",
+    "chapterCode": "4.2",
+    "prompt": "为什么在原生 Function Calling 中，函数名、参数类型注解与 Docstring 会直接决定调用准确率？",
+    "takeaway": "大模型永远看不到函数的实现代码，API 只把函数名、类型签名与 Docstring 编译成的 JSON Schema 传给模型。清晰写出适用边界、排除场景、参数格式示例与枚举值，能从源头大幅降低选错工具与填错参数的概率。",
+    "protocolHint": "DLAI M3 · Function Calling & JSON Schema"
+  },
+  {
     "id": "fc-dlai-aisuite-maxturns",
     "pillar": "tool-use-mcp",
     "chapterCode": "4.3",
     "prompt": "使用吴恩达开源库 aisuite 直接传入 Python 函数当工具时，为什么函数 Docstring 和参数类型签名写得清不清楚极其关键？max_turns 有什么用？",
     "takeaway": "aisuite 会自动解析函数的名称、类型注解和 Docstring 生成给大模型看的 JSON Schema，说明含糊就会让模型选错工具或填错参数类型。max_turns 在自动执行“请求→运行→回传”多轮循环的同时焊死最大步数上限，防止模型陷入无限死循环烧光预算。",
     "protocolHint": "DLAI M3 · aisuite Docstring Schema & max_turns"
+  },
+  {
+    "id": "fc-dlai-email-layered-trace",
+    "pillar": "tool-use-mcp",
+    "chapterCode": "4.4",
+    "prompt": "邮件助手实战为何采用 SQLite + FastAPI + Pydantic 分层并坚持“先搜摘要再按 ID 读全文”？",
+    "takeaway": "FastAPI 与 Pydantic 在 API 边界守住强类型校验底线，解耦存储与模型编排；先调 search_emails 拿摘要与精确 email_id、再调 get_email 读单封全文，既避免一次性塞爆上下文，又杜绝编造条款，配合完整工具 Trace 审计可逐轮精准复盘。",
+    "protocolHint": "DLAI M3 · Layered API, ID Read & Full Trace"
   },
   {
     "id": "fc-dlai-email-hitl-safety",
@@ -216,6 +280,14 @@
     "protocolHint": "DLAI M4 · Error Analysis Sheet & Fairness Rule"
   },
   {
+    "id": "fc-dlai-error-overlap-priority",
+    "pillar": "evals-error-analysis",
+    "chapterCode": "5.4",
+    "prompt": "为什么发票处理（87% + 15%）与客服邮件（75% + 30% + 4%）的误差归因表各项相加会超过 100%？应如何据此排期？",
+    "takeaway": "每列都以总失败样本数为分母，单条失败 Trace 可能同时在多个环节各自出错，因此总和超 100% 完全正常。工程排期必须死磕占比最大的瓶颈（如先修 87% LLM 选日期或 75% 写查询），把低占比项（如 4% 数据库改造）果断延后。",
+    "protocolHint": "DLAI M4 · Multi-Fault Overlap & ROI Priority"
+  },
+  {
     "id": "fc-dlai-component-eval-f1",
     "pillar": "evals-error-analysis",
     "chapterCode": "5.5",
@@ -240,6 +312,22 @@
     "protocolHint": "DLAI M4 · Quality -> Latency -> Cost ($0.058/run)"
   },
   {
+    "id": "fc-2026-build-analyze-passk",
+    "pillar": "evals-error-analysis",
+    "chapterCode": "5.8",
+    "prompt": "Build ↔ Analyze 循环强调什么节奏？为什么 2026 生产门禁必须同时盯住 Pass^k、Cohen's κ>=0.80 与自家 Harness 盲测？",
+    "takeaway": "要将一半时间投入读 Trace 与误差分析，而非盲目写代码。Pass@k 只测试 k 次蒙对一次，而面向用户的线上服务必须看连续全对率 Pass^k（单次 80% 时 Pass^4 仅 41%）；LLM 裁判需与人类对齐 κ>=0.80；公开榜单（SWE-bench Pro / τ-bench）受外部脚手架影响，最终定型必须靠锁定自家 Harness 的私有盲测集。",
+    "protocolHint": "Evals · Build<->Analyze, Pass^k & kappa>=0.80"
+  },
+  {
+    "id": "fc-dlai-dynamic-planning-boundary",
+    "pillar": "planning-multi-agent",
+    "chapterCode": "6.1",
+    "prompt": "动态规划（Planning）工作流的核心价值是什么？为什么不能把所有业务流程都交给模型自主规划？",
+    "takeaway": "Planning 让 Agent 复用同一套固定工具箱，针对事先无法穷举的复杂用户请求现场编排执行步骤。但它属于高自主度模式，在开放业务里可控性与可预测性较弱；凡是能写清固定 SOP 的场景应优先用确定性工作流，只在路径组合无法穷举时才放开规划。",
+    "protocolHint": "DLAI M5 · Dynamic Planning & Autonomy Guard"
+  },
+  {
     "id": "fc-dlai-plan-format-rank",
     "pillar": "planning-multi-agent",
     "chapterCode": "6.2",
@@ -262,6 +350,14 @@
     "prompt": "太阳镜零售客服实战（pandas + DuckDB）中，为什么执行计划前要加一步反思？查出库存不足时该如何返回给顾客？",
     "takeaway": "执行前对照真实表结构 Schema 与业务规则（如库存 >= 下单数）反思修正，能提前拦住模型猜错列名或扣成负库存的事故。库存不足时绝不能把 Python Traceback 或 SQL 抛给顾客，而应返回结构化错误码（如 LOW_STOCK 与余量），由回复层翻译成友好说明并推荐现货替代款。",
     "protocolHint": "DLAI M5 · Customer Service Lab & Humanize"
+  },
+  {
+    "id": "fc-dlai-marketing-team-roles",
+    "pillar": "planning-multi-agent",
+    "chapterCode": "6.5",
+    "prompt": "太阳镜营销多智能体实战是如何拆分职责的？这种拆分带来哪两项核心工程优势？",
+    "takeaway": "拆分为 4 位专职 Agent：市场研究（网页搜索）、平面设计（构思提示词并生图）、文案（零工具专注文案）与打包（汇编高管 HTML 报告）。按岗位分配最小工具集与最适模型，既隔离了提示词与上下文干扰，又让各专职模块可独立评测与跨项目复用。",
+    "protocolHint": "DLAI M5 · 4-Role Marketing Team & Isolation"
   },
   {
     "id": "fc-dlai-multiagent-topologies",
@@ -326,6 +422,22 @@
     "prompt": "凌晨线上 Agent 账单突增三倍，在 OpenTelemetry GenAI 链路里最该盯哪些字段？多租户网关怎么根治喧闹邻居和 SSE 僵尸流？",
     "takeaway": "按 trace_id 看 invoke_agent → chat → execute_tool 树上的 gen_ai.tool.name、cache_read.input_tokens（是否击穿缓存）、TTFT、finish_reasons 与单任务成本。防喧闹邻居靠按租户独立并发信号量舱壁与 Retry-After 退避；防僵尸流靠 10–20s SSE 心跳并在客户端断连时立即 Cancel 上游任务。",
     "protocolHint": "Ops · OTel GenAI, Bulkhead & Zombie Cancel"
+  },
+  {
+    "id": "fc-2026-framework-deepseek-pi",
+    "pillar": "production-engineering",
+    "chapterCode": "7.6",
+    "prompt": "2026 框架选型中 Pi 极简内核与主流框架各自适用何种场景？接入 DeepSeek 推理模型做多步工具调用时必须遵守哪条外骨骼铁律？",
+    "takeaway": "简链与多模型切换选 Raw Loop 或 aisuite，跨天持久化审批选 LangGraph，轻量化客服接力选 OpenAI Agents SDK，高自主终端编码可选仅 4 工具（read/write/edit/bash）的 Pi 极简内核。接入 DeepSeek 等推理模型时，同一回合多步工具调用必须原样回传 reasoning_content，仅在开启新一轮用户提问时清空，避免破坏思维链连续性。",
+    "protocolHint": "2026 Stack · Pi Minimal Core & DeepSeek Replay"
+  },
+  {
+    "id": "fc-career-portfolio-four-artifacts",
+    "pillar": "production-engineering",
+    "chapterCode": "7.7",
+    "prompt": "什么样的 Agent 工程作品集才能在技术面试中脱颖而出？除了能跑的 Demo 外必须附带哪四件硬核交付物？",
+    "takeaway": "面试官最看重工程闭环而非套壳聊天框。四件加分硬货：① 一键可复现的端到端业务闭环与架构图；② 含边界与注入用例的 Golden Dataset、Trace 误差归因表及改前改后准确率/延迟/成本对比；③ 强类型路由、预算熔断、审批/沙盒护栏与自动跑断言的 CI；④ 阐明克制选型权衡的一页纸 ADR 文档。",
+    "protocolHint": "Career · Repro, Evals, CI Guardrails & ADR"
   },
   {
     "id": "fc-interview-score-star",

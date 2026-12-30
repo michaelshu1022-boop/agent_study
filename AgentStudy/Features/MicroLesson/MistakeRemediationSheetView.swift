@@ -373,6 +373,8 @@ public struct MistakeRemediationSheetView: View {
 
     private func selectVerificationOption(_ index: Int) {
         guard selectedOptionIndex == nil else { return }
+        let passed = index == remediationCase.verificationPrompt.correctIndex
+        SoundEffectEngine.shared.play(passed ? .answerCorrect : .answerGentleMiss)
         withAnimation(SharedDesignTokens.snappySpring(reduceMotion: reduceMotion)) { selectedOptionIndex = index }
     }
 

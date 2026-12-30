@@ -5,6 +5,7 @@ import SwiftUI
 /// navigation, one clear sticky bottom CTA per step, and clean coaching feedback.
 public struct MicroLessonRunnerView: View {
     @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.dismiss) private var dismiss
     @State private var store: MicroLessonSessionStore
@@ -106,7 +107,10 @@ public struct MicroLessonRunnerView: View {
             isFavorited: store.isCurrentCardFavorited, isEmbedded: isEmbedded,
             onToggleFavorite: { Task { await store.toggleCurrentCardFavorite() } },
             onContinueNext: { _ in store.openNextChapterIfAvailable() },
-            onReturnToMap: { dismiss() }
+            onReturnToMap: { dismiss() },
+            nextUnitPillar: store.nextChapterInWorld == nil ? nextUnitPillar : nil,
+            onStartNextUnit: { graduateToNextUnit($0) },
+            onOpenMasteryProfile: { openMasteryProfile() }
         )
     }
 
@@ -186,7 +190,7 @@ public struct MicroLessonRunnerView: View {
                     }
                     .padding(.horizontal, SharedDesignTokens.Space.sm16)
                     .padding(.top, SharedDesignTokens.Space.compact12)
-                    .padding(.bottom, hasBanner ? 296 : SharedDesignTokens.Space.sm16)
+                    .padding(.bottom, hasBanner ? (dynamicTypeSize.isAccessibilitySize ? 420 : 296) : SharedDesignTokens.Space.sm16)
                     .frame(maxWidth: 720, alignment: .leading)
                     .frame(maxWidth: .infinity)
                 }
@@ -265,6 +269,7 @@ public struct MicroLessonRunnerView: View {
     ) -> some View {
         CraftHookAndConceptView(
             lesson: lesson, palette: palette, selectedQuickCheckIndex: store.selectedQuickCheckIndex, displayMode: mode,
+            isQuickCheckLocked: store.activeFeedbackBanner != nil,
             onSelectQuickCheck: { index in
                 withAnimation(SharedDesignTokens.standardSpring(reduceMotion: reduceMotion)) { store.selectQuickCheckOption(index) }
             },
@@ -324,16 +329,36 @@ public struct MicroLessonRunnerView: View {
     @ViewBuilder
     private var summaryStepCTA: some View {
         if let next = store.nextChapterInWorld {
-            let nextButton = primaryActionButton(title: "继续下一课 · \(next.code)", isEnabled: true, useVerifiedFill: true) {
-                store.openNextChapterIfAvailable()
-            }
-            ViewThatFits(in: .horizontal) {
-                HStack(spacing: SharedDesignTokens.Space.compact12) { secondaryReturnButton; nextButton }
-                VStack(spacing: SharedDesignTokens.Space.xs8) { nextButton; secondaryReturnButton }
-            }
+            dualSummaryButtons(primaryTitle: "继续下一课 · \(next.code)") { store.openNextChapterIfAvailable() }
+        } else if let nextPillar = nextUnitPillar {
+            dualSummaryButtons(primaryTitle: "开启下一单元 · \(nextPillar.shortTitle)") { graduateToNextUnit(nextPillar) }
         } else {
-            primaryActionButton(title: "完成", isEnabled: true, useVerifiedFill: true) { dismiss() }
+            dualSummaryButtons(primaryTitle: "查看我的能力画像") { openMasteryProfile() }
         }
+    }
+
+    private func dualSummaryButtons(primaryTitle: String, action: @escaping @MainActor () -> Void) -> some View {
+        let primaryButton = primaryActionButton(title: primaryTitle, isEnabled: true, useVerifiedFill: true, action: action)
+        return ViewThatFits(in: .horizontal) {
+            HStack(spacing: SharedDesignTokens.Space.compact12) { secondaryReturnButton; primaryButton }
+            VStack(spacing: SharedDesignTokens.Space.xs8) { primaryButton; secondaryReturnButton }
+        }
+    }
+
+    private var nextUnitPillar: PillarID? {
+        let order = PillarID.learningOrder
+        guard let idx = order.firstIndex(of: chapter.pillar), idx + 1 < order.count else { return nil }
+        return order[idx + 1]
+    }
+
+    private func graduateToNextUnit(_ nextPillar: PillarID) {
+        appState.selectPillar(nextPillar)
+        dismiss()
+    }
+
+    private func openMasteryProfile() {
+        appState.selectTab(.profile)
+        dismiss()
     }
 
     private var secondaryReturnButton: some View {

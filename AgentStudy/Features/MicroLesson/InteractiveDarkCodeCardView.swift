@@ -3,17 +3,6 @@ import SwiftUI
 /// Dedicated dark syntax-highlighted interactive code card with soft-wrap/horizontal-scroll
 /// toggle, line-number gutter, and an expandable simulated terminal output preview pane.
 public struct InteractiveDarkCodeCardView: View {
-    private enum DarkPalette {
-        static let surface = Color(red: 0.078, green: 0.098, blue: 0.137)
-        static let headerSurface = Color(red: 0.106, green: 0.129, blue: 0.176)
-        static let terminalSurface = Color(red: 0.055, green: 0.071, blue: 0.102)
-        static let border = Color(red: 0.165, green: 0.196, blue: 0.255)
-        static let titleInk = Color(red: 0.918, green: 0.941, blue: 0.976)
-        static let mutedInk = Color(red: 0.580, green: 0.639, blue: 0.722)
-        static let outputInk = Color(red: 0.820, green: 0.961, blue: 0.875)
-        static let terminalGreen = Color(red: 0.290, green: 0.871, blue: 0.502)
-    }
-
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.accessibilityDifferentiateWithoutColor) private var differentiateWithoutColor
@@ -43,23 +32,23 @@ public struct InteractiveDarkCodeCardView: View {
             headerBar
 
             Rectangle()
-                .fill(DarkPalette.border)
+                .fill(SharedDesignTokens.CodeEditor.borderHairline)
                 .frame(height: 1)
 
             codeBodySection
 
             if isOutputExpanded {
                 Rectangle()
-                    .fill(DarkPalette.border)
+                    .fill(SharedDesignTokens.CodeEditor.borderHairline)
                     .frame(height: 1)
 
                 terminalOutputSection
                     .transition(outputTransition)
             }
         }
-        .background { shape.fill(DarkPalette.surface) }
+        .background { shape.fill(SharedDesignTokens.CodeEditor.canvas) }
         .clipShape(shape)
-        .overlay { shape.strokeBorder(DarkPalette.border, lineWidth: borderWidth) }
+        .overlay { shape.strokeBorder(SharedDesignTokens.CodeEditor.borderHairline, lineWidth: borderWidth) }
         .shadow(color: Color.black.opacity(0.14), radius: 12, x: 0, y: 6)
         .appSensoryFeedback(.selection, trigger: isOutputExpanded)
         .appSensoryFeedback(.selection, trigger: isSoftWrapEnabled)
@@ -90,7 +79,7 @@ public struct InteractiveDarkCodeCardView: View {
         .padding(.horizontal, SharedDesignTokens.Space.compact12)
         .padding(.vertical, SharedDesignTokens.Space.xs8)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(DarkPalette.headerSurface)
+        .background(SharedDesignTokens.CodeEditor.headerSurface)
     }
 
     private var titleAndLanguageGroup: some View {
@@ -99,7 +88,7 @@ public struct InteractiveDarkCodeCardView: View {
 
             Text(example.title)
                 .font(SharedTypography.footnote.weight(.semibold))
-                .foregroundStyle(DarkPalette.titleInk)
+                .foregroundStyle(SharedDesignTokens.CodeEditor.titleInk)
                 .multilineTextAlignment(.leading)
                 .fixedSize(horizontal: false, vertical: true)
         }
@@ -109,7 +98,7 @@ public struct InteractiveDarkCodeCardView: View {
         let pillShape = RoundedRectangle(cornerRadius: 6, style: .continuous)
         return Text(example.language.uppercased())
             .font(SharedTypography.protocolBadge)
-            .foregroundStyle(DarkPalette.titleInk)
+            .foregroundStyle(SharedDesignTokens.CodeEditor.titleInk)
             .lineLimit(1)
             .fixedSize(horizontal: true, vertical: false)
             .padding(.horizontal, 7)
@@ -129,9 +118,9 @@ public struct InteractiveDarkCodeCardView: View {
         let pillShape = RoundedRectangle(cornerRadius: SharedDesignTokens.Radius.pill, style: .continuous)
         let iconName = isSoftWrapEnabled ? "text.word.spacing" : "arrow.left.and.right"
         let buttonTitle = isSoftWrapEnabled ? "自动换行" : "横向滚动"
-        let tintColor = isSoftWrapEnabled ? DarkPalette.titleInk : DarkPalette.mutedInk
+        let tintColor = isSoftWrapEnabled ? SharedDesignTokens.CodeEditor.titleInk : SharedDesignTokens.CodeEditor.mutedInk
         let fillColor = isSoftWrapEnabled ? accentColor.opacity(0.20) : Color.white.opacity(0.06)
-        let strokeColor = isSoftWrapEnabled ? accentColor.opacity(0.52) : DarkPalette.border
+        let strokeColor = isSoftWrapEnabled ? accentColor.opacity(0.52) : SharedDesignTokens.CodeEditor.borderHairline
 
         return Button {
             toggleWrapMode()
@@ -143,7 +132,7 @@ public struct InteractiveDarkCodeCardView: View {
                     .accessibilityHidden(true)
                 Text(buttonTitle)
                     .font(SharedTypography.footnote.weight(.medium))
-                    .foregroundStyle(DarkPalette.titleInk)
+                    .foregroundStyle(SharedDesignTokens.CodeEditor.titleInk)
                     .lineLimit(1)
                     .fixedSize(horizontal: true, vertical: false)
             }
@@ -163,8 +152,8 @@ public struct InteractiveDarkCodeCardView: View {
         let pillShape = RoundedRectangle(cornerRadius: SharedDesignTokens.Radius.pill, style: .continuous)
         let symbolName = isOutputExpanded ? "chevron.up" : "play.fill"
         let buttonTitle = isOutputExpanded ? "收起输出" : "运行预览"
-        let activeInk: Color = colorScheme == .dark ? DarkPalette.surface : Color.white
-        let labelInk: Color = isOutputExpanded ? DarkPalette.titleInk : activeInk
+        let activeInk: Color = colorScheme == .dark ? SharedDesignTokens.CodeEditor.canvas : Color.white
+        let labelInk: Color = isOutputExpanded ? SharedDesignTokens.CodeEditor.titleInk : activeInk
 
         return Button {
             toggleRunPreview()
@@ -196,7 +185,7 @@ public struct InteractiveDarkCodeCardView: View {
             }
             .overlay {
                 pillShape.strokeBorder(
-                    isOutputExpanded ? DarkPalette.border : accentColor.opacity(0.65),
+                    isOutputExpanded ? SharedDesignTokens.CodeEditor.borderHairline : accentColor.opacity(0.65),
                     lineWidth: 1
                 )
             }
@@ -241,7 +230,7 @@ public struct InteractiveDarkCodeCardView: View {
         }
         .scrollIndicators(.visible)
         .overlay(alignment: .trailing) {
-            trailingFadeCue(surfaceColor: DarkPalette.surface)
+            trailingFadeCue(surfaceColor: SharedDesignTokens.CodeEditor.canvas)
         }
     }
 
@@ -250,13 +239,13 @@ public struct InteractiveDarkCodeCardView: View {
             Text(String(format: "%02d", number))
                 .font(SharedTypography.codeBlock)
                 .monospacedDigit()
-                .foregroundStyle(DarkPalette.mutedInk.opacity(0.65))
+                .foregroundStyle(SharedDesignTokens.CodeEditor.mutedInk.opacity(0.65))
                 .frame(width: gutterWidth, alignment: .trailing)
                 .padding(.vertical, 2.5)
                 .accessibilityHidden(true)
 
             Rectangle()
-                .fill(DarkPalette.border.opacity(0.6))
+                .fill(SharedDesignTokens.CodeEditor.borderHairline.opacity(0.6))
                 .frame(width: 1)
                 .accessibilityHidden(true)
 
@@ -303,11 +292,11 @@ public struct InteractiveDarkCodeCardView: View {
             HStack(spacing: SharedDesignTokens.Space.xs8) {
                 Text("$ run")
                     .font(SharedTypography.protocolBadge)
-                    .foregroundStyle(DarkPalette.terminalGreen)
+                    .foregroundStyle(SharedDesignTokens.CodeEditor.statusVerified)
 
                 Text(example.outputLabel)
                     .font(SharedTypography.footnote.weight(.medium))
-                    .foregroundStyle(DarkPalette.mutedInk)
+                    .foregroundStyle(SharedDesignTokens.CodeEditor.mutedInk)
                     .multilineTextAlignment(.leading)
                     .fixedSize(horizontal: false, vertical: true)
 
@@ -318,7 +307,7 @@ public struct InteractiveDarkCodeCardView: View {
         }
         .padding(SharedDesignTokens.Space.sm16)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(DarkPalette.terminalSurface)
+        .background(SharedDesignTokens.CodeEditor.terminalSurface)
     }
 
     @ViewBuilder
@@ -326,7 +315,7 @@ public struct InteractiveDarkCodeCardView: View {
         if isSoftWrapEnabled {
             Text(example.simulatedOutput)
                 .font(SharedTypography.codeBlock)
-                .foregroundStyle(DarkPalette.outputInk)
+                .foregroundStyle(SharedDesignTokens.CodeEditor.outputInk)
                 .lineSpacing(5)
                 .multilineTextAlignment(.leading)
                 .fixedSize(horizontal: false, vertical: true)
@@ -336,7 +325,7 @@ public struct InteractiveDarkCodeCardView: View {
             ScrollView(.horizontal) {
                 Text(example.simulatedOutput)
                     .font(SharedTypography.codeBlock)
-                    .foregroundStyle(DarkPalette.outputInk)
+                    .foregroundStyle(SharedDesignTokens.CodeEditor.outputInk)
                     .lineSpacing(5)
                     .fixedSize(horizontal: true, vertical: false)
                     .padding(.leading, SharedDesignTokens.Space.xxs4)
@@ -345,7 +334,7 @@ public struct InteractiveDarkCodeCardView: View {
             }
             .scrollIndicators(.visible)
             .overlay(alignment: .trailing) {
-                trailingFadeCue(surfaceColor: DarkPalette.terminalSurface)
+                trailingFadeCue(surfaceColor: SharedDesignTokens.CodeEditor.terminalSurface)
             }
         }
     }

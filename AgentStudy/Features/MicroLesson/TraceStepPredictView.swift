@@ -17,11 +17,6 @@ public struct TraceStepPredictView: View {
     private let isLocked: Bool
     private let onToggleOption: @MainActor (String) -> Void
 
-    private static let darkSurface = Color(red: 20.0 / 255.0, green: 25.0 / 255.0, blue: 35.0 / 255.0)
-    private static let darkHeader = Color(red: 28.0 / 255.0, green: 35.0 / 255.0, blue: 49.0 / 255.0)
-    private static let darkInkPrimary = Color(red: 241.0 / 255.0, green: 245.0 / 255.0, blue: 249.0 / 255.0)
-    private static let darkInkSecondary = Color(red: 148.0 / 255.0, green: 163.0 / 255.0, blue: 184.0 / 255.0)
-
     public init(
         challenge: LessonChallenge,
         payload: TracePredictPayload,
@@ -138,25 +133,25 @@ public struct TraceStepPredictView: View {
                 Circle().fill(accentColor).frame(width: 8, height: 8).accessibilityHidden(true)
                 Text(activeFrame?.actor ?? "Runtime")
                     .font(SharedTypography.protocolBadge)
-                    .foregroundStyle(Self.darkInkPrimary)
+                    .foregroundStyle(SharedDesignTokens.CodeEditor.titleInk)
                     .lineLimit(1)
                 Spacer(minLength: SharedDesignTokens.Space.xs8)
                 if !frames.isEmpty {
                     Text("状态快照 \(clampedStepIndex + 1)/\(frames.count)")
                         .font(SharedTypography.footnote.monospacedDigit())
-                        .foregroundStyle(Self.darkInkSecondary)
+                        .foregroundStyle(SharedDesignTokens.CodeEditor.mutedInk)
                 }
             }
             .padding(.horizontal, SharedDesignTokens.Space.sm16)
             .padding(.vertical, SharedDesignTokens.Space.compact12)
-            .background(Self.darkHeader)
+            .background(SharedDesignTokens.CodeEditor.headerSurface)
 
             Divider().overlay(Color.white.opacity(0.1))
             inspectorBody
             Divider().overlay(Color.white.opacity(0.1))
             stepControlBar
         }
-        .background { shape.fill(Self.darkSurface) }
+        .background { shape.fill(SharedDesignTokens.CodeEditor.canvas) }
         .overlay { shape.strokeBorder(Color.white.opacity(0.12), lineWidth: 1) }
         .clipShape(shape)
     }
@@ -167,7 +162,7 @@ public struct TraceStepPredictView: View {
             VStack(alignment: .leading, spacing: SharedDesignTokens.Space.compact12) {
                 Text(frame.eventSummary)
                     .font(SharedTypography.subheadline.weight(.medium))
-                    .foregroundStyle(Self.darkInkPrimary)
+                    .foregroundStyle(SharedDesignTokens.CodeEditor.titleInk)
                     .lineSpacing(3)
                     .fixedSize(horizontal: false, vertical: true)
 
@@ -186,7 +181,7 @@ public struct TraceStepPredictView: View {
             }
             .padding(SharedDesignTokens.Space.sm16)
         } else {
-            Text("暂无执行轨迹帧").font(SharedTypography.footnote).foregroundStyle(Self.darkInkSecondary).padding(SharedDesignTokens.Space.sm16)
+            Text("暂无执行轨迹帧").font(SharedTypography.footnote).foregroundStyle(SharedDesignTokens.CodeEditor.mutedInk).padding(SharedDesignTokens.Space.sm16)
         }
     }
 
@@ -198,7 +193,7 @@ public struct TraceStepPredictView: View {
             Button { selectStep(clampedStepIndex - 1) } label: {
                 Label("上一步", systemImage: "chevron.left")
                     .font(SharedTypography.footnote.weight(.semibold))
-                    .foregroundStyle(canBack ? Self.darkInkPrimary : Self.darkInkSecondary.opacity(0.45))
+                    .foregroundStyle(canBack ? SharedDesignTokens.CodeEditor.titleInk : SharedDesignTokens.CodeEditor.mutedInk.opacity(0.45))
                     .padding(.horizontal, SharedDesignTokens.Space.compact12)
                     .frame(minHeight: SharedDesignTokens.minimumTapTarget)
                     .contentShape(.rect)
@@ -211,7 +206,7 @@ public struct TraceStepPredictView: View {
             Button { selectStep(clampedStepIndex + 1) } label: {
                 HStack(spacing: SharedDesignTokens.Space.xxs4) { Text("下一步"); Image(systemName: "chevron.right") }
                     .font(SharedTypography.footnote.weight(.semibold))
-                    .foregroundStyle(canNext ? Color.white : Self.darkInkSecondary.opacity(0.45))
+                    .foregroundStyle(canNext ? Color.white : SharedDesignTokens.CodeEditor.mutedInk.opacity(0.45))
                     .padding(.horizontal, SharedDesignTokens.Space.compact12)
                     .frame(minHeight: SharedDesignTokens.minimumTapTarget)
                     .background { pillShape.fill(canNext ? solidFillColor : Color.white.opacity(0.06)) }
@@ -222,7 +217,7 @@ public struct TraceStepPredictView: View {
         }
         .padding(.horizontal, SharedDesignTokens.Space.xs8)
         .padding(.vertical, SharedDesignTokens.Space.xxs4)
-        .background(Self.darkHeader.opacity(0.7))
+        .background(SharedDesignTokens.CodeEditor.headerSurface.opacity(0.7))
     }
 
     private var predictionSection: some View {

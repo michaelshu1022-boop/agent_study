@@ -17,6 +17,24 @@ public enum SharedDesignTokens: Sendable {
     public static let statusWarning = Color("StatusWarning")
     public static let statusFault = Color("StatusFault")
 
+    // MARK: - Calibrated Dark Code Editor Surface & Chrome Palette
+    public enum CodeEditor: Sendable {
+        public static let canvas = Color(red: 0.078, green: 0.098, blue: 0.137)
+        public static let headerSurface = Color(red: 0.106, green: 0.129, blue: 0.176)
+        public static let terminalSurface = Color(red: 0.055, green: 0.071, blue: 0.102)
+        public static let surfaceInset = Color(red: 0.129, green: 0.161, blue: 0.224)
+        public static let borderHairline = Color(red: 0.165, green: 0.196, blue: 0.255)
+        public static let mutedBorder = Color(red: 0.302, green: 0.365, blue: 0.459)
+        public static let titleInk = Color(red: 0.918, green: 0.941, blue: 0.976)
+        public static let mutedInk = Color(red: 0.580, green: 0.639, blue: 0.722)
+        public static let badgeInk = Color(red: 0.675, green: 0.745, blue: 0.847)
+        public static let outputInk = Color(red: 0.820, green: 0.961, blue: 0.875)
+        public static let accentHighlight = Color(red: 0.945, green: 0.486, blue: 0.349)
+        public static let statusVerified = Color(red: 0.290, green: 0.871, blue: 0.502)
+        public static let statusWarning = Color(red: 0.961, green: 0.620, blue: 0.043)
+        public static let statusFault = Color(red: 0.937, green: 0.267, blue: 0.267)
+    }
+
     // MARK: - 8pt Spatial Rhythm Grid (with 4pt / 12pt micro-steps)
     public enum Space: Sendable {
         public static let xxs4: CGFloat = 4

@@ -16,7 +16,6 @@
 		D69BF0F87FD0BA61480C392C /* ArcSpaceFrameView.swift in Sources */ = {isa = PBXBuildFile; fileRef = CD5088674DEFF2CD523A65A3 /* ArcSpaceFrameView.swift */; };
 		AA30823D218B04976BF14314 /* AvailabilityChromeModifiers.swift in Sources */ = {isa = PBXBuildFile; fileRef = C46030091C1D97BC5AD98A03 /* AvailabilityChromeModifiers.swift */; };
 		13C9B61C379724A6DE79E36D /* CraftSurfaceCardView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 00DF997910D4C213740AA8A9 /* CraftSurfaceCardView.swift */; };
-		318D327AF0700FBE3ECE18C7 /* RaycastCommandBarView.swift in Sources */ = {isa = PBXBuildFile; fileRef = CF47D2C23C4D5C4725F97537 /* RaycastCommandBarView.swift */; };
 		EC63D0261CBE244D7AF7039A /* RaycastSquircleIconView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 70805B8BAD0AF0FCB09F5ED3 /* RaycastSquircleIconView.swift */; };
 		59A967FBC8773E4DCFD9E5D5 /* SemanticStatusBadgeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 25D8AE86AE9CE190787093E0 /* SemanticStatusBadgeView.swift */; };
 		4888D0C5B24A5B25BBE181E6 /* TactilePressButtonStyle.swift in Sources */ = {isa = PBXBuildFile; fileRef = D8C5F3C07BEDA28DCADFFE85 /* TactilePressButtonStyle.swift */; };
@@ -303,7 +302,6 @@
 		CB4B0B49972BA02ACF55D22B /* WorldHeaderBannerCardView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorldHeaderBannerCardView.swift; sourceTree = "<group>"; };
 		CBF07499E12FE393659A9FD4 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		CD5088674DEFF2CD523A65A3 /* ArcSpaceFrameView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ArcSpaceFrameView.swift; sourceTree = "<group>"; };
-		CF47D2C23C4D5C4725F97537 /* RaycastCommandBarView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RaycastCommandBarView.swift; sourceTree = "<group>"; };
 		D2C1F68F71456BEDDBB60FF9 /* StudyProgressSnapshot.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StudyProgressSnapshot.swift; sourceTree = "<group>"; };
 		D4118E30C50E71E237EAA274 /* WidgetKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = WidgetKit.framework; path = "System/Library/Frameworks/WidgetKit.framework"; sourceTree = SDKROOT; };
 		D7E265B5B68A8495F0C3294C /* AppRoute.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppRoute.swift; sourceTree = "<group>"; };
@@ -457,7 +455,6 @@
 				CD5088674DEFF2CD523A65A3 /* ArcSpaceFrameView.swift */,
 				C46030091C1D97BC5AD98A03 /* AvailabilityChromeModifiers.swift */,
 				00DF997910D4C213740AA8A9 /* CraftSurfaceCardView.swift */,
-				CF47D2C23C4D5C4725F97537 /* RaycastCommandBarView.swift */,
 				70805B8BAD0AF0FCB09F5ED3 /* RaycastSquircleIconView.swift */,
 				25D8AE86AE9CE190787093E0 /* SemanticStatusBadgeView.swift */,
 				D8C5F3C07BEDA28DCADFFE85 /* TactilePressButtonStyle.swift */,
@@ -910,7 +907,6 @@
 				D69BF0F87FD0BA61480C392C,
 				AA30823D218B04976BF14314,
 				13C9B61C379724A6DE79E36D,
-				318D327AF0700FBE3ECE18C7,
 				EC63D0261CBE244D7AF7039A,
 				59A967FBC8773E4DCFD9E5D5,
 				4888D0C5B24A5B25BBE181E6,

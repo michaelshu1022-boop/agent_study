@@ -351,8 +351,10 @@ public struct A2ATaskLifecycleSimView: View {
             rejectionBannerText = outcome.accepted ? nil : outcome.detail
             if outcome.accepted {
                 selectionHapticCount += 1
+                SoundEffectEngine.shared.play(.buttonTap)
             } else {
                 warningHapticCount += 1
+                SoundEffectEngine.shared.play(.answerGentleMiss)
             }
         }
     }
@@ -361,7 +363,8 @@ public struct A2ATaskLifecycleSimView: View {
         let outcome = machine.apply(.sendFollowUpMessage)
         rejectionBannerText = outcome.detail
         hasVerifiedTerminalGuard = true
-        checkMissionCompletion()
+        let completedMission = checkMissionCompletion()
+        if !completedMission { SoundEffectEngine.shared.play(.answerGentleMiss) }
         warningHapticCount += 1
 
         cancelBounceAnimation()
@@ -397,15 +400,19 @@ public struct A2ATaskLifecycleSimView: View {
             _ = machine.startFollowUpTask()
             rejectionBannerText = nil
             hasStartedFollowUpTask = true
-            checkMissionCompletion()
+            let completedMission = checkMissionCompletion()
+            if !completedMission { SoundEffectEngine.shared.play(.answerCorrect) }
             successHapticCount += 1
         }
     }
 
-    private func checkMissionCompletion() {
-        guard hasVerifiedTerminalGuard, hasStartedFollowUpTask, !hasReportedPass else { return }
+    @discardableResult
+    private func checkMissionCompletion() -> Bool {
+        guard hasVerifiedTerminalGuard, hasStartedFollowUpTask, !hasReportedPass else { return false }
         hasReportedPass = true
+        SoundEffectEngine.shared.play(.lessonComplete)
         onDrillPassed?()
+        return true
     }
 
     private func resetMachine() {
@@ -414,6 +421,7 @@ public struct A2ATaskLifecycleSimView: View {
             machine.reset()
             rejectionBannerText = nil
             selectionHapticCount += 1
+            SoundEffectEngine.shared.play(.buttonTap)
         }
     }
 }

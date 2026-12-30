@@ -757,25 +757,40 @@
         "instruction": "补全下方太阳镜客服 DuckDB 下单守卫代码中的 3 处关键逻辑，防止负库存与内部异常泄露：",
         "items": [
           {
-            "id": "cs-1",
-            "label": "核对库存大于等于购买数量",
-            "detail": "防止库存扣成负数"
+            "id": "tok-qmark",
+            "label": "?",
+            "detail": "使用 DuckDB 位置参数占位符绑定 sku 变量"
           },
           {
-            "id": "cs-2",
-            "label": "使用参数化查询防止 SQL 注入",
-            "detail": "不拼接用户输入字符串"
+            "id": "tok-fstr",
+            "label": "'{sku}'",
+            "detail": "通过 f-string 字符串插值把 sku 拼入 SQL 语句"
           },
           {
-            "id": "cs-3",
-            "label": "返回结构化错误码交由客服翻译人话",
-            "detail": "不直接暴露堆栈给顾客"
+            "id": "tok-lt",
+            "label": "<",
+            "detail": "判断库存余量小于购买数量时触发缺货分支"
+          },
+          {
+            "id": "tok-gt",
+            "label": ">",
+            "detail": "判断库存余量大于购买数量时触发分支逻辑"
+          },
+          {
+            "id": "tok-err",
+            "label": "{\"ok\": False, \"err\": \"LOW_STOCK\", \"left\": stock}",
+            "detail": "返回包含错误码与剩余件数的结构化字典"
+          },
+          {
+            "id": "tok-trace",
+            "label": "traceback.format_exc()",
+            "detail": "将 Python 异常堆栈文本原样返回给调用方"
           }
         ],
         "correctItemIDs": [
-          "cs-1",
-          "cs-2",
-          "cs-3"
+          "tok-qmark",
+          "tok-lt",
+          "tok-err"
         ],
         "requiresExactOrder": false,
         "successCelebration": "零售客服守卫代码补全完美！参数化查库防注入、余量守卫防超卖、结构化错误码驱动友好人话回复。",
@@ -1009,7 +1024,7 @@
       },
       "challenge": {
         "archetype": "packet_assembly",
-        "instruction": "请按太阳镜营销多智能体团队的真实协作顺序，排列下面 4 个专职 Agent 的执行流水线：",
+        "instruction": "请从以下 5 个候选角色中选出 4 个，按太阳镜营销多智能体团队的真实协作顺序排列执行流水线：",
         "items": [
           {
             "id": "mk-3",
@@ -1030,6 +1045,11 @@
             "id": "mk-2",
             "label": "平面设计 Agent（o4-mini + gpt-image-1-mini）：基于调研方向构思提示词并生成海报",
             "detail": "产出视觉设计素材"
+          },
+          {
+            "id": "mk-5",
+            "label": "全能单 Agent：在单轮调用中同时执行网页搜索、图像生成与 HTML 排版",
+            "detail": "由单一通用模型共享全部工具与上下文，一次性产出完整营销包"
           }
         ],
         "correctItemIDs": [
@@ -1648,25 +1668,40 @@
         "instruction": "补全下方跨系统协作与前端流式同步配置中的 3 处关键协议契约项：",
         "items": [
           {
-            "id": "ag-1",
-            "label": "从标准路径 /.well-known/agent-card.json 获取并验签 A2A 名片",
-            "detail": "跨组织发现黑盒智能体的标准入口"
+            "id": "tok-card",
+            "label": "/.well-known/agent-card.json",
+            "detail": "读取对外公开的 Agent 能力名片发现路径"
           },
           {
-            "id": "ag-2",
-            "label": "终态工单追加需求时复用 contextId 新建 Task",
-            "detail": "遵守 terminal-is-final 审计铁律"
+            "id": "tok-root",
+            "label": "/api/v1/dump_prompts.txt",
+            "detail": "向调用方返回系统提示词与编排脚本的接口路径"
           },
           {
-            "id": "ag-3",
-            "label": "前端通过 AG-UI 的 STATE_DELTA 接收 RFC 6902 局部状态更新",
-            "detail": "流式低延迟同步前后端状态"
+            "id": "tok-ctx",
+            "label": "contextId",
+            "detail": "携带同一会话上下文标识发起关联的新工单"
+          },
+          {
+            "id": "tok-reopen",
+            "label": "force_reopen_taskId",
+            "detail": "按原 taskId 重新开启已完结工单并继续写入状态"
+          },
+          {
+            "id": "tok-delta",
+            "label": "STATE_DELTA",
+            "detail": "按 RFC 6902 Patch 局部增量同步前端 UI 状态"
+          },
+          {
+            "id": "tok-poll",
+            "label": "FULL_PAGE_RELOAD",
+            "detail": "每次状态变化时通知前端重新拉取整页快照"
           }
         ],
         "correctItemIDs": [
-          "ag-1",
-          "ag-2",
-          "ag-3"
+          "tok-card",
+          "tok-ctx",
+          "tok-delta"
         ],
         "requiresExactOrder": false,
         "successCelebration": "开放协议栈填空满分！你准确串联了 A2A 标准名片发现路径、contextId 续新单规范与 AG-UI 增量状态同步事件。",

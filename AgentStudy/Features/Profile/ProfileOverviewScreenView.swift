@@ -3,7 +3,7 @@ import SwiftUI
 /// Streamlined `我的 / 成长档案` screen with 3 focused sections:
 /// 1. Compact Learner Card (3 core stats + top-right Settings gear button)
 /// 2. Seven-Axis Competency Radar (`MasteryRadarCardView`)
-/// 3. Three sleek action rows (`实战项目清单` / `职业演武场` / `桌面小组件定制`)
+/// 3. Three sleek action rows (`实战项目清单` / `工程面试备考` / `桌面小组件定制`)
 public struct ProfileOverviewScreenView: View {
     private enum ToolSheet: String, Identifiable {
         case pace
@@ -234,7 +234,7 @@ public struct ProfileOverviewScreenView: View {
             }
 
             profileActionRow(
-                title: "职业演武场",
+                title: "工程面试备考",
                 subtitle: "能力维度自评 · 架构选型决策树 · 面试演练",
                 symbolName: "briefcase.fill",
                 accent: PathUnitVisualPalette.palette(for: .productionEngineering).readableForeground(for: colorScheme)

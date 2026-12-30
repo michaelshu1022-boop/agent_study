@@ -85,7 +85,7 @@
       },
       "challenge": {
         "archetype": "clinic_triage",
-        "instruction": "按吴恩达在 Module 1 演示的“研究论文撰写 Agentic 工作流”，依次排列以下 6 个标准执行阶段：",
+        "instruction": "从以下 7 个候选动作中选出 6 个，按吴恩达在 Module 1 演示的“研究论文撰写 Agentic 工作流”依次排列：",
         "items": [
           {
             "id": "wf-4",
@@ -116,6 +116,11 @@
             "id": "wf-3",
             "label": "调用搜索引擎检索并下载相关参考网页",
             "detail": "引入外部真实信息支撑论点"
+          },
+          {
+            "id": "wf-7",
+            "label": "在单次 Zero-shot 调用中一次性输出大纲、正文与终稿",
+            "detail": "省去多轮中间状态传递，用单次请求完成全篇撰写"
           }
         ],
         "correctItemIDs": [
@@ -282,17 +287,22 @@
           {
             "id": "lvl-low",
             "label": "\"LOW\"",
-            "detail": "固定 SOP 与工具序列，最高可控性"
+            "detail": "代码写死步骤与工具，最稳最易测"
           },
           {
             "id": "lvl-semi",
             "label": "\"SEMI\"",
-            "detail": "预定义工具白名单，由模型动态路由"
+            "detail": "工具预定义，由模型动态选分支"
           },
           {
             "id": "lvl-high",
             "label": "\"HIGH\"",
-            "detail": "动态多步规划甚至现场写代码试错"
+            "detail": "模型自主规划步骤并可现场写代码"
+          },
+          {
+            "id": "lvl-zero",
+            "label": "\"NONE\"",
+            "detail": "完全不调用大模型的纯规则脚本"
           }
         ],
         "correctItemIDs": [
@@ -911,7 +921,7 @@
       },
       "challenge": {
         "archetype": "clinic_triage",
-        "instruction": "把一份带 PDF 附件的客户发票处理与归档需求拆解为合理的工作流，并匹配五大积木块。请按正确执行顺序排列这 4 个积木节点：",
+        "instruction": "把一份带 PDF 附件的客户发票处理与归档需求拆解为合理的工作流。请从以下 5 个候选节点中选出 4 个核心积木并按执行顺序排列：",
         "items": [
           {
             "id": "dec-3",
@@ -932,6 +942,11 @@
             "id": "dec-2",
             "label": "【通用 LLM】判断是否为有效发票并按 JSON Schema 提取开票方、金额与到期日",
             "detail": "发挥语言模型理解非固定版式字段的优势"
+          },
+          {
+            "id": "dec-5",
+            "label": "【通用 LLM】将原始 PDF 二进制流直接输入模型并由模型口算税额校验",
+            "detail": "合并 OCR、提取与算术核验为单步模型推理，减少节点数"
           }
         ],
         "correctItemIDs": [

@@ -409,7 +409,7 @@ public struct CoachingFeedback: Codable, Hashable, Sendable {
     }
 }
 
-/// Collectible Craft Vault card (`#01`–`#64`) unlocked upon completing a micro-lesson.
+/// Collectible Craft Vault card (`#01`–`#56`) unlocked upon completing a micro-lesson.
 public struct VaultCardPayload: Codable, Hashable, Sendable {
     public let number: Int
     public let title: String

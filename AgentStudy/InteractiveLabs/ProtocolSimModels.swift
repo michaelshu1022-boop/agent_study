@@ -265,7 +265,7 @@ public enum PracticeLabKind: String, CaseIterable, Hashable, Identifiable, Senda
         case .contextBudgetGame:
             ("预算调参", "Token 预算与上下文裁剪室", "调校工具加载、摘要压缩与 KV-Cache，守住成本与准确度", "gauge.with.dots.needle.67percent", "预算调参", .llmFoundations)
         case .reflectionForgeGame:
-            ("反思炼丹", "Reflection 迭代炼丹炉", "挑选外部反馈策略驱动 V1 → V2 迭代，见证指标跃升", "flame.fill", "反思炼丹", .reflectionPattern)
+            ("反思工坊", "Reflection 反思工坊", "挑选外部反馈策略驱动 V1 → V2 迭代，见证指标跃升", "flame.fill", "反思工坊", .reflectionPattern)
         case .errorTriageGame:
             ("误差排期", "误差归因排期官", "归因真实 Trace 定位瓶颈，锁定下周 ROI 最高模块", "chart.bar.xaxis", "误差排期", .evalsErrorAnalysis)
         case .toxicSchemaAuditor:

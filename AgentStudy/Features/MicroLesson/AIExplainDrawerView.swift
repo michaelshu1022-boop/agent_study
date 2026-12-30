@@ -4,13 +4,6 @@ import SwiftUI
 /// Runs 100% offline from current lesson or vault card context and supports
 /// optional HTTPS remote synthesis through `RemoteAIExplainEndpointConfig`.
 public struct AIExplainDrawerView: View {
-    private enum CodePalette {
-        static let surface = Color(red: 0.078, green: 0.098, blue: 0.137)
-        static let headerSurface = Color(red: 0.106, green: 0.129, blue: 0.176)
-        static let border = Color(red: 0.165, green: 0.196, blue: 0.255)
-        static let mutedInk = Color(red: 0.580, green: 0.639, blue: 0.722)
-    }
-
     private let context: AIExplainContext
     private let service: any AIExplainServing
     private let remoteConfig: RemoteAIExplainEndpointConfig
@@ -204,17 +197,17 @@ public struct AIExplainDrawerView: View {
             HStack(spacing: SharedDesignTokens.Space.xs8) {
                 Text(language)
                     .font(SharedTypography.protocolBadge)
-                    .foregroundStyle(CodePalette.mutedInk)
+                    .foregroundStyle(SharedDesignTokens.CodeEditor.mutedInk)
                     .fixedSize(horizontal: false, vertical: true)
                 Spacer(minLength: 0)
             }
             .padding(.horizontal, SharedDesignTokens.Space.compact12)
             .padding(.vertical, SharedDesignTokens.Space.xs8)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(CodePalette.headerSurface)
+            .background(SharedDesignTokens.CodeEditor.headerSurface)
 
             Rectangle()
-                .fill(CodePalette.border)
+                .fill(SharedDesignTokens.CodeEditor.borderHairline)
                 .frame(height: 1)
 
             VStack(alignment: .leading, spacing: 4) {
@@ -231,9 +224,9 @@ public struct AIExplainDrawerView: View {
             .padding(SharedDesignTokens.Space.compact12)
             .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .background { shape.fill(CodePalette.surface) }
+        .background { shape.fill(SharedDesignTokens.CodeEditor.canvas) }
         .clipShape(shape)
-        .overlay { shape.strokeBorder(CodePalette.border, lineWidth: 1) }
+        .overlay { shape.strokeBorder(SharedDesignTokens.CodeEditor.borderHairline, lineWidth: 1) }
     }
 
     private func resolvedHighlightLanguage(from label: String) -> String {

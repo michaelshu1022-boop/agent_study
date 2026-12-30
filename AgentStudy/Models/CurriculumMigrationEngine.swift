@@ -3,12 +3,12 @@ import Foundation
 /// Lossless schema v2 -> v5, v3 -> v4 -> v5, and v4 -> v5 migration engine remapping all legacy chapters
 /// (v2 `ch-01-01..ch-09-07`, v3/v4 `ch-01-01..ch-08-08`), card numbers (`1...63` / `1...64` -> `1...56`),
 /// mastery states, FSRS states, capstones, attempt records, and personal notes onto the canonical
-/// 7-unit × 8-lesson Plan A Agentic AI curriculum (`ch-01-01..ch-07-08`, 56 chapters, 42 flashcards).
+/// 7-unit × 8-lesson Plan A Agentic AI curriculum (`ch-01-01..ch-07-08`, 56 chapters, 56 flashcards).
 public enum CurriculumMigrationEngine: Sendable {
     public static let totalUnitsV5 = 7
     public static let lessonsPerUnitV5 = 8
     public static let totalChaptersV5 = 56
-    public static let totalFlashcardsV5 = 42
+    public static let totalFlashcardsV5 = 56
 
     public struct ChapterTarget: Hashable, Sendable {
         public let chapterID: String

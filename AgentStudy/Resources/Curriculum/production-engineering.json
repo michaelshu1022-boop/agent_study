@@ -567,25 +567,40 @@
         "instruction": "补全下方 LangGraph 持久化退款审批工作流中的 3 处关键配置与调用，守住断点恢复与幂等防重放红线：",
         "items": [
           {
-            "id": "lg-1",
-            "label": "编译状态图时挂载 PostgresSaver 持久化 Checkpointer",
-            "detail": "确保服务重启与跨天挂起不丢进度"
+            "id": "tok-pg",
+            "label": "PostgresSaver(pool)",
+            "detail": "使用 PostgreSQL 检查点后端持久化每步状态"
           },
           {
-            "id": "lg-2",
-            "label": "仅在 interrupt() 返回批准结果后再执行退款调用",
-            "detail": "避免恢复重放触发双倍扣款"
+            "id": "tok-mem",
+            "label": "None",
+            "detail": "不配置持久化检查点，仅在当前进程内存运行"
           },
           {
-            "id": "lg-3",
-            "label": "恢复挂起线程时传入 Command(resume=True)",
-            "detail": "把主管审批结果注入暂停的 interrupt() 点"
+            "id": "tok-int",
+            "label": "interrupt",
+            "detail": "挂起状态图并等待外部人工审批输入"
+          },
+          {
+            "id": "tok-sleep",
+            "label": "time.sleep",
+            "detail": "在当前工作线程内休眠轮询等待审批结果"
+          },
+          {
+            "id": "tok-cmd",
+            "label": "Command(resume=True)",
+            "detail": "向挂起节点传递审批结果的 LangGraph 恢复指令"
+          },
+          {
+            "id": "tok-restart",
+            "label": "{\"force_restart\": True}",
+            "detail": "传入重启标志字典，从图入口重新启动一次运行"
           }
         ],
         "correctItemIDs": [
-          "lg-1",
-          "lg-2",
-          "lg-3"
+          "tok-pg",
+          "tok-int",
+          "tok-cmd"
         ],
         "requiresExactOrder": false,
         "successCelebration": "LangGraph 持久化审批链填空满分！PostgresSaver 落盘、审批后幂等执行与 Command(resume) 恢复全部到位。",
@@ -1176,7 +1191,7 @@
       "codeExample": {
         "title": "租户信号量舱壁与断连即时取消",
         "language": "python",
-        "code": "async def handle_sse(req, tid: str, msg: str):\n    sem = TENANT_SEMS[tid]  # max 12/tenant\n    async with sem:\n        t = asyncio.create_task(run_agent(msg))\n        while not t.done():\n            if await req.is_disconnected():\n                t.cancel()  # 立刻止损僵尸流\n                return\n            await asyncio.sleep(0.2)\n        return await t",
+        "code": "import asyncio\n\nasync def handle_sse(req, tid: str, msg: str):\n    sem = TENANT_SEMS[tid]  # max 12/tenant\n    async with sem:\n        t = asyncio.create_task(run_agent(msg))\n        while not t.done():\n            if await req.is_disconnected():\n                t.cancel()  # 立刻止损僵尸流\n                return\n            await asyncio.sleep(0.2)\n        return await t",
         "simulatedOutput": "[Bulkhead] tenant=acme slot 4/12 acquired\n[SSE]      Client disconnected at 1.4s\n[StopLeak] Upstream LLM task cancelled (saved $0.11)",
         "outputLabel": "网关日志"
       }
@@ -1712,7 +1727,7 @@
       },
       "challenge": {
         "archetype": "packet_assembly",
-        "instruction": "请按生产事故应急处置与 STAR 复盘闭环的精确先后顺序，排列下面 4 个阶段：",
+        "instruction": "请从以下 5 个候选阶段中选出 4 个，按生产事故应急处置与 STAR 复盘闭环的精确先后顺序排列：",
         "items": [
           {
             "id": "iv-3",
@@ -1733,6 +1748,11 @@
             "id": "iv-2",
             "label": "证据链查因：沿 OpenTelemetry GenAI Trace 与变更 Diff 定位根因（区分缓存击穿、工具死循环或上游超时）",
             "detail": "用 Trace 指标与代码变更比对锁定根因"
+          },
+          {
+            "id": "iv-5",
+            "label": "跳过回滚直接在生产环境热修提示词，并口头同步团队注意类似问题",
+            "detail": "在原线上流量上边观察边迭代提示词，以口头复盘替代自动化回归门禁"
           }
         ],
         "correctItemIDs": [
@@ -1795,7 +1815,7 @@
       "codeExample": {
         "title": "面试高频手撕：四重熔断有界工具循环",
         "language": "python",
-        "code": "def bounded_loop(msgs, steps=8, cap=0.5):\n    seen, cost, t0 = set(), 0.0, time.time()\n    for _ in range(steps):\n        if cost >= cap or time.time() - t0 > 30:\n            return escalate(\"budget_timeout\")\n        r = call_llm(msgs, TOOLS)\n        cost += r.cost_usd\n        if not r.tool_calls:\n            return r.text\n        sig = hash_calls(r.tool_calls)\n        if sig in seen:\n            return escalate(\"doom_loop\")\n        seen.add(sig)\n        msgs.extend(exec_tools(r.tool_calls))\n    return escalate(\"max_steps\")",
+        "code": "import time\n\ndef bounded_loop(msgs, steps=8, cap=0.5):\n    seen, cost, t0 = set(), 0.0, time.time()\n    for _ in range(steps):\n        if cost >= cap or time.time() - t0 > 30:\n            return escalate(\"budget_timeout\")\n        r = call_llm(msgs, TOOLS)\n        cost += r.cost_usd\n        if not r.tool_calls:\n            return r.text\n        sig = hash_calls(r.tool_calls)\n        if sig in seen:\n            return escalate(\"doom_loop\")\n        seen.add(sig)\n        msgs.extend(exec_tools(r.tool_calls))\n    return escalate(\"max_steps\")",
         "simulatedOutput": "[Loop] Step 1..3 OK | spent=$0.041 | 2.8s\n[Loop] Duplicate call hash caught -> Stopped!\n[Safe] Returned structured escalation payload",
         "outputLabel": "手撕验证"
       }

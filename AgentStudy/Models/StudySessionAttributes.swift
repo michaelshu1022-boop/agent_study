@@ -69,6 +69,7 @@ public struct StudySessionProgressState: Codable, Hashable, Sendable {
     public let statusCaption: String
     public let worldSpaceThemeID: String
     public let showTimer: Bool
+    public let pausedRemainingSeconds: TimeInterval?
 
     public init(
         currentStep: Int,
@@ -77,7 +78,8 @@ public struct StudySessionProgressState: Codable, Hashable, Sendable {
         isPaused: Bool,
         statusCaption: String,
         worldSpaceThemeID: String,
-        showTimer: Bool = true
+        showTimer: Bool = true,
+        pausedRemainingSeconds: TimeInterval? = nil
     ) {
         self.currentStep = currentStep
         self.totalSteps = max(1, totalSteps)
@@ -86,6 +88,7 @@ public struct StudySessionProgressState: Codable, Hashable, Sendable {
         self.statusCaption = statusCaption
         self.worldSpaceThemeID = worldSpaceThemeID
         self.showTimer = showTimer
+        self.pausedRemainingSeconds = pausedRemainingSeconds
     }
 
     private enum CodingKeys: String, CodingKey {
@@ -96,6 +99,7 @@ public struct StudySessionProgressState: Codable, Hashable, Sendable {
         case statusCaption
         case worldSpaceThemeID
         case showTimer
+        case pausedRemainingSeconds
     }
 
     public init(from decoder: Decoder) throws {
@@ -107,6 +111,7 @@ public struct StudySessionProgressState: Codable, Hashable, Sendable {
         let statusCaption = try container.decode(String.self, forKey: .statusCaption)
         let worldSpaceThemeID = try container.decode(String.self, forKey: .worldSpaceThemeID)
         let showTimer = try container.decodeIfPresent(Bool.self, forKey: .showTimer) ?? true
+        let pausedRemainingSeconds = try container.decodeIfPresent(TimeInterval.self, forKey: .pausedRemainingSeconds)
         self.init(
             currentStep: currentStep,
             totalSteps: totalSteps,
@@ -114,7 +119,8 @@ public struct StudySessionProgressState: Codable, Hashable, Sendable {
             isPaused: isPaused,
             statusCaption: statusCaption,
             worldSpaceThemeID: worldSpaceThemeID,
-            showTimer: showTimer
+            showTimer: showTimer,
+            pausedRemainingSeconds: pausedRemainingSeconds
         )
     }
 

@@ -3,15 +3,6 @@ import SwiftUI
 /// Template 2 (Inline Code Fill-in-the-Blank): dark syntax-highlighted code editor with
 /// inline interactive `{{blank_id}}` pills and an auto-advancing precision token chip bank.
 public struct InlineCodeBlankView: View {
-    private enum Palette {
-        static let surface = Color(red: 0.078, green: 0.098, blue: 0.137)
-        static let header = Color(red: 0.106, green: 0.129, blue: 0.176)
-        static let border = Color(red: 0.165, green: 0.196, blue: 0.255)
-        static let titleInk = Color(red: 0.918, green: 0.941, blue: 0.976)
-        static let mutedInk = Color(red: 0.580, green: 0.639, blue: 0.722)
-        static let terracotta = Color(red: 0.945, green: 0.486, blue: 0.349)
-    }
-
     private enum Segment: Identifiable {
         case text(id: String, value: String)
         case blank(id: String, blankID: String)
@@ -83,7 +74,7 @@ public struct InlineCodeBlankView: View {
         let shape = RoundedRectangle(cornerRadius: 18, style: .continuous)
         return VStack(alignment: .leading, spacing: 0) {
             editorHeaderBar
-            Rectangle().fill(Palette.border).frame(height: 1)
+            Rectangle().fill(SharedDesignTokens.CodeEditor.borderHairline).frame(height: 1)
             ScrollView(.horizontal) {
                 VStack(alignment: .leading, spacing: 6) {
                     ForEach(Array(payload.codeLines.enumerated()), id: \.offset) { idx, line in
@@ -96,7 +87,7 @@ public struct InlineCodeBlankView: View {
             .scrollIndicators(.visible)
             .overlay(alignment: .trailing) {
                 LinearGradient(
-                    colors: [.clear, Palette.surface],
+                    colors: [.clear, SharedDesignTokens.CodeEditor.canvas],
                     startPoint: .leading,
                     endPoint: .trailing
                 )
@@ -105,9 +96,9 @@ public struct InlineCodeBlankView: View {
                 .accessibilityHidden(true)
             }
         }
-        .background { shape.fill(Palette.surface) }
+        .background { shape.fill(SharedDesignTokens.CodeEditor.canvas) }
         .clipShape(shape)
-        .overlay { shape.strokeBorder(Palette.border, lineWidth: 1) }
+        .overlay { shape.strokeBorder(SharedDesignTokens.CodeEditor.borderHairline, lineWidth: 1) }
         .shadow(color: Color.black.opacity(0.14), radius: 12, x: 0, y: 6)
     }
 
@@ -117,23 +108,23 @@ public struct InlineCodeBlankView: View {
         return HStack(spacing: SharedDesignTokens.Space.xs8) {
             Text(payload.language.uppercased())
                 .font(SharedTypography.protocolBadge)
-                .foregroundStyle(Palette.titleInk)
+                .foregroundStyle(SharedDesignTokens.CodeEditor.titleInk)
                 .lineLimit(1)
                 .fixedSize(horizontal: true, vertical: false)
                 .padding(.horizontal, 7).padding(.vertical, 3)
                 .background { pill.fill(accentColor.opacity(0.22)) }
                 .overlay { pill.strokeBorder(accentColor.opacity(0.55), lineWidth: 1) }
             Text(payload.headerTitle)
-                .font(SharedTypography.footnote.weight(.semibold)).foregroundStyle(Palette.titleInk).lineLimit(1)
+                .font(SharedTypography.footnote.weight(.semibold)).foregroundStyle(SharedDesignTokens.CodeEditor.titleInk).lineLimit(1)
             Spacer(minLength: SharedDesignTokens.Space.xs8)
             Text("\(filledCount)/\(payload.blanks.count)")
                 .font(SharedTypography.protocolBadge)
-                .foregroundStyle(isFull ? SharedDesignTokens.statusVerified : Palette.mutedInk)
+                .foregroundStyle(isFull ? SharedDesignTokens.statusVerified : SharedDesignTokens.CodeEditor.mutedInk)
         }
         .padding(.horizontal, SharedDesignTokens.Space.compact12)
         .padding(.vertical, SharedDesignTokens.Space.compact12)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Palette.header)
+        .background(SharedDesignTokens.CodeEditor.headerSurface)
     }
 
     private func codeLineRow(lineNumber: Int, rawLine: String) -> some View {
@@ -141,7 +132,7 @@ public struct InlineCodeBlankView: View {
             Text(String(format: "%02d", lineNumber))
                 .font(SharedTypography.codeBlock)
                 .monospacedDigit()
-                .foregroundStyle(Palette.mutedInk.opacity(0.75))
+                .foregroundStyle(SharedDesignTokens.CodeEditor.mutedInk.opacity(0.75))
                 .frame(width: lineNumberWidth, alignment: .trailing)
                 .accessibilityHidden(true)
             HStack(spacing: 4) {
@@ -165,9 +156,9 @@ public struct InlineCodeBlankView: View {
         let assigned = selections[blankID].flatMap { tokensByID[$0] }
         let isFocused = activeBlankID == blankID
         let shape = RoundedRectangle(cornerRadius: SharedDesignTokens.Radius.pill, style: .continuous)
-        let border = isFocused ? Palette.terracotta : (assigned != nil ? accentColor : Palette.mutedInk.opacity(0.6))
-        let fill = assigned != nil ? accentColor.opacity(0.24) : (isFocused ? Palette.terracotta.opacity(0.18) : Color.white.opacity(0.06))
-        let ink = assigned != nil ? Color.white : (isFocused ? Palette.terracotta : Palette.mutedInk)
+        let border = isFocused ? SharedDesignTokens.CodeEditor.accentHighlight : (assigned != nil ? accentColor : SharedDesignTokens.CodeEditor.mutedInk.opacity(0.6))
+        let fill = assigned != nil ? accentColor.opacity(0.24) : (isFocused ? SharedDesignTokens.CodeEditor.accentHighlight.opacity(0.18) : Color.white.opacity(0.06))
+        let ink = assigned != nil ? Color.white : (isFocused ? SharedDesignTokens.CodeEditor.accentHighlight : SharedDesignTokens.CodeEditor.mutedInk)
 
         return Button {
             withAnimation(SharedDesignTokens.snappySpring(reduceMotion: reduceMotion)) {
@@ -194,7 +185,7 @@ public struct InlineCodeBlankView: View {
                     shape.strokeBorder(border, lineWidth: isFocused ? 2 : (differentiateWithoutColor ? 1.8 : 1.2))
                 }
             }
-            .shadow(color: isFocused ? Palette.terracotta.opacity(0.35) : .clear, radius: 6)
+            .shadow(color: isFocused ? SharedDesignTokens.CodeEditor.accentHighlight.opacity(0.35) : .clear, radius: 6)
             .frame(minWidth: SharedDesignTokens.minimumTapTarget, minHeight: SharedDesignTokens.minimumTapTarget)
             .contentShape(.rect)
         }
@@ -211,7 +202,7 @@ public struct InlineCodeBlankView: View {
         return VStack(alignment: .leading, spacing: SharedDesignTokens.Space.compact12) {
             HStack(spacing: SharedDesignTokens.Space.xs8) {
                 Circle()
-                    .fill(activeSlot != nil ? Palette.terracotta : SharedDesignTokens.statusVerified)
+                    .fill(activeSlot != nil ? SharedDesignTokens.CodeEditor.accentHighlight : SharedDesignTokens.statusVerified)
                     .frame(width: 8, height: 8).accessibilityHidden(true)
                 Text(activeSlot.map { "当前待填：\($0.label)" } ?? "全部空位已填完")
                     .font(SharedTypography.footnote.weight(.semibold)).foregroundStyle(SharedDesignTokens.inkPrimary)

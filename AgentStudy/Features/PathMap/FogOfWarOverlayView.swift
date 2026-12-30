@@ -40,14 +40,24 @@ internal struct FogOfWarOverlayView: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .onAppear {
-            guard !reduceMotion, !reduceTransparency else { return }
+            syncMistPulseAnimation()
+        }
+        .onChange(of: reduceMotion) { _, _ in
+            syncMistPulseAnimation()
+        }
+        .onChange(of: reduceTransparency) { _, _ in
+            syncMistPulseAnimation()
+        }
+    }
+
+    private func syncMistPulseAnimation() {
+        if reduceMotion || reduceTransparency {
+            withAnimation(nil) {
+                mistPulseActive = false
+            }
+        } else if !mistPulseActive {
             withAnimation(.easeInOut(duration: 3.4).repeatForever(autoreverses: true)) {
                 mistPulseActive = true
-            }
-        }
-        .onChange(of: reduceMotion) { _, isReduced in
-            if isReduced {
-                mistPulseActive = false
             }
         }
     }

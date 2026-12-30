@@ -107,17 +107,27 @@
           {
             "id": "tok-sep",
             "label": "(\",\", \":\")",
-            "detail": "去除多余空格与缩进的紧凑分隔符"
+            "detail": "消除冒号与逗号后的多余空格"
+          },
+          {
+            "id": "tok-pretty",
+            "label": "(\", \", \": \")",
+            "detail": "使用逗号加空格与冒号加空格的默认分隔符"
           },
           {
             "id": "tok-split",
             "label": "text.split()",
-            "detail": "按空白切分精确统计英文词数"
+            "detail": "用 Python 确定性统计词数"
+          },
+          {
+            "id": "tok-len",
+            "label": "len(text)",
+            "detail": "返回字符串包含的 Unicode 字符总数"
           },
           {
             "id": "tok-usage",
             "label": "resp.usage.prompt_tokens",
-            "detail": "读取 API 返回的真实输入 Token 数"
+            "detail": "服务端精确计费字段"
           }
         ],
         "correctItemIDs": [
@@ -321,7 +331,7 @@
       },
       "challenge": {
         "archetype": "guard_switch_replay",
-        "instruction": "按长程对话中防止输出截断与上下文腐烂（Context Rot）的治理顺序，依次排列以下 4 个运行时阶段：",
+        "instruction": "从以下 5 个候选阶段中选出 4 个，按长程对话防止输出截断与上下文腐烂（Context Rot）的治理顺序依次排列：",
         "items": [
           {
             "id": "ctx-3",
@@ -342,6 +352,11 @@
             "id": "ctx-2",
             "label": "实时统计各角色 Token 占比，检测是否逼近 70% 压缩水位",
             "detail": "在注意力明显退化前主动触发治理"
+          },
+          {
+            "id": "ctx-5",
+            "label": "将历史所有轮次的原始日志与 HTML 全文保留在消息中部备查",
+            "detail": "完整保留每次工具返回原文，便于模型随时回溯细节"
           }
         ],
         "correctItemIDs": [

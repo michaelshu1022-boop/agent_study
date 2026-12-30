@@ -1,3 +1,4 @@
+import Combine
 import Foundation
 import SwiftUI
 #if canImport(Lottie)
@@ -17,6 +18,7 @@ public struct LottieMotionView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.self) private var environment
     @Environment(\.colorScheme) private var colorScheme
+    @State private var isLowPowerMode = ProcessInfo.processInfo.isLowPowerModeEnabled
 
     public init(
         asset: LottieMotionAsset,
@@ -40,12 +42,19 @@ public struct LottieMotionView: View {
             .task {
                 LottieMotionPolicy.applyCacheBudgetIfNeeded()
             }
+            .onReceive(
+                NotificationCenter.default
+                    .publisher(for: .NSProcessInfoPowerStateDidChange)
+                    .receive(on: RunLoop.main)
+            ) { _ in
+                isLowPowerMode = ProcessInfo.processInfo.isLowPowerModeEnabled
+            }
     }
 
     private var shouldRenderStaticFallback: Bool {
         LottieMotionPolicy.shouldUseStaticFallback(
             reduceMotion: reduceMotion,
-            isLowPowerMode: ProcessInfo.processInfo.isLowPowerModeEnabled
+            isLowPowerMode: isLowPowerMode
         )
     }
 
@@ -54,7 +63,7 @@ public struct LottieMotionView: View {
     }
 
     private var themeRenderIdentity: String {
-        "\(asset.rawValue)-\(themeKey)-\(colorSchemeTag)-\(playbackTrigger)"
+        "\(asset.rawValue)-\(themeKey)-\(colorSchemeTag)"
     }
 
     private var resolvedAccentRGBA: (red: Double, green: Double, blue: Double, alpha: Double) {
