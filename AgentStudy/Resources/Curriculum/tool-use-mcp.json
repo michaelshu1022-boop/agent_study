@@ -11,7 +11,7 @@
       "code": "4.1",
       "slug": "tool-4-1-what-are-tools",
       "title": "什么是工具？模型请求、你的代码执行",
-      "estimatedMinutes": 5,
+      "estimatedMinutes": 7,
       "tags": [
         "#ToolUse基础",
         "#调用循环"
@@ -422,7 +422,7 @@
       "code": "4.3",
       "slug": "tool-4-3-aisuite-and-max-turns",
       "title": "aisuite 统一工具语法与 max_turns 防死循环",
-      "estimatedMinutes": 5,
+      "estimatedMinutes": 6,
       "tags": [
         "#aisuite",
         "#max_turns熔断"
@@ -849,7 +849,7 @@
       "code": "4.5",
       "slug": "tool-4-5-destructive-tool-safety",
       "title": "破坏性工具的生产安全红线",
-      "estimatedMinutes": 5,
+      "estimatedMinutes": 6,
       "tags": [
         "#工具安全",
         "#HITL审批"
@@ -1069,7 +1069,7 @@
       "code": "4.6",
       "slug": "tool-4-6-code-execution-and-sandboxes",
       "title": "代码执行：以一抵百的超级工具与沙盒防线",
-      "estimatedMinutes": 5,
+      "estimatedMinutes": 6,
       "tags": [
         "#代码执行",
         "#沙盒隔离"
@@ -1280,7 +1280,7 @@
       "code": "4.7",
       "slug": "tool-4-7-mcp-protocol-and-2026-evolution",
       "title": "MCP 模型上下文协议：M×N 到 M+N 与 2026 演进",
-      "estimatedMinutes": 5,
+      "estimatedMinutes": 7,
       "tags": [
         "#MCP协议",
         "#2026无状态"
@@ -1296,27 +1296,27 @@
         "hookLine": "MCP 就像 AI 世界的统一接口插槽：服务封装一次、应用接入一次，2026 版更是全面云原生无状态化",
         "paragraphs": [
           "**先看清 MCP 解决的头号痛点：`M × N` 变 `M + N`**：在 **MCP（Model Context Protocol）** 出现前，`M` 个 AI 应用（如 Claude Desktop、自研 IDE、客服助手）对接 `N` 个外部服务（Slack、Google Drive、GitHub、Postgres），每个应用都要为每个服务手写胶水代码，总工作量是 **`M × N`**。",
-          "Anthropic 推出的 MCP 统一协议后，每个服务只封装 1 个 **MCP Server**，每个应用只实现 1 个 **MCP Client**，开发量瞬间从 **`M × N` 压降为 `M + N`**。",
-          "**分清 MCP 两大核心原语：Resources 与 Tools**：吴恩达在 Module 3 拆解了 MCP Server 对外暴露的两类核心能力——**Resources（只读数据资源）**按 URI 提供文档、数据库 Schema、README 等只读上下文；**Tools（可执行动作）**则是触发业务操作的函数接口（如查 PR、提 Issue）。",
-          "课堂演示中，Claude Desktop 挂载现成的 **GitHub MCP Server** 后，不写一行胶水代码就能自动总结 README 并列出近期 PR。",
+          "Anthropic 推出的 MCP 统一协议后，每个服务只封装 1 个 **MCP Server**，每个应用只实现 1 个 **MCP Client**，集成复杂度瞬间从 **`M × N` 压降为 `M + N`**。",
+          "**分清 MCP 三大核心原语：Tools、Resources 与 Prompts**：MCP Server 对外标准化暴露三类核心能力——**`Tools`（可执行动作）**是模型可触发的函数调用接口（如查 PR、提 Issue、跑查询）；**`Resources`（只读数据资源）**按 URI 暴露文档、README、数据库 Schema 等只读上下文。",
+          "第三类原语是 **`Prompts`（可复用提示词模板）**：由 Server 预置标准工作流模板（如代码审查、工单分诊模板），客户端可直接发现并带参数调用。课堂演示中，Claude Desktop 挂载现成的 **GitHub MCP Server** 后，不写一行胶水代码就能读 README、查 PR 并复用内置审查模板。",
           "**2026 生产必修演进：`MCP 2026-07-28` 无状态核心**：旧版 `2025-11-25` 远程规范强制 `initialize` 握手并维护 `Mcp-Session-Id` 粘性会话，一上 K8s 多副本或 Serverless 扩容就频繁掉线。",
-          "**`2026-07-28` 规范**彻底移除强制握手与 Session ID，让每条 HTTP 请求自包含；同时用 **OAuth 2.1 `CIMD`** 取代易滥用的动态注册，并用无状态加密 **`MRTR`**（返回 `input_required` + 加密 `requestState`）承接人工审批，任意节点均可续跑。",
+          "**`2026-07-28` 规范**移除了强制 `initialize` 握手与粘性 `Mcp-Session-Id`，让每次 `tools/list` 与 `tools/call` 均自包含；同时用 **OAuth 2.1 `CIMD`** 取代易滥用的动态注册，并用无状态加密 **`MRTR`**（返回 `input_required` + 加密 `requestState`）承接人工审批，任意节点均可续跑。",
           "**网关利器 `SEP-2243` 与必守的防走私校验**：为让网关免解包即可限流鉴权，2026 规范引入 **`SEP-2243` 头路由**，在请求头携带 `Mcp-Method` 与 `Mcp-Name`。",
-          "但服务端必须死守安全铁律：**强校验 Header 里的 `Mcp-Method`/`Mcp-Name` 与 JSON Body 内真实方法名 100% 一致**，不符立刻返回 `400`——否则攻击者可在头里伪装只读调用骗过网关，Body 里偷塞高危删库操作完成权限走私。",
-          "**传输层对照：远程无状态 HTTP vs 本地 `stdio`**：生产多副本远程部署采用 `2026-07-28` 无状态 HTTP——移除 `Mcp-Session-Id`，靠 `SEP-2243` 的 `Mcp-Method`/`Mcp-Name` 请求头完成路由与鉴权；而本机桌面端或 IDE 插件则普遍走 **`stdio` 子进程传输**。",
-          "**本地 `stdio` 铁律：严禁 `print()` 污染 `stdout`，日志必写 `stderr`**：`stdio` 模式下，标准输出 `stdout` 专留给换行分隔的 JSON-RPC 协议帧。只要在本地 MCP Server 里顺手写一句 `print()`，就会瞬间破坏客户端 JSON 解析导致断连——所有调试日志都必须严格写入 `stderr`。"
+          "但服务端必须死守安全铁律：**强校验 Header 里的 `Mcp-Method`/`Mcp-Name` 与 JSON Body 内真实方法名 100% 一致**，不符立刻返回 `400`——否则攻击者可在头里伪装只读调用骗过网关，Body 里偷塞写库或删库操作完成权限走私。",
+          "**传输层对照：远程无状态 HTTP vs 本地 `stdio`**：生产多副本远程部署采用 `2026-07-28` 无状态 HTTP——无需 `initialize` 粘性握手与 `Mcp-Session-Id`，靠 `SEP-2243` 的 `Mcp-Method`/`Mcp-Name` 完成路由鉴权；本机桌面端或 IDE 插件则普遍走 **`stdio` 子进程传输**。",
+          "**本地 `stdio` 铁律：严禁 `print()` 污染 `stdout`，日志必写 `stderr`**：`stdio` 模式下，标准输出 `stdout` 专留给换行分隔的 JSON-RPC 协议帧。只要在本地 MCP Server 里顺手写一句 `print()`，就会破坏客户端 JSON 解析导致断连——所有调试日志都必须严格写入 `stderr`。"
         ],
-        "plainExplanation": "**先看清 MCP 解决的头号痛点：`M × N` 变 `M + N`**：在 **MCP（Model Context Protocol）** 出现前，`M` 个 AI 应用（如 Claude Desktop、自研 IDE、客服助手）对接 `N` 个外部服务（Slack、Google Drive、GitHub、Postgres），每个应用都要为每个服务手写胶水代码，总工作量是 **`M × N`**。\n\nAnthropic 推出的 MCP 统一协议后，每个服务只封装 1 个 **MCP Server**，每个应用只实现 1 个 **MCP Client**，开发量瞬间从 **`M × N` 压降为 `M + N`**。\n\n**分清 MCP 两大核心原语：Resources 与 Tools**：吴恩达在 Module 3 拆解了 MCP Server 对外暴露的两类核心能力——**Resources（只读数据资源）**按 URI 提供文档、数据库 Schema、README 等只读上下文；**Tools（可执行动作）**则是触发业务操作的函数接口（如查 PR、提 Issue）。\n\n课堂演示中，Claude Desktop 挂载现成的 **GitHub MCP Server** 后，不写一行胶水代码就能自动总结 README 并列出近期 PR。\n\n**2026 生产必修演进：`MCP 2026-07-28` 无状态核心**：旧版 `2025-11-25` 远程规范强制 `initialize` 握手并维护 `Mcp-Session-Id` 粘性会话，一上 K8s 多副本或 Serverless 扩容就频繁掉线。\n\n**`2026-07-28` 规范**彻底移除强制握手与 Session ID，让每条 HTTP 请求自包含；同时用 **OAuth 2.1 `CIMD`** 取代易滥用的动态注册，并用无状态加密 **`MRTR`**（返回 `input_required` + 加密 `requestState`）承接人工审批，任意节点均可续跑。\n\n**网关利器 `SEP-2243` 与必守的防走私校验**：为让网关免解包即可限流鉴权，2026 规范引入 **`SEP-2243` 头路由**，在请求头携带 `Mcp-Method` 与 `Mcp-Name`。\n\n但服务端必须死守安全铁律：**强校验 Header 里的 `Mcp-Method`/`Mcp-Name` 与 JSON Body 内真实方法名 100% 一致**，不符立刻返回 `400`——否则攻击者可在头里伪装只读调用骗过网关，Body 里偷塞高危删库操作完成权限走私。\n\n**传输层对照：远程无状态 HTTP vs 本地 `stdio`**：生产多副本远程部署采用 `2026-07-28` 无状态 HTTP——移除 `Mcp-Session-Id`，靠 `SEP-2243` 的 `Mcp-Method`/`Mcp-Name` 请求头完成路由与鉴权；而本机桌面端或 IDE 插件则普遍走 **`stdio` 子进程传输**。\n\n**本地 `stdio` 铁律：严禁 `print()` 污染 `stdout`，日志必写 `stderr`**：`stdio` 模式下，标准输出 `stdout` 专留给换行分隔的 JSON-RPC 协议帧。只要在本地 MCP Server 里顺手写一句 `print()`，就会瞬间破坏客户端 JSON 解析导致断连——所有调试日志都必须严格写入 `stderr`。",
+        "plainExplanation": "**先看清 MCP 解决的头号痛点：`M × N` 变 `M + N`**：在 **MCP（Model Context Protocol）** 出现前，`M` 个 AI 应用（如 Claude Desktop、自研 IDE、客服助手）对接 `N` 个外部服务（Slack、Google Drive、GitHub、Postgres），每个应用都要为每个服务手写胶水代码，总工作量是 **`M × N`**。\n\nAnthropic 推出的 MCP 统一协议后，每个服务只封装 1 个 **MCP Server**，每个应用只实现 1 个 **MCP Client**，集成复杂度瞬间从 **`M × N` 压降为 `M + N`**。\n\n**分清 MCP 三大核心原语：Tools、Resources 与 Prompts**：MCP Server 对外标准化暴露三类核心能力——**`Tools`（可执行动作）**是模型可触发的函数调用接口（如查 PR、提 Issue、跑查询）；**`Resources`（只读数据资源）**按 URI 暴露文档、README、数据库 Schema 等只读上下文。\n\n第三类原语是 **`Prompts`（可复用提示词模板）**：由 Server 预置标准工作流模板（如代码审查、工单分诊模板），客户端可直接发现并带参数调用。课堂演示中，Claude Desktop 挂载现成的 **GitHub MCP Server** 后，不写一行胶水代码就能读 README、查 PR 并复用内置审查模板。\n\n**2026 生产必修演进：`MCP 2026-07-28` 无状态核心**：旧版 `2025-11-25` 远程规范强制 `initialize` 握手并维护 `Mcp-Session-Id` 粘性会话，一上 K8s 多副本或 Serverless 扩容就频繁掉线。\n\n**`2026-07-28` 规范**移除了强制 `initialize` 握手与粘性 `Mcp-Session-Id`，让每次 `tools/list` 与 `tools/call` 均自包含；同时用 **OAuth 2.1 `CIMD`** 取代易滥用的动态注册，并用无状态加密 **`MRTR`**（返回 `input_required` + 加密 `requestState`）承接人工审批，任意节点均可续跑。\n\n**网关利器 `SEP-2243` 与必守的防走私校验**：为让网关免解包即可限流鉴权，2026 规范引入 **`SEP-2243` 头路由**，在请求头携带 `Mcp-Method` 与 `Mcp-Name`。\n\n但服务端必须死守安全铁律：**强校验 Header 里的 `Mcp-Method`/`Mcp-Name` 与 JSON Body 内真实方法名 100% 一致**，不符立刻返回 `400`——否则攻击者可在头里伪装只读调用骗过网关，Body 里偷塞写库或删库操作完成权限走私。\n\n**传输层对照：远程无状态 HTTP vs 本地 `stdio`**：生产多副本远程部署采用 `2026-07-28` 无状态 HTTP——无需 `initialize` 粘性握手与 `Mcp-Session-Id`，靠 `SEP-2243` 的 `Mcp-Method`/`Mcp-Name` 完成路由鉴权；本机桌面端或 IDE 插件则普遍走 **`stdio` 子进程传输**。\n\n**本地 `stdio` 铁律：严禁 `print()` 污染 `stdout`，日志必写 `stderr`**：`stdio` 模式下，标准输出 `stdout` 专留给换行分隔的 JSON-RPC 协议帧。只要在本地 MCP Server 里顺手写一句 `print()`，就会破坏客户端 JSON 解析导致断连——所有调试日志都必须严格写入 `stderr`。",
         "humanViewLabel": "协议直觉",
         "humanViewSummary": "以前每家手机配一根私有充电线（`M×N`），MCP 把大家统一成了 Type-C（`M+N`）；而 2026 无状态升级则是让插头不挑插座（K8s 任意副本直连），且门卫看一眼快递单头（`SEP-2243`）就能分流，但收货台拆箱时必须核对箱内实物与单头一致。",
         "modelViewLabel": "SEP-2243 头路由请求",
         "modelViewMono": "POST /mcp HTTP/1.1\nMcp-Method: tools/call\nMcp-Name: list_pull_requests\nContent-Type: application/json\n\n{\n  \"jsonrpc\": \"2.0\", \"id\": \"req-7\",\n  \"method\": \"tools/call\",\n  \"params\": {\"name\": \"list_pull_requests\"}\n}",
         "keyPoints": [
           "**从 `M×N` 降为 `M+N`**：数据源封装一次 MCP Server，应用实现一次 MCP Client，彻底终结跨应用重复造连接器。",
-          "**Resources 只读 vs Tools 动作**：Resources 提供 URI 级只读数据（如 README），Tools 执行具体动作（如查 PR）；Claude Desktop 挂 GitHub MCP 即插即用。",
-          "**`2026-07-28` 全面无状态化**：移除强制握手与 `Mcp-Session-Id`，天生适配 K8s/Serverless，搭配 OAuth `CIMD` 与加密 `MRTR` 人工审批。",
-          "**`SEP-2243` 必验头体一致**：网关按 `Mcp-Method`/`Mcp-Name` 免解包限流鉴权，但服务端必查 Header 与 JSON Body 一致，严防头体不一致走私。",
-          "**本地 `stdio` vs 远程无状态 HTTP**：远程用 `2026-07-28` 无状态 HTTP 与 `SEP-2243` 头路由；本地 `stdio` 的 `stdout` 专留给 JSON-RPC 帧，严禁 `print()`，日志必走 `stderr`。"
+          "**分清 MCP 三大核心原语**：**Tools**（可执行动作，如查 PR/提 Issue）、**Resources**（URI 只读上下文，如 README/Schema）与 **Prompts**（Server 预置的可复用带参工作流模板）。",
+          "**`2026-07-28` 全面无状态化**：移除强制 `initialize` 握手与粘性 `Mcp-Session-Id`，天然适配 K8s/Serverless，搭配 OAuth `CIMD` 与加密 `MRTR` 人工审批。",
+          "**`SEP-2243` 必验头体一致**：网关按 `Mcp-Method`/`Mcp-Name` 免解包限流鉴权，服务端必查 Header 与 JSON Body 一致，严防头体走私。",
+          "**本地 `stdio` vs 远程无状态 HTTP**：远程走 `2026-07-28` 无状态 HTTP 与 `SEP-2243`；本地 `stdio` 的 `stdout` 专留 JSON-RPC 帧，严禁 `print()`，日志必走 `stderr`。"
         ],
         "pandaTip": "接入第三方或自建远程 MCP Server 时，网关按 `Mcp-Name` 放行后，服务端处理器第一行务必校验 `header_name == body_params_name`，少这行就会留下高危绕过洞。",
         "diagramSteps": [
@@ -1346,9 +1346,9 @@
       "quickCheck": {
         "prompt": "在采用 MCP 2026-07-28 与 SEP-2243 头路由的生产架构中，为什么 MCP Server 收到请求后必须校验 HTTP Header 里的 Mcp-Name 与 JSON Body 里的 params.name 完全一致？",
         "options": [
-          "防止攻击者在 Header 里伪造低危只读工具名绕过网关鉴权，却在 JSON Body 里夹带高危写/删工具调用（头体走私）",
-          "因为 SEP-2243 规定 API 网关转发前会剥离 Body 中的 params 字段，服务端必须靠头体比对补全工具名",
-          "因为 MCP 2026-07-28 要求服务端用 Header 与 Body 拼接计算会话哈希，不一致会导致粘性会话失效"
+          "防止攻击者在 Header 中伪造只读工具名绕过网关鉴权，却在 JSON Body 里夹带写删工具调用（头体走私）",
+          "因为 SEP-2243 规定 API 网关在转发请求前会自动剥离 Body 中的 params 字段，服务端必须靠头体比对重新补全工具名",
+          "因为 MCP 2026-07-28 要求服务端把 Header 与 Body 拼接计算会话哈希，若不一致会导致下游粘性会话路由失效"
         ],
         "correctIndex": 0,
         "explanation": "API 网关为了性能通常只读 SEP-2243 的 Mcp-Method/Mcp-Name 请求头做限流和访问控制。如果服务端不核对 Header 与 Body 一致性，攻击者就能用“假头真体”轻松绕过网关策略。"
@@ -1492,11 +1492,11 @@
         "number": 31,
         "title": "MCP 协议：M×N 到 M+N 与 2026 无状态演进",
         "oneLineMantra": "MCP 把 M×N 胶水代码压成 M+N，2026 无状态核心 + SEP-2243 头体核验护航云原生。",
-        "plainSummary": "Anthropic 提出的 MCP 用统一 Client/Server 协议将多应用接多服务的复杂度从 M×N 降至 M+N，清晰划分 Resources（只读数据）与 Tools（可执行动作）。2026-07-28 规范移除粘性 Mcp-Session-Id，以 OAuth CIMD、无状态加密 MRTR 与 SEP-2243 头路由（服务端必验头体一致）全面适配云原生部署。",
-        "protocolTemplate": "# SEP-2243 头体一致性硬核验\nassert hdr[\"Mcp-Method\"] == body[\"method\"]\nassert hdr[\"Mcp-Name\"] == body[\"params\"][\"name\"]\n# 复杂度对比: M*N -> M+N\n# 原语分工: Resources(只读) vs Tools(动作)",
+        "plainSummary": "Anthropic 提出的 MCP 用统一 Client/Server 协议将多应用接多服务的复杂度从 M×N 降至 M+N，清晰划分三大核心原语：Tools（可执行动作）、Resources（URI 只读数据）与 Prompts（Server 预置的可复用带参工作流模板）。2026-07-28 规范移除了强制 initialize 握手与粘性 Mcp-Session-Id，以 OAuth CIMD、无状态加密 MRTR 与 SEP-2243 头路由（服务端必验头体一致）全面适配云原生部署，本地 stdio 模式则严守 stdout 仅发 JSON-RPC、日志写 stderr 的纪律。",
+        "protocolTemplate": "# SEP-2243 头体一致性硬核验 (MCP 2026-07-28 无状态)\nassert hdr[\"Mcp-Method\"] == body[\"method\"]\nassert hdr[\"Mcp-Name\"] == body[\"params\"][\"name\"]\n# 复杂度: M*N -> M+N | 无 initialize 粘性握手\n# 三大原语: Tools(动作) / Resources(只读) / Prompts(模板)",
         "productionChecklist": [
-          "对外暴露能力前分清只读数据（Resources）与状态变更动作（Tools），避免混用语义",
-          "新建远程 MCP Server 直接采用 2026-07-28 无状态核心，杜绝内存粘性 Session ID 依赖",
+          "对外暴露能力前分清三大原语：状态变更放 Tools、只读上下文放 Resources、高频标准流程沉淀为可发现的 Prompts 模板",
+          "新建远程 MCP Server 直接采用 2026-07-28 无状态核心，彻底移除强制 initialize 握手与内存粘性 Mcp-Session-Id 依赖",
           "网关启用 SEP-2243（Mcp-Method / Mcp-Name）限流鉴权，并在服务端强制校验 Header 与 Body 一致",
           "远程认证采用 OAuth 2.1 CIMD，高危工具审批采用无状态加密 MRTR（input_required + requestState）"
         ],
@@ -1514,9 +1514,9 @@
       },
       "fsrsSeed": {
         "cardId": "fsrs-04-07",
-        "frontPrompt": "MCP 如何把工具集成复杂度从 M×N 降为 M+N？2026-07-28 规范与 SEP-2243 解决了哪些生产部署痛点？",
-        "backAnswer": "每个数据源只写 1 个 MCP Server、每个应用只写 1 个 MCP Client，复杂度从 M×N 降至 M+N。2026-07-28 移除粘性 Mcp-Session-Id 适配云原生无状态扩容，SEP-2243 通过 Mcp-Method/Mcp-Name 让网关免解包限流鉴权（服务端必验头体一致防走私）。",
-        "protocolHint": "M+N | Resources vs Tools | Stateless 2026-07-28 + SEP-2243",
+        "frontPrompt": "MCP 如何把集成复杂度从 M×N 降为 M+N？它的三大核心原语是什么？2026-07-28 无状态规范与 SEP-2243 解决了哪些生产痛点？",
+        "backAnswer": "每个数据源写 1 个 MCP Server、每个应用写 1 个 MCP Client，复杂度从 M×N 降至 M+N；三大原语为 Tools（动作）、Resources（只读数据）与 Prompts（可复用带参模板）。2026-07-28 移除强制 initialize 握手与粘性 Mcp-Session-Id，配合 SEP-2243（服务端必验 Mcp-Method/Mcp-Name 头体一致防走私）与 MRTR 审批全面适配云原生，本地 stdio 日志须走 stderr。",
+        "protocolHint": "M+N | Tools/Resources/Prompts | Stateless 2026-07-28 + SEP-2243",
         "initialIntervalsDays": [
           1,
           3,
@@ -1538,7 +1538,7 @@
       "code": "4.8",
       "slug": "tool-4-8-agent-skills-and-research-loop",
       "title": "Agent Skills 渐进式披露与研究助手工具闭环",
-      "estimatedMinutes": 5,
+      "estimatedMinutes": 6,
       "tags": [
         "#AgentSkills",
         "#研究助手Lab"
@@ -1612,7 +1612,7 @@
         "prompt": "团队有 30 套不同业务线的规范手册（每套约 3000 Token）。采用 agentskills.io 渐进式披露后，每次对话启动阶段大概需要常驻多少上下文？",
         "options": [
           "启动时仍需一次性载入全部 30 套完整规范手册（约 90,000 Token），再依靠前缀缓存把未命中的 29 套手册在后续轮次中逐步淘汰以节省费用",
-          "启动只需常驻 30 条 60–80 Token 的 L1 名称与触发描述（合计约 2,000–2,400 Token），命中任务后再按需加载对应 L2 SKILL.md",
+          "启动仅常驻 30 条 60–80 Token 的 L1 名称描述（约 2,000–2,400 Token），命中再按需加载 L2",
           "启动阶段实现完全零 Token 常驻，等模型在首轮对话生成初步回答后，再由外部向量检索器把最相似的一套 L2 手册拼进下一轮提示词中做定向修订"
         ],
         "correctIndex": 1,

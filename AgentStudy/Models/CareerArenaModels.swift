@@ -29,9 +29,9 @@ public enum CareerReadinessLevel: String, CaseIterable, Codable, Hashable, Compa
     public var roleSummary: String {
         switch self {
         case .l0Explorer: "正在熟悉大模型 API、工作流拆解与工具调用基础，尚未建立外部反馈反思与评测体系。"
-        case .l1JuniorBuilder: "能够手写有界工具循环、规范的 stdio MCP 服务与基础 2×2 评测集，达到初级开发标准。"
+        case .l1JuniorBuilder: "能够手写有界工具循环、规范的 MCP 服务（2026 无状态 / stdio）与基础 2×2 评测集，达到初级开发标准。"
         case .l2ProductionEngineer: "可独立落地外部反馈反思、Trace 误差归因、组件级 F1 调优与持久化审批流，达到中级工程交付标准。"
-        case .l3SystemArchitect: "7 个单元能力均衡达标，具备 CodeAct 规划、多智能体拓扑治理与安全隔离架构设计能力。"
+        case .l3SystemArchitect: "7 个单元能力均衡达标，具备 CodeAct 规划、多智能体拓扑治理与五支柱 Agent Harness 安全架构设计能力。"
         }
     }
 
@@ -95,7 +95,7 @@ public struct CareerSelfAuditItem: Codable, Hashable, Identifiable, Sendable {
 public enum CareerReadinessEngine: Sendable {
     public static let selfAuditItems: [CareerSelfAuditItem] = [
         CareerSelfAuditItem(id: "audit-bounded-loop", title: "25 分钟内独立手写有界工具循环", detail: "包含 max_turns 步数上限、异常转 role:tool 回灌、输出截断与重复调用熔断。"),
-        CareerSelfAuditItem(id: "audit-mcp-stderr", title: "无污染 stdio MCP 服务与破坏性工具 HITL", detail: "日志严格输出到 stderr，对写/删/付工具加人工审批并把生成代码放进沙盒。"),
+        CareerSelfAuditItem(id: "audit-mcp-stderr", title: "合规 MCP 服务（2026 无状态 / stdio）与高危 HITL", detail: "分清 Tools/Resources/Prompts，远程用 2026-07-28 无状态核心与 SEP-2243 校验，本地 stdio 日志走 stderr，写删工具加人工审批并进沙盒。"),
         CareerSelfAuditItem(id: "audit-kv-cache", title: "保护 KV-Cache 前缀并降低单次任务成本", detail: "移除提示词头部的动态时间戳，持续监控 prompt_cache_hit_tokens 指标。"),
         CareerSelfAuditItem(id: "audit-hitl-resume", title: "实现无重放副作用的持久化人工审批流", detail: "单节点仅调用一次 interrupt()，写库操作独立成节点并携带幂等键。"),
         CareerSelfAuditItem(id: "audit-paradigm-fit", title: "准确区分低/中/高自主度与多智能体通信拓扑", detail: "按可控性需求选择线性流水线、层级主管、CodeAct 或去中心化接力。"),
@@ -218,9 +218,9 @@ public enum FrameworkDecisionEngine: Sendable {
         }
         if input.usesReasoningModelTools {
             return FrameworkRecommendation(
-                id: "deepseek-harness", primaryStack: "推理模型工具循环适配架构", paradigmTag: "DeepSeek · 推理链与缓存优化",
-                whyChoose: "在深度推理多步工具调用与审稿反思场景下，配合全轮次 reasoning_content 续传与前缀缓存可显著降低调用成本。",
-                tradeoffWarning: "同一轮工具调用遗漏 reasoning_content 会触发 HTTP 400；自部署长文本还应内置容错解析与步数熔断。",
+                id: "deepseek-harness", primaryStack: "五支柱 Agent Harness + 推理模型适配层", paradigmTag: "Agent Harness · 推理链与护栏",
+                whyChoose: "围绕循环边界、沙盒工具、验收门禁、状态持久化与故障恢复五大支柱搭建 Harness，并在同回合续传 reasoning_content 与前缀缓存以稳态降本。",
+                tradeoffWarning: "同一用户回合连续调工具遗漏 reasoning_content 会触发 HTTP 400；出口需清洗 DSML 标签，并配齐步数上限与独立验收门禁。",
                 linkedChapterCode: "7.6", linkedVaultCardNumber: 54)
         }
         if input.prefersMinimalTokenFootprint {
@@ -231,9 +231,9 @@ public enum FrameworkDecisionEngine: Sendable {
                 linkedChapterCode: "4.3", linkedVaultCardNumber: 27)
         }
         return FrameworkRecommendation(
-            id: "autopilot-orchestrator", primaryStack: "层级主管 / CodeAct 后台编排", paradigmTag: "Autopilot · 后台异步编排",
-            whyChoose: "适合异步长程交付任务，采用主控规划、子任务隔离执行与外部反馈反思，并通过 2×2 评测门禁检验最终产出。",
-            tradeoffWarning: "后台自主运行不能依赖人工紧盯：必须配齐代码沙箱隔离、预算熔断、只读测试目录与可审计的 OTel Trace 日志。",
+            id: "autopilot-orchestrator", primaryStack: "层级主管 / CodeAct + 五支柱 Agent Harness", paradigmTag: "Autopilot · 后台异步编排",
+            whyChoose: "适合异步长程交付任务，采用主控规划、子任务隔离执行与外部反馈反思，依托 Agent Harness 五大支柱与 2×2 评测门禁稳步交付。",
+            tradeoffWarning: "后台自主运行不能依赖人工紧盯：必须配齐有界循环、沙盒隔离、只读测试验收门禁、检查点续跑与可审计的 OTel Trace 熔断。",
             linkedChapterCode: "7.5", linkedVaultCardNumber: 53)
     }
 }

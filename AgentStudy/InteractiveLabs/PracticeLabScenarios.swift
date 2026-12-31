@@ -90,11 +90,11 @@ public enum ProductionFrameworkGuardEngine: Sendable {
                 ChallengeItem(id: "lp-verify", label: "validate_output_schema()", detail: "用确定性 Schema 与断言验收输出")
             ],
             correctCapsuleIDs: ["lp-budget", "lp-exec", "lp-verify", "lp-commit"],
-            successCelebration: "顺序完全正确！预算检查 -> 限时执行 -> Schema 校验 -> 检查点落盘，构成可控的生产循环。",
+            successCelebration: "顺序完全正确！预算检查 -> 限时沙箱执行 -> Schema 验收门禁 -> 检查点落盘，正是 Agent Harness 可控闭环的核心链路。",
             coaching: CoachingFeedback(
-                whatHit: "循环顺序或控制项有偏差：必须先校验预算上限，再限时执行工具、做 Schema 校验，最后提交检查点。",
-                prodBlast: "缺少预算限制与输出校验，一次上游抖动就会让 Agent 陷入长时间空转并耗尽配额。",
-                mantra: "外层循环先查预算再执行，输出通过 Schema 校验后再写入检查点。"
+                whatHit: "循环顺序或控制项有偏差：必须先校验预算上限，再限时执行工具、做 Schema 验收门禁，最后提交检查点。",
+                prodBlast: "缺少预算限制与确定性验收门禁，一次上游抖动就会让 Agent 陷入长时间空转并耗尽配额。",
+                mantra: "Agent Harness 外层循环先查预算再沙箱执行，输出通过 Schema 门禁后再写入检查点。"
             ),
             expectedSequenceNote: "合法顺序：check_step_and_token_budget -> execute_tool_with_timeout -> validate_output_schema -> checkpoint_commit"
         )

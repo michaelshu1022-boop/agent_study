@@ -11,7 +11,7 @@
       "code": "1.1",
       "slug": "llm-1-1-tokenization-intuition",
       "title": "Token 与分词直觉",
-      "estimatedMinutes": 5,
+      "estimatedMinutes": 4,
       "tags": [
         "#Token分词",
         "#零基础入门"
@@ -27,21 +27,21 @@
         "hookLine": "模型看不懂人类文字，第一步永远是把文本切成 Token 整数序列",
         "paragraphs": [
           "**先把大语言模型想成一台“数字接龙机”**：不管是写邮件还是写代码，大模型底层做的只有一件事——根据前面已经出现的片段，算出下一个最可能出现的片段。但它根本看不懂汉字或英文字母，它只认识整数编号。因此发给模型的任何文字，第一步都要经过**分词器（Tokenizer，主流采用 BPE 算法）**切成最小处理单位 **Token**，再查词表映射成一串整数 ID。",
-          "**Token 既不是字数，也不是单词数**：不同文字的切分效率差别很大。常见英文单词（如 `agent`）通常只占 1 个 Token，较长或生僻英文词会被拆成 2–3 段词根；而 1 个常用汉字往往占 **1.5–2 个 Token**。",
+          "**Token 既不是字数，也不是单词数**：不同语言与分词器的切分效率差别很大。常见英文词（如 `agent`）通常占 1 个 Token；现代 BPE 分词器（如 GPT-4o `o200k_base`、DeepSeek、Qwen）对常见中文词往往约 **0.6–1.3 Token/字**，而生僻字、老版本分词器或混排符号可能占到 **1.5–2+ Token/字**。",
           "更意想不到的是，空格、换行符、JSON 里的花括号和 4 空格缩进，也统统会被切成独立 Token。例如 `\"Agent 开发\"` 会被拆成 `[\"Agent\", \" \", \"开发\"]`，对应 `[12840, 220, 48219]` 三个整数。",
-          "**为什么新手用 `len(text)` 估算长度频频翻车？**很多初学者按“1 字 ≈ 1 Token”估算接口长度，结果一旦混入中文、Emoji、代码或格式化后的 JSON，实际 Token 数会比字符数多出 40%–100%。比如同样一段 1,000 字符的带缩进 JSON，去掉缩进空格改成紧凑格式（`separators=(',', ':')`），Token 占用往往能直接砍掉 20%–35%，而且模型理解完全不受影响。",
-          "**建立分词直觉后的三条工程习惯**：第一，调试阶段用官方分词库（如 `tiktoken`）亲眼看一眼常见中英文与 JSON 是怎么被切开的；第二，千万别让模型“数一段话有几个字”或“统计单词数”——因为模型眼里看到的是 Token 块而不是逐个字母，计数任务必须交给 Python 代码完成；第三，线上统计用量一律直接读取 API 返回的 `usage` 字段，绝不用字符长度拍脑袋。"
+          "**为什么新手按“字数 × 固定系数”硬猜频频翻车？**不同模型的词表覆盖天差地别——中文词、Emoji、代码或缩进 JSON 的切分倍率都会波动，绝不能死记一个换算系数拍脑袋估算。比如把 1,000 字符的带缩进 JSON 改成紧凑格式（`separators=(',', ':')`），Token 占用常能直接省掉 20%–35%，而且模型理解丝毫不受影响。",
+          "**建立分词直觉后的三条工程习惯**：第一，调试时用目标模型官方分词库（如 `tiktoken`）实测常见中英文与 JSON 的真实切法；第二，千万别让模型自己“数有几个字或词”——模型眼里只有 Token 块，计数必须交给 Python 代码；第三，预算与限流永远别按字数硬猜，一切以目标模型分词器或 API 返回的 `usage` 为准。"
         ],
-        "plainExplanation": "**先把大语言模型想成一台“数字接龙机”**：不管是写邮件还是写代码，大模型底层做的只有一件事——根据前面已经出现的片段，算出下一个最可能出现的片段。但它根本看不懂汉字或英文字母，它只认识整数编号。因此发给模型的任何文字，第一步都要经过**分词器（Tokenizer，主流采用 BPE 算法）**切成最小处理单位 **Token**，再查词表映射成一串整数 ID。\n\n**Token 既不是字数，也不是单词数**：不同文字的切分效率差别很大。常见英文单词（如 `agent`）通常只占 1 个 Token，较长或生僻英文词会被拆成 2–3 段词根；而 1 个常用汉字往往占 **1.5–2 个 Token**。\n\n更意想不到的是，空格、换行符、JSON 里的花括号和 4 空格缩进，也统统会被切成独立 Token。例如 `\"Agent 开发\"` 会被拆成 `[\"Agent\", \" \", \"开发\"]`，对应 `[12840, 220, 48219]` 三个整数。\n\n**为什么新手用 `len(text)` 估算长度频频翻车？**很多初学者按“1 字 ≈ 1 Token”估算接口长度，结果一旦混入中文、Emoji、代码或格式化后的 JSON，实际 Token 数会比字符数多出 40%–100%。比如同样一段 1,000 字符的带缩进 JSON，去掉缩进空格改成紧凑格式（`separators=(',', ':')`），Token 占用往往能直接砍掉 20%–35%，而且模型理解完全不受影响。\n\n**建立分词直觉后的三条工程习惯**：第一，调试阶段用官方分词库（如 `tiktoken`）亲眼看一眼常见中英文与 JSON 是怎么被切开的；第二，千万别让模型“数一段话有几个字”或“统计单词数”——因为模型眼里看到的是 Token 块而不是逐个字母，计数任务必须交给 Python 代码完成；第三，线上统计用量一律直接读取 API 返回的 `usage` 字段，绝不用字符长度拍脑袋。",
+        "plainExplanation": "**先把大语言模型想成一台“数字接龙机”**：不管是写邮件还是写代码，大模型底层做的只有一件事——根据前面已经出现的片段，算出下一个最可能出现的片段。但它根本看不懂汉字或英文字母，它只认识整数编号。因此发给模型的任何文字，第一步都要经过**分词器（Tokenizer，主流采用 BPE 算法）**切成最小处理单位 **Token**，再查词表映射成一串整数 ID。\n\n**Token 既不是字数，也不是单词数**：不同语言与分词器的切分效率差别很大。常见英文词（如 `agent`）通常占 1 个 Token；现代 BPE 分词器（如 GPT-4o `o200k_base`、DeepSeek、Qwen）对常见中文词往往约 **0.6–1.3 Token/字**，而生僻字、老版本分词器或混排符号可能占到 **1.5–2+ Token/字**。\n\n更意想不到的是，空格、换行符、JSON 里的花括号和 4 空格缩进，也统统会被切成独立 Token。例如 `\"Agent 开发\"` 会被拆成 `[\"Agent\", \" \", \"开发\"]`，对应 `[12840, 220, 48219]` 三个整数。\n\n**为什么新手按“字数 × 固定系数”硬猜频频翻车？**不同模型的词表覆盖天差地别——中文词、Emoji、代码或缩进 JSON 的切分倍率都会波动，绝不能死记一个换算系数拍脑袋估算。比如把 1,000 字符的带缩进 JSON 改成紧凑格式（`separators=(',', ':')`），Token 占用常能直接省掉 20%–35%，而且模型理解丝毫不受影响。\n\n**建立分词直觉后的三条工程习惯**：第一，调试时用目标模型官方分词库（如 `tiktoken`）实测常见中英文与 JSON 的真实切法；第二，千万别让模型自己“数有几个字或词”——模型眼里只有 Token 块，计数必须交给 Python 代码；第三，预算与限流永远别按字数硬猜，一切以目标模型分词器或 API 返回的 `usage` 为准。",
         "humanViewLabel": "切分直觉",
-        "humanViewSummary": "把分词器想象成一套固定词卡：常见英文词整张卡拿出来只要 1 块，汉字或生僻词常要拼 1.5–2 张卡，连空格和 JSON 缩进都要单独占卡位。模型全程只对着卡片编号做接龙。",
+        "humanViewSummary": "把分词器想象成一套固定词卡：常见英文词整张卡只要 1 块，现代大词表切常见中文词往往只要 0.6–1.3 张卡，而生僻字、旧分词器或混排符号常要拼 1.5–2+ 张卡，连空格和 JSON 缩进也占卡位。模型全程只对着卡片编号接龙。",
         "modelViewLabel": "分词器输出",
         "modelViewMono": "text = \"Agent 开发\"\ntokens = [\"Agent\", \" \", \"开发\"]\ntoken_ids = [12840, 220, 48219]\n# 字符 len=8, 英文+空格+中文 -> 3~4 Token",
         "keyPoints": [
           "**Token 是模型最小读写单位**：分词器（BPE）先把文本切成子词片段并映射为整数 ID，模型只对这串整数做概率预测。",
-          "**中英文与格式膨胀率迥异**：常见英文词约 1 Token，汉字常占 1.5–2 Token，空格、换行与 JSON 缩进符号都会计入 Token。",
+          "**切分倍率随模型词表浮动**：现代 BPE 分词器（如 `o200k_base`、DeepSeek、Qwen）切常见中文约 0.6–1.3 Token/字，生僻字或旧分词器可达 1.5–2+ Token/字，空格与 JSON 缩进同样计费。",
           "**为什么模型天生数不准字数**：模型看不到单个字母或汉字边界，只看到打包后的 Token 块，因此计数类需求要交给 Python 代码。",
-          "**线上计数不信 `len(text)`**：调试可用 `tiktoken` 测算，生产统计必须以 API 返回的 `usage` 为准，并用紧凑 JSON 省掉无效空白。"
+          "**别按“字数 × 固定系数”硬猜**：调试用目标模型分词器实测，生产计费与限流一律以 API 返回的 `usage` 为准，并用紧凑 JSON 省掉冗余空白。"
         ],
         "pandaTip": "需要把字典发给模型时，用 `json.dumps(data, separators=(',',':'))` 去掉多余缩进空格，白白省下 25% 左右的 Token 额度。",
         "diagramSteps": [
@@ -71,9 +71,9 @@
       "quickCheck": {
         "prompt": "为什么让大模型“精确把一段英文简介控制在 10 个单词以内”经常失手？",
         "options": [
-          "因为模型生成英文时会优先保障句子语义完整度，只有在温度参数调到 0.0 时才会严格按要求控制字数上限",
-          "因为大多数模型默认按字符总长度而非空格边界来计算输出限额，遇到包含缩写或连字符的短句经常算偏",
-          "因为模型看到的是分词器切出的 Token 编号块而非逐个单词边界，且容易把标点或长词拆成多个 Token"
+          "因为模型生成英文时会优先保障语义连贯与语法完整，只有在温度参数调到 0.0 时才会严格执行单词数量上限",
+          "因为多数模型默认按字符总长度而非空格边界来统计输出限额，遇到包含缩写或连字符的短句经常估算偏离",
+          "因为模型看到的是分词器切出的 Token 编号块而非逐词边界，标点与长词还常拆成多块"
         ],
         "correctIndex": 2,
         "explanation": "大模型内部以 Token 为最小单位处理文本，不会像人类那样按空格逐词点数；涉及精确字数/词数校验时，应该用 Python 脚本统计后反馈给模型。"
@@ -217,7 +217,7 @@
         "number": 1,
         "title": "Token 分词直觉与序列化减噪",
         "oneLineMantra": "模型只认 Token 编号不认字数：JSON 去缩进、计数靠代码、用量读 usage。",
-        "plainSummary": "大模型通过 BPE 分词器把文本切成子词 Token 并转为整数 ID 再做逐段预测。常见英文约 1 Token/词，汉字常占 1.5–2 Token，连空格和缩进都占额度。因此不能用 len(text) 估算长度，也不要让模型肉眼数词，应采用紧凑 JSON 序列化并以 API usage 字段为准。",
+        "plainSummary": "大模型通过 BPE 分词器把文本切成子词 Token 并转为整数 ID 再做逐段预测。现代 BPE 分词器（如 GPT-4o o200k_base、DeepSeek、Qwen）对常见中文词往往约 0.6–1.3 Token/字，生僻字、老版本分词器或混排符号则可能占到 1.5–2+ Token/字，空格与缩进同样计费。永远别按“字数 × 固定系数”硬猜，应采用紧凑 JSON，一切以目标模型分词器或 API 返回的 usage 为准。",
         "protocolTemplate": "import json\ncompact = json.dumps(\n  data, ensure_ascii=False,\n  separators=(\",\", \":\")\n)\n# 计数用 Python, 计费读 resp.usage",
         "productionChecklist": [
           "把结构化数据塞进 Prompt 前统一用 separators=(',',':') 去掉缩进与换行，白省 20%–35% 输入 Token",
@@ -233,8 +233,8 @@
       "evolutionTip": null,
       "fsrsSeed": {
         "cardId": "fsrs-01-01",
-        "frontPrompt": "什么是 Token？为什么 1 个汉字通常比 1 个英文单词占更多 Token，且模型不擅长精确数词？",
-        "backAnswer": "Token 是分词器（如 BPE）切出的最小子词单元并映射为整数 ID。英文词表覆盖密常为 1 词 1 Token，汉字常占 1.5–2 Token；模型只处理打包后的 Token 块而非单个字母或词边界，因此精确计数必须交给代码。",
+        "frontPrompt": "什么是 Token？为什么不能按“字数 × 固定系数”估算中文 Token 数，且模型不擅长精确数词？",
+        "backAnswer": "Token 是分词器（如 BPE）切出的最小子词单元并映射为整数 ID。现代分词器（如 o200k_base、DeepSeek、Qwen）切常见中文约 0.6–1.3 Token/字，生僻字、老版本分词器或混排符号可达 1.5–2+ Token/字，因此一切应以目标模型分词器或 API 返回的 usage 为准；模型只处理 Token 块而非逐个字符，精确计数必须交给代码。",
         "protocolHint": "json.dumps(obj, separators=(',',':'))",
         "initialIntervalsDays": [
           1,
@@ -257,7 +257,7 @@
       "code": "1.2",
       "slug": "llm-1-2-context-window-rot",
       "title": "上下文窗口与注意力衰减",
-      "estimatedMinutes": 5,
+      "estimatedMinutes": 4,
       "tags": [
         "#上下文窗口",
         "#注意力衰减"
@@ -469,7 +469,7 @@
         "prompt": "开发简历筛选 Agent 时，外部候选人提交的 PDF 文本应该放在哪一层，采用什么写法最安全？",
         "options": [
           "直接拼接到 System Prompt 末尾并加上“以下为候选人材料”标题，借助首因注意力区让模型在最高权重位置准确读取简历要点",
-          "放入 User 或 Tool 角色消息中，并用专用 XML 分隔标签包裹，在 System Prompt 明确告知只将其视为待分析数据",
+          "放入 User 或 Tool 消息并用 XML 标签包裹，同时在 System Prompt 中声明只将其视为待分析数据",
           "改写成 Assistant 角色历史消息并附上前置摘要说明，让模型把简历正文视为已核验过的上轮对话上下文再继续完成评分"
         ],
         "correctIndex": 1,
@@ -640,7 +640,7 @@
       "code": "1.4",
       "slug": "llm-1-4-structured-outputs-schema",
       "title": "结构化输出（JSON Schema）",
-      "estimatedMinutes": 5,
+      "estimatedMinutes": 4,
       "tags": [
         "#结构化输出",
         "#约束解码"
@@ -709,9 +709,9 @@
       "quickCheck": {
         "prompt": "启用 Structured Outputs（strict: true）后，下面哪一项仍然是后端确定性代码必须亲自校验的？",
         "options": [
-          "模型返回的字符串外层是否意外多包了一层 Markdown 代码块围栏标记",
+          "模型返回的字符串外层是否意外多包了一层 Markdown 代码块围栏标记导致解析报错",
           "返回 JSON 中的 category 字段值是否落在了 Schema 定义的 enum 列表之内",
-          "返回 JSON 里的 order_id 是否真实存在于数据库且属于当前登录用户"
+          "返回 JSON 里的 order_id 是否真实存在于业务数据库且归属当前登录用户"
         ],
         "correctIndex": 2,
         "explanation": "约束解码能确保纯 JSON 语法与 enum 合法，但无法知道一个格式合法的 order_id 是否属于当前用户——所有业务事实与权限归属必须由代码查库验证。"
@@ -1076,7 +1076,7 @@
       "code": "1.6",
       "slug": "llm-1-6-api-request-response-loop",
       "title": "LLM API 请求响应闭环",
-      "estimatedMinutes": 5,
+      "estimatedMinutes": 3,
       "tags": [
         "#API闭环",
         "#无状态对话"
@@ -1273,7 +1273,7 @@
       "code": "1.7",
       "slug": "llm-1-7-multimodal-vision-input",
       "title": "多模态视觉输入原理",
-      "estimatedMinutes": 5,
+      "estimatedMinutes": 4,
       "tags": [
         "#多模态视觉",
         "#图像Token"
@@ -1316,9 +1316,9 @@
       "quickCheck": {
         "prompt": "你要批量处理 10,000 张电商商品缩略图，只判断图片里“是否包含人物模特”（无需读小字），同时还要处理 200 张含细密数字的咖啡销量图表截图。最佳配置是？",
         "options": [
-          "商品图设 detail='low'（约 85 Token/张），仅对需要读坐标与数值的图表截图先适度缩放并开 detail='high'",
-          "两类图片统一传原图并开启 detail='high'，确保视觉编码器完整保留商品图每处边缘细节，再用高并发批处理摊薄单张延迟",
-          "两类图片统一设为 detail='low' 以锁死单张视觉成本，再在提示词里反复要求模型重点放大核对咖啡图表中的坐标刻度与数字"
+          "商品图用 detail='low'（约 85 Token），仅图表截图适度缩放后开 detail='high'",
+          "两类图片统一传原图并开启 detail='high'，确保视觉编码器完整保留商品图每处边缘细节并靠批处理摊薄延迟",
+          "两类图片统一设为 detail='low' 锁死单张视觉成本，再在提示词里反复要求模型放大核对图表坐标与数字"
         ],
         "correctIndex": 0,
         "explanation": "是否包含人物属于宏观物体判断，detail='low' 即可高准识别且成本最低；而读图表坐标轴与发票细字必须使用 high 档才能看清细节。"
@@ -1465,7 +1465,7 @@
       "code": "1.8",
       "slug": "llm-1-8-token-billing-cost-intuition",
       "title": "Token 计费与输入输出成本直觉",
-      "estimatedMinutes": 5,
+      "estimatedMinutes": 6,
       "tags": [
         "#Token计费",
         "#成本控制"
@@ -1637,7 +1637,7 @@
         "number": 8,
         "title": "Token 计费公式、两阶段推理与前缀缓存",
         "oneLineMantra": "静态前缀吃满 1 折缓存，精简载荷压输入，管住高价输出 Token。",
-        "plainSummary": "大模型先用 BPE 分词器把文字切成整数 Token ID（如“Agent 开发”->[\"Agent\", \" \", \"开发\"]，中文约 1.5–2 Token/字），再经 Prefill 并行读输入、Decode 逐字吐输出。因 Decode 带宽受限，输出单价贵 3–5 倍；多轮 Agent 无状态重传历史，必须靠静态前缀命中 cached_tokens（1–2 折）并裁剪工具冗余 JSON 才能防费用平方级失控。",
+        "plainSummary": "大模型先用 BPE 分词器把文字切成整数 Token ID（如“Agent 开发”->[\"Agent\", \" \", \"开发\"]，现代分词器切常见中文约 0.6–1.3 Token/字，生僻字或旧分词器可达 1.5–2+），再经 Prefill 并行读输入、Decode 逐字吐输出。因 Decode 带宽受限，输出单价贵 3–5 倍；多轮 Agent 无状态重传历史，必须靠静态前缀命中 cached_tokens（1–2 折）并裁剪工具冗余 JSON 才能防费用平方级失控。",
         "protocolTemplate": "# 真实单轮成本公式 ($/1M)\nfresh = prompt_tokens - cached_tokens\ncost = (\n  fresh * P_in\n  + cached_tokens * P_cache\n  + completion_tokens * P_out\n) / 1e6\n# hit_ratio = cached / prompt",
         "productionChecklist": [
           "成本监控直接解析 API 响应的 usage（含 cached_tokens 与 reasoning_tokens），绝不用字符数 len(text) 估算",

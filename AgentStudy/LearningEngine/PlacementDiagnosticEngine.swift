@@ -160,7 +160,7 @@ public enum PlacementDiagnosticEngine: Sendable {
                 "将高危操作交给独立子 Agent 二次确认，生成代码在宿主虚拟环境直接运行并放宽步数上限",
                 "业务代码负责执行；写删工具加人工审批（HITL），代码进隔离沙盒，MCP 日志走 stderr"
             ],
-            correctIndex: 2, conceptHint: "大模型从不自行执行函数：高危工具需要 HITL 门禁，代码执行必须进沙盒防误删，MCP 以 M+N 标准化接入。"
+            correctIndex: 2, conceptHint: "大模型从不自行执行函数：高危工具需要 HITL 门禁，代码执行必须进沙盒；MCP 以 M+N 统一暴露 Tools、Resources 与 Prompts，远程采用 2026-07-28 无状态核心，本地 stdio 日志必走 stderr。"
         ),
         DiagnosticQuestion(
             id: "diag-05-evals-error-analysis", pillar: .evalsErrorAnalysis,

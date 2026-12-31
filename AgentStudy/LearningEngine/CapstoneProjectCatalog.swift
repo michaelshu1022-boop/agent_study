@@ -156,8 +156,8 @@ public enum CapstoneProjectCatalog: Sendable {
         id: "capstone-tool-use-mcp",
         pillar: .toolUseMcp,
         title: "带人工审批（HITL）的邮件助手与 MCP + 沙盒代码执行服务",
-        deliverableSummary: "升级吴恩达 Module 3 邮件助手、代码执行与 MCP 实验：落地 FastAPI + SQLite + Pydantic 工具层与 `max_turns` 审计循环，为 `delete_email`/`send_email` 加装人工审批门禁，并将代码执行关入沙盒、以标准 MCP 暴露 Resources 与 Tools。",
-        architectureStack: ["Function Calling / aisuite", "HITL 写删审批门禁", "Docker / E2B 沙盒", "MCP Server (M + N)"],
+        deliverableSummary: "升级吴恩达 Module 3 邮件助手、代码执行与 MCP 实验：落地 FastAPI + SQLite + Pydantic 工具层与 `max_turns` 审计循环，为 `delete_email`/`send_email` 加装人工审批门禁，并将代码执行关入沙盒、按 MCP 2026-07-28 无状态规范暴露 Tools、Resources 与 Prompts。",
+        architectureStack: ["Function Calling / aisuite", "HITL 写删审批门禁", "Docker / E2B 沙盒", "MCP 2026-07-28 (M + N)"],
         estimatedHours: 5,
         checklist: [
             check(
@@ -172,8 +172,8 @@ public enum CapstoneProjectCatalog: Sendable {
             ),
             check(
                 "tool-mcp-server-std",
-                "标准 MCP Server（Resources & Tools）与 stdio stderr 隔离",
-                "用 M + N 标准封装至少 1 组只读 Resources 与可执行 Tools，stdio 模式下调试日志严格输出至 stderr。"
+                "MCP 2026 无状态 Server（Tools/Resources/Prompts）与 stdio 隔离",
+                "按 M + N 标准暴露 Tools、Resources 与 Prompts，远程采用 2026-07-28 无状态核心与 SEP-2243 头体校验（无需 initialize 握手），本地 stdio 日志严格输出至 stderr。"
             ),
             check(
                 "tool-docstring-audit",
@@ -278,9 +278,9 @@ public enum CapstoneProjectCatalog: Sendable {
     private static let productionEngineeringProject = CapstoneProjectSpec(
         id: "capstone-production-eng",
         pillar: .productionEngineering,
-        title: "生产级记忆/LangGraph 状态机与 OWASP 安全护栏综合项目",
-        deliverableSummary: "整合并交付 2026 生产级 Agent 底座：落地四层记忆与 KV-Cache 逐字节稳定前缀、LangGraph v1.x Checkpointer 与幂等 `interrupt()` 审批流、MicroVM 代理换票沙盒及 OWASP ASI01–ASI10 + CaMeL 双平面安全护栏。",
-        architectureStack: ["四层记忆与 KV-Cache", "LangGraph v1.x 状态机", "MicroVM 代理换票沙盒", "OWASP ASI + CaMeL 隔离"],
+        title: "五支柱 Agent Harness、LangGraph 状态机与 OWASP 安全护栏综合项目",
+        deliverableSummary: "围绕 Agent Harness 五大支柱（执行循环、工具沙盒边界、确定性验收门禁、状态持久化、故障恢复）交付 2026 生产级 Agent 底座：落地四层记忆与 KV-Cache 稳定前缀、LangGraph v1.x 幂等 `interrupt()` 审批流、MicroVM 代理换票沙盒及 OWASP ASI01–ASI10 + CaMeL 安全护栏。",
+        architectureStack: ["Agent Harness 五支柱", "四层记忆与 KV-Cache", "LangGraph v1.x 状态机", "MicroVM + OWASP/CaMeL"],
         estimatedHours: 5,
         checklist: [
             check(
@@ -306,11 +306,11 @@ public enum CapstoneProjectCatalog: Sendable {
             ),
             check(
                 "prod-postmortem-playbook",
-                "框架选型权衡矩阵与带 Trace 证据的事故复盘手册",
-                "输出团队框架选型文档与 2 份含 Baseline、Trace 证据和防回归门禁的 STAR/SCORE 复盘案例。",
+                "Agent Harness 五支柱验收表、2026 框架选型矩阵与事故复盘手册",
+                "对照循环边界、沙盒工具、验收门禁、状态持久化与故障恢复五支柱完成自检，并输出 2026 框架选型矩阵与 2 份带 Trace 证据的 STAR/SCORE 复盘案例。",
                 required: false
             )
         ],
-        acceptanceArtifact: "生产级记忆/状态机/零信任沙盒综合工程 + OWASP 红队与上线复盘清单"
+        acceptanceArtifact: "五支柱 Agent Harness 生产底座仓库 + OWASP 红队与框架选型复盘清单"
     )
 }

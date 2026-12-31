@@ -14,7 +14,7 @@
           "pillar": "llm-foundations",
           "code": "1.1",
           "title": "Token 与分词直觉",
-          "estimatedMinutes": 5,
+          "estimatedMinutes": 4,
           "vaultCardNumber": 1,
           "vaultCardTitle": "Token 分词直觉与序列化减噪",
           "keywords": [
@@ -27,7 +27,7 @@
           "pillar": "llm-foundations",
           "code": "1.2",
           "title": "上下文窗口与注意力衰减",
-          "estimatedMinutes": 5,
+          "estimatedMinutes": 4,
           "vaultCardNumber": 2,
           "vaultCardTitle": "上下文窗口预算与抗衰减策略",
           "keywords": [
@@ -55,7 +55,7 @@
           "pillar": "llm-foundations",
           "code": "1.4",
           "title": "结构化输出（JSON Schema）",
-          "estimatedMinutes": 5,
+          "estimatedMinutes": 4,
           "vaultCardNumber": 4,
           "vaultCardTitle": "Structured Outputs 约束解码与业务校验",
           "keywords": [
@@ -82,7 +82,7 @@
           "pillar": "llm-foundations",
           "code": "1.6",
           "title": "LLM API 请求响应闭环",
-          "estimatedMinutes": 5,
+          "estimatedMinutes": 3,
           "vaultCardNumber": 6,
           "vaultCardTitle": "LLM API 无状态请求响应闭环",
           "keywords": [
@@ -95,7 +95,7 @@
           "pillar": "llm-foundations",
           "code": "1.7",
           "title": "多模态视觉输入原理",
-          "estimatedMinutes": 5,
+          "estimatedMinutes": 4,
           "vaultCardNumber": 7,
           "vaultCardTitle": "多模态视觉 Token 与文档版面解析",
           "keywords": [
@@ -108,7 +108,7 @@
           "pillar": "llm-foundations",
           "code": "1.8",
           "title": "Token 计费与输入输出成本直觉",
-          "estimatedMinutes": 5,
+          "estimatedMinutes": 6,
           "vaultCardNumber": 8,
           "vaultCardTitle": "Token 计费公式、两阶段推理与前缀缓存",
           "keywords": [
@@ -129,7 +129,7 @@
           "pillar": "agentic-workflows",
           "code": "2.1",
           "title": "单次提示 vs Agentic 多步工作流",
-          "estimatedMinutes": 5,
+          "estimatedMinutes": 4,
           "vaultCardNumber": 9,
           "vaultCardTitle": "单次提示 vs Agentic 多步工作流",
           "keywords": [
@@ -168,7 +168,7 @@
           "pillar": "agentic-workflows",
           "code": "2.4",
           "title": "真实应用难度谱：从发票处理到 Computer Use",
-          "estimatedMinutes": 5,
+          "estimatedMinutes": 4,
           "vaultCardNumber": 12,
           "vaultCardTitle": "Agentic 应用难度谱与落地标尺",
           "keywords": [
@@ -181,7 +181,7 @@
           "pillar": "agentic-workflows",
           "code": "2.5",
           "title": "任务拆解基本功与五大积木块",
-          "estimatedMinutes": 5,
+          "estimatedMinutes": 4,
           "vaultCardNumber": 13,
           "vaultCardTitle": "任务拆解递归心法与五大积木块",
           "keywords": [
@@ -207,7 +207,7 @@
           "pillar": "agentic-workflows",
           "code": "2.7",
           "title": "四大 Agentic 设计模式全景",
-          "estimatedMinutes": 5,
+          "estimatedMinutes": 4,
           "vaultCardNumber": 15,
           "vaultCardTitle": "四大 Agentic 设计模式全景图",
           "keywords": [
@@ -220,7 +220,7 @@
           "pillar": "agentic-workflows",
           "code": "2.8",
           "title": "端到端研究助手实战架构与避坑",
-          "estimatedMinutes": 5,
+          "estimatedMinutes": 6,
           "vaultCardNumber": 16,
           "vaultCardTitle": "端到端研究助手架构与三大避坑",
           "keywords": [
@@ -241,7 +241,7 @@
           "pillar": "reflection-pattern",
           "code": "3.1",
           "title": "Reflection 反思模式：让 AI 像人一样重读并改稿",
-          "estimatedMinutes": 5,
+          "estimatedMinutes": 3,
           "vaultCardNumber": 17,
           "vaultCardTitle": "Reflection 反思闭环与跨模型审稿",
           "keywords": [
@@ -254,7 +254,7 @@
           "pillar": "reflection-pattern",
           "code": "3.2",
           "title": "为什么单次直出不够？Self-Refine 证据与 5 条反思法则",
-          "estimatedMinutes": 5,
+          "estimatedMinutes": 4,
           "vaultCardNumber": 18,
           "vaultCardTitle": "Self-Refine 实证边界与反思 Prompt 5 法则",
           "keywords": [
@@ -267,7 +267,7 @@
           "pillar": "reflection-pattern",
           "code": "3.3",
           "title": "多模态视觉反思实战：咖啡销量图表从难读到清晰",
-          "estimatedMinutes": 5,
+          "estimatedMinutes": 6,
           "vaultCardNumber": 19,
           "vaultCardTitle": "多模态视觉反思：图表从堆叠到分组",
           "keywords": [
@@ -306,7 +306,7 @@
           "pillar": "reflection-pattern",
           "code": "3.6",
           "title": "四大外部反馈信号实战",
-          "estimatedMinutes": 5,
+          "estimatedMinutes": 4,
           "vaultCardNumber": 22,
           "vaultCardTitle": "四大经典外部反馈信号工具箱",
           "keywords": [
@@ -318,7 +318,7 @@
           "id": "ch-03-07",
           "pillar": "reflection-pattern",
           "code": "3.7",
-          "title": "SQL 执行反馈神级实战：把 `-190,571.46` 负数修成 `ABS()`",
+          "title": "SQL 执行反馈实战：把 -190,571.46 负数修成 ABS()",
           "estimatedMinutes": 5,
           "vaultCardNumber": 23,
           "vaultCardTitle": "SQL 执行反馈实战：ABS() 修正负数销售额",
@@ -353,7 +353,7 @@
           "pillar": "tool-use-mcp",
           "code": "4.1",
           "title": "什么是工具？模型请求、你的代码执行",
-          "estimatedMinutes": 5,
+          "estimatedMinutes": 7,
           "vaultCardNumber": 25,
           "vaultCardTitle": "工具调用本质：模型请求、代码执行",
           "keywords": [
@@ -379,7 +379,7 @@
           "pillar": "tool-use-mcp",
           "code": "4.3",
           "title": "aisuite 统一工具语法与 max_turns 防死循环",
-          "estimatedMinutes": 5,
+          "estimatedMinutes": 6,
           "vaultCardNumber": 27,
           "vaultCardTitle": "aisuite 统一工具接口与 max_turns 熔断",
           "keywords": [
@@ -405,7 +405,7 @@
           "pillar": "tool-use-mcp",
           "code": "4.5",
           "title": "破坏性工具的生产安全红线",
-          "estimatedMinutes": 5,
+          "estimatedMinutes": 6,
           "vaultCardNumber": 29,
           "vaultCardTitle": "破坏性工具三道生产安全红线",
           "keywords": [
@@ -418,7 +418,7 @@
           "pillar": "tool-use-mcp",
           "code": "4.6",
           "title": "代码执行：以一抵百的超级工具与沙盒防线",
-          "estimatedMinutes": 5,
+          "estimatedMinutes": 6,
           "vaultCardNumber": 30,
           "vaultCardTitle": "代码执行超级工具与微虚机沙盒防线",
           "keywords": [
@@ -431,7 +431,7 @@
           "pillar": "tool-use-mcp",
           "code": "4.7",
           "title": "MCP 模型上下文协议：M×N 到 M+N 与 2026 演进",
-          "estimatedMinutes": 5,
+          "estimatedMinutes": 7,
           "vaultCardNumber": 31,
           "vaultCardTitle": "MCP 协议：M×N 到 M+N 与 2026 无状态演进",
           "keywords": [
@@ -444,7 +444,7 @@
           "pillar": "tool-use-mcp",
           "code": "4.8",
           "title": "Agent Skills 渐进式披露与研究助手工具闭环",
-          "estimatedMinutes": 5,
+          "estimatedMinutes": 6,
           "vaultCardNumber": 32,
           "vaultCardTitle": "Agent Skills 渐进加载与研究助手工具闭环",
           "keywords": [
@@ -491,7 +491,7 @@
           "pillar": "evals-error-analysis",
           "code": "5.3",
           "title": "Trace 误差归因表与公平原则",
-          "estimatedMinutes": 5,
+          "estimatedMinutes": 7,
           "vaultCardNumber": 35,
           "vaultCardTitle": "Trace 误差归因表与公平归因原则",
           "keywords": [
@@ -504,7 +504,7 @@
           "pillar": "evals-error-analysis",
           "code": "5.4",
           "title": "多场景误差归因实战：发票处理与客服邮件",
-          "estimatedMinutes": 5,
+          "estimatedMinutes": 6,
           "vaultCardNumber": 36,
           "vaultCardTitle": "多场景误差归因与占比优先决策",
           "keywords": [
@@ -517,7 +517,7 @@
           "pillar": "evals-error-analysis",
           "code": "5.5",
           "title": "组件级评测实战：搜索模块 Precision / Recall / F1 与安全白名单",
-          "estimatedMinutes": 5,
+          "estimatedMinutes": 6,
           "vaultCardNumber": 37,
           "vaultCardTitle": "组件级评测 F1 与域名后缀安全白名单",
           "keywords": [
@@ -530,7 +530,7 @@
           "pillar": "evals-error-analysis",
           "code": "5.6",
           "title": "精准对症下药：非 LLM 调参与 LLM 四级优化阶梯",
-          "estimatedMinutes": 5,
+          "estimatedMinutes": 6,
           "vaultCardNumber": 38,
           "vaultCardTitle": "精准施治：非 LLM 调参与 LLM 四级阶梯",
           "keywords": [
@@ -543,7 +543,7 @@
           "pillar": "evals-error-analysis",
           "code": "5.7",
           "title": "延迟与成本打点账本：先质量、再速度、后压价",
-          "estimatedMinutes": 5,
+          "estimatedMinutes": 6,
           "vaultCardNumber": 39,
           "vaultCardTitle": "延迟与成本打点账本：先质量再速度后压价",
           "keywords": [
@@ -556,7 +556,7 @@
           "pillar": "evals-error-analysis",
           "code": "5.8",
           "title": "Build ↔ Analyze 迭代总循环与 2026 权威基准",
-          "estimatedMinutes": 5,
+          "estimatedMinutes": 7,
           "vaultCardNumber": 40,
           "vaultCardTitle": "Build ↔ Analyze 闭环、Pass^k 与 2026 基准",
           "keywords": [
@@ -591,7 +591,7 @@
           "pillar": "planning-multi-agent",
           "code": "6.2",
           "title": "结构化计划格式排行：JSON > XML > Markdown > 纯文本",
-          "estimatedMinutes": 5,
+          "estimatedMinutes": 3,
           "vaultCardNumber": 42,
           "vaultCardTitle": "结构化计划格式排行与四字段契约",
           "keywords": [
@@ -605,7 +605,7 @@
           "pillar": "planning-multi-agent",
           "code": "6.3",
           "title": "CodeAct：让模型直接写可执行代码当计划",
-          "estimatedMinutes": 5,
+          "estimatedMinutes": 4,
           "vaultCardNumber": 43,
           "vaultCardTitle": "CodeAct：代码即计划与沙盒隔离",
           "keywords": [
@@ -619,7 +619,7 @@
           "pillar": "planning-multi-agent",
           "code": "6.4",
           "title": "太阳镜零售客服实战：DuckDB 查库与计划反思修正",
-          "estimatedMinutes": 5,
+          "estimatedMinutes": 4,
           "vaultCardNumber": 44,
           "vaultCardTitle": "零售客服实战：DuckDB 校验与异常人话化",
           "keywords": [
@@ -633,7 +633,7 @@
           "pillar": "planning-multi-agent",
           "code": "6.5",
           "title": "多智能体协作心智与太阳镜营销团队实战",
-          "estimatedMinutes": 5,
+          "estimatedMinutes": 3,
           "vaultCardNumber": 45,
           "vaultCardTitle": "多智能体角色拆分与营销小队实战",
           "keywords": [
@@ -647,7 +647,7 @@
           "pillar": "planning-multi-agent",
           "code": "6.6",
           "title": "四大多智能体通信拓扑与适用边界",
-          "estimatedMinutes": 5,
+          "estimatedMinutes": 4,
           "vaultCardNumber": 46,
           "vaultCardTitle": "四大多智能体通信拓扑选型卡",
           "keywords": [
@@ -661,7 +661,7 @@
           "pillar": "planning-multi-agent",
           "code": "6.7",
           "title": "多智能体生产防雷：复合失效率、强类型路由与 Swarm Handoffs",
-          "estimatedMinutes": 5,
+          "estimatedMinutes": 4,
           "vaultCardNumber": 47,
           "vaultCardTitle": "复合失效率、强类型路由与 Swarm 防环",
           "keywords": [
@@ -675,7 +675,7 @@
           "pillar": "planning-multi-agent",
           "code": "6.8",
           "title": "跨系统开放协作协议：A2A v1.0 与 AG-UI",
-          "estimatedMinutes": 5,
+          "estimatedMinutes": 4,
           "vaultCardNumber": 48,
           "vaultCardTitle": "跨系统开放协议：A2A v1.0 与 AG-UI",
           "keywords": [
@@ -689,7 +689,7 @@
     {
       "id": "production-engineering",
       "title": "生产工程、记忆与安全",
-      "tagline": "落地四层记忆与 KV-Cache 优化、LangGraph 持久状态机、OWASP 安全防线与工程面试实战",
+      "tagline": "落地四层记忆与 KV-Cache 优化、LangGraph 持久状态机、OWASP 安全防线、Agent Harness 与工程面试实战",
       "dataFile": "production-engineering.json",
       "chapters": [
         {
@@ -697,7 +697,7 @@
           "pillar": "production-engineering",
           "code": "7.1",
           "title": "四层记忆架构与 Agentic RAG",
-          "estimatedMinutes": 5,
+          "estimatedMinutes": 3,
           "vaultCardNumber": 49,
           "vaultCardTitle": "四层记忆架构、框架选型与 Agentic RAG",
           "keywords": [
@@ -739,7 +739,7 @@
           "pillar": "production-engineering",
           "code": "7.4",
           "title": "Agent 安全红线：OWASP Top 10（ASI01–ASI10）与 CaMeL 双脑隔离",
-          "estimatedMinutes": 5,
+          "estimatedMinutes": 6,
           "vaultCardNumber": 52,
           "vaultCardTitle": "OWASP ASI01–ASI10 与 CaMeL 双脑隔离",
           "keywords": [
@@ -766,11 +766,13 @@
           "id": "ch-07-06",
           "pillar": "production-engineering",
           "code": "7.6",
-          "title": "2026 框架选型决策树与推理外骨骼",
-          "estimatedMinutes": 5,
+          "title": "Agent Harness 五大支柱与 2026 框架选型",
+          "estimatedMinutes": 7,
           "vaultCardNumber": 54,
-          "vaultCardTitle": "2026 框架选型树与推理外骨骼卡",
+          "vaultCardTitle": "Agent Harness 五大支柱与 2026 选型卡",
           "keywords": [
+            "Agent Harness",
+            "五大支柱",
             "框架选型",
             "Pi极简内核",
             "DeepSeek外骨骼"
@@ -781,7 +783,7 @@
           "pillar": "production-engineering",
           "code": "7.7",
           "title": "端到端 Agent 作品集与可交付工程项目",
-          "estimatedMinutes": 5,
+          "estimatedMinutes": 3,
           "vaultCardNumber": 55,
           "vaultCardTitle": "端到端 Agent 作品集四件硬货",
           "keywords": [
@@ -795,7 +797,7 @@
           "pillar": "production-engineering",
           "code": "7.8",
           "title": "Agent 系统设计（SCORE）与 STAR 事故复盘实战",
-          "estimatedMinutes": 5,
+          "estimatedMinutes": 6,
           "vaultCardNumber": 56,
           "vaultCardTitle": "SCORE 系统设计五维与 STAR 事故复盘",
           "keywords": [

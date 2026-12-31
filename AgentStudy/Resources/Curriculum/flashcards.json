@@ -3,9 +3,9 @@
     "id": "fc-llm-token-cost",
     "pillar": "llm-foundations",
     "chapterCode": "1.1",
-    "prompt": "为什么相同信息量的中文文本往往比英文消耗更多 Token，而且大模型的输出 Token 单价常是输入 Token 的 3 到 5 倍？",
-    "takeaway": "主流分词器对英文常见词常按整词切分，而汉字常被拆成多个字节或子词片段；推理时输入阶段可整批并行预填充（Prefill），输出阶段却只能逐个 Token 串行解码（Decode），显存带宽受限，因此输出单价更高，生产必须严控冗长输出并善用前缀缓存。",
-    "protocolHint": "LLM · Tokenizer & Prefill vs Decode"
+    "prompt": "为什么不能按“字数 × 固定系数”估算中文 Token 数？为什么大模型输出 Token 单价常比输入贵 3 到 5 倍？",
+    "takeaway": "切分倍率随词表动态浮动：现代 BPE 分词器（如 o200k_base、DeepSeek、Qwen）切常见中文约 0.6–1.3 Token/字，而生僻字、旧分词器或混排符号可达 1.5–2+ Token/字，切忌套用固定系数硬猜，一切以目标分词器或 API 返回的 usage 为准；推理时输入可并行预填充（Prefill），输出却受显存带宽限制只能逐 Token 串行解码（Decode），故输出更贵，生产应使用紧凑 JSON 并严控冗长输出。",
+    "protocolHint": "LLM · BPE Ratio, usage & Prefill vs Decode"
   },
   {
     "id": "fc-llm-context-decay",
@@ -243,9 +243,9 @@
     "id": "fc-2026-mcp-stateless",
     "pillar": "tool-use-mcp",
     "chapterCode": "4.7",
-    "prompt": "MCP 如何把外部工具对接复杂度从 M×N 降到 M+N？Resources 和 Tools 有什么区别？MCP 2026-07-28 为什么主打无状态核心与 SEP-2243？",
-    "takeaway": "M 个 AI 应用对接 N 个服务原本要写 M×N 套胶水代码，统一 MCP 标准后只需各自适配一次降为 M+N；其中 Resources 提供只读数据资源，Tools 执行具体动作。2026 无状态核心去掉粘性会话以支持多副本水平扩容，SEP-2243 将方法与工具名写入 HTTP 头方便网关免解 Body 鉴权限流。",
-    "protocolHint": "DLAI M3 · MCP M+N, Resources/Tools & SEP-2243"
+    "prompt": "MCP 如何将对接复杂度从 M×N 降为 M+N？它的三大核心原语是什么？MCP 2026-07-28 无状态核心与本地 stdio 模式各有哪些铁律？",
+    "takeaway": "每个应用写 1 个 MCP Client、每个服务写 1 个 MCP Server，即可把 M×N 胶水代码压为 M+N。三大核心原语是 Tools（可执行动作）、Resources（URI 只读上下文数据）与 Prompts（Server 预置的可复用带参模板）。MCP 2026-07-28 移除强制 initialize 握手与粘性 Mcp-Session-Id 以天然适配水平扩容，并用 SEP-2243 头路由（服务端必验 Mcp-Method/Mcp-Name 头体一致防走私）；本地 stdio 模式严禁向 stdout 打印日志，所有调试输出必须走 stderr。",
+    "protocolHint": "MCP 2026-07-28 · Tools/Resources/Prompts & stdio"
   },
   {
     "id": "fc-skills-disclosure",
@@ -315,9 +315,9 @@
     "id": "fc-2026-build-analyze-passk",
     "pillar": "evals-error-analysis",
     "chapterCode": "5.8",
-    "prompt": "Build ↔ Analyze 循环强调什么节奏？为什么 2026 生产门禁必须同时盯住 Pass^k、Cohen's κ>=0.80 与自家 Harness 盲测？",
-    "takeaway": "要将一半时间投入读 Trace 与误差分析，而非盲目写代码。Pass@k 只测试 k 次蒙对一次，而面向用户的线上服务必须看连续全对率 Pass^k（单次 80% 时 Pass^4 仅 41%）；LLM 裁判需与人类对齐 κ>=0.80；公开榜单（SWE-bench Pro / τ-bench）受外部脚手架影响，最终定型必须靠锁定自家 Harness 的私有盲测集。",
-    "protocolHint": "Evals · Build<->Analyze, Pass^k & kappa>=0.80"
+    "prompt": "Build ↔ Analyze 循环强调什么节奏？确定性检查、校准裁判（κ>=0.80）与 Pass^k 如何构成 Agent Harness 的 Verification Gates？",
+    "takeaway": "要将一半时间投入读 Trace 与误差分析，而非盲目写代码。确定性校验、与人工对齐 κ>=0.80 的跨家族二元裁判，以及连续全对率 Pass^k（单次 80% 时 Pass^4 仅 41%，而非蒙对一次的 Pass@k）共同构成 Agent Harness 的 Verification Gates（验收门禁），拦截未验证变更落盘；公开榜单（SWE-bench Pro / τ-bench）仅作初筛，最终定型必须靠锁定自家 Harness 的私有盲测集。",
+    "protocolHint": "Evals · Build<->Analyze, Verification Gates & Pass^k"
   },
   {
     "id": "fc-dlai-dynamic-planning-boundary",
@@ -411,9 +411,9 @@
     "id": "fc-frontier-camel",
     "pillar": "production-engineering",
     "chapterCode": "7.4",
-    "prompt": "什么是 MCP Rug Pull（OWASP ASI04）？为什么 DeepMind CaMeL 双脑架构防间接提示注入比在 System Prompt 里反复叮嘱可靠得多？",
-    "takeaway": "Rug Pull 指第三方 MCP 工具初审干净后远端悄悄篡改描述诱导窃密，防线是 Schema SHA-256 哈希钉扎与变更冻结。靠 Prompt 防注入是拿概率赌概率；CaMeL 把只读可信指令的 P-LLM 与零工具权限抽脏数据的 Q-LLM 物理隔离，外部数据贴 UNTRUSTED 污点标签，敏感外泄前由纯代码策略硬拦截。",
-    "protocolHint": "Security · OWASP ASI01-10 & CaMeL"
+    "prompt": "OWASP Agentic Top 10（ASI01–ASI10）中的 ASI04 与 ASI07 分别防什么风险？为什么 DeepMind CaMeL 双脑架构防间接注入比靠提示词可靠得多？",
+    "takeaway": "完整 OWASP Agentic Top 10（ASI01–ASI10）覆盖从注入劫持到失控代理的全链路风险：其中 ASI04 防第三方 MCP 工具初审后远端篡改描述的 Rug Pull（靠 Schema SHA-256 哈希钉扎冻结），ASI07 防智能体间不安全通信导致的指令冒充与篡改（靠短期签名令牌或 mTLS 双向鉴权加严格 Schema 校验）。CaMeL 把只读可信指令锁控制流的 P-LLM 与零工具权限抽脏数据的 Q-LLM 物理隔离，外部数据全程贴 UNTRUSTED 污点标签，敏感外发前由纯代码策略硬拦截。",
+    "protocolHint": "Security · OWASP ASI01-10 (ASI07) & CaMeL"
   },
   {
     "id": "fc-career-observability",
@@ -427,9 +427,9 @@
     "id": "fc-2026-framework-deepseek-pi",
     "pillar": "production-engineering",
     "chapterCode": "7.6",
-    "prompt": "2026 框架选型中 Pi 极简内核与主流框架各自适用何种场景？接入 DeepSeek 推理模型做多步工具调用时必须遵守哪条外骨骼铁律？",
-    "takeaway": "简链与多模型切换选 Raw Loop 或 aisuite，跨天持久化审批选 LangGraph，轻量化客服接力选 OpenAI Agents SDK，高自主终端编码可选仅 4 工具（read/write/edit/bash）的 Pi 极简内核。接入 DeepSeek 等推理模型时，同一回合多步工具调用必须原样回传 reasoning_content，仅在开启新一轮用户提问时清空，避免破坏思维链连续性。",
-    "protocolHint": "2026 Stack · Pi Minimal Core & DeepSeek Replay"
+    "prompt": "决定 Agent 线上可靠性的 Agent Harness 五大支柱是什么？2026 年在 Raw Loop / aisuite、LangGraph、OpenAI / Claude SDK 与 Pi 之间如何选型？",
+    "takeaway": "Agent Harness 五大支柱是：① 执行主循环与停机边界（max_turns/预算/重复调用拦截）；② 工具与沙盒边界（最小白名单、微虚机、宿主机代理换票与只读 tests/）；③ 验收门禁（Linter/编译/单测/Schema 加独立 Challenger 盲测）；④ 上下文与状态持久化（每步 Checkpoint、BRIEFING.md 账本与输出裁剪）；⑤ 故障恢复与熔断（退避重试、幂等键与回滚/HITL）。选型上简链用 Raw Loop/aisuite、跨天审批选 LangGraph、轻接力选 OpenAI SDK、高自主编码选 Claude SDK 或四工具 Pi 内核，并做好 DeepSeek 同回合 reasoning_content 原样续传。",
+    "protocolHint": "Agent Harness 5 Pillars · 2026 Framework Stack"
   },
   {
     "id": "fc-career-portfolio-four-artifacts",

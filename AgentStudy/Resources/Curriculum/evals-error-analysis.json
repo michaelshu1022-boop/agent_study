@@ -384,7 +384,7 @@
       "code": "5.3",
       "slug": "eval-5-3-trace-error-analysis-fairness",
       "title": "Trace 误差归因表与公平原则",
-      "estimatedMinutes": 5,
+      "estimatedMinutes": 7,
       "tags": [
         "#误差分析",
         "#公平归因原则"
@@ -578,7 +578,7 @@
       "code": "5.4",
       "slug": "eval-5-4-multi-scenario-error-analysis",
       "title": "多场景误差归因实战：发票处理与客服邮件",
-      "estimatedMinutes": 5,
+      "estimatedMinutes": 6,
       "tags": [
         "#发票归因",
         "#客服归因"
@@ -774,7 +774,7 @@
       "code": "5.5",
       "slug": "eval-5-5-component-level-evals-f1",
       "title": "组件级评测实战：搜索模块 Precision / Recall / F1 与安全白名单",
-      "estimatedMinutes": 5,
+      "estimatedMinutes": 6,
       "tags": [
         "#组件级Eval",
         "#F1与白名单安全"
@@ -821,9 +821,9 @@
       "quickCheck": {
         "prompt": "在搜索组件白名单评测脚本中，为什么绝不能用 `if 'nature.com' in url:` 来判断 URL 是否来自权威网站 nature.com？",
         "options": [
-          "因为不同操作系统的 URL 编码大小写规则不同，直接用 in 判断在遇到大写协议头或查询参数时会把真实官网漏判成非法域名",
-          "因为子串匹配在批量扫描上万条链接时时间复杂度远高于正则提取，会导致离线搜索组件评测脚本在 CI 环境里频繁超时",
-          "因为钓鱼或垃圾网址如 nature.com.phishing.io 或 spam.io/nature.com 也含该子串会被错误放行"
+          "因为不同操作系统的 URL 编码与大小写解析规则存在差异，直接用 in 判断在遇到大写协议头或查询参数时会把真实官网误判成非法域名",
+          "因为子串匹配在批量扫描上万条链接时时间复杂度远高于正则域名提取，会导致离线搜索组件评测脚本在 CI 环境里频繁超时报错",
+          "因为恶意或无关网址如 nature.com.phishing.io 或 spam.io/nature.com 也含该子串会被放行"
         ],
         "correctIndex": 2,
         "explanation": "子串匹配完全不理解 URL 结构，域名伪装（nature.com.phishing.io）或路径夹带都能绕过；必须用 urlparse 提取 hostname 后按 exact 或 '.'+domain 后缀精确比对。"
@@ -993,7 +993,7 @@
       "code": "5.6",
       "slug": "eval-5-6-targeted-fixes-four-step-ladder",
       "title": "精准对症下药：非 LLM 调参与 LLM 四级优化阶梯",
-      "estimatedMinutes": 5,
+      "estimatedMinutes": 6,
       "tags": [
         "#四级优化阶梯",
         "#模型选型直觉"
@@ -1246,7 +1246,7 @@
       "code": "5.7",
       "slug": "eval-5-7-latency-and-cost-profiling",
       "title": "延迟与成本打点账本：先质量、再速度、后压价",
-      "estimatedMinutes": 5,
+      "estimatedMinutes": 6,
       "tags": [
         "#延迟剖析",
         "#成本账本"
@@ -1457,7 +1457,7 @@
       "code": "5.8",
       "slug": "eval-5-8-build-analyze-loop-and-2026-benchmarks",
       "title": "Build ↔ Analyze 迭代总循环与 2026 权威基准",
-      "estimatedMinutes": 5,
+      "estimatedMinutes": 7,
       "tags": [
         "#BuildAnalyze闭环",
         "#2026基准PassK"
@@ -1479,10 +1479,10 @@
           "第二道是**校准 LLM-as-Judge**：任何自动裁判进 CI 门禁前，都应采用跨模型家族的二元 Rubric（防自夸偏置），并与人类专家标注核对一致性，算得 **Cohen's Kappa `κ >= 0.80`** 才算可靠放行。",
           "**2026 生产门禁升级二：读懂三大主流实战基准，不迷信旧榜单**：2024 年常见的 MMLU 或早期静态问答榜单早已饱和，2026 年看模型真实干活能力重点盯三大实战基准——**SWE-bench Pro** 考跨仓库真实复杂工程修 Bug；**Terminal-Bench 4.1** 考真实 Linux 终端排障、运维与多步命令执行。",
           "**τ-bench（tau-bench）** 专考带严格业务政策约束的事务型客服，并直接把 **`Pass^k`** 绑进核心打分体系。同时务必看“分数 + 单任务成本（`$/Task`）”双轴，同分模型的实际花费有时相差 10 倍以上。",
-          "**终极选型铁律：“模型分 ≠ Harness 分”，最终拍板靠自家私有盲测**：看公开基准千万留个心眼——榜单上某模型的高分，可能是厂商配了 12 路并行搜索、重型脚手架和无限次重试刷出来的，并不代表放进你单循环系统里的真实表现。",
-          "最稳妥的工程决策永远是：把公开基准当海选初筛，最终把候选模型放进**你自家锁定不变的生产 Harness**、统一单任务预算上限，跑一遍你亲手积累的**脱敏私有回归集**，用真实的准确率、`Pass^k`、延迟和 `$/Task` 一锤定音。"
+          "**把评测接进 Agent Harness 的 Verification Gates（验收门禁）**：别把 Eval 当成上线前才跑的离线报表——将确定性硬检查（Linter/单测/Schema）、跨家族校准裁判（`κ >= 0.80`）与 `Pass^k` 稳定压测串成强制卡口，正是生产级 **Agent Harness** 拦截未验证变更落盘的 **Verification Gates（验收门禁）**。",
+          "**终极选型铁律与通往第 7 单元的桥梁**：“模型分 ≠ Harness 分”，公开榜单高分常靠重型脚手架与多次重试刷出。务必把候选模型放进**自家锁定不变的生产 Harness** 跑私有盲测集定型；到第 7 单元（7.6 课），你将把这套 **Verification Gates** 与执行主循环、工具与沙盒边界、上下文与状态持久化、故障恢复与熔断拼成完整的 **Agent Harness 五大支柱**。"
         ],
-        "plainExplanation": "**模块 4 终极总图：Build ↔ Analyze 双轮迭代循环**：把前面七节课串起来，就是吴恩达总结的 Agentic AI 黄金开发闭环——**Build（搭 V1 / 改 Prompt / 换模型 / 拆步骤 / 并行降本）**与 **Analyze（读 Trace / 跑 2×2 Eval / 填误差归因表 / 跑组件级 F1 与耗时成本账本）**交替咬合。\n\n新手团队最常栽在“80% 时间埋头写代码改 Prompt，只有不到 5% 时间读 Trace 和看数据”；真正跑得快的高手恰恰相反，往往用接近一半的时间深挖 Analyze，只要找准 45% 或 75% 的真瓶颈，Build 阶段往往只需要改动寥寥几十行代码就能带来大幅跃升。\n\n**2026 生产门禁升级一：从 `Pass@1` 升级为 `Pass^k` 连续稳定性与校准裁判**：课堂小样本跑通后，推向真实生产还要迈过两道硬门槛。\n\n第一道是区分 **`Pass@k`** 与 **`Pass^k`**：`Pass@k` 是“试 k 次只要蒙对 1 次就算过”，只适合离线挑优；面向客户的线上服务必须看 **`Pass^k`（连续 k 次全部做对的概率）**——单次成功率 `80%` 听着不错，可连续 4 次全对的 `Pass^4 = 0.8^4` 只剩 **`41%`**，到 `Pass^8` 更是跌到 `16.8%`！必须靠确定性校验把单次稳到 `95%+`。\n\n第二道是**校准 LLM-as-Judge**：任何自动裁判进 CI 门禁前，都应采用跨模型家族的二元 Rubric（防自夸偏置），并与人类专家标注核对一致性，算得 **Cohen's Kappa `κ >= 0.80`** 才算可靠放行。\n\n**2026 生产门禁升级二：读懂三大主流实战基准，不迷信旧榜单**：2024 年常见的 MMLU 或早期静态问答榜单早已饱和，2026 年看模型真实干活能力重点盯三大实战基准——**SWE-bench Pro** 考跨仓库真实复杂工程修 Bug；**Terminal-Bench 4.1** 考真实 Linux 终端排障、运维与多步命令执行。\n\n**τ-bench（tau-bench）** 专考带严格业务政策约束的事务型客服，并直接把 **`Pass^k`** 绑进核心打分体系。同时务必看“分数 + 单任务成本（`$/Task`）”双轴，同分模型的实际花费有时相差 10 倍以上。\n\n**终极选型铁律：“模型分 ≠ Harness 分”，最终拍板靠自家私有盲测**：看公开基准千万留个心眼——榜单上某模型的高分，可能是厂商配了 12 路并行搜索、重型脚手架和无限次重试刷出来的，并不代表放进你单循环系统里的真实表现。\n\n最稳妥的工程决策永远是：把公开基准当海选初筛，最终把候选模型放进**你自家锁定不变的生产 Harness**、统一单任务预算上限，跑一遍你亲手积累的**脱敏私有回归集**，用真实的准确率、`Pass^k`、延迟和 `$/Task` 一锤定音。",
+        "plainExplanation": "**模块 4 终极总图：Build ↔ Analyze 双轮迭代循环**：把前面七节课串起来，就是吴恩达总结的 Agentic AI 黄金开发闭环——**Build（搭 V1 / 改 Prompt / 换模型 / 拆步骤 / 并行降本）**与 **Analyze（读 Trace / 跑 2×2 Eval / 填误差归因表 / 跑组件级 F1 与耗时成本账本）**交替咬合。\n\n新手团队最常栽在“80% 时间埋头写代码改 Prompt，只有不到 5% 时间读 Trace 和看数据”；真正跑得快的高手恰恰相反，往往用接近一半的时间深挖 Analyze，只要找准 45% 或 75% 的真瓶颈，Build 阶段往往只需要改动寥寥几十行代码就能带来大幅跃升。\n\n**2026 生产门禁升级一：从 `Pass@1` 升级为 `Pass^k` 连续稳定性与校准裁判**：课堂小样本跑通后，推向真实生产还要迈过两道硬门槛。\n\n第一道是区分 **`Pass@k`** 与 **`Pass^k`**：`Pass@k` 是“试 k 次只要蒙对 1 次就算过”，只适合离线挑优；面向客户的线上服务必须看 **`Pass^k`（连续 k 次全部做对的概率）**——单次成功率 `80%` 听着不错，可连续 4 次全对的 `Pass^4 = 0.8^4` 只剩 **`41%`**，到 `Pass^8` 更是跌到 `16.8%`！必须靠确定性校验把单次稳到 `95%+`。\n\n第二道是**校准 LLM-as-Judge**：任何自动裁判进 CI 门禁前，都应采用跨模型家族的二元 Rubric（防自夸偏置），并与人类专家标注核对一致性，算得 **Cohen's Kappa `κ >= 0.80`** 才算可靠放行。\n\n**2026 生产门禁升级二：读懂三大主流实战基准，不迷信旧榜单**：2024 年常见的 MMLU 或早期静态问答榜单早已饱和，2026 年看模型真实干活能力重点盯三大实战基准——**SWE-bench Pro** 考跨仓库真实复杂工程修 Bug；**Terminal-Bench 4.1** 考真实 Linux 终端排障、运维与多步命令执行。\n\n**τ-bench（tau-bench）** 专考带严格业务政策约束的事务型客服，并直接把 **`Pass^k`** 绑进核心打分体系。同时务必看“分数 + 单任务成本（`$/Task`）”双轴，同分模型的实际花费有时相差 10 倍以上。\n\n**把评测接进 Agent Harness 的 Verification Gates（验收门禁）**：别把 Eval 当成上线前才跑的离线报表——将确定性硬检查（Linter/单测/Schema）、跨家族校准裁判（`κ >= 0.80`）与 `Pass^k` 稳定压测串成强制卡口，正是生产级 **Agent Harness** 拦截未验证变更落盘的 **Verification Gates（验收门禁）**。\n\n**终极选型铁律与通往第 7 单元的桥梁**：“模型分 ≠ Harness 分”，公开榜单高分常靠重型脚手架与多次重试刷出。务必把候选模型放进**自家锁定不变的生产 Harness** 跑私有盲测集定型；到第 7 单元（7.6 课），你将把这套 **Verification Gates** 与执行主循环、工具与沙盒边界、上下文与状态持久化、故障恢复与熔断拼成完整的 **Agent Harness 五大支柱**。",
         "humanViewLabel": "闭环直觉",
         "humanViewSummary": "Build 是踩油门，Analyze 是看仪表盘和导航地图：闭着眼睛猛踩 80% 油门只会越开越偏；抬头看一眼 Trace 误差表、校准好裁判、`Pass^4` 测稳连续表现，你就能又快又稳地把车开进生产环境。",
         "modelViewLabel": "2026 生产门禁清单",
@@ -1491,7 +1491,7 @@
           "**跑通 Build ↔ Analyze 双轮闭环**：纠偏“80% 时间盲写代码、几乎不看数据”的新手通病，把一半精力投入 Trace 分析与组件 Eval 找准瓶颈。",
           "**线上 SLA 紧盯 `Pass^k` 而非 `Pass@1`**：单次 80% 在 `Pass^4` 仅剩 **41%**，必须靠确定性护栏和评测迭代把单次可靠性推高至 `95%+`。",
           "**LLM 裁判先校准再进 CI**：采用跨模型家族二元 Rubric 规避自我偏置，并与人工专家标注对齐至 **Cohen's κ ≥ 0.80**。",
-          "**以 2026 基准海选、以自家 Harness 拍板**：结合 **SWE-bench Pro**、**Terminal-Bench 4.1**、**τ-bench** 看分数与 `$/Task` 双轴，最终在自有 Harness 私有盲测定型。"
+          "**把评测嵌进 Agent Harness 验收门禁**：确定性校验 + 跨家族校准裁判 + `Pass^k` 共同构成 **Verification Gates** 拦截未验证变更落盘，结合 2026 基准海选后在自有 Harness 私有盲测定型，并平滑衔接第 7 单元五大支柱架构。"
         ],
         "pandaTip": "把你这周在单位里修过的真实线上 Bug 脱敏存下来做成 30 道私有回归集——它对选型和发版的参考价值，远高于任何一份公开刷榜海报。",
         "diagramSteps": [
@@ -1519,8 +1519,8 @@
           {
             "id": "s4",
             "badge": "04",
-            "title": "统一 Harness 私有盲测",
-            "caption": "参考 SWE-bench Pro / Terminal-Bench 4.1 / τ-bench 后在自家盲测集拍板",
+            "title": "接入 Harness 验收门禁",
+            "caption": "作为 Verification Gates 拦截未验变更，并在自家锁定 Harness 私有盲测拍板",
             "sfSymbol": "trophy.fill"
           }
         ]
@@ -1529,8 +1529,8 @@
         "prompt": "一个线上退款客服 Agent 在单次测试中的准确率是 80%（Pass@1 = 80%）。按 2026 生产稳定性标准统计连续 4 次全对率 Pass^4，大约是多少？这说明了什么？",
         "options": [
           "大约 80%，因为线上每次客户退款请求都是彼此独立的会话，单次评测准确率就能直接代表连续多轮服务的真实稳定度",
-          "约 41%（0.8^4 = 0.4096），说明事务型 Agent 不能满足于 80% 单次得分，必须把单次稳到 95%+ 才能扛住连续请求",
-          "约 99.8%（1 - 0.2^4），因为给同一套 Agent 连续 4 次重试机会后，只要命中一次成功就能视为任务链路稳定达标"
+          "约 41%（0.8^4），说明事务型 Agent 不能满足 80% 单次分，须稳到 95%+ 才能扛住连续请求",
+          "约 99.8%（1 - 0.2^4），因为给同一套 Agent 连续 4 次重试机会后，只要命中一次成功就能视为服务链路稳定达标"
         ],
         "correctIndex": 1,
         "explanation": "99.8%（1 - 0.2^4）是“4 次里至少对 1 次”的 Pass@4；而用户真正感受到的线上稳定度是“连续 4 次全对”的 Pass^4 = 0.8^4 ≈ 41%，这正是 τ-bench 等基准强调 Pass^k 的核心原因。"
@@ -1653,13 +1653,13 @@
         "number": 40,
         "title": "Build ↔ Analyze 闭环、Pass^k 与 2026 基准",
         "oneLineMantra": "一半时间读数据定瓶颈，裁判校准 κ>=0.80，线上盯 Pass^k，选型靠自家 Harness 盲测。",
-        "plainSummary": "Agent 开发的核心节奏是 Build（构建修复）↔ Analyze（读 Trace / 2×2 Eval / 误差归因表 / 组件 F1 / 耗时成本账本）双轮驱动，扭转新手 80% 盲写代码的坏习惯。2026 生产门禁要求跨家族二元裁判对齐 Cohen's κ >= 0.80、核心事务看连续全对率 Pass^k（80% 单次在 Pass^4 仅 41%），并参考 SWE-bench Pro、Terminal-Bench 4.1、τ-bench 后在自家锁定 Harness 私有盲测拍板。",
+        "plainSummary": "Agent 开发的核心节奏是 Build（构建修复）↔ Analyze（读 Trace / 2×2 Eval / 误差归因表 / 组件 F1 / 耗时成本账本）双轮驱动，扭转新手 80% 盲写代码的通病。2026 生产要求把确定性校验、跨家族二元校准裁判（Cohen's κ >= 0.80）与连续全对率 Pass^k（80% 单次在 Pass^4 仅 41%）直接接入 Agent Harness 的 Verification Gates（验收门禁）防未验证变更落盘，参考 SWE-bench Pro、Terminal-Bench 4.1、τ-bench 初筛后在自家锁定 Harness 私有盲测拍板，并衔接第 7 单元 Agent Harness 五大支柱。",
         "protocolTemplate": "# Build <-> Analyze + 2026 门禁\n# 1) Pass^k = p^k (0.8^4 = 41% vs 0.96^4 = 85%)\n# 2) 跨家族二元裁判: Cohen's kappa >= 0.80\n# 3) 基准初筛: SWE-bench Pro / Terminal-Bench 4.1\n#              / tau-bench -> 自家 Harness 盲测",
         "productionChecklist": [
           "每次迭代把至少 40%–50% 时间分配给 Analyze（读 Trace、更新归因表、看组件 F1），告别盲写代码",
           "自动 LLM 裁判进入 CI 门禁前，抽样与人类专家对表，确认 Cohen's Kappa >= 0.80 且跨模型家族防自夸",
           "对交易、客服、权限类核心回归集按 k=3–5 实测连续全对率 Pass^k，绝不只看单次 Pass@1 报喜",
-          "把 SWE-bench Pro / Terminal-Bench 4.1 / τ-bench 当初筛，最终在统一自家 Harness 私有盲测集上比通过率与 $/Task"
+          "把确定性校验、跨家族校准裁判与 Pass^k 固化为 Agent Harness 的 Verification Gates 拦截未验变更，并在统一自家 Harness 私有盲测集上对比通过率与 $/Task"
         ],
         "tags": [
           "#BuildAnalyze闭环",
@@ -1675,8 +1675,8 @@
       },
       "fsrsSeed": {
         "cardId": "fsrs-05-08",
-        "frontPrompt": "Build ↔ Analyze 迭代总循环解决了新手团队什么通病？为什么 2026 生产门禁强调 Pass^k、Cohen's κ>=0.80 与自家 Harness 盲测？",
-        "backAnswer": "它扭转了“80% 时间盲写代码、几乎不读 Trace”的通病。单次 80% 在 Pass^4 连续全对率仅 41%，必须靠 Pass^k 压实线上 SLA；裁判需与人类对齐 κ>=0.80 才可信；公开基准（SWE-bench Pro / Terminal-Bench 4.1 / τ-bench）易受厂商外部脚手架影响，最终必须在自家锁定 Harness 上用私有盲测集定型。",
+        "frontPrompt": "Build ↔ Analyze 闭环解决了什么通病？确定性检查、校准裁判（κ>=0.80）与 Pass^k 如何在 Agent Harness 中充当 Verification Gates？",
+        "backAnswer": "Build ↔ Analyze 扭转了“80% 时间盲改代码、不读 Trace”的通病。确定性检查（Linter/单测/Schema）、跨家族二元裁判（κ>=0.80）与 Pass^k 连续压测（单次 80% 在 Pass^4 仅 41%）组合为 Agent Harness 的 Verification Gates（验收门禁），拦截未验证修改落盘；配合自家锁定 Harness 私有盲测定型，成为第 7 单元 Agent Harness 五大支柱的核心防线之一。",
         "protocolHint": "Build<->Analyze | Pass^k | kappa>=0.80 | SWE-bench Pro / τ-bench",
         "initialIntervalsDays": [
           1,

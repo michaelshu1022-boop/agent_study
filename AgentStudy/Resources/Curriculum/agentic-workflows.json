@@ -11,7 +11,7 @@
       "code": "2.1",
       "slug": "dlai-2-1-zero-shot-vs-agentic-workflow",
       "title": "单次提示 vs Agentic 多步工作流",
-      "estimatedMinutes": 5,
+      "estimatedMinutes": 4,
       "tags": [
         "#多步工作流",
         "#核心心智"
@@ -486,7 +486,7 @@
         "prompt": "在吴恩达展示的 HumanEval 代码基准测试对比中，最颠覆直觉的结论是什么？",
         "options": [
           "只要基座模型代差存在，无论叠加多少步测试与改错工作流，弱模型的通过率都不可能追上更强模型的单次直出",
-          "较弱的 GPT-3.5 配合 Agentic 迭代工作流后，得分反而超越了单次直出约 67% 的 GPT-4",
+          "较弱的 GPT-3.5 配上 Agentic 迭代工作流后，得分反超单次直出 67% 的 GPT-4",
           "在代码生成基准上，单次提示（Zero-shot）只要写好长系统提示词，稳定性与最终通过率都高于多步迭代工作流"
         ],
         "correctIndex": 1,
@@ -636,7 +636,7 @@
       "code": "2.4",
       "slug": "dlai-2-4-application-difficulty-spectrum",
       "title": "真实应用难度谱：从发票处理到 Computer Use",
-      "estimatedMinutes": 5,
+      "estimatedMinutes": 4,
       "tags": [
         "#落地难度谱",
         "#业务选型"
@@ -829,7 +829,7 @@
       "code": "2.5",
       "slug": "dlai-2-5-task-decomposition-and-building-blocks",
       "title": "任务拆解基本功与五大积木块",
-      "estimatedMinutes": 5,
+      "estimatedMinutes": 4,
       "tags": [
         "#任务拆解",
         "#五大积木块"
@@ -1231,7 +1231,7 @@
       "code": "2.7",
       "slug": "dlai-2-7-four-agentic-design-patterns",
       "title": "四大 Agentic 设计模式全景",
-      "estimatedMinutes": 5,
+      "estimatedMinutes": 4,
       "tags": [
         "#四大设计模式",
         "#核心图谱"
@@ -1292,7 +1292,7 @@
           {
             "id": "p4",
             "badge": "04",
-            "title": "Multi-Agent（多智体）",
+            "title": "Multi-Agent（多智能体）",
             "caption": "ChatDev 分工与辩论（73.8%/71.1%/45.2%）",
             "sfSymbol": "person.3.fill"
           }
@@ -1303,7 +1303,7 @@
         "options": [
           "Planning 与 Multi-Agent 最成熟可控；HuggingGPT（Shen et al. 2023）通过多模型辩论机制在多项推理基准上超越单模型",
           "Tool Use 与 Planning 最成熟可控；ReAct（Yao et al. 2023）通过多智能体辩论交叉校验，在开放问答和棋类任务上显著领先",
-          "Reflection 与 Tool Use 最成熟可控；Multiagent Debate（Du et al. 2023）在传记、MMLU 与国际象棋上全面胜出"
+          "Reflection 与 Tool Use 最成熟可控；Multiagent Debate（Du et al. 2023）在传记、MMLU 与象棋上全面胜出"
         ],
         "correctIndex": 2,
         "explanation": "Reflection 与 Tool Use 是最稳健易控的基石；Du et al. 2023 的 Multiagent Debate 证明多个智能体辩论在事实问答、综合推理与棋步合法性上均显著超越单模型。"
@@ -1436,7 +1436,7 @@
       "code": "2.8",
       "slug": "dlai-2-8-research-agent-architecture-and-pitfalls",
       "title": "端到端研究助手实战架构与避坑",
-      "estimatedMinutes": 5,
+      "estimatedMinutes": 6,
       "tags": [
         "#研究助手实战",
         "#生产避坑"
